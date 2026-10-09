@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Добавить ARBR в MetaMask</title>
+</head>
+<body>
+  <h1>ARBR Token</h1>
+  <p>Тестовый токен ARBR в сети Sepolia.</p>
+  <p>Адрес: 0xC2bdE4e6f92f8d735DAE9ed743fA41D1C34008A8</p>
+  <button id="add">Добавить ARBR в MetaMask</button>
+  <p id="result">Ожидание действия.</p>
+
+  <script>
+    const result = document.getElementById('result');
+
+    document.getElementById('add').onclick = async () => {
+      if (!window.ethereum) {
+        result.textContent = 'MetaMask не обнаружен. Открой страницу в браузере с MetaMask.';
+        return;
+      }
+
+      try {
+        const chainId = await window.ethereum.request({
+          method: 'eth_chainId'
+        });
+
+        if (chainId !== '0xaa36a7') {
+          result.textContent = 'Переключи MetaMask на Sepolia и повтори.';
+          return;
+        }
+
+        const success = await window.ethereum.request({
+          method: 'wallet_watchAsset',
+          params: {
+            type: 'ERC20',
+            options: {
+              address: '0xC2bdE4e6f92f8d735DAE9ed743fA41D1C34008A8',
+              symbol: 'ARBR',
+              decimals: 18,
+              image: 'https://20lab.app/_next/image/?url=https%3A%2F%2Fipfs.20lab.app%2Fipfs%2FQmVaNraEWR7AGWnvuDN8LH9wLkKQXJja5Tasy6Fvekcj5v&w=640&q=75'
+            }
+          }
+        });
+
+        result.textContent = success
+          ? 'MetaMask принял запрос на добавление ARBR.'
+          : 'Запрос отменён.';
+      } catch (error) {
+        result.textContent = 'Ошибка: ' + error.message;
+      }
+    };
+  </script>
+</body>
+</html>
