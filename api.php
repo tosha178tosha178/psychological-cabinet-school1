@@ -532,21 +532,24 @@ function apiEnsurePasswordResetRequestsTable(PDO $db): void
 
 function apiEnsureBalanceTransactionsTable(PDO $db): void
 {
+    /*
+     * Совместимая схема истории балансов Agent Hub.
+     * IF NOT EXISTS сохраняет уже существующие записи и структуру таблицы.
+     */
     $db->exec(
         'CREATE TABLE IF NOT EXISTS arbr_balance_transactions (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            operation_key VARCHAR(64) NOT NULL,
+            balance_id BIGINT UNSIGNED NOT NULL,
             user_id BIGINT UNSIGNED NOT NULL,
-            director_id BIGINT UNSIGNED NOT NULL,
-            amount DECIMAL(24,6) NOT NULL,
-            balance_before DECIMAL(24,6) NOT NULL,
-            balance_after DECIMAL(24,6) NOT NULL,
-            currency VARCHAR(16) NOT NULL DEFAULT "ARBR",
-            note VARCHAR(500) NULL,
+            amount DECIMAL(18,4) NOT NULL,
+            transaction_type VARCHAR(50) NOT NULL,
+            description TEXT NULL,
+            reference_key VARCHAR(190) NULL,
+            created_by BIGINT UNSIGNED NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uq_arbr_balance_operation (operation_key),
-            INDEX idx_arbr_balance_user (user_id, created_at),
-            INDEX idx_arbr_balance_director (director_id, created_at)
+            INDEX idx_transactions_balance_date (balance_id, created_at),
+            INDEX idx_transactions_user_date (user_id, created_at),
+            INDEX idx_transactions_creator (created_by)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
 }
@@ -1002,8 +1005,8 @@ try {
             if (!$targetUserId) {
                 apiResponse(['ok' => false, 'error' => 'Выберите сотрудника.'], 400);
             }
-            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/', $amountRaw)) {
-                apiResponse(['ok' => false, 'error' => 'Укажите сумму от 0.000001 до 1 000 000 000 ARBR, не более 6 знаков после запятой.'], 400);
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?$/', $amountRaw)) {
+                apiResponse(['ok' => false, 'error' => 'Укажите сумму больше нуля, не более 1 000 000 000 ARBR и максимум 4 знака после запятой.'], 400);
             }
             $amount = (float)$amountRaw;
             if (!is_finite($amount) || $amount <= 0 || $amount > 1000000000) {
@@ -1016,12 +1019,12 @@ try {
             $db->beginTransaction();
             try {
                 $existingOperation = $db->prepare(
-                    'SELECT id, user_id, amount, balance_after
+                    'SELECT id, user_id
                      FROM arbr_balance_transactions
-                     WHERE operation_key = :operation_key
+                     WHERE reference_key = :reference_key
                      LIMIT 1'
                 );
-                $existingOperation->execute([':operation_key' => $operationKey]);
+                $existingOperation->execute([':reference_key' => $operationKey]);
                 $existing = $existingOperation->fetch(PDO::FETCH_ASSOC);
 
                 if ($existing) {
@@ -1029,12 +1032,23 @@ try {
                         $db->rollBack();
                         apiResponse(['ok' => false, 'error' => 'Ключ операции уже использован для другого сотрудника.'], 409);
                     }
+
+                    $currentBalanceStmt = $db->prepare(
+                        'SELECT amount
+                         FROM arbr_balances
+                         WHERE user_id = :user_id
+                         ORDER BY id DESC
+                         LIMIT 1'
+                    );
+                    $currentBalanceStmt->execute([':user_id' => $targetUserId]);
+                    $currentBalance = $currentBalanceStmt->fetchColumn();
+
                     $db->commit();
                     apiResponse([
                         'ok' => true,
                         'duplicate' => true,
                         'user_id' => $targetUserId,
-                        'balance' => $existing['balance_after'],
+                        'balance' => $currentBalance !== false ? $currentBalance : '0',
                         'message' => 'Это начисление уже было сохранено. Повторно токены не начислялись.',
                     ]);
                 }
@@ -1084,6 +1098,7 @@ try {
                 $afterSql = number_format($after, 6, '.', '');
 
                 if ($balanceRow) {
+                    $balanceId = (int)$balanceRow['id'];
                     $saveBalance = $db->prepare(
                         'UPDATE arbr_balances
                          SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP
@@ -1091,7 +1106,7 @@ try {
                     );
                     $saveBalance->execute([
                         ':amount' => $afterSql,
-                        ':id' => (int)$balanceRow['id'],
+                        ':id' => $balanceId,
                     ]);
                 } else {
                     $saveBalance = $db->prepare(
@@ -1102,22 +1117,22 @@ try {
                         ':user_id' => $targetUserId,
                         ':amount' => $afterSql,
                     ]);
+                    $balanceId = (int)$db->lastInsertId();
                 }
 
                 $log = $db->prepare(
                     'INSERT INTO arbr_balance_transactions
-                        (operation_key, user_id, director_id, amount, balance_before, balance_after, currency, note)
+                        (balance_id, user_id, amount, transaction_type, description, reference_key, created_by)
                      VALUES
-                        (:operation_key, :user_id, :director_id, :amount, :balance_before, :balance_after, "ARBR", :note)'
+                        (:balance_id, :user_id, :amount, "credit", :description, :reference_key, :created_by)'
                 );
                 $log->execute([
-                    ':operation_key' => $operationKey,
+                    ':balance_id' => $balanceId,
                     ':user_id' => $targetUserId,
-                    ':director_id' => $user['id'],
                     ':amount' => $amountSql,
-                    ':balance_before' => $beforeSql,
-                    ':balance_after' => $afterSql,
-                    ':note' => $note !== '' ? $note : null,
+                    ':description' => $note !== '' ? $note : 'Начисление ARBR директором',
+                    ':reference_key' => $operationKey,
+                    ':created_by' => (int)$user['id'],
                 ]);
 
                 $db->commit();
