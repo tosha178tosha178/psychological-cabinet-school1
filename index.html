@@ -244,6 +244,63 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .nav-btn .nav-icon { font-size:20px;line-height:1.2; }
 .nav-btn.active { color:var(--green);background:#143526;border-color:#285c42; }
 .nav-btn .nav-label { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%; }
+.nav-btn.map-app-launch {
+  position:relative;color:#eafff1;border-color:#3b9b67;
+  background:linear-gradient(145deg,#1c6843 0%,#10452e 55%,#0b3021 100%);
+  box-shadow:0 0 0 1px #6ce59a30 inset,0 0 18px #38d87935,0 5px 18px #0005;
+  transform:translateY(-5px);font-weight:800;
+}
+.nav-btn.map-app-launch:before {
+  content:"";position:absolute;inset:-3px;border:1px solid #65e99a70;border-radius:15px;
+  box-shadow:0 0 15px #37dc7950;pointer-events:none;
+}
+.nav-btn.map-app-launch .nav-icon {font-size:23px;filter:drop-shadow(0 0 5px #83ffb4)}
+.nav-btn.map-app-launch .nav-label {font-size:10px;color:#eafff1;font-weight:900;letter-spacing:.2px}
+.nav-btn.map-app-launch:active {transform:translateY(-2px) scale(.98)}
+.tree-map-app-overlay {
+  position:fixed;z-index:120;inset:8px;padding:0;
+  display:flex;align-items:stretch;justify-content:center;
+  background:rgba(1,10,6,.94);backdrop-filter:blur(14px);
+}
+.tree-map-app-card {
+  position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;
+  overflow:hidden;border:1px solid #367b53;border-radius:18px;
+  background:#06150d;box-shadow:0 20px 80px #000b,0 0 30px #2bd87520;
+}
+.tree-map-app-head {
+  position:relative;z-index:2;flex:0 0 auto;min-height:58px;
+  display:flex;align-items:center;gap:11px;padding:8px 12px 8px 16px;
+  color:#eafff1;background:linear-gradient(100deg,#103d28,#0b2419 72%,#123d29);
+  border-bottom:1px solid #34734e;
+}
+.tree-map-app-mark {
+  width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+  border:1px solid #4da96e;border-radius:12px;background:#174b31;
+  font-size:21px;box-shadow:0 0 15px #43d77a35;
+}
+.tree-map-app-title {min-width:0}
+.tree-map-app-title strong {display:block;font-size:15px;letter-spacing:.3px}
+.tree-map-app-title span {display:block;margin-top:2px;color:#9bc9aa;font-size:10px}
+.tree-map-app-close {
+  margin-left:auto;flex:0 0 auto;min-height:42px;padding:0 15px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid #ff8c8c;border-radius:12px;
+  color:#fff;background:linear-gradient(145deg,#a93434,#741e27);
+  box-shadow:0 0 17px #ff525230;font-size:13px;font-weight:900;
+}
+.tree-map-app-close .close-x {font-size:20px;line-height:1}
+.tree-map-app-frame-wrap {position:relative;flex:1;min-height:0;background:#07140d}
+.tree-map-app-frame {display:block;width:100%;height:100%;border:0;background:#07140d}
+@media(max-width:600px) {
+  .nav-btn.map-app-launch {transform:translateY(-4px)}
+  .nav-btn.map-app-launch .nav-label {font-size:9px}
+  .tree-map-app-overlay {inset:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .tree-map-app-card {border:0;border-radius:0}
+  .tree-map-app-head {min-height:56px;padding:7px 9px}
+  .tree-map-app-title strong {font-size:14px}
+  .tree-map-app-title span {font-size:9px}
+  .tree-map-app-close {min-height:42px;padding:0 11px;font-size:12px}
+}
 .section-overlay,.agent-detail-overlay { position:fixed;z-index:40;inset:var(--top-h) 0 calc(var(--bottom-h) + env(safe-area-inset-bottom));background:#04100bd9;backdrop-filter:blur(5px);display:flex;align-items:stretch;justify-content:center;padding:12px; }
 .overlay-card { position:relative;width:min(100%,1050px);height:100%;min-height:0;display:flex;flex-direction:column;background:#091b13;border:1px solid #28533d;border-radius:18px;overflow:hidden;box-shadow:0 20px 70px #0008; }
 .overlay-head { flex-shrink:0;display:flex;align-items:center;gap:10px;padding:13px 15px;background:#102a20;border-bottom:1px solid var(--line); }
@@ -520,10 +577,28 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 <nav class="bottom-nav" aria-label="Основная навигация">
   <button class="nav-btn active" data-section="map" onclick="openSection('map')"><span class="nav-icon">⌖</span><span class="nav-label">Карта</span></button>
   <button class="nav-btn" data-section="overview" onclick="openSection('overview')"><span class="nav-icon">▦</span><span class="nav-label">Обзор</span></button>
-  <button class="nav-btn" data-section="tasks" onclick="openSection('tasks')"><span class="nav-icon">☷</span><span class="nav-label">Задачи</span></button>
+  <button class="nav-btn map-app-launch" type="button" onclick="openTreeMapApp()" aria-label="Открыть приложение Map_trees"><span class="nav-icon">🌳</span><span class="nav-label">Map_trees</span></button>
   <button class="nav-btn" data-section="agents" onclick="openSection('agents')"><span class="nav-icon">♧</span><span class="nav-label">Агенты</span></button>
   <button class="nav-btn" data-section="more" onclick="openSection('more')"><span class="nav-icon">•••</span><span class="nav-label">Ещё</span></button>
 </nav>
+
+<div id="treeMapApp" class="tree-map-app-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="treeMapAppTitle">
+  <section class="tree-map-app-card">
+    <header class="tree-map-app-head">
+      <div class="tree-map-app-mark" aria-hidden="true">🌳</div>
+      <div class="tree-map-app-title">
+        <strong id="treeMapAppTitle">Map_trees</strong>
+        <span>Карта деревьев ARBR · отдельное приложение внутри панели</span>
+      </div>
+      <button class="tree-map-app-close" type="button" onclick="closeTreeMapApp()" aria-label="Закрыть приложение Map_trees">
+        <span class="close-x" aria-hidden="true">×</span><span>Закрыть</span>
+      </button>
+    </header>
+    <div class="tree-map-app-frame-wrap">
+      <iframe id="treeMapAppFrame" class="tree-map-app-frame" title="Приложение Map_trees — интерактивная карта деревьев" src="https://древокоин.рф/map_tree.html" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="geolocation"></iframe>
+    </div>
+  </section>
+</div>
 
 <div id="sectionOverlay" class="section-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
   <div class="overlay-card">
@@ -1150,9 +1225,29 @@ function closeSection(){
   if(previousFocus&&typeof previousFocus.focus==="function")previousFocus.focus({preventScroll:true});
   requestAnimationFrame(resizeMapSvg);
 }
+let treeMapPreviousFocus=null;
+function openTreeMapApp(){
+  const app=$("treeMapApp");
+  if(!app)return;
+  treeMapPreviousFocus=document.activeElement;
+  app.classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  requestAnimationFrame(()=>app.querySelector(".tree-map-app-close")?.focus({preventScroll:true}));
+}
+function closeTreeMapApp(){
+  const app=$("treeMapApp");
+  if(!app||app.classList.contains("hidden"))return;
+  app.classList.add("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section==="map"));
+  if(treeMapPreviousFocus&&typeof treeMapPreviousFocus.focus==="function"){
+    treeMapPreviousFocus.focus({preventScroll:true});
+  }
+}
+$("treeMapApp")?.addEventListener("click",e=>{if(e.target===$("treeMapApp"))closeTreeMapApp()});
 overlay.addEventListener("click",e=>{if(e.target===overlay)closeSection()});
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&!overlay.classList.contains("hidden"))closeSection();
+  if(e.key==="Escape"&&!$("treeMapApp")?.classList.contains("hidden"))closeTreeMapApp();
+  else if(e.key==="Escape"&&!overlay.classList.contains("hidden"))closeSection();
   if(e.key==="Escape"&&!$("agentDetailOverlay").classList.contains("hidden"))closeAgentDetail();
 });
 rememberOriginalPositions();
