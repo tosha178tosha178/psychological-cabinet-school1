@@ -983,6 +983,11 @@ function addOverlayActions(section){
         ["employee","tester","marketer","it","accountant"].includes(String(person.role||"").toLowerCase())
         && Number(person.id)!==Number(currentUser?.id)
       );
+      const balanceRecipients=people.filter(person=>{
+        const role=String(person.role||"").toLowerCase();
+        return ["employee","tester","marketer","it","accountant"].includes(role)
+          || (role==="director"&&Number(person.id)===Number(currentUser?.id));
+      });
 
       const walletBalances=document.createElement("div");
       walletBalances.className="panel";
@@ -990,9 +995,9 @@ function addOverlayActions(section){
       walletBalances.innerHTML=`
         <div class="section-heading" style="margin-top:0">
           <div><h2>Кошельки и балансы ARBR</h2><div class="form-note">Адреса Rabby Wallet и внутренние балансы сотрудников. Начисление меняет учётный баланс в Agent Hub, но не отправляет токены в блокчейне.</div></div>
-          <span class="pill green">${activeStaff.length} сотрудников</span>
+          <span class="pill green">${balanceRecipients.length} аккаунтов</span>
         </div>
-        ${activeStaff.length?activeStaff.map(person=>{
+        ${balanceRecipients.length?balanceRecipients.map(person=>{
           const balance=person.balance&&typeof person.balance==="object"?person.balance:{};
           const raw=balance.amount;
           const amount=raw===null||raw===undefined||raw===""?0:Number(raw);
@@ -1003,7 +1008,7 @@ function addOverlayActions(section){
               <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
                 <div>
                   <div style="font-weight:800">${escapeHTML(person.display_name||person.username||"Сотрудник")}</div>
-                  <div class="muted" style="font-size:12px;margin-top:3px">${escapeHTML(person.username||"")} · ${escapeHTML(person.role||"employee")}</div>
+                  <div class="muted" style="font-size:12px;margin-top:3px">${escapeHTML(person.username||"")} · ${escapeHTML(person.role||"employee")}${Number(person.id)===Number(currentUser?.id)?" · ваш аккаунт":""}</div>
                 </div>
                 <span class="pill green">${escapeHTML(formatted)} ARBR</span>
               </div>
