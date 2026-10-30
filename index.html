@@ -252,6 +252,11 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .result-editor textarea { min-height:120px; }
 #formPanel,#agentFormPanel { border-color:#347d59; }
 #formPanel:not(.hidden),#agentFormPanel:not(.hidden) { display:block; }
+.header-right{position:relative}
+.create-menu{position:absolute;right:54px;top:calc(100% + 9px);z-index:120;min-width:205px;padding:7px;border:1px solid #347d59;border-radius:13px;background:linear-gradient(145deg,#102c20,#071710);box-shadow:0 14px 36px #0009}
+.create-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:8px;text-align:left;color:#e7fff0;background:transparent;font:inherit;font-size:12px;cursor:pointer}
+.create-menu button:hover{background:#1b4932}
+#employeeFormPanel{border-color:#347d59}
 .agent-detail-overlay { z-index:75;align-items:center;justify-content:center; }
 .agent-detail-card { width:min(460px,100%);max-height:100%;overflow:auto;border:1px solid #347d59;border-radius:20px;background:linear-gradient(145deg,#102c20f7,#071710f8);box-shadow:0 0 0 1px #59e6a51a,0 0 45px #17ad7530,0 25px 70px #000a;padding:20px;overscroll-behavior:contain; }
 .detail-top { display:flex;align-items:flex-start;gap:12px; }
@@ -294,7 +299,11 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
     </div>
     <div class="header-right">
       <div class="online" id="connectionStatus">Подключение…</div>
-      <button class="header-action" id="headerAddTask" onclick="showForm()" aria-label="Создать задачу" title="Новая задача">＋</button>
+      <button class="header-action hidden" id="headerAddTask" onclick="toggleCreateMenu()" aria-label="Создать сотрудника или агента" title="Создать сотрудника или агента">＋</button>
+      <div class="create-menu hidden" id="createMenu" role="menu" aria-label="Создание">
+        <button type="button" role="menuitem" onclick="hideCreateMenu();showEmployeeForm()">＋ Создать сотрудника</button>
+        <button type="button" role="menuitem" onclick="hideCreateMenu();showAgentForm()">＋ Создать агента</button>
+      </div>
       <button class="header-action" onclick="exportData()" aria-label="Экспорт JSON" title="Экспорт JSON">⇩</button>
     </div>
   </div>
@@ -325,24 +334,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 
   <div id="sectionContent" class="hidden" aria-hidden="true">
     <section class="section-heading overview-heading">
-      <div><div class="eyebrow">Рабочее пространство</div><h2>Обзор проекта</h2></div>
-      <div class="btn-row">
-        <button class="btn" id="overviewNewTask" onclick="showForm()">＋ Новая задача</button>
-        <button class="btn secondary" id="overviewNewAgent" onclick="showAgentForm()">＋ Новый агент</button>
-        <button class="btn secondary hidden" id="createEmployeeButton" onclick="showEmployeeForm()">＋ Создать сотрудника</button>
-      </div>
-    </section>
-    <section class="metrics" id="metricsSection">
-      <div class="metric"><div class="metric-label">Всего задач</div><div class="metric-value" id="statTotal">0</div><div class="metric-note">В рабочем пространстве</div></div>
-      <div class="metric"><div class="metric-label">В работе</div><div class="metric-value green" id="statWork">0</div><div class="metric-note">Активные задачи</div></div>
-      <div class="metric"><div class="metric-label">Завершено</div><div class="metric-value" id="statDone">0</div><div class="metric-note">Сохранённые результаты</div></div>
-      <div class="metric"><div class="metric-label">Просрочено</div><div class="metric-value" id="statOverdue">0</div><div class="metric-note">Требуют внимания</div></div>
-    </section>
-
-    <section class="analytics-kpis" id="overviewKpis" aria-label="Ключевые показатели">
-      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsCompletion">0%</div><div class="analytics-kpi-label">Доля завершённых задач</div></div>
-      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsAgents">0</div><div class="analytics-kpi-label">Агентов с задачами</div></div>
-      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsResults">0</div><div class="analytics-kpi-label">Отправлено результатов</div></div>
+      <div><div class="eyebrow">ARBR ANALYTICS</div><h2>Обзор проекта</h2></div>
     </section>
     <section class="overview-analytics" id="overviewAnalytics" aria-label="Аналитика ARBR">
       <article class="analytics-card">
@@ -387,7 +379,15 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       <div class="form-note">Агенты и связи сохраняются на сервере ARBR.</div>
     </section>
 
-    <section id="employeeFormPanel" class="panel hidden" aria-hidden="true"></section>
+    <section id="employeeFormPanel" class="panel hidden" aria-hidden="true">
+      <div class="section-heading" style="margin-top:0"><h2>Создать сотрудника</h2><button class="btn secondary small" onclick="hideEmployeeForm()">Закрыть</button></div>
+      <div class="form-grid">
+        <div><label for="newEmployeeName">Имя сотрудника</label><input id="newEmployeeName" maxlength="190" autocomplete="name" placeholder="Например, Алексей"></div>
+        <div><label for="newEmployeeLogin">Логин</label><input id="newEmployeeLogin" maxlength="64" autocomplete="username" placeholder="alexey"></div>
+        <div class="full"><label for="newEmployeePassword">Временный пароль</label><input id="newEmployeePassword" type="password" minlength="12" maxlength="1024" autocomplete="new-password" placeholder="Не менее 12 символов"><div class="form-note">Передай пароль сотруднику безопасным способом. В базе сохраняется только хеш.</div></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="createEmployeeSubmit" onclick="createEmployee()">Создать аккаунт</button><button class="btn secondary" onclick="hideEmployeeForm()">Отмена</button></div>
+    </section>
 
     <section class="section-heading agents-heading"><div><div class="eyebrow">The team</div><h2>Команда агентов</h2></div><span id="agentCount" class="pill">0 агентов</span></section>
     <section id="agents" class="agent-grid"></section>
@@ -652,46 +652,68 @@ async function refreshData(showMessage=false){
 }
 function updateRoleControls(){
   const director=isDirector();
-
-  /* Создание пользовательских аккаунтов не реализовано в API.
-     Не показываем элементы, которые могли бы обещать такую функцию. */
-  ["createEmployeeButton"].forEach(id=>{
-    const el=$(id);if(el)el.classList.add("hidden");
-  });
-  $("employeeFormPanel")?.classList.add("hidden");
-
-  ["headerAddTask","overviewNewTask","overviewNewAgent"].forEach(id=>{
-    const el=$(id);if(el)el.classList.toggle("hidden",!director);
-  });
-
+  const plus=$("headerAddTask");
+  if(plus)plus.classList.toggle("hidden",!director);
+  $("createMenu")?.classList.add("hidden");
   const profileName=currentUser?.display_name||currentUser?.username||"Пользователь";
-  $("connectionStatus").title=`${profileName} · ${director?"Директор":"Сотрудник"}`;
+  $("connectionStatus").title=profileName+" · "+(director?"Директор":"Сотрудник");
 }
+function toggleCreateMenu(){
+  if(!isDirector()){showToast("Создавать сотрудников и агентов может только директор.");return}
+  $("createMenu")?.classList.toggle("hidden");
+}
+function hideCreateMenu(){$("createMenu")?.classList.add("hidden")}
+document.addEventListener("click",event=>{
+  if(!event.target.closest("#headerAddTask")&&!event.target.closest("#createMenu"))hideCreateMenu();
+});
 async function showEmployeeForm(){
-  showToast("Создание аккаунтов не поддерживается текущим API Agent Hub.");
+  if(!isDirector()){showToast("Создавать сотрудников может только директор.");return}
+  hideCreateMenu();
+  openSection("employeeForm");
+  $("newEmployeeName").value="";
+  $("newEmployeeLogin").value="";
+  $("newEmployeePassword").value="";
+  $("employeeFormPanel").classList.remove("hidden");
+  requestAnimationFrame(()=>$("newEmployeeName").focus({preventScroll:true}));
 }
 function hideEmployeeForm(){
   $("employeeFormPanel")?.classList.add("hidden");
   if(activeSection==="employeeForm")openSection("map");
 }
-function createEmployee(){
-  showToast("Создание аккаунтов не поддерживается текущим API Agent Hub.");
+async function createEmployee(){
+  if(!isDirector()){showToast("Создавать сотрудников может только директор.");return}
+  const display_name=$("newEmployeeName").value.trim();
+  const username=$("newEmployeeLogin").value.trim();
+  const password=$("newEmployeePassword").value;
+  if(!display_name){showToast("Укажи имя сотрудника.");$("newEmployeeName").focus();return}
+  if(!/^[a-zA-Z0-9._-]{3,64}$/.test(username)){showToast("Логин: 3–64 символа, латинские буквы, цифры, точка, дефис или подчёркивание.");$("newEmployeeLogin").focus();return}
+  if(password.length<12){showToast("Пароль должен содержать не менее 12 символов.");$("newEmployeePassword").focus();return}
+  const button=$("createEmployeeSubmit");
+  button.disabled=true;button.textContent="Создание…";
+  try{
+    const response=await apiRequest("create_employee",{username,display_name,password});
+    hideEmployeeForm();
+    await refreshData(false);
+    showToast(response.message||"Аккаунт сотрудника создан.");
+  }catch(error){showToast(error.message||"Не удалось создать сотрудника.")}
+  finally{button.disabled=false;button.textContent="Создать аккаунт"}
 }
 
 /* Навигация по разделам — содержимое переносится в overlay без дублирования DOM. */
 const overlay=$("sectionOverlay"),overlayBody=$("overlayBody"),sectionContent=$("sectionContent");
 const originalPositions=new Map();
-const panelTitles={overview:"Обзор проекта",tasks:"Задачи и результаты",agents:"Команда агентов",more:"Инструменты ARBR",taskForm:"Новая задача",agentForm:"Новый агент"};
+const panelTitles={overview:"Обзор проекта",tasks:"Задачи и результаты",agents:"Команда агентов",more:"Инструменты ARBR",taskForm:"Новая задача",agentForm:"Новый агент",employeeForm:"Новый сотрудник"};
 const sectionElements={
-  overview:[".overview-heading","#metricsSection","#overviewKpis","#overviewAnalytics"],
+  overview:[".overview-heading","#overviewAnalytics"],
   tasks:[".tasks-heading",".tasks-panel"],
   agents:[".agents-heading","#agents"],
   taskForm:["#formPanel"],
   agentForm:["#agentFormPanel"],
+  employeeForm:["#employeeFormPanel"],
   more:[]
 };
 function rememberOriginalPositions(){
-  sectionContent.querySelectorAll(".overview-heading,#metricsSection,#overviewKpis,#overviewAnalytics,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
+  sectionContent.querySelectorAll(".overview-heading,#overviewAnalytics,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel,#employeeFormPanel").forEach(el=>{
     originalPositions.set(el,{parent:el.parentNode,next:el.nextSibling});
   });
 }
@@ -704,28 +726,6 @@ function restoreOverlayElements(){
   overlayBody.replaceChildren();
 }
 function addOverlayActions(section){
-  if(section==="overview"){
-    const box=document.createElement("div");box.className="panel";
-    box.innerHTML='<div class="section-heading" style="margin-top:0"><h2>Быстрые действия</h2></div><div class="btn-row"><button class="btn" id="quickTaskButton">＋ Новая задача</button><button class="btn secondary" id="quickAgentButton">＋ Новый агент</button><button class="btn secondary" id="quickMapButton">Показать карту</button></div>';
-    overlayBody.appendChild(box);
-    $("quickTaskButton").onclick=()=>showForm();
-    $("quickAgentButton").onclick=()=>showAgentForm();
-    $("quickMapButton").onclick=()=>openSection("map");
-    $("quickTaskButton").classList.toggle("hidden",!isDirector());
-    $("quickAgentButton").classList.toggle("hidden",!isDirector());
-  }
-  if(section==="tasks"&&isDirector()){
-    const add=document.createElement("div");add.className="btn-row";add.style.marginBottom="12px";
-    add.innerHTML='<button class="btn" id="taskOverlayAdd">＋ Новая задача</button>';
-    overlayBody.insertBefore(add,overlayBody.firstChild);
-    $("taskOverlayAdd").onclick=()=>showForm();
-  }
-  if(section==="agents"&&isDirector()){
-    const add=document.createElement("div");add.className="btn-row";add.style.marginBottom="12px";
-    add.innerHTML='<button class="btn" id="agentOverlayAdd">＋ Новый агент</button>';
-    overlayBody.insertBefore(add,overlayBody.firstChild);
-    $("agentOverlayAdd").onclick=()=>showAgentForm();
-  }
   if(section==="more"){
     const box=document.createElement("div");box.className="panel";
     box.innerHTML='<div class="section-heading" style="margin-top:0"><h2>Инструменты</h2></div><p class="muted">Данные синхронизируются с сервером. Масштаб и положение карты действуют до закрытия страницы.</p><div class="btn-row"><button class="btn" id="moreExport">Экспорт JSON</button><button class="btn secondary" id="moreRefresh">Обновить данные</button><button class="btn secondary" id="moreFit">Вписать всю сеть</button><button class="btn secondary" id="moreMyNetwork">Мой узел и связи</button><button class="btn secondary" id="moreReset">Сбросить расположение</button></div>';
@@ -737,7 +737,7 @@ function addOverlayActions(section){
     $("moreReset").onclick=resetMap;
 
     const account=document.createElement("div");account.className="panel";
-    account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div style="margin-top:14px;padding:12px;border:1px solid #2b4e3c;border-radius:12px;background:#071710"><div style="font-size:18px">🪙 ARBR</div><div style="font-size:13px;margin-top:5px">Баланс не передан сервером</div><div class="form-note">Источник баланса не подключён к Agent Hub.</div></div><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
+    account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
     overlayBody.appendChild(account);
   }
 }
@@ -748,13 +748,13 @@ function moveToOverlay(section){
   addOverlayActions(section);
 }
 function openSection(section){
-  if(!["map","overview","tasks","agents","more","taskForm","agentForm"].includes(section))section="map";
+  if(!["map","overview","tasks","agents","more","taskForm","agentForm","employeeForm"].includes(section))section="map";
   if(section==="map"){
     overlay.classList.add("hidden");restoreOverlayElements();activeSection="map";
     document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section==="map"));
     requestAnimationFrame(resizeMapSvg);return;
   }
-  if((section==="taskForm"||section==="agentForm")&&!isDirector()){
+  if((section==="taskForm"||section==="agentForm"||section==="employeeForm")&&!isDirector()){
     showToast("Это действие доступно только директору.");return;
   }
   previousFocus=document.activeElement;activeSection=section;
@@ -793,8 +793,9 @@ function refreshAgentSelects(){
   const links=$("newAgentLinks");
   if(links)links.innerHTML=Object.entries(agents).map(([id,a])=>`<option value="${escapeHTML(id)}">${escapeHTML(a.name)}</option>`).join("");
 }
-function showForm(){
+function showForm(agentKey){
   if(!isDirector()){showToast("Создавать задачи может только директор.");return}
+  if(!agentKey||!agents[agentKey]){showToast("Создавать задачи можно только из карточки агента.");return}
   editingTaskId=null;
   if(activeSection!=="taskForm")openSection("taskForm");
   $("formHeading").textContent="Создать задачу";
@@ -803,7 +804,8 @@ function showForm(){
   $("taskStatus").value="new";$("priority").value="Средний";$("deadline").value="";
   $("taskStatus").disabled=false;$("agent").disabled=false;
   refreshAgentSelects();
-  $("agent").value=agents.coordinator?"coordinator":Object.keys(agents)[0]||"";
+  $("agent").value=agentKey;
+  $("agent").disabled=true;
   $("formPanel").classList.remove("hidden");
   requestAnimationFrame(()=>{$("overlayBody").scrollTop=0;$("title").focus({preventScroll:true})});
 }
@@ -868,7 +870,7 @@ function editTask(id){
   }
   $("formPanel").classList.remove("hidden");
 }
-function newFor(id){showForm();$("agent").value=id}
+function newFor(id){showForm(id)}
 function showAgentForm(){
   if(!isDirector()){showToast("Добавлять агентов может только директор.");return}
   openSection("agentForm");
@@ -986,7 +988,7 @@ function openAgentDetail(id){
     <div class="detail-section"><h3>Инструкция агента</h3><div class="detail-copy">${escapeHTML(a.prompt||"Инструкция пока не заполнена.")}</div></div>
     <div class="detail-section"><h3>Задачи</h3>
       <div class="detail-copy">Всего: ${agentTaskCount(id)} · В работе: ${agentWorkCount(id)} · Завершено: ${agentDoneCount(id)}</div>
-      ${tasks.filter(t=>t.agent===id).map(t=>`<div class="agent-task-row"><span class="task-title-mini">${escapeHTML(t.title)}</span><span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span><button class="btn secondary small" onclick="closeAgentDetail();openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button></div>`).join("")||'<p class="muted">Назначенных задач пока нет.</p>'}
+      ${tasks.filter(t=>t.agent===id).map(t=>`<div class="agent-task-row"><span class="task-title-mini">${escapeHTML(t.title)}</span><span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span><button class="btn secondary small" onclick="closeAgentDetail();openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button>${canClaimTask(t)?`<button class="btn small" onclick="claimTask('${escapeHTML(t.id)}')">Взять в работу</button>`:""}</div>`).join("")||'<p class="muted">Назначенных задач пока нет.</p>'}
     </div>
     <div class="detail-section"><h3>Связи</h3><div class="detail-copy">${related}</div></div>
     <div class="detail-actions">
@@ -1005,6 +1007,10 @@ function resultsForTask(taskId){
   const task=tasks.find(t=>t.id===String(taskId));
   return task?results.filter(r=>r.taskId===Number(task.dbId)):[];
 }
+function canClaimTask(task){
+  return !!task&&!isDirector()&&String(currentUser?.role||"").toLowerCase()==="employee"
+    &&task.status==="new"&&["technical","community","finance"].includes(String(task.agent||"").toLowerCase());
+}
 function renderTasks(){
   const root=$("tasks"),filter=$("filter").value,agentFilter=$("agentFilter").value;
   const openIds=new Set(Array.from(root.querySelectorAll("details.task[open]")).map(el=>el.dataset.taskId));
@@ -1019,7 +1025,7 @@ function renderTasks(){
       :t.result&&t.result.trim()
         ?`<div><strong>Результат</strong></div><div class="result-display">${escapeHTML(t.result)}</div>`
         :`<div class="result-note">Результат пока не добавлен.</div>`;
-    const canClaim=!isDirector()&&t.status==="new"&&t.agent==="technical";
+    const canClaim=canClaimTask(t);
     const isAssigned=t.assignedUserId===Number(currentUser?.id);
     const canSubmit=!isDirector()&&isAssigned&&t.status==="work";
     const assignment=t.assignedDisplayName||t.assignedUsername;
@@ -1064,8 +1070,8 @@ function renderTasks(){
 async function claimTask(id){
   const task=tasks.find(t=>t.id===String(id));
   if(!task||task.status!=="new"){showToast("Эта задача уже недоступна для назначения.");return}
-  if(isDirector()||task.agent!=="technical"){
-    showToast("Сотрудник может брать только новые технические задачи.");return;
+  if(!canClaimTask(task)){
+    showToast("Можно брать только новые задачи доступных направлений.");return;
   }
   try{
     await apiRequest("claim_task",{task_id:task.dbId});
@@ -1124,10 +1130,6 @@ async function deleteTask(id){
 function renderOverviewAnalytics(){
   const total=tasks.length;
   const done=tasks.filter(t=>t.status==="done").length;
-  const assignedAgents=Object.keys(agents).filter(id=>tasks.some(t=>t.agent===id)).length;
-  $("analyticsCompletion").textContent=total?Math.round(done/total*100)+"%":"0%";
-  $("analyticsAgents").textContent=String(assignedAgents);
-  $("analyticsResults").textContent=String(results.length);
 
   const statusItems=[
     {key:"new",label:"Новые",color:"#6b9cba",count:tasks.filter(t=>t.status==="new").length},
@@ -1179,12 +1181,7 @@ function renderOverviewAnalytics(){
   const area="30,135 "+polyline+" 546,135";
   activityRoot.innerHTML='<svg class="activity-chart" viewBox="0 0 576 158" role="img" aria-label="Количество созданных задач за семь дней"><defs><linearGradient id="arbrActivityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#59e6a5" stop-opacity=".28"/><stop offset="100%" stop-color="#59e6a5" stop-opacity="0"/></linearGradient></defs><line class="activity-gridline" x1="20" y1="33" x2="556" y2="33"/><line class="activity-gridline" x1="20" y1="79" x2="556" y2="79"/><line class="activity-gridline" x1="20" y1="125" x2="556" y2="125"/><polygon class="activity-area" points="'+area+'"/><polyline class="activity-line" points="'+polyline+'"/>'+points.map(p=>'<circle class="activity-point" cx="'+p.x+'" cy="'+p.y+'" r="4"><title>'+p.label+': '+p.count+'</title></circle>').join("")+points.map(p=>'<text class="activity-label" x="'+p.x+'" y="151" text-anchor="middle">'+p.label+'</text>').join("")+'</svg><div class="analytics-foot"><span>Создано за неделю: '+days.reduce((sum,d)=>sum+d.count,0)+'</span><span>Пик за день: '+Math.max(...days.map(d=>d.count))+'</span></div>';
 }
-function renderStats(){
-  $("statTotal").textContent=tasks.length;
-  $("statWork").textContent=tasks.filter(t=>t.status==="work"||t.status==="review").length;
-  $("statDone").textContent=tasks.filter(t=>t.status==="done").length;
-  $("statOverdue").textContent=tasks.filter(t=>deadlineInfo(t).overdue).length;
-}
+function renderStats(){/* Числовые карточки удалены: обзор состоит только из диаграмм. */}
 function render(){
   refreshAgentSelects();renderStats();renderOverviewAnalytics();renderAgents();renderTasks();renderMap();
 }
