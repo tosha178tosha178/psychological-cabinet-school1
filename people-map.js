@@ -521,12 +521,37 @@
         }
       }
 
+      /* Персональные связи: яркая изумрудно-синяя пульсация и плотный светящийся штрих. */
       .arbr-person-edge {
-        stroke:rgba(65,225,170,.68);
-        stroke-width:1.7;
-        stroke-dasharray:5 5;
-        filter:drop-shadow(0 0 4px rgba(45,230,170,.45));
+        stroke:#27e4ad;
+        stroke-width:3;
+        stroke-linecap:round;
+        stroke-dasharray:9 5;
+        filter:drop-shadow(0 0 4px rgba(40,255,183,.92))
+               drop-shadow(0 0 10px rgba(35,150,255,.7));
         pointer-events:none;
+        animation:arbrPersonEdgeShimmer 3s ease-in-out infinite,
+                  arbrPersonEdgeFlow 6s linear infinite;
+      }
+      @keyframes arbrPersonEdgeShimmer {
+        0%,100% {
+          opacity:.82;
+          stroke:#20d99d;
+          filter:drop-shadow(0 0 3px rgba(40,255,183,.75))
+                 drop-shadow(0 0 7px rgba(35,150,255,.5));
+        }
+        50% {
+          opacity:1;
+          stroke:#54e9e2;
+          filter:drop-shadow(0 0 6px rgba(40,255,183,1))
+                 drop-shadow(0 0 14px rgba(35,150,255,.95));
+        }
+      }
+      @keyframes arbrPersonEdgeFlow {
+        to { stroke-dashoffset:-56; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        .arbr-person-edge { animation:none!important; }
       }
 
       .arbr-person-drawer {
