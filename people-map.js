@@ -516,10 +516,10 @@
         animation:arbrPersonEdgePulse 1.15s ease-in-out infinite;
       }
       .arbr-person-edge.tour-demo {
-        stroke:#58f5a8!important;
-        stroke-width:7!important;
-        stroke-dasharray:13 7!important;
-        filter:drop-shadow(0 0 5px #58f5a8) drop-shadow(0 0 17px rgba(45,255,160,.95))!important;
+        stroke:#22aaff!important;
+        stroke-width:8!important;
+        stroke-dasharray:15 7!important;
+        filter:drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 10px #22baff) drop-shadow(0 0 22px rgba(0,115,255,.98))!important;
         animation:arbrTourTaskEdgeFlow 1.1s linear infinite!important;
       }
       @keyframes arbrTourTaskEdgeFlow { to { stroke-dashoffset:-40; } }
