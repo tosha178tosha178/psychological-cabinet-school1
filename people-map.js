@@ -444,23 +444,29 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
+      /* В работе — синий индикатор статуса и синяя подсветка узла. */
       .node.busy {
-        border-color:rgba(255,83,108,.98)!important;
-        box-shadow:
-          0 0 16px rgba(255,65,92,.52),
-          0 0 27px rgba(35,220,160,.42),
-          inset 0 0 16px rgba(35,220,160,.12)!important;
+        border-color:rgba(83,177,255,.98)!important;
+        box-shadow:0 0 15px rgba(54,145,255,.42),0 0 27px rgba(35,220,200,.22),inset 0 0 16px rgba(65,160,255,.10)!important;
       }
 
       .node.busy:after {
-        content:"";
-        position:absolute;
-        inset:-6px;
-        border:1px solid rgba(255,83,108,.78);
-        border-radius:20px;
-        box-shadow:0 0 16px rgba(255,65,92,.38),0 0 25px rgba(35,220,160,.38);
-        pointer-events:none;
-        animation:arbrBusyHalo 2s ease-in-out infinite;
+        content:"";position:absolute;inset:-6px;
+        border:1px solid rgba(83,177,255,.72);border-radius:20px;
+        box-shadow:0 0 15px rgba(54,145,255,.38),0 0 24px rgba(35,220,200,.22);
+        pointer-events:none;animation:arbrBusyHalo 2s ease-in-out infinite;
+      }
+
+      /* Новые задачи получают отдельный красно-изумрудный ореол. */
+      .node.has-new {
+        border-color:rgba(255,75,96,.98)!important;
+        box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.3)!important;
+      }
+      .node.has-new:after {
+        content:"";position:absolute;inset:-7px;
+        border:1px solid rgba(255,75,96,.9);border-radius:21px;
+        box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.4);
+        pointer-events:none;animation:arbrBusyHalo 1.7s ease-in-out infinite;
       }
 
       @keyframes arbrBusyHalo {
@@ -1131,7 +1137,7 @@
     const node = Array.from(
       document.querySelectorAll('.node[data-agent-id]')
     ).find(item =>
-      number(item.dataset.agentId) === number(agent.id)
+      number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
     );
 
     // Не создаём линию к виртуальной точке, если узел удалён.
@@ -1261,7 +1267,7 @@
       const node = Array.from(
         document.querySelectorAll('.node[data-agent-id]')
       ).find(item =>
-        number(item.dataset.agentId) === number(agent.id)
+        number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
       );
 
       if (!node) return;
