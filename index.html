@@ -683,7 +683,7 @@ const overlay=$("sectionOverlay"),overlayBody=$("overlayBody"),sectionContent=$(
 const originalPositions=new Map();
 const panelTitles={overview:"Обзор проекта",tasks:"Задачи и результаты",agents:"Команда агентов",more:"Инструменты ARBR",taskForm:"Новая задача",agentForm:"Новый агент"};
 const sectionElements={
-  overview:[".overview-heading","#metricsSection"],
+  overview:[".overview-heading","#metricsSection","#overviewKpis","#overviewAnalytics"],
   tasks:[".tasks-heading",".tasks-panel"],
   agents:[".agents-heading","#agents"],
   taskForm:["#formPanel"],
@@ -691,7 +691,7 @@ const sectionElements={
   more:[]
 };
 function rememberOriginalPositions(){
-  sectionContent.querySelectorAll(".overview-heading,#metricsSection,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
+  sectionContent.querySelectorAll(".overview-heading,#metricsSection,#overviewKpis,#overviewAnalytics,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
     originalPositions.set(el,{parent:el.parentNode,next:el.nextSibling});
   });
 }
