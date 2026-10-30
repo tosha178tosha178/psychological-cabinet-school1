@@ -517,6 +517,19 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-self-demo-mode .tour-card{width:min(520px,calc(100vw - 32px))}
 #mapNodes .arbr-person-node.tour-self-target{z-index:1000!important;outline:4px solid #8dffbd!important;outline-offset:8px!important;box-shadow:0 0 0 12px #47dc8055,0 0 38px #70ffa5d9!important;filter:brightness(1.2);animation:tourPulse 1.35s ease-in-out infinite}
 @media(max-width:600px){.tour-overlay.tour-self-demo-mode{padding:12px 10px calc(78px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-self-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-self-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-self-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
+  #mapNodes .arbr-person-node.tour-task-person-target,
+  #mapNodes .node.tour-task-agent-target{
+    position:relative!important;z-index:1002!important;
+    outline:4px solid #8dffbd!important;outline-offset:8px!important;
+    box-shadow:0 0 0 12px #47dc8055,0 0 38px #70ffa5d9!important;
+    filter:brightness(1.22) drop-shadow(0 0 14px rgba(90,255,170,.72));
+    animation:tourPulse 1.35s ease-in-out infinite
+  }
+  #mapNodes .node.tour-task-agent-target{outline-color:#66eaff!important;box-shadow:0 0 0 12px #42dfff44,0 0 38px #45dfffcc!important;filter:brightness(1.22) drop-shadow(0 0 14px rgba(65,220,255,.72))}
+  @media(max-width:600px){
+    #mapNodes .arbr-person-node.tour-task-person-target,
+    #mapNodes .node.tour-task-agent-target{outline-offset:5px;animation-duration:1.5s}
+  }
 </style>
 </head>
 <body>
@@ -1492,10 +1505,64 @@ function startProductTourGlowDemo(){
   setProductTourGlowPhase("red");
 }
 let productTourTaskDemo=null;
+let productTourTaskDemoOriginalView=null;
+function focusProductTourTaskNodes(){
+  if(!productTourTaskDemo)return false;
+  const personNode=document.querySelector('.arbr-person-node[data-person-id="'+CSS.escape(String(productTourTaskDemo.userId))+'"]');
+  const agentNode=Array.from(document.querySelectorAll('.node[data-agent-id]')).find(node=>
+    Number(node.dataset.agentDbId||node.dataset.agentId)===Number(productTourTaskDemo.agentId)
+  );
+  if(!personNode||!agentNode||!viewport)return false;
+  if(activeSection!=="map")openSection("map");
+  $("agentDetailOverlay")?.classList.add("hidden");
+  window.ARBRPeopleMap?.close?.();
+  if(!productTourTaskDemoOriginalView){
+    productTourTaskDemoOriginalView={x:mapX,y:mapY,scale:mapScale};
+  }
+  document.querySelectorAll(".tour-task-person-target,.tour-task-agent-target").forEach(node=>
+    node.classList.remove("tour-task-person-target","tour-task-agent-target")
+  );
+  personNode.classList.add("tour-task-person-target");
+  agentNode.classList.add("tour-task-agent-target");
+  const px=parseFloat(personNode.style.left),py=parseFloat(personNode.style.top);
+  const ax=parseFloat(agentNode.style.left),ay=parseFloat(agentNode.style.top);
+  if(![px,py,ax,ay].every(Number.isFinite))return false;
+  const personW=personNode.offsetWidth||160,personH=personNode.offsetHeight||90;
+  const agentW=agentNode.offsetWidth||210,agentH=agentNode.offsetHeight||120;
+  const minX=Math.min(px-personW/2,ax-agentW/2),maxX=Math.max(px+personW/2,ax+agentW/2);
+  const minY=Math.min(py-personH/2,ay-agentH/2),maxY=Math.max(py+personH/2,ay+agentH/2);
+  const cardRect=$("productTour")?.querySelector(".tour-card")?.getBoundingClientRect();
+  const viewRect=viewport.getBoundingClientRect();
+  const availableWidth=Math.max(180,Math.min(viewRect.width-36,window.innerWidth-36));
+  const availableHeight=Math.max(120,(cardRect?.top??viewRect.bottom)-viewRect.top-38);
+  const spanX=Math.max(1,maxX-minX+90),spanY=Math.max(1,maxY-minY+90);
+  const scale=Math.max(.28,Math.min(1.15,availableWidth/spanX,availableHeight/spanY));
+  const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
+  const targetX=viewRect.left+viewRect.width/2;
+  const targetY=viewRect.top+availableHeight*.5;
+  mapScale=scale;
+  mapX=targetX-viewRect.left-centerX*scale;
+  mapY=targetY-viewRect.top-centerY*scale;
+  applyMapTransform();
+  return true;
+}
+function restoreProductTourTaskDemoView(){
+  document.querySelectorAll(".tour-task-person-target,.tour-task-agent-target").forEach(node=>
+    node.classList.remove("tour-task-person-target","tour-task-agent-target")
+  );
+  if(productTourTaskDemoOriginalView){
+    mapX=productTourTaskDemoOriginalView.x;
+    mapY=productTourTaskDemoOriginalView.y;
+    mapScale=productTourTaskDemoOriginalView.scale;
+    applyMapTransform();
+    productTourTaskDemoOriginalView=null;
+  }
+}
 function stopProductTourTaskDemo(){
   if(productTourTaskDemo){
     window.ARBRPeopleMap?.showTourTaskLink?.(productTourTaskDemo.userId,productTourTaskDemo.agentId,false);
   }
+  restoreProductTourTaskDemoView();
   productTourTaskDemo=null;
   const button=$("tourTaskDemoButton");
   if(button)button.remove();
@@ -1543,6 +1610,20 @@ function startProductTourTaskDemo(){
   button.addEventListener("click",()=>{
     if(!productTourTaskDemo)return;
     productTourTaskDemo.taken=!productTourTaskDemo.taken;
+    if(productTourTaskDemo.taken){
+      const focused=focusProductTourTaskNodes();
+      if(!focused){
+        productTourTaskDemo.taken=false;
+        $("tourDescription").textContent="Не удалось одновременно показать оба блока на карте. Проверь, что узел сотрудника и узел выбранного агента загружены.";
+      }
+    }else{
+      window.ARBRPeopleMap?.showTourTaskLink?.(
+        productTourTaskDemo.userId,
+        productTourTaskDemo.agentId,
+        false
+      );
+      restoreProductTourTaskDemoView();
+    }
     window.ARBRPeopleMap?.showTourTaskLink?.(
       productTourTaskDemo.userId,
       productTourTaskDemo.agentId,
@@ -1553,8 +1634,9 @@ function startProductTourTaskDemo(){
       ?"Задача «"+productTourTaskDemo.title+"» условно перешла в статус «В работе». Зелёная пульсирующая линия соединяет твой персональный блок с агентом «"+productTourTaskDemo.agentName+"». В реальной работе такая связь отображается после успешного назначения задачи."
       :"Задача снова показана как новая. Нажми кнопку, чтобы повторить демонстрацию.";
     $("tourTip").textContent=productTourTaskDemo.taken
-      ?"Линия показывает, к какому агенту относится твоя активная задача. Нажми «Сбросить демонстрацию», чтобы убрать учебную связь."
+      ?"Линия показывает, к какому агенту относится твоя активная задача. Оба блока автоматически помещены в видимую область карты. Нажми «Сбросить демонстрацию», чтобы убрать учебную связь."
       :"Учебная связь не сохраняется в базе и не влияет на реальные задачи.";
+    $("tourTip").appendChild(button);
   });
   $("tourTip").appendChild(button);
 }
