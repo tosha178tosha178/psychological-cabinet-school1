@@ -1,7 +1,7 @@
 
 /*
  * ARBR — People Map Integration
- * Версия 2.1
+ * Версия 2.2
  *
  * Один персональный узел на пользователя.
  * Просмотр профилей всеми участниками.
@@ -824,6 +824,7 @@
     if (!content) return;
 
     const isSelf = number(person.id) === currentUserId() || Boolean(person.is_current_user);
+    const profileEmoji = person.profile_emoji || (String(person.role || '').toLowerCase() === 'director' ? '👑' : '👤');
     const director =
       String(person.role || '').toLowerCase() === 'director' ||
       Boolean(person.is_director);
@@ -997,61 +998,58 @@
 
   function renderPeople() {
     const container = $('#mapNodes');
-
     if (!container || !state.loaded) return;
 
-    container.querySelectorAll('.arbr-person-node')
-      .forEach(node => node.remove());
+    const existing = new Map(
+      Array.from(container.querySelectorAll('.arbr-person-node'))
+        .map(node => [String(node.dataset.personId), node])
+    );
+    const activeIds = new Set();
 
     state.people.forEach((person, index) => {
+      const id = String(person.id);
+      activeIds.add(id);
       const position = getPersonPosition(person, index);
-      const node = document.createElement('div');
+      let node = existing.get(id);
 
       const director =
         String(person.role || '').toLowerCase() === 'director' ||
         Boolean(person.is_director);
-
       const isSelf = number(person.id) === currentUserId();
 
-      node.className = 'arbr-person-node';
-      node.dataset.personId = String(person.id);
-
-      if (isSelf) node.classList.add('current');
-      if (director) node.classList.add('director');
-
-      if (number(state.selectedPersonId) === number(person.id)) {
-        node.classList.add('selected');
+      if (!node) {
+        node = document.createElement('div');
+        node.className = 'arbr-person-node';
+        node.dataset.personId = id;
+        node.addEventListener('click', event => {
+          if (node.dataset.wasDragged === '1') {
+            node.dataset.wasDragged = '0';
+            return;
+          }
+          event.stopPropagation();
+          openPersonCard(node.dataset.personId);
+        });
+        node.addEventListener('pointerdown', event => {
+          const current = state.people.find(item => String(item.id) === String(node.dataset.personId));
+          if (current) startPersonDrag(event, node, current);
+        });
+        container.appendChild(node);
       }
 
+      node.classList.toggle('current', isSelf);
+      node.classList.toggle('director', director);
+      node.classList.toggle('selected', number(state.selectedPersonId) === number(person.id));
       node.style.left = `${position.x}px`;
       node.style.top = `${position.y}px`;
-
       node.innerHTML = `
-        <span class="person-icon">${director ? '👑' : '👤'}</span>
-        <span class="person-name">
-          ${escapeHtml(personName(person))}
-        </span>
-        <span class="person-role">
-          ${escapeHtml(personRole(person))}
-        </span>
+        <span class="person-icon">${escapeHtml(person.profile_emoji || (director ? '👑' : '👤'))}</span>
+        <span class="person-name">${escapeHtml(personName(person))}</span>
+        <span class="person-role">${escapeHtml(personRole(person))}</span>
       `;
-
-      node.addEventListener('click', event => {
-        if (node.dataset.wasDragged === '1') {
-          node.dataset.wasDragged = '0';
-          return;
-        }
-
-        event.stopPropagation();
-        openPersonCard(person.id);
-      });
-
-      node.addEventListener('pointerdown', event => {
-        startPersonDrag(event, node, person);
-      });
-
-      container.appendChild(node);
+      existing.delete(id);
     });
+
+    existing.forEach(node => node.remove());
   }
 
   function mapScreenToWorld(clientX, clientY) {
@@ -1503,6 +1501,7 @@
     render: renderPeople,
     openPerson: openPersonCard,
     close: closePersonCard,
+    isInteracting: () => state.dragPointerId !== null,
     getState: () => ({
       people: state.people,
       links: state.links,
