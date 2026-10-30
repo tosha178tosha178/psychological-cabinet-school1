@@ -979,13 +979,54 @@ function addOverlayActions(section){
       `;
       overlayBody.appendChild(requests);
 
-      const staff=document.createElement("div");
-      staff.className="panel";
-      staff.id="manageEmployeesPanel";
       const activeStaff=people.filter(person=>
         ["employee","tester","marketer","it","accountant"].includes(String(person.role||"").toLowerCase())
         && Number(person.id)!==Number(currentUser?.id)
       );
+
+      const walletBalances=document.createElement("div");
+      walletBalances.className="panel";
+      walletBalances.id="employeeWalletBalancesPanel";
+      walletBalances.innerHTML=`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>Кошельки и балансы ARBR</h2><div class="form-note">Адреса Rabby Wallet и внутренние балансы сотрудников. Начисление меняет учётный баланс в Agent Hub, но не отправляет токены в блокчейне.</div></div>
+          <span class="pill green">${activeStaff.length} сотрудников</span>
+        </div>
+        ${activeStaff.length?activeStaff.map(person=>{
+          const balance=person.balance&&typeof person.balance==="object"?person.balance:{};
+          const raw=balance.amount;
+          const amount=raw===null||raw===undefined||raw===""?0:Number(raw);
+          const formatted=Number.isFinite(amount)?amount.toLocaleString("ru-RU",{maximumFractionDigits:6}):"0";
+          const wallet=String(person.wallet_address||"");
+          return `
+            <article class="panel" style="background:#0b2118;margin:10px 0;padding:13px">
+              <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+                <div>
+                  <div style="font-weight:800">${escapeHTML(person.display_name||person.username||"Сотрудник")}</div>
+                  <div class="muted" style="font-size:12px;margin-top:3px">${escapeHTML(person.username||"")} · ${escapeHTML(person.role||"employee")}</div>
+                </div>
+                <span class="pill green">${escapeHTML(formatted)} ARBR</span>
+              </div>
+              <div style="margin-top:10px">
+                <div class="form-note" style="margin:0 0 4px">Адрес Rabby Wallet</div>
+                <div style="font-size:12px;overflow-wrap:anywhere;color:${wallet?"#b8ffd4":"#91ad9c"}">${wallet?escapeHTML(wallet):"Кошелёк не привязан"}</div>
+              </div>
+              <div class="form-grid" style="margin-top:8px">
+                <div><label for="creditAmount-${Number(person.id)}">Начислить ARBR</label><input id="creditAmount-${Number(person.id)}" type="number" min="0.000001" max="1000000000" step="0.000001" inputmode="decimal" placeholder="Например, 150"></div>
+                <div><label for="creditNote-${Number(person.id)}">Основание (необязательно)</label><input id="creditNote-${Number(person.id)}" maxlength="500" placeholder="Например, выполнение задачи"></div>
+              </div>
+              <div class="form-actions" style="margin-top:10px">
+                <button class="btn" id="creditButton-${Number(person.id)}" type="button" onclick="creditEmployeeBalance(${Number(person.id)})">＋ Начислить токены</button>
+              </div>
+            </article>
+          `;
+        }).join(""):'<div class="empty-state">Активных сотрудников пока нет.</div>'}
+      `;
+      overlayBody.appendChild(walletBalances);
+
+      const staff=document.createElement("div");
+      staff.className="panel";
+      staff.id="manageEmployeesPanel";
       staff.innerHTML=`
         <div class="section-heading" style="margin-top:0">
           <div><h2>Управление сотрудниками</h2><div class="form-note">Отключение учётной записи запрещает вход, но сохраняет историю задач и результаты.</div></div>
@@ -1017,6 +1058,43 @@ async function deleteEmployee(userId){
     if(activeSection==="more")openSection("more");
     showToast(response.message||"Учётная запись отключена.");
   }catch(error){showToast(error.message||"Не удалось отключить сотрудника.")}
+}
+async function creditEmployeeBalance(userId){
+  if(!isDirector()){showToast("Начислять ARBR может только директор.");return}
+  const id=Number(userId);
+  const person=people.find(item=>Number(item.id)===id);
+  if(!person){showToast("Сотрудник не найден. Обнови данные.");return}
+  const amountField=$("creditAmount-"+id);
+  const noteField=$("creditNote-"+id);
+  const button=$("creditButton-"+id);
+  const amount=String(amountField?.value||"").trim().replace(",",".");
+  if(!/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/.test(amount)||Number(amount)<=0||Number(amount)>1000000000){
+    showToast("Укажи сумму больше нуля, не более 1 000 000 000 ARBR и максимум 6 знаков после запятой.");
+    amountField?.focus();return;
+  }
+  if(!confirm("Начислить "+amount+" ARBR сотруднику «"+(person.display_name||person.username||"Сотрудник")+"»?"))return;
+  if(!button)return;
+  if(!button.dataset.operationKey){
+    button.dataset.operationKey=(window.crypto&&typeof window.crypto.randomUUID==="function")
+      ?window.crypto.randomUUID()
+      :(Date.now().toString(16)+"-"+Math.random().toString(16).slice(2)+"-"+Math.random().toString(16).slice(2));
+  }
+  button.disabled=true;button.textContent="Начисление…";
+  try{
+    const result=await apiRequest("credit_employee_balance",{
+      user_id:id,
+      amount,
+      note:String(noteField?.value||"").trim(),
+      operation_key:button.dataset.operationKey
+    });
+    button.dataset.operationKey="";
+    await refreshData(false);
+    if(activeSection==="more")openSection("more");
+    showToast(result.message||"Баланс ARBR обновлён.");
+  }catch(error){
+    showToast(error.message||"Не удалось начислить ARBR.");
+    button.disabled=false;button.textContent="＋ Начислить токены";
+  }
 }
 async function resolvePasswordReset(requestId){
   if(!isDirector()){showToast("Менять пароли может только директор.");return}
