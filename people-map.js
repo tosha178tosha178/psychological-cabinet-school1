@@ -17,6 +17,7 @@
   if (window.ARBRPeopleMap) return;
 
   const API_URL = 'api.php';
+  const PROFILE_EMOJIS = ['🌳','🌱','🌿','🍀','🌲','🌴','🌵','🌻','🌼','🌸','🍃','🌍','⭐','✨','🦋','🐝','🦉','🦊','🐢','💚','💎','🔥','🚀','🪴'];
 
   const state = {
     loaded: false,
@@ -897,7 +898,7 @@
         <div class="arbr-person-emoji-editor">
           <small>Изменить иконку профиля</small>
           <div class="arbr-person-emoji-grid">
-${emojiButtons}
+${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" onclick="window.ARBRPeopleMapChooseEmoji('${emoji}')" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
           </div>
         </div>
       ` : ''}
@@ -980,7 +981,7 @@ ${emojiButtons}
   }
 
   async function chooseOwnProfileEmoji(emoji) {
-    const allowed = ['🌳','🌱','🌿','🍀','🌲','🌴','🌵','🌻','🌼','🌸','🍃','🌍','⭐','✨','🦋','🐝','🦉','🦊','🐢','💚','💎','🔥','🚀','🪴'];
+    const allowed = PROFILE_EMOJIS;
     if (!allowed.includes(emoji)) return;
 
     const person = state.people.find(item => number(item.id) === currentUserId());
