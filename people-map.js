@@ -767,7 +767,10 @@
       const style = document.createElement('style');
       style.id = 'arbrPersonEmojiStyles';
       style.textContent = `
-        .arbr-person-emoji-editor{margin:12px 0 16px;padding:12px;border:1px solid #28533d;border-radius:13px;background:#0b2118}
+        .arbr-person-avatar.is-editable{cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+        .arbr-person-avatar.is-editable:hover,.arbr-person-avatar.is-editable:focus-visible{border-color:#7df4ba;box-shadow:0 0 16px #59e6a566;transform:translateY(-1px);outline:none}
+        .arbr-person-emoji-editor{display:none;margin:12px 0 16px;padding:12px;border:1px solid #28533d;border-radius:13px;background:#0b2118}
+        .arbr-person-emoji-editor.open{display:block}
         .arbr-person-emoji-editor>small{display:block;margin-bottom:9px;color:#a8c6b4;font-size:11px}
         .arbr-person-emoji-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
         .arbr-person-emoji-option{height:38px;border:1px solid #28533d;border-radius:9px;background:#102a20;font-size:21px}
@@ -891,11 +894,15 @@
       : '<span class="arbr-person-empty">Нет активных связей</span>';
 
     content.innerHTML = `
-      <div class="arbr-person-avatar">
-        ${escapeHtml(profileEmoji)}
-      </div>
       ${isSelf ? `
-        <div class="arbr-person-emoji-editor">
+        <button type="button" class="arbr-person-avatar is-editable" id="arbrOwnProfileAvatar" onclick="window.ARBRPeopleMapToggleEmojiPicker()" aria-label="Изменить аватарку" aria-expanded="false" title="Нажмите, чтобы выбрать эмодзи">
+          ${escapeHtml(profileEmoji)}
+        </button>
+      ` : `
+        <div class="arbr-person-avatar">${escapeHtml(profileEmoji)}</div>
+      `}
+      ${isSelf ? `
+        <div class="arbr-person-emoji-editor" id="arbrProfileEmojiEditor">
           <small>Изменить иконку профиля</small>
           <div class="arbr-person-emoji-grid">
 ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" onclick="window.ARBRPeopleMapChooseEmoji('${emoji}')" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
@@ -978,6 +985,14 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
         </div>
       ` : ''}
     `;
+  }
+
+  function toggleOwnProfileEmojiPicker() {
+    const avatar = document.getElementById('arbrOwnProfileAvatar');
+    const editor = document.getElementById('arbrProfileEmojiEditor');
+    if (!avatar || !editor) return;
+    const opened = editor.classList.toggle('open');
+    avatar.setAttribute('aria-expanded', opened ? 'true' : 'false');
   }
 
   async function chooseOwnProfileEmoji(emoji) {
@@ -1539,6 +1554,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
   }
 
   window.ARBRPeopleMapChooseEmoji = chooseOwnProfileEmoji;
+  window.ARBRPeopleMapToggleEmojiPicker = toggleOwnProfileEmojiPicker;
 
   window.ARBRPeopleMap = {
     reload: loadData,
