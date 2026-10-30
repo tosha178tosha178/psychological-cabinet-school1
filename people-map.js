@@ -895,7 +895,7 @@
 
     content.innerHTML = `
       ${isSelf ? `
-        <button type="button" class="arbr-person-avatar is-editable" id="arbrOwnProfileAvatar" onclick="window.ARBRPeopleMapToggleEmojiPicker()" aria-label="Изменить аватарку" aria-expanded="false" title="Нажмите, чтобы выбрать эмодзи">
+        <button type="button" class="arbr-person-avatar is-editable" id="arbrOwnProfileAvatar" aria-label="Изменить аватарку" aria-expanded="false" title="Нажмите, чтобы выбрать эмодзи">
           ${escapeHtml(profileEmoji)}
         </button>
       ` : `
@@ -905,7 +905,7 @@
         <div class="arbr-person-emoji-editor" id="arbrProfileEmojiEditor">
           <small>Изменить иконку профиля</small>
           <div class="arbr-person-emoji-grid">
-${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" onclick="window.ARBRPeopleMapChooseEmoji('${emoji}')" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
+${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
           </div>
         </div>
       ` : ''}
@@ -985,6 +985,13 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
         </div>
       ` : ''}
     `;
+
+    // Direct listeners also work when Content-Security-Policy blocks inline onclick.
+    const avatarButton = content.querySelector('#arbrOwnProfileAvatar');
+    if (avatarButton) avatarButton.addEventListener('click', toggleOwnProfileEmojiPicker);
+    content.querySelectorAll('.arbr-person-emoji-option').forEach(button => {
+      button.addEventListener('click', () => chooseOwnProfileEmoji(button.textContent.trim()));
+    });
   }
 
   function toggleOwnProfileEmojiPicker() {
