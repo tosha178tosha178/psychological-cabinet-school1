@@ -1004,11 +1004,8 @@
       Array.from(container.querySelectorAll('.arbr-person-node'))
         .map(node => [String(node.dataset.personId), node])
     );
-    const activeIds = new Set();
-
     state.people.forEach((person, index) => {
       const id = String(person.id);
-      activeIds.add(id);
       const position = getPersonPosition(person, index);
       let node = existing.get(id);
 
