@@ -980,7 +980,7 @@ ${emojiButtons}
   }
 
   async function chooseOwnProfileEmoji(emoji) {
-    const allowed = ${JSON.stringify(emojis)};
+    const allowed = ['🌳','🌱','🌿','🍀','🌲','🌴','🌵','🌻','🌼','🌸','🍃','🌍','⭐','✨','🦋','🐝','🦉','🦊','🐢','💚','💎','🔥','🚀','🪴'];
     if (!allowed.includes(emoji)) return;
 
     const person = state.people.find(item => number(item.id) === currentUserId());
