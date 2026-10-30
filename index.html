@@ -552,6 +552,12 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
     #mapNodes .arbr-person-node.tour-task-person-target,
     #mapNodes .node.tour-task-agent-target{outline-offset:5px;animation-duration:1.5s}
   }
+/* На компьютере увеличиваем именно два узла учебной демонстрации; мобильный вид не меняем. */
+@media(min-width:601px){
+  #mapNodes .arbr-person-node.tour-task-person-target{transform:translate(-50%,-50%) scale(1.32)!important;transform-origin:center center}
+  #mapNodes .node.tour-task-agent-target{transform:scale(1.32)!important;transform-origin:center center}
+  .tour-overlay.tour-task-focus-mode .tour-card{width:min(370px,calc(100vw - 36px));padding:15px 17px}
+}
 </style>
 </head>
 <body>
@@ -1552,17 +1558,20 @@ function focusProductTourTaskNodes(){
   if(![px,py,ax,ay].every(Number.isFinite))return false;
   const personW=personNode.offsetWidth||160,personH=personNode.offsetHeight||90;
   const agentW=agentNode.offsetWidth||210,agentH=agentNode.offsetHeight||120;
-  const minX=Math.min(px-personW/2,ax-agentW/2),maxX=Math.max(px+personW/2,ax+agentW/2);
-  const minY=Math.min(py-personH/2,ay-agentH/2),maxY=Math.max(py+personH/2,ay+agentH/2);
-  const cardRect=$("productTour")?.querySelector(".tour-card")?.getBoundingClientRect();
+  // У сотрудника координаты задают центр карточки, у агента — левый верхний угол.
+  const agentCenterX=ax+agentW/2,agentCenterY=ay+agentH/2;
+  const minX=Math.min(px-personW/2,agentCenterX-agentW/2),maxX=Math.max(px+personW/2,agentCenterX+agentW/2);
+  const minY=Math.min(py-personH/2,agentCenterY-agentH/2),maxY=Math.max(py+personH/2,agentCenterY+agentH/2);
   const viewRect=viewport.getBoundingClientRect();
-  const availableWidth=Math.max(180,Math.min(viewRect.width-36,window.innerWidth-36));
-  const availableHeight=Math.max(120,(cardRect?.top??viewRect.bottom)-viewRect.top-38);
-  const spanX=Math.max(1,maxX-minX+90),spanY=Math.max(1,maxY-minY+90);
-  const scale=Math.max(.28,Math.min(1.15,availableWidth/spanX,availableHeight/spanY));
+  const isDesktop=window.matchMedia("(min-width: 601px)").matches;
+  const availableWidth=Math.max(180,isDesktop?viewRect.width*.76:Math.min(viewRect.width-36,window.innerWidth-36));
+  const availableHeight=Math.max(120,isDesktop?viewRect.height*.78:viewRect.height*.62);
+  const spanX=Math.max(1,maxX-minX+(isDesktop?150:90)),spanY=Math.max(1,maxY-minY+(isDesktop?150:90));
+  const maxScale=isDesktop?1.7:1.15;
+  const scale=Math.max(.28,Math.min(maxScale,availableWidth/spanX,availableHeight/spanY));
   const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
-  const targetX=viewRect.left+viewRect.width/2;
-  const targetY=viewRect.top+availableHeight*.5;
+  const targetX=viewRect.left+viewRect.width*(isDesktop?.40:.5);
+  const targetY=viewRect.top+availableHeight*(isDesktop?.48:.5);
   mapScale=scale;
   mapX=targetX-viewRect.left-centerX*scale;
   mapY=targetY-viewRect.top-centerY*scale;
