@@ -48,12 +48,12 @@ header { position:fixed;z-index:50;top:0;left:0;right:0;height:var(--top-h);padd
 h1 { font-size:18px;margin:0;color:var(--green);letter-spacing:-.4px;line-height:1.2; }
 .header-sub { color:var(--muted);font-size:10px;line-height:1.3;margin-top:3px; }
 .header-right { margin-left:auto;display:flex;align-items:center;gap:7px; }
-.header-profile{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 9px 4px 5px;border:1px solid #28533d;border-radius:14px;background:rgba(12,39,27,.88)}
-.header-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #3a805b;border-radius:11px;background:linear-gradient(145deg,#1e6b4a,#0c3021);font-size:22px;box-shadow:0 0 14px #32d98c20}
-.header-profile-meta{display:grid;gap:2px;min-width:0}
-.header-profile-meta>strong{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#e9fff1}
-.header-balance{display:flex;align-items:center;gap:5px;color:#9af0bd;font-size:11px;white-space:nowrap}
-.header-balance img{width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 0 4px #78ffb8)}
+.header-profile{display:flex;align-items:center;gap:10px;min-width:0;padding:5px 12px 5px 6px;border:1px solid #28533d;border-radius:14px;background:rgba(12,39,27,.88)}
+.header-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #54b981;border-radius:13px;background:radial-gradient(circle at 35% 25%,#287a50,#0c3021 72%);font-size:32px;line-height:1;box-shadow:0 0 0 2px #38d98b24,0 0 20px #32d98c45}
+.header-profile-meta{display:flex;align-items:center;min-width:0}
+.header-profile-meta>strong{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:800;color:#e9fff1}
+.header-balance{display:flex;align-items:center;gap:8px;min-height:48px;margin-left:2px;padding:5px 13px;border:1px solid #347d59;border-radius:13px;background:linear-gradient(145deg,#123b29,#092117);color:#aaffca;font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 0 16px #32d98c20}
+.header-balance img{width:29px;height:29px;object-fit:contain;filter:drop-shadow(0 0 7px #78ffb8)}
 .profile-emoji-picker{position:absolute;right:110px;top:calc(100% + 9px);z-index:130;width:min(300px,calc(100vw - 24px));padding:12px;border:1px solid #347d59;border-radius:15px;background:linear-gradient(145deg,#102c20,#071710);box-shadow:0 16px 42px #000b}
 .profile-emoji-picker-title{font-size:12px;font-weight:800;color:#c9f8dc;margin-bottom:10px}
 .profile-emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -288,8 +288,8 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
   header { padding-left:10px;padding-right:10px; }
   h1 { font-size:16px; }.header-sub { display:none; }.brand-mark { width:35px;height:35px; }
   .header-right .online { display:none; }.header-action { min-width:35px;height:35px; }
-  .header-profile{gap:5px;padding:3px 6px 3px 3px}.header-avatar{width:34px;height:34px;flex-basis:34px;font-size:20px}
-  .header-profile-meta>strong{max-width:86px;font-size:10px}.header-balance{font-size:10px}.header-balance img{width:14px;height:14px}
+  .header-profile{gap:6px;padding:3px 7px 3px 3px}.header-avatar{width:42px;height:42px;flex-basis:42px;font-size:28px}
+  .header-profile-meta>strong{max-width:82px;font-size:10px}.header-balance{gap:5px;min-height:42px;margin-left:0;padding:4px 7px;font-size:12px}.header-balance img{width:23px;height:23px}
   .profile-emoji-picker{right:78px}.profile-emoji-grid{grid-template-columns:repeat(6,1fr)}
   .map-toolbar { top:7px;left:7px;right:7px;padding:7px;gap:6px; }
   .map-title { font-size:12px; }.map-legend { gap:6px;font-size:9px; }.map-zoom button { width:31px;height:31px; }
@@ -317,9 +317,9 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
         <button type="button" class="header-avatar" id="headerProfileEmoji" onclick="toggleProfileEmojiPicker()" aria-label="Изменить эмодзи профиля" title="Изменить эмодзи профиля">🌳</button>
         <div class="header-profile-meta">
           <strong id="headerProfileName">Пользователь</strong>
-          <span class="header-balance"><img src="/favicon.svg" alt=""><b id="headerProfileBalance">0 ARBR</b></span>
         </div>
       </div>
+      <div class="header-balance" aria-label="Баланс токенов ARBR"><img src="/favicon.svg" alt="ARBR"><b id="headerProfileBalance">0 ARBR</b></div>
       <div class="profile-emoji-picker hidden" id="profileEmojiPicker" role="dialog" aria-label="Выбор эмодзи профиля">
         <div class="profile-emoji-picker-title">Выбери эмодзи профиля</div>
         <div class="profile-emoji-grid" id="profileEmojiGrid"></div>
