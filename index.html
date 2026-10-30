@@ -341,7 +341,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
   body.arbr-person-tour-active #arbrPersonDrawer .person-close{position:sticky;top:0}
 }
 @media(max-width:600px){.tour-overlay.tour-demo-mode{align-items:flex-end!important;justify-content:center!important;padding:65px 10px calc(78px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
-.tour-target{position:relative!important;z-index:145!important;outline:3px solid #9dffbd!important;outline-offset:5px!important;border-radius:12px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
+.tour-overlay.tour-tab-mode{background:rgba(1,9,5,.38)!important;backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;pointer-events:none}.tour-overlay.tour-tab-mode .tour-card{pointer-events:auto}.tour-target{position:relative!important;z-index:145!important;outline:3px solid #9dffbd!important;outline-offset:5px!important;border-radius:12px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
 .tour-raised{z-index:145!important;position:relative!important}
 @keyframes tourPulse{0%,100%{outline-color:#9dffbd;box-shadow:0 0 0 7px #47dc8038,0 0 18px #70ffa580}50%{outline-color:#fff;box-shadow:0 0 0 11px #47dc8060,0 0 34px #70ffa5d0}}
 @media(max-width:600px){.map-help-launch{min-height:31px;padding:0 8px;font-size:10px;gap:4px}.map-help-launch .help-icon{font-size:15px}.tour-overlay{padding:12px 10px calc(12px + env(safe-area-inset-bottom))}.tour-card{padding:19px 17px 15px;border-radius:17px}.tour-card h2{font-size:24px}.tour-card p{font-size:16px}.tour-tip{font-size:13px}.tour-actions{gap:6px}.tour-actions .btn{min-height:42px;padding:0 12px;font-size:13px}}
@@ -1498,9 +1498,9 @@ function productTourSteps(){
     {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
     {selector:"#mapNodes",title:"Личные карточки сотрудников",text:"Нажатие на узел сотрудника открывает его личную карточку справа. В карточке можно посмотреть профиль, роль, баланс ARBR и доступную информацию о работе сотрудника. Сейчас на карте показан пример такой карточки.",tip:"В обычной работе нажми на любого сотрудника — его карточка появится справа. Нажми «Далее», чтобы продолжить обучение.",demoPerson:true},
     {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"На карте показан один и тот же агент. Сначала он подсвечен красным ореолом — это означает, что у направления есть новые задачи, которые сотрудник может взять в работу.",tip:"Изучи красный ореол. Когда будешь готов, нажми «Далее» — подсветка этого же агента изменится на синюю.",demoGlow:true},
-    {selector:".nav-btn[data-section=\"agents\"]",title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
-    {selector:".nav-btn[data-section=\"overview\"]",title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
-    {selector:".nav-btn.map-app-launch",title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
+    {selector:".nav-btn[data-section=\"agents\"]",highlightTab:true,title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
+    {selector:".nav-btn[data-section=\"overview\"]",highlightTab:true,title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
+    {selector:".nav-btn.map-app-launch",highlightTab:true,title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
     {selector:"#headerWalletButton",title:"Баланс ARBR и кошелёк",text:"В верхней панели отображается внутренний баланс ARBR твоего аккаунта. Нажатие открывает настройки адреса Rabby Wallet.",tip:"Внутренний баланс в Agent Hub — это учёт начислений в системе, а не автоматический перевод токенов в блокчейне."},
     {selector:".header-right button[onclick=\"exportData()\"]",title:"Экспорт данных",text:"Кнопка со стрелкой в верхней панели сохраняет экспорт данных сети в JSON. Это полезно для резервной копии и переноса информации.",tip:"Храни экспортированные файлы в надёжном месте."}
   ];
@@ -1517,6 +1517,7 @@ function renderProductTourStep(){
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   const step=steps[productTourIndex];
   productTourCurrentTarget=document.querySelector(step.selector);
+  $("productTour")?.classList.toggle("tour-tab-mode",!!step.highlightTab);
   if(productTourCurrentTarget){
     productTourCurrentTarget.classList.add("tour-target");
     const parent=productTourCurrentTarget.closest("header,.bottom-nav,#mapPanel");
@@ -1562,6 +1563,7 @@ function closeProductTour(){
   stopProductTourPersonDemo();
   stopProductTourSelfDemo();
   $("productTour")?.classList.add("hidden");
+  $("productTour")?.classList.remove("tour-tab-mode");
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   productTourCurrentTarget=null;
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
