@@ -682,10 +682,14 @@
         box-shadow:0 0 20px rgba(45,220,150,.09);
       }
       .arbr-token-mark{
-        width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+        width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;
         border:1px solid rgba(125,244,186,.62);border-radius:50%;
-        color:#caffdf;background:radial-gradient(circle,#267d53,#0b3020 72%);
-        box-shadow:0 0 14px rgba(67,226,148,.25);font-size:21px;
+        background:radial-gradient(circle,rgba(38,125,83,.72),rgba(11,48,32,.92) 72%);
+        box-shadow:0 0 14px rgba(67,226,148,.25);overflow:hidden;
+      }
+      .arbr-token-mark img{
+        display:block;width:31px;height:31px;object-fit:contain;
+        filter:drop-shadow(0 0 5px rgba(120,255,184,.55));
       }
       .arbr-person-balance small{display:block;color:#91c9ac;font-size:10px;margin-bottom:4px}
       .arbr-person-balance strong{display:block;color:#b8ffd4;font-size:19px;font-weight:800;overflow-wrap:anywhere}
@@ -819,7 +823,7 @@
     const content = $('#arbrPersonCardContent');
     if (!content) return;
 
-    const isSelf = number(person.id) === currentUserId();
+    const isSelf = number(person.id) === currentUserId() || Boolean(person.is_current_user);
     const director =
       String(person.role || '').toLowerCase() === 'director' ||
       Boolean(person.is_director);
@@ -935,7 +939,7 @@
         <div class="arbr-person-section">
           <h4>Баланс токена ARBR</h4>
           <div class="arbr-person-balance">
-            <span class="arbr-token-mark" aria-hidden="true">🌳</span>
+            <span class="arbr-token-mark" aria-hidden="true"><img src="/favicon.svg" alt="" loading="eager"></span>
             <span><small>Ваш личный баланс</small><strong>${escapeHtml(balanceAmount)} ${escapeHtml(balanceCurrency)}</strong></span>
           </div>
         </div>
@@ -1073,11 +1077,15 @@
   function startPersonDrag(event, node, person) {
     if (event.button !== undefined && event.button !== 0) return;
 
+    // Перехватываем pointerdown у всех персональных узлов.
+    // Иначе событие всплывает до mapViewport, который захватывает
+    // указатель для перемещения карты и мешает открыть чужую карточку.
+    event.stopPropagation();
+
+    // Перемещать по-прежнему можно только собственный узел.
     if (number(person.id) !== currentUserId()) return;
 
     if (state.dragPointerId !== null) return;
-
-    event.stopPropagation();
 
     const pointerId = event.pointerId;
     state.dragPointerId = pointerId;
