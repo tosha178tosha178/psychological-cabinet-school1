@@ -323,7 +323,23 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-person-demo-mode .tour-card{width:min(390px,calc(100vw - 32px));pointer-events:auto}
 .tour-overlay.tour-person-demo-mode .tour-card p{font-size:16px}
 #mapNodes .arbr-person-node.tour-person-target{z-index:1000!important;outline:3px solid #9dffbd!important;outline-offset:7px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
-@media(max-width:600px){.tour-overlay.tour-person-demo-mode{z-index:10060!important;padding:65px 10px 10px;justify-content:flex-end!important}.tour-overlay.tour-person-demo-mode .tour-card{width:min(310px,calc(100vw - 20px));padding:15px}.tour-overlay.tour-person-demo-mode .tour-card h2{font-size:20px}.tour-overlay.tour-person-demo-mode .tour-card p{font-size:13px}}
+@media(max-width:600px){.tour-overlay.tour-person-demo-mode{z-index:10060!important;align-items:flex-end!important;justify-content:flex-end!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-person-demo-mode .tour-card{width:calc(100vw - 20px);max-height:42vh;overflow-y:auto;box-sizing:border-box;padding:13px 14px}.tour-overlay.tour-person-demo-mode .tour-card h2{font-size:19px;margin-bottom:7px}.tour-overlay.tour-person-demo-mode .tour-card p{font-size:12px;line-height:1.35;margin:6px 0}.tour-overlay.tour-person-demo-mode .tour-tip{font-size:11px;line-height:1.3;margin-top:7px}.tour-overlay.tour-person-demo-mode .tour-actions{margin-top:9px}}
+@media(max-width:600px){
+  body.arbr-person-tour-active #arbrPersonBackdrop{display:none!important}
+  body.arbr-person-tour-active #arbrPersonDrawer.arbr-person-drawer,
+  body.arbr-person-tour-active #arbrPersonDrawer.arbr-person-drawer.open{
+    top:8px!important;bottom:auto!important;left:8px!important;right:8px!important;
+    width:auto!important;max-height:43vh!important;height:auto!important;
+    padding:12px!important;border:1px solid rgba(66,220,165,.55)!important;
+    border-radius:16px!important;overflow-y:auto!important;
+    transform:translateX(0)!important;visibility:visible!important;
+    z-index:10061!important;box-shadow:0 12px 34px rgba(0,0,0,.48)!important;
+    background:linear-gradient(155deg,#102a25,#071713 85%)!important
+  }
+  body.arbr-person-tour-active #arbrPersonDrawer .arbr-person-drawer-head{gap:8px;margin-bottom:5px}
+  body.arbr-person-tour-active #arbrPersonDrawer #arbrPersonCardContent{min-width:0}
+  body.arbr-person-tour-active #arbrPersonDrawer .person-close{position:sticky;top:0}
+}
 @media(max-width:600px){.tour-overlay.tour-demo-mode{align-items:flex-end!important;justify-content:center!important;padding:65px 10px calc(78px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
 .tour-target{position:relative!important;z-index:145!important;outline:3px solid #9dffbd!important;outline-offset:5px!important;border-radius:12px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
 .tour-raised{z-index:145!important;position:relative!important}
@@ -1369,6 +1385,7 @@ function startProductTourSelfDemo(){
 function stopProductTourPersonDemo(){
   productTourPersonDemoNode?.classList.remove("tour-person-target");
   productTourPersonDemoNode=null;
+  document.body.classList.remove("arbr-person-tour-active");
   window.ARBRPeopleMap?.close?.();
   $("productTour")?.classList.remove("tour-person-demo-mode");
 }
@@ -1390,6 +1407,9 @@ function startProductTourPersonDemo(){
   $("productTour")?.classList.add("tour-person-demo-mode");
   if(typeof window.ARBRPeopleMap?.openPerson==="function"){
     window.ARBRPeopleMap.openPerson(person.id);
+    if(window.matchMedia("(max-width:600px)").matches){
+      document.body.classList.add("arbr-person-tour-active");
+    }
     $("tourDescription").textContent="Посмотри на карту: узел сотрудника выделен, а его личная карточка уже открыта справа. Именно так работает просмотр профиля — нажимаешь на сотрудника на карте, и сбоку появляется его карточка с данными и доступными действиями.";
     $("tourTip").textContent="В обычной работе просто нажми на любого сотрудника на карте. Его карточка появится справа; чтобы закрыть её, нажми ×.";
   }else{
