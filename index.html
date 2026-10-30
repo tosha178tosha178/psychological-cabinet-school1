@@ -1,56 +1,1496 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Добавить ARBR в MetaMask</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#06130f">
+<title>ARBR — Agent Hub</title>
+<style>
+:root {
+  --bg:#06130f; --panel:#0d2119; --panel2:#102a20; --line:#234838;
+  --text:#edf8f0; --muted:#91ad9c; --green:#59e6a5; --green2:#17ad75;
+  --cyan:#66e8ed; --yellow:#ffd479; --red:#ff8585;
+  --radius:18px; --top-h:64px; --bottom-h:68px;
+}
+* { box-sizing:border-box; }
+html,body { width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y; }
+body { background:#04100b;color:var(--text);font:15px/1.5 Arial,sans-serif; }
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer;transition:filter .2s,transform .2s; }
+button:hover { filter:brightness(1.12); }
+button:active { transform:scale(.98); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible { outline:2px solid var(--green);outline-offset:3px; }
+.hidden { display:none!important; }
+.muted,small { color:var(--muted); }
+.btn { border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;background:var(--green);color:#062117; }
+.btn.secondary { background:#173729;border-color:#2c5741;color:var(--text); }
+.btn.danger { background:#482323;border-color:#754040;color:#ffe4e4; }
+.btn.small { padding:7px 10px;font-size:12px; }
+.btn-row { display:flex;gap:7px;flex-wrap:wrap;align-items:center; }
+input,select,textarea { width:100%;background:#071710;color:var(--text);border:1px solid #2b4e3c;border-radius:10px;padding:11px 12px; }
+textarea { resize:vertical;min-height:95px; }
+label { display:block;margin:14px 0 6px;font-size:13px;color:#c4d9ca;font-weight:600; }
+.form-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px; }
+.form-grid .full { grid-column:1/-1; }
+.form-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:17px; }
+.form-note { font-size:12px;color:var(--muted);margin-top:9px; }
+.eyebrow { color:var(--green);font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:bold; }
+.section-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 13px; }
+.section-heading h2 { margin:0;font-size:20px;letter-spacing:-.3px; }
+.panel,.agent,.metric { background:linear-gradient(145deg,rgba(16,42,32,.97),rgba(10,29,22,.97));border:1px solid var(--line);border-radius:var(--radius); }
+.panel { padding:18px;margin-bottom:14px; }
+.pill { display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid #2b4e3c;border-radius:30px;color:var(--muted);font-size:11px; }
+.pill.green { color:var(--green);border-color:#347d59; }
+header { position:fixed;z-index:50;top:0;left:0;right:0;height:var(--top-h);padding:env(safe-area-inset-top) 14px 0;background:rgba(5,17,12,.88);backdrop-filter:blur(18px);border-bottom:1px solid #234838; }
+.header-inner { height:100%;display:flex;align-items:center;gap:10px; }
+.brand { display:flex;align-items:center;gap:10px;min-width:0; }
+.brand-mark { width:38px;height:38px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;font-size:21px;background:linear-gradient(145deg,#1e6b4a,#0c3021);border:1px solid #367a59;box-shadow:0 0 18px #32d98c1a; }
+h1 { font-size:18px;margin:0;color:var(--green);letter-spacing:-.4px;line-height:1.2; }
+.header-sub { color:var(--muted);font-size:10px;line-height:1.3;margin-top:3px; }
+.header-right { margin-left:auto;display:flex;align-items:center;gap:7px; }
+.header-action { border:1px solid #2c5741;background:#173729;color:var(--text);min-width:38px;height:38px;border-radius:11px;font-size:17px; }
+.online { display:flex;align-items:center;gap:6px;color:var(--green);font-size:11px; }
+.online:before { content:"";width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 10px #59e6a5; }
+main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
+.map-panel { position:absolute!important;inset:0!important;width:100%;height:100%;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden;background:#06130f!important;z-index:1; }
+.map-toolbar { position:absolute;z-index:5;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border:1px solid #2a5540;border-radius:14px;background:rgba(5,20,13,.78);backdrop-filter:blur(14px); }
+.map-title { font-weight:800;margin-right:auto;font-size:13px; }
+.map-legend { display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:10px; }
+.legend-item { display:flex;align-items:center;gap:5px; }
+.legend-dot { width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px #66e8ed; }
+.legend-dot.idle { background:#799b89;box-shadow:none; }
+.legend-line { width:18px;height:2px;background:#3c8c68; }
+.map-zoom { display:flex;gap:5px; }
+.map-zoom button { width:34px;height:34px;padding:0;font-size:19px; }
+.map-viewport { position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#020a07;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain; }
+.map-viewport.dragging { cursor:grabbing; }
+.nebula { position:absolute;inset:-32%;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 17% 28%,#13d9879c 0%,#0c9b5c5c 16%,transparent 39%),radial-gradient(ellipse at 72% 20%,#0ccbb17d 0%,#087f6759 18%,transparent 40%),radial-gradient(ellipse at 53% 73%,#24ed8a8c 0%,#0e8d4e5c 21%,transparent 43%),radial-gradient(ellipse at 88% 69%,#12c6a46e 0%,#075b4a4d 20%,transparent 42%),radial-gradient(ellipse at 35% 57%,#126b3e8a 0%,#0a452d60 24%,transparent 50%),radial-gradient(ellipse at 50% 45%,#082c1c 0%,#04130c 55%,#020906 78%);animation:nebulaDrift 32s ease-in-out infinite alternate;transform-origin:center;will-change:transform; }
+.nebula:before { content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 25% 18%,#54ffb84f 0%,transparent 27%),radial-gradient(ellipse at 68% 46%,#42ffe54d 0%,transparent 30%),radial-gradient(ellipse at 43% 80%,#38ff9c48 0%,transparent 26%),radial-gradient(ellipse at 85% 32%,#19cda747 0%,transparent 24%),radial-gradient(ellipse at 12% 76%,#20b86e50 0%,transparent 28%);filter:blur(22px);animation:nebulaPulse 11s ease-in-out infinite alternate; }
+.nebula:after { content:"";position:absolute;inset:0;background-image:radial-gradient(2px 2px at 8% 17%,#e5fff3 50%,transparent 100%),radial-gradient(1px 1px at 19% 73%,#b1ffda 50%,transparent 100%),radial-gradient(2px 2px at 32% 28%,#e0fff0 50%,transparent 100%),radial-gradient(1px 1px at 43% 61%,#b1ffda 50%,transparent 100%),radial-gradient(2px 2px at 56% 15%,#d4ffe8 50%,transparent 100%),radial-gradient(2px 2px at 66% 83%,#b1ffda 50%,transparent 100%),radial-gradient(1px 1px at 79% 37%,#d4ffe8 50%,transparent 100%),radial-gradient(2px 2px at 92% 67%,#b1ffda 50%,transparent 100%),radial-gradient(1px 1px at 88% 12%,#d4ffe8 50%,transparent 100%),radial-gradient(1px 1px at 14% 48%,#d4ffe8 50%,transparent 100%),radial-gradient(1px 1px at 62% 39%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 27% 90%,#baffdc 50%,transparent 100%);background-size:100% 100%;opacity:.82;animation:starTwinkle 5.5s ease-in-out infinite alternate; }
+@keyframes nebulaDrift { 0%{transform:translate(-2%,1%) rotate(-2deg) scale(1)}50%{transform:translate(2%,-1%) rotate(1deg) scale(1.07)}100%{transform:translate(-1%,2%) rotate(3deg) scale(1.03)} }
+@keyframes nebulaPulse { 0%{opacity:.55;transform:scale(.95)}100%{opacity:1;transform:scale(1.1)} }
+@keyframes starTwinkle { 0%{opacity:.55}50%{opacity:.95}100%{opacity:.68} }
+#networkSvg { position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none; }
+#networkWorld { transform-origin:0 0; }
+#mapNodes { position:absolute;inset:0;transform-origin:0 0; }
+.edge { stroke:#3b8b65;stroke-width:1.8;opacity:.72;transition:stroke .2s,opacity .2s; }
+.edge.active { stroke:var(--cyan);stroke-width:2.8;opacity:1;filter:drop-shadow(0 0 5px #66e8ed); }
+.node { position:absolute;width:160px;min-height:86px;border:1px solid #2e6248;border-radius:15px;background:linear-gradient(145deg,#143a29f5,#0b2118f5);padding:11px 12px;cursor:grab;touch-action:none;box-shadow:0 8px 25px #0008;transition:border-color .2s,box-shadow .2s,background .2s;z-index:2;backdrop-filter:blur(6px); }
+.node:hover { border-color:#6bdba4; }
+.node.selected { border-color:var(--green);box-shadow:0 0 0 2px #59e6a52a,0 0 25px #59e6a55c; }
+.node.busy { border-color:var(--cyan);animation:activeNodeGlow 2.1s ease-in-out infinite; }
+.node.busy:after { content:"";position:absolute;inset:-5px;border:1px solid #66e8edaa;border-radius:19px;pointer-events:none;animation:activeNodeHalo 2.1s ease-in-out infinite; }
+@keyframes activeNodeGlow { 0%,100%{box-shadow:0 0 8px #27d88930}50%{box-shadow:0 0 20px #27d88970,0 0 32px #66e8ed50} }
+@keyframes activeNodeHalo { 0%,100%{opacity:.25;transform:scale(1)}50%{opacity:1;transform:scale(1.025)} }
+.node-top { display:flex;align-items:center;gap:8px; }
+.node-icon { width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#205039;font-size:16px;flex-shrink:0; }
+.node-name { font-size:12px;font-weight:800;line-height:1.3;overflow-wrap:anywhere; }
+.node-role { font-size:10px;color:#a8c6b4;line-height:1.35;margin-top:7px; }
+.node-status { font-size:10px;color:var(--cyan);margin-top:7px; }
+.node-status.idle { color:#8aa898; }
+.node-status.done { color:#83d4a7; }
+.map-hint { position:absolute;bottom:10px;left:10px;max-width:calc(100% - 20px);background:#071710e8;border:1px solid #234838;border-radius:9px;padding:7px 10px;color:#a9c3b3;font-size:10px;pointer-events:none; }
+.bottom-nav { position:fixed;z-index:60;left:0;right:0;bottom:0;height:calc(var(--bottom-h) + env(safe-area-inset-bottom));padding:5px 8px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:rgba(6,19,15,.96);backdrop-filter:blur(18px);border-top:1px solid #234838; }
+.nav-btn { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;border:1px solid transparent;border-radius:12px;background:transparent;color:#91ad9c;font-size:10px;padding:3px 1px; }
+.nav-btn .nav-icon { font-size:20px;line-height:1.2; }
+.nav-btn.active { color:var(--green);background:#143526;border-color:#285c42; }
+.nav-btn .nav-label { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%; }
+.section-overlay,.agent-detail-overlay { position:fixed;z-index:40;inset:var(--top-h) 0 calc(var(--bottom-h) + env(safe-area-inset-bottom));background:#04100bd9;backdrop-filter:blur(5px);display:flex;align-items:stretch;justify-content:center;padding:12px; }
+.overlay-card { position:relative;width:min(100%,1050px);height:100%;min-height:0;display:flex;flex-direction:column;background:#091b13;border:1px solid #28533d;border-radius:18px;overflow:hidden;box-shadow:0 20px 70px #0008; }
+.overlay-head { flex-shrink:0;display:flex;align-items:center;gap:10px;padding:13px 15px;background:#102a20;border-bottom:1px solid var(--line); }
+.overlay-head h2 { font-size:17px;margin:0; }
+.overlay-head .overlay-close { margin-left:auto; }
+.overlay-body { padding:14px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1; }
+.overlay-body .section-heading:first-child { margin-top:0; }
+.overlay-body .panel { margin-bottom:12px; }
+.overlay-body .metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+.metric { padding:15px;min-width:0; }
+.metric-label { font-size:12px;color:var(--muted); }
+.metric-value { font-size:29px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px; }
+.metric-value.green { color:var(--green); }
+.metric-note { font-size:11px;color:var(--muted); }
+.agent-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.agent { padding:15px;min-width:0; }
+.agent-top { display:flex;align-items:flex-start;gap:10px; }
+.agent-icon { width:40px;height:40px;display:grid;place-items:center;background:#205039;border-radius:12px;font-size:21px;flex-shrink:0; }
+.agent-top h3 { margin:0 0 4px;font-size:15px;overflow-wrap:anywhere; }
+.agent-role { color:#a8c6b4;font-size:12px; }
+.agent-desc { font-size:12px;color:#c3d9cb;margin:13px 0;white-space:pre-wrap;overflow-wrap:anywhere; }
+.agent-stats,.agent-actions { display:flex;gap:6px;flex-wrap:wrap;margin-top:10px; }
+.agent-actions .btn { font-size:11px; }
+.agent-task-list { margin-top:13px;border-top:1px solid #234838;padding-top:10px; }
+.agent-task-list h4 { font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--green);margin:0 0 7px; }
+.agent-task-row { display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #1d3a2b;font-size:12px; }
+.agent-task-row:last-child { border-bottom:0; }
+.agent-task-row .task-title-mini { flex:1;min-width:0;overflow-wrap:anywhere; }
+.agent-task-row button { flex-shrink:0; }
+.task-toolbar { display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px; }
+.task-toolbar>div { flex:1;min-width:150px; }
+.task { border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden;background:#0b2018; }
+.task[open] { border-color:#3b7553; }
+.task.overdue-task { border-color:#754040; }
+.task summary { display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none; }
+.task summary::-webkit-details-marker { display:none; }
+.task summary:after { content:"＋";color:var(--green);font-size:19px;margin-left:auto; }
+.task[open] summary:after { content:"−"; }
+.task-main { flex:1;min-width:0; }
+.task-title { font-weight:700;overflow-wrap:anywhere; }
+.task-meta { display:flex;gap:6px;flex-wrap:wrap;margin-top:7px; }
+.status-badge,.deadline-badge,.priority-badge { display:inline-block;padding:3px 8px;border:1px solid #2b4e3c;border-radius:20px;font-size:11px;white-space:nowrap; }
+.status-new { color:#9eb7a8; }
+.status-work { color:var(--yellow); }
+.status-done { color:var(--green); }
+.deadline-badge.overdue { color:var(--red);border-color:#754040; }
+.deadline-badge.today { color:var(--yellow);border-color:#79612f; }
+.task-content { padding:15px;border-top:1px solid var(--line); }
+.task-content p { white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 12px; }
+.priority-high { color:var(--red); }
+.priority-medium { color:var(--yellow); }
+.priority-low { color:var(--muted); }
+.empty-state { color:var(--muted);padding:15px 0;text-align:center; }
+.result-note { color:var(--muted);font-size:12px;margin:6px 0; }
+.result-display { white-space:pre-wrap;overflow-wrap:anywhere;background:#071710;border:1px solid #254b37;border-radius:10px;padding:11px 12px;margin:8px 0 12px;color:#d9f5e3;font-size:13px; }
+.result-editor { margin-top:8px; }
+.result-editor textarea { min-height:120px; }
+#formPanel,#agentFormPanel { border-color:#347d59; }
+#formPanel:not(.hidden),#agentFormPanel:not(.hidden) { display:block; }
+.agent-detail-overlay { z-index:75;align-items:center;justify-content:center; }
+.agent-detail-card { width:min(460px,100%);max-height:100%;overflow:auto;border:1px solid #347d59;border-radius:20px;background:linear-gradient(145deg,#102c20f7,#071710f8);box-shadow:0 0 0 1px #59e6a51a,0 0 45px #17ad7530,0 25px 70px #000a;padding:20px;overscroll-behavior:contain; }
+.detail-top { display:flex;align-items:flex-start;gap:12px; }
+.detail-icon { width:56px;height:56px;display:grid;place-items:center;flex-shrink:0;border-radius:16px;background:#1a4933;border:1px solid #347d59;font-size:28px; }
+.detail-title { font-size:19px;font-weight:800;overflow-wrap:anywhere; }
+.detail-role { font-size:12px;color:#a8c6b4;margin-top:4px; }
+.detail-close { margin-left:auto; }
+.detail-section { margin-top:18px;padding-top:14px;border-top:1px solid #234838; }
+.detail-section h3 { font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--green);margin:0 0 8px; }
+.detail-copy { white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#d3e8d9; }
+.detail-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:18px; }
+.detail-status { margin-top:12px; }
+.toast { position:fixed;bottom:calc(var(--bottom-h) + env(safe-area-inset-bottom) + 10px);left:50%;transform:translateX(-50%);background:#143d2a;border:1px solid #3d805a;color:#e6fff0;border-radius:12px;padding:12px 18px;z-index:100;box-shadow:0 10px 40px #0006;font-size:13px;width:max-content;max-width:calc(100vw - 24px); }
+@media(max-width:850px) { .overlay-body .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.agent-grid { grid-template-columns:1fr; } }
+@media(max-width:600px) {
+  :root { --top-h:62px;--bottom-h:64px; }
+  header { padding-left:10px;padding-right:10px; }
+  h1 { font-size:16px; }.header-sub { font-size:9px; }.brand-mark { width:35px;height:35px; }
+  .header-right .online { display:none; }.header-action { min-width:35px;height:35px; }
+  .map-toolbar { top:7px;left:7px;right:7px;padding:7px;gap:6px; }
+  .map-title { font-size:12px; }.map-legend { gap:6px;font-size:9px; }.map-zoom button { width:31px;height:31px; }
+  .map-hint { font-size:9px;bottom:7px;left:7px; }.section-overlay { padding:7px; }
+  .overlay-card { border-radius:14px; }.overlay-head { padding:11px 12px; }.overlay-body { padding:10px; }
+  .overlay-body .section-heading { margin:16px 0 10px; }.overlay-body .section-heading h2 { font-size:18px; }
+  .overlay-body .form-grid { grid-template-columns:1fr; }.overlay-body .form-grid .full { grid-column:auto; }
+  .overlay-body .panel { padding:12px; }.task summary { padding:11px; }
+  .nav-btn .nav-icon { font-size:19px; }.nav-btn .nav-label { font-size:9px; }
+  .form-grid { grid-template-columns:1fr; }.form-grid .full { grid-column:auto; }
+  .agent-detail-overlay { padding:10px; }.agent-detail-card { padding:15px;border-radius:16px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important; } }
+</style>
 </head>
 <body>
-  <h1>ARBR Token</h1>
-  <p>Тестовый токен ARBR в сети Sepolia.</p>
-  <p>Адрес: 0xC2bdE4e6f92f8d735DAE9ed743fA41D1C34008A8</p>
-  <button id="add">Добавить ARBR в MetaMask</button>
-  <p id="result">Ожидание действия.</p>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">🌳</div>
+      <div><h1>ARBR Agent Hub</h1><div class="header-sub">Мультиагентная сеть · Управление проектом</div></div>
+    </div>
+    <div class="header-right">
+      <div class="online" id="connectionStatus">Подключение…</div>
+      <button class="header-action" id="headerAddTask" onclick="showForm()" aria-label="Создать задачу" title="Новая задача">＋</button>
+      <button class="header-action" onclick="exportData()" aria-label="Экспорт JSON" title="Экспорт JSON">⇩</button>
+    </div>
+  </div>
+</header>
 
-  <script>
-    const result = document.getElementById('result');
+<main id="mainWorkspace">
+  <section class="panel map-panel" id="mapPanel">
+    <div class="map-toolbar">
+      <div class="map-title">✦ ARBR · Галактическая сеть</div>
+      <div class="map-legend">
+        <span class="legend-item"><i class="legend-dot"></i>В работе</span>
+        <span class="legend-item"><i class="legend-dot idle"></i>Ожидает</span>
+        <span class="legend-item"><i class="legend-line"></i>Связь</span>
+      </div>
+      <div class="map-zoom">
+        <button class="btn secondary" onclick="zoomMap(1.2)" aria-label="Увеличить">＋</button>
+        <button class="btn secondary" onclick="zoomMap(.83)" aria-label="Уменьшить">−</button>
+        <button class="btn secondary" onclick="focusMyNetwork()" aria-label="Показать мой узел и связанные агенты" title="Мой узел и связанные агенты">⌗</button>
+      </div>
+    </div>
+    <div id="mapViewport" class="map-viewport" aria-label="Интерактивная карта агентов">
+      <div class="nebula" aria-hidden="true"></div>
+      <svg id="networkSvg" aria-hidden="true"><g id="networkWorld"></g></svg>
+      <div id="mapNodes"></div>
+      <div class="map-hint">Перемещение — одним пальцем · Масштаб — двумя пальцами · Нажми на агента для карточки</div>
+    </div>
+  </section>
 
-    document.getElementById('add').onclick = async () => {
-      if (!window.ethereum) {
-        result.textContent = 'MetaMask не обнаружен. Открой страницу в браузере с MetaMask.';
-        return;
-      }
+  <div id="sectionContent" class="hidden" aria-hidden="true">
+    <section class="section-heading overview-heading">
+      <div><div class="eyebrow">Рабочее пространство</div><h2>Обзор проекта</h2></div>
+      <div class="btn-row">
+        <button class="btn" id="overviewNewTask" onclick="showForm()">＋ Новая задача</button>
+        <button class="btn secondary" id="overviewNewAgent" onclick="showAgentForm()">＋ Новый агент</button>
+        <button class="btn secondary hidden" id="createEmployeeButton" onclick="showEmployeeForm()">＋ Создать сотрудника</button>
+      </div>
+    </section>
+    <section class="metrics" id="metricsSection">
+      <div class="metric"><div class="metric-label">Всего задач</div><div class="metric-value" id="statTotal">0</div><div class="metric-note">В рабочем пространстве</div></div>
+      <div class="metric"><div class="metric-label">В работе</div><div class="metric-value green" id="statWork">0</div><div class="metric-note">Активные задачи</div></div>
+      <div class="metric"><div class="metric-label">Завершено</div><div class="metric-value" id="statDone">0</div><div class="metric-note">Сохранённые результаты</div></div>
+      <div class="metric"><div class="metric-label">Просрочено</div><div class="metric-value" id="statOverdue">0</div><div class="metric-note">Требуют внимания</div></div>
+    </section>
 
-      try {
-        const chainId = await window.ethereum.request({
-          method: 'eth_chainId'
-        });
+    <section id="formPanel" class="panel hidden">
+      <div class="section-heading" style="margin-top:0"><h2 id="formHeading">Создать задачу</h2><button class="btn secondary small" onclick="hideForm()">Закрыть</button></div>
+      <div class="form-grid">
+        <div class="full"><label for="title">Название задачи</label><input id="title" maxlength="200" placeholder="Например, привлечь новых участников"></div>
+        <div><label for="agent">Ответственный агент</label><select id="agent"></select></div>
+        <div><label for="priority">Приоритет</label><select id="priority"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select></div>
+        <div><label for="taskStatus">Статус задачи</label><select id="taskStatus"><option value="new">Новая</option><option value="work">В работе</option><option value="done">Завершена</option></select></div>
+        <div><label for="deadline">Срок выполнения</label><input id="deadline" type="date"><div class="form-note">Необязательно.</div></div>
+        <div class="full"><label for="description">Описание задачи</label><textarea id="description" placeholder="Что требуется сделать?"></textarea></div>
+        <div class="full"><label for="taskResult">Результат (необязательно)</label><textarea id="taskResult" placeholder="Готовый результат, отчёт или ответ агента"></textarea></div>
+      </div>
+      <div class="form-actions"><button id="submitTaskButton" class="btn" onclick="addTask()">Создать задачу</button><button class="btn secondary" onclick="hideForm()">Отмена</button></div>
+    </section>
 
-        if (chainId !== '0xaa36a7') {
-          result.textContent = 'Переключи MetaMask на Sepolia и повтори.';
-          return;
+    <section id="agentFormPanel" class="panel hidden">
+      <div class="section-heading" style="margin-top:0"><h2 id="agentFormHeading">Добавить агента</h2><button class="btn secondary small" onclick="hideAgentForm()">Закрыть</button></div>
+      <div class="form-grid">
+        <div><label for="newAgentName">Название агента</label><input id="newAgentName" maxlength="100" placeholder="Например, агент по аналитике"></div>
+        <div><label for="newAgentIcon">Иконка / эмодзи</label><input id="newAgentIcon" maxlength="8" value="🌿" placeholder="🌿"></div>
+        <div class="full"><label for="newAgentRole">Роль и обязанности</label><textarea id="newAgentRole" maxlength="500" placeholder="За что отвечает агент?"></textarea></div>
+        <div class="full"><label for="newAgentPrompt">Инструкция агента</label><textarea id="newAgentPrompt" maxlength="5000" placeholder="Подробная инструкция для работы агента"></textarea></div>
+        <div><label for="newAgentStatus">Статус агента</label><select id="newAgentStatus"><option value="idle">Ожидает задачи</option><option value="work">В работе</option><option value="done">Завершил этап</option></select></div>
+        <div><label for="newAgentLinks">Связи с агентами</label><select id="newAgentLinks" multiple size="4" aria-describedby="linksHint"></select><div id="linksHint" class="form-note">Можно выбрать несколько агентов.</div></div>
+      </div>
+      <div class="form-actions"><button class="btn" onclick="addAgent()">Сохранить агента</button><button class="btn secondary" onclick="hideAgentForm()">Отмена</button></div>
+      <div class="form-note">Агенты и связи сохраняются на сервере ARBR.</div>
+    </section>
+
+    <section id="employeeFormPanel" class="panel hidden" aria-hidden="true"></section>
+
+    <section class="section-heading agents-heading"><div><div class="eyebrow">The team</div><h2>Команда агентов</h2></div><span id="agentCount" class="pill">0 агентов</span></section>
+    <section id="agents" class="agent-grid"></section>
+    <section class="section-heading tasks-heading"><div><div class="eyebrow">Execution</div><h2>Задачи и результаты</h2></div><div class="btn-row"><button class="btn secondary small" onclick="exportData()">Экспорт JSON</button></div></section>
+    <section class="panel tasks-panel">
+      <div class="task-toolbar">
+        <div><label for="filter">Статус задач</label><select id="filter" onchange="renderTasks()"><option value="all">Все задачи</option><option value="new">Новые</option><option value="work">В работе</option><option value="review">На проверке</option><option value="done">Завершённые</option></select></div>
+        <div><label for="agentFilter">Ответственный</label><select id="agentFilter" onchange="renderTasks()"><option value="all">Все агенты</option></select></div>
+      </div>
+      <div id="tasks"></div>
+    </section>
+  </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Основная навигация">
+  <button class="nav-btn active" data-section="map" onclick="openSection('map')"><span class="nav-icon">⌖</span><span class="nav-label">Карта</span></button>
+  <button class="nav-btn" data-section="overview" onclick="openSection('overview')"><span class="nav-icon">▦</span><span class="nav-label">Обзор</span></button>
+  <button class="nav-btn" data-section="tasks" onclick="openSection('tasks')"><span class="nav-icon">☷</span><span class="nav-label">Задачи</span></button>
+  <button class="nav-btn" data-section="agents" onclick="openSection('agents')"><span class="nav-icon">♧</span><span class="nav-label">Агенты</span></button>
+  <button class="nav-btn" data-section="more" onclick="openSection('more')"><span class="nav-icon">•••</span><span class="nav-label">Ещё</span></button>
+</nav>
+
+<div id="sectionOverlay" class="section-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+  <div class="overlay-card">
+    <div class="overlay-head"><h2 id="overlayTitle">Раздел</h2><button class="btn secondary small overlay-close" onclick="closeSection()" aria-label="Закрыть раздел">✕ Закрыть</button></div>
+    <div id="overlayBody" class="overlay-body"></div>
+  </div>
+</div>
+<div id="agentDetailOverlay" class="agent-detail-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detailName"><div id="agentDetailCard" class="agent-detail-card"></div></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* ARBR Agent Hub — серверная версия.
+   Все рабочие данные загружаются из api.php?action=bootstrap.
+   localStorage для задач, агентов, связей и карты не используется. */
+
+const API_URL="api.php";
+let agents={},tasks=[],results=[],people=[],userAgentLinks=[];
+let currentUser=null,csrfToken="",editingTaskId=null;
+let mapScale=1,mapX=0,mapY=0,nodePositions={};
+let toastTimer=null,activeSection="map",previousFocus=null;
+let bootstrapLoaded=false,bootstrapPromise=null;
+let agentEdgesLayer=null;
+let positionSaveTimers={};
+
+const $=id=>document.getElementById(id);
+const safeId=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
+const makeId=(prefix="")=>prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const isDirector=()=>!!currentUser?.is_director;
+const isAdmin=()=>!!currentUser?.is_admin||isDirector();
+const canManageTasks=()=>isDirector();
+const canManageAgents=()=>isDirector();
+
+function showToast(message){
+  $("toast").textContent=message;
+  $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),3400);
+}
+function isValidDate(v){
+  if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  const d=new Date(v+"T00:00:00Z");
+  return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;
+}
+function todayString(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function formatDate(v){
+  if(!isValidDate(v))return"Не указан";
+  const [y,m,d]=v.split("-");
+  return`${d}.${m}.${y}`;
+}
+function deadlineInfo(t){
+  const deadline=t.deadline||"";
+  if(!deadline)return{text:"Без срока",className:"",overdue:false};
+  if(t.status==="done")return{text:"Срок: "+formatDate(deadline),className:"",overdue:false};
+  if(deadline<todayString())return{text:"Просрочена · "+formatDate(deadline),className:"overdue",overdue:true};
+  if(deadline===todayString())return{text:"Срок сегодня",className:"today",overdue:false};
+  return{text:"До "+formatDate(deadline),className:"",overdue:false};
+}
+function statusLabel(s){
+  return s==="work"?"● В работе":s==="done"?"✓ Завершил этап":s==="review"?"◉ На проверке":"○ Ожидает задачи";
+}
+function taskStatusLabel(s){
+  return({new:"Новая",work:"В работе",review:"На проверке",done:"Завершена"})[s]||"Новая";
+}
+function normalizePriority(v){
+  const p=String(v||"Средний").toLowerCase();
+  if(p.includes("выс")||p==="high")return"Высокий";
+  if(p.includes("низ")||p==="low")return"Низкий";
+  return"Средний";
+}
+function apiStatusToUi(v){
+  return["new","work","review","done"].includes(v)?v:"new";
+}
+function apiPriorityToUi(v){
+  return normalizePriority(v);
+}
+function agentKeyFromRecord(a){
+  return String(a.agent_key||a.key||"");
+}
+function agentRecordToUi(a){
+  const key=agentKeyFromRecord(a);
+  let metadata=a.metadata;
+  if(typeof metadata==="string"){try{metadata=JSON.parse(metadata)}catch(e){metadata={}}}
+  metadata=metadata&&typeof metadata==="object"?metadata:{};
+  const positionX=Number(a.position_x),positionY=Number(a.position_y);
+  return{
+    id:key,dbId:Number(a.id)||null,agent_key:key,
+    name:String(a.name||key||"Агент"),
+    icon:String(a.icon||metadata.icon||"🌿"),
+    role:String(a.role||a.description||""),
+    prompt:String(metadata.prompt||a.description||""),
+    description:String(a.description||""),
+    status:["idle","work","done"].includes(a.status)?a.status:"idle",
+    links:[],custom:!Number(a.is_builtin),
+    isBuiltin:!!Number(a.is_builtin),
+    color:a.color||"#59e6a5",
+    x:Number.isFinite(positionX)?positionX:0,
+    y:Number.isFinite(positionY)?positionY:0
+  };
+}
+function taskRecordToUi(t){
+  const payload=typeof t.payload==="object"&&t.payload?t.payload:{};
+  const agent=Object.values(agents).find(a=>Number(a.dbId)===Number(t.assigned_agent_id));
+  const due=t.due_at?String(t.due_at).slice(0,10):"";
+  return{
+    id:String(t.id),dbId:Number(t.id),task_key:t.task_key||"",
+    title:String(t.title||"Без названия"),
+    description:String(t.description||""),
+    agent:agent?.id||"",
+    agentDbId:Number(t.assigned_agent_id)||null,
+    priority:apiPriorityToUi(t.priority),
+    deadline:isValidDate(due)?due:"",
+    status:apiStatusToUi(t.status),
+    result:String(t.result_summary||""),
+    created:t.created_at||new Date().toISOString(),
+    assignedUserId:t.assigned_user_id?Number(t.assigned_user_id):null,
+    assignedUsername:t.assigned_username||"",
+    assignedDisplayName:t.assigned_display_name||"",
+    assignedAt:t.assigned_at||null,
+    payload
+  };
+}
+function resultRecordToUi(r){
+  let payload=r.payload;
+  if(typeof payload==="string"){try{payload=JSON.parse(payload)}catch(e){payload={}}}
+  return{
+    id:Number(r.id),taskId:Number(r.task_id),agentId:Number(r.agent_id),
+    submittedBy:Number(r.submitted_by),content:String(r.content||""),
+    status:String(r.status||"submitted"),payload:payload||{},
+    createdAt:r.created_at||"",updatedAt:r.updated_at||""
+  };
+}
+async function apiRequest(action,data={},method="POST"){
+  const options={method,credentials:"same-origin",headers:{"Accept":"application/json"}};
+  let url=API_URL;
+  if(method==="GET"){
+    url+=`?action=${encodeURIComponent(action)}`;
+  }else{
+    if(!csrfToken)throw new Error("Не получен CSRF-токен. Обнови страницу.");
+    options.headers["Content-Type"]="application/json;charset=UTF-8";
+    options.headers["X-CSRF-TOKEN"]=csrfToken;
+    options.body=JSON.stringify({...data,action,csrf:csrfToken});
+  }
+  const response=await fetch(url,options);
+  let payload;
+  try{payload=await response.json()}
+  catch(e){throw new Error("Сервер вернул некорректный JSON-ответ.")}
+  if(response.status===401)throw new Error("Сессия завершена. Войди в аккаунт заново.");
+  if(!response.ok||payload?.ok===false){
+    throw new Error(payload?.error||payload?.message||`Ошибка сервера HTTP ${response.status}.`);
+  }
+  return payload;
+}
+async function loadBootstrap(){
+  if(bootstrapPromise)return bootstrapPromise;
+  bootstrapPromise=(async()=>{
+    try{
+      const data=await apiRequest("bootstrap",{},"GET");
+      if(!data||data.ok!==true||!data.user)throw new Error("Сервер не вернул профиль пользователя.");
+      csrfToken=String(data.csrf||"");
+      if(!csrfToken)throw new Error("Сервер не передал CSRF-токен.");
+      currentUser=data.user;
+
+      const records=Array.isArray(data.agents)?data.agents:[];
+      const nextAgents={};
+      records.forEach(record=>{
+        const item=agentRecordToUi(record);
+        if(item.id)nextAgents[item.id]=item;
+      });
+      agents=nextAgents;
+
+      const linkRecords=Array.isArray(data.links)?data.links:[];
+      linkRecords.forEach(link=>{
+        const source=records.find(a=>Number(a.id)===Number(link.source_agent_id));
+        const target=records.find(a=>Number(a.id)===Number(link.target_agent_id));
+        if(!source||!target)return;
+        const sourceKey=agentKeyFromRecord(source),targetKey=agentKeyFromRecord(target);
+        if(agents[sourceKey]&&agents[targetKey]&&!agents[sourceKey].links.includes(targetKey)){
+          agents[sourceKey].links.push(targetKey);
         }
+        if(agents[targetKey]&&!agents[targetKey].links.includes(sourceKey)){
+          agents[targetKey].links.push(sourceKey);
+        }
+      });
 
-        const success = await window.ethereum.request({
-          method: 'wallet_watchAsset',
-          params: {
-            type: 'ERC20',
-            options: {
-              address: '0xC2bdE4e6f92f8d735DAE9ed743fA41D1C34008A8',
-              symbol: 'ARBR',
-              decimals: 18,
-              image: 'https://20lab.app/_next/image/?url=https%3A%2F%2Fipfs.20lab.app%2Fipfs%2FQmVaNraEWR7AGWnvuDN8LH9wLkKQXJja5Tasy6Fvekcj5v&w=640&q=75'
-            }
-          }
+      const rawTasks=Array.isArray(data.tasks)?data.tasks:[];
+      tasks=rawTasks.map(taskRecordToUi);
+      results=(Array.isArray(data.results)?data.results:[]).map(resultRecordToUi);
+      people=Array.isArray(data.people)?data.people:[];
+      userAgentLinks=Array.isArray(data.user_agent_links)?data.user_agent_links:[];
+      nodePositions={};
+      records.forEach(record=>{
+        const key=agentKeyFromRecord(record);
+        if(key&&Number.isFinite(Number(record.position_x))&&Number.isFinite(Number(record.position_y))){
+          nodePositions[key]={x:Number(record.position_x),y:Number(record.position_y)};
+        }
+      });
+
+      people=people.map(person=>({
+        ...person,
+        completed_tasks:person.completed_tasks??person.completed_tasks_count??0,
+        active_tasks_count:person.active_tasks_count??0,
+        active_task_title:person.active_task_title??person.current_task??""
+      }));
+
+      bootstrapLoaded=true;
+      $("connectionStatus").textContent="Сервер подключён";
+      updateRoleControls();
+      render();
+      refreshPeopleMap(true);
+      return true;
+    }catch(error){
+      $("connectionStatus").textContent="Нет соединения";
+      console.error("ARBR bootstrap:",error);
+      showToast(error.message||"Не удалось загрузить данные ARBR.");
+      throw error;
+    }finally{
+      bootstrapPromise=null;
+    }
+  })();
+  return bootstrapPromise;
+}
+async function refreshData(showMessage=false){
+  try{
+    await loadBootstrap();
+    if(showMessage)showToast("Данные обновлены с сервера.");
+    return true;
+  }catch(error){return false}
+}
+function updateRoleControls(){
+  const director=isDirector();
+
+  /* Создание пользовательских аккаунтов не реализовано в API.
+     Не показываем элементы, которые могли бы обещать такую функцию. */
+  ["createEmployeeButton"].forEach(id=>{
+    const el=$(id);if(el)el.classList.add("hidden");
+  });
+  $("employeeFormPanel")?.classList.add("hidden");
+
+  ["headerAddTask","overviewNewTask","overviewNewAgent"].forEach(id=>{
+    const el=$(id);if(el)el.classList.toggle("hidden",!director);
+  });
+
+  const profileName=currentUser?.display_name||currentUser?.username||"Пользователь";
+  $("connectionStatus").title=`${profileName} · ${director?"Директор":"Сотрудник"}`;
+}
+async function showEmployeeForm(){
+  showToast("Создание аккаунтов не поддерживается текущим API Agent Hub.");
+}
+function hideEmployeeForm(){
+  $("employeeFormPanel")?.classList.add("hidden");
+  if(activeSection==="employeeForm")openSection("map");
+}
+function createEmployee(){
+  showToast("Создание аккаунтов не поддерживается текущим API Agent Hub.");
+}
+
+/* Навигация по разделам — содержимое переносится в overlay без дублирования DOM. */
+const overlay=$("sectionOverlay"),overlayBody=$("overlayBody"),sectionContent=$("sectionContent");
+const originalPositions=new Map();
+const panelTitles={overview:"Обзор проекта",tasks:"Задачи и результаты",agents:"Команда агентов",more:"Инструменты ARBR",taskForm:"Новая задача",agentForm:"Новый агент"};
+const sectionElements={
+  overview:[".overview-heading","#metricsSection"],
+  tasks:[".tasks-heading",".tasks-panel"],
+  agents:[".agents-heading","#agents"],
+  taskForm:["#formPanel"],
+  agentForm:["#agentFormPanel"],
+  more:[]
+};
+function rememberOriginalPositions(){
+  sectionContent.querySelectorAll(".overview-heading,#metricsSection,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
+    originalPositions.set(el,{parent:el.parentNode,next:el.nextSibling});
+  });
+}
+function restoreOverlayElements(){
+  for(const [el,info] of originalPositions){
+    if(!info.parent)continue;
+    if(info.next&&info.next.parentNode===info.parent)info.parent.insertBefore(el,info.next);
+    else info.parent.appendChild(el);
+  }
+  overlayBody.replaceChildren();
+}
+function addOverlayActions(section){
+  if(section==="overview"){
+    const box=document.createElement("div");box.className="panel";
+    box.innerHTML='<div class="section-heading" style="margin-top:0"><h2>Быстрые действия</h2></div><div class="btn-row"><button class="btn" id="quickTaskButton">＋ Новая задача</button><button class="btn secondary" id="quickAgentButton">＋ Новый агент</button><button class="btn secondary" id="quickMapButton">Показать карту</button></div>';
+    overlayBody.appendChild(box);
+    $("quickTaskButton").onclick=()=>showForm();
+    $("quickAgentButton").onclick=()=>showAgentForm();
+    $("quickMapButton").onclick=()=>openSection("map");
+    $("quickTaskButton").classList.toggle("hidden",!isDirector());
+    $("quickAgentButton").classList.toggle("hidden",!isDirector());
+  }
+  if(section==="tasks"&&isDirector()){
+    const add=document.createElement("div");add.className="btn-row";add.style.marginBottom="12px";
+    add.innerHTML='<button class="btn" id="taskOverlayAdd">＋ Новая задача</button>';
+    overlayBody.insertBefore(add,overlayBody.firstChild);
+    $("taskOverlayAdd").onclick=()=>showForm();
+  }
+  if(section==="agents"&&isDirector()){
+    const add=document.createElement("div");add.className="btn-row";add.style.marginBottom="12px";
+    add.innerHTML='<button class="btn" id="agentOverlayAdd">＋ Новый агент</button>';
+    overlayBody.insertBefore(add,overlayBody.firstChild);
+    $("agentOverlayAdd").onclick=()=>showAgentForm();
+  }
+  if(section==="more"){
+    const box=document.createElement("div");box.className="panel";
+    box.innerHTML='<div class="section-heading" style="margin-top:0"><h2>Инструменты</h2></div><p class="muted">Данные синхронизируются с сервером. Масштаб и положение карты действуют до закрытия страницы.</p><div class="btn-row"><button class="btn" id="moreExport">Экспорт JSON</button><button class="btn secondary" id="moreRefresh">Обновить данные</button><button class="btn secondary" id="moreFit">Вписать всю сеть</button><button class="btn secondary" id="moreMyNetwork">Мой узел и связи</button><button class="btn secondary" id="moreReset">Сбросить расположение</button></div>';
+    overlayBody.appendChild(box);
+    $("moreExport").onclick=exportData;
+    $("moreRefresh").onclick=()=>refreshData(true);
+    $("moreFit").onclick=()=>{openSection("map");fitMap()};
+    $("moreMyNetwork").onclick=()=>{openSection("map");requestAnimationFrame(focusMyNetwork)};
+    $("moreReset").onclick=resetMap;
+
+    const account=document.createElement("div");account.className="panel";
+    account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div style="margin-top:14px;padding:12px;border:1px solid #2b4e3c;border-radius:12px;background:#071710"><div style="font-size:18px">🪙 ARBR</div><div style="font-size:13px;margin-top:5px">Баланс не передан сервером</div><div class="form-note">Источник баланса не подключён к Agent Hub.</div></div><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
+    overlayBody.appendChild(account);
+  }
+}
+function moveToOverlay(section){
+  restoreOverlayElements();
+  const elements=(sectionElements[section]||[]).map(s=>sectionContent.querySelector(s)).filter(Boolean);
+  elements.forEach(el=>{el.classList.remove("hidden");overlayBody.appendChild(el)});
+  addOverlayActions(section);
+}
+function openSection(section){
+  if(!["map","overview","tasks","agents","more","taskForm","agentForm"].includes(section))section="map";
+  if(section==="map"){
+    overlay.classList.add("hidden");restoreOverlayElements();activeSection="map";
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section==="map"));
+    requestAnimationFrame(resizeMapSvg);return;
+  }
+  if((section==="taskForm"||section==="agentForm")&&!isDirector()){
+    showToast("Это действие доступно только директору.");return;
+  }
+  previousFocus=document.activeElement;activeSection=section;
+  const navSection=section==="taskForm"?"tasks":section==="agentForm"?"agents":section;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section===navSection));
+  $("overlayTitle").textContent=panelTitles[section]||"Раздел";
+  moveToOverlay(section);overlay.classList.remove("hidden");
+  requestAnimationFrame(()=>{
+    overlayBody.scrollTop=0;
+    const close=overlay.querySelector(".overlay-close");
+    if(close)close.focus({preventScroll:true});
+    resizeMapSvg();
+  });
+}
+function closeSection(){
+  overlay.classList.add("hidden");restoreOverlayElements();activeSection="map";
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.section==="map"));
+  if(previousFocus&&typeof previousFocus.focus==="function")previousFocus.focus({preventScroll:true});
+  requestAnimationFrame(resizeMapSvg);
+}
+overlay.addEventListener("click",e=>{if(e.target===overlay)closeSection()});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!overlay.classList.contains("hidden"))closeSection();
+  if(e.key==="Escape"&&!$("agentDetailOverlay").classList.contains("hidden"))closeAgentDetail();
+});
+rememberOriginalPositions();
+
+/* Селекторы и формы. */
+function refreshAgentSelects(){
+  const taskAgent=$("agent"),previous=taskAgent.value;
+  taskAgent.innerHTML=Object.entries(agents).map(([id,a])=>`<option value="${escapeHTML(id)}">${escapeHTML(a.name)}</option>`).join("");
+  if(agents[previous])taskAgent.value=previous;
+  const filter=$("agentFilter"),old=filter.value||"all";
+  filter.innerHTML='<option value="all">Все агенты</option>'+Object.entries(agents).map(([id,a])=>`<option value="${escapeHTML(id)}">${escapeHTML(a.name)}</option>`).join("");
+  if(old==="all"||agents[old])filter.value=old;
+  const links=$("newAgentLinks");
+  if(links)links.innerHTML=Object.entries(agents).map(([id,a])=>`<option value="${escapeHTML(id)}">${escapeHTML(a.name)}</option>`).join("");
+}
+function showForm(){
+  if(!isDirector()){showToast("Создавать задачи может только директор.");return}
+  editingTaskId=null;
+  if(activeSection!=="taskForm")openSection("taskForm");
+  $("formHeading").textContent="Создать задачу";
+  $("submitTaskButton").textContent="Создать задачу";
+  $("title").value="";$("description").value="";$("taskResult").value="";
+  $("taskStatus").value="new";$("priority").value="Средний";$("deadline").value="";
+  $("taskStatus").disabled=false;$("agent").disabled=false;
+  refreshAgentSelects();
+  $("agent").value=agents.coordinator?"coordinator":Object.keys(agents)[0]||"";
+  $("formPanel").classList.remove("hidden");
+  requestAnimationFrame(()=>{$("overlayBody").scrollTop=0;$("title").focus({preventScroll:true})});
+}
+function hideForm(){
+  $("formPanel").classList.add("hidden");editingTaskId=null;
+  $("taskStatus").disabled=false;$("agent").disabled=false;
+  if(activeSection==="taskForm")openSection("map");
+}
+async function addTask(){
+  if(!isDirector()){showToast("Создавать и редактировать задачи может только директор.");return}
+  const title=$("title").value.trim(),description=$("description").value.trim();
+  const agentKey=$("agent").value,priority=$("priority").value;
+  const deadline=$("deadline").value,status=$("taskStatus").value;
+  const result=$("taskResult").value.trim();
+  if(!title){showToast("Введи название задачи.");$("title").focus();return}
+  if(!agents[agentKey]||!agents[agentKey].dbId){showToast("Выбери агента, сохранённого на сервере.");return}
+  if(!["Высокий","Средний","Низкий"].includes(priority)){showToast("Проверь приоритет.");return}
+  if(deadline&&!isValidDate(deadline)){showToast("Проверь дату срока.");return}
+  if(!["new","work","done"].includes(status)){showToast("Проверь статус.");return}
+
+  const payload={
+    title,description,status,priority,
+    assigned_agent_id:agents[agentKey].dbId,
+    due_at:deadline||null,
+    result_summary:result
+  };
+  const wasEditing=editingTaskId!==null;
+  const button=$("submitTaskButton");
+  button.disabled=true;button.textContent="Сохранение…";
+  try{
+    if(wasEditing){
+      const task=tasks.find(t=>t.id===editingTaskId);
+      if(!task)throw new Error("Задача не найдена.");
+      payload.id=task.dbId;
+    }
+    await apiRequest("save_task",payload);
+    hideForm();
+    await refreshData(false);
+    showToast(wasEditing?"Изменения сохранены на сервере.":"Задача создана на сервере.");
+  }catch(error){showToast(error.message||"Не удалось сохранить задачу.")}
+  finally{
+    button.disabled=false;
+    button.textContent=editingTaskId===null?"Создать задачу":"Сохранить изменения";
+  }
+}
+function editTask(id){
+  if(!isDirector()){showToast("Редактировать задачи может только директор.");return}
+  const t=tasks.find(x=>x.id===String(id));if(!t)return;
+  editingTaskId=t.id;
+  refreshAgentSelects();
+  openSection("taskForm");
+  $("formHeading").textContent="Редактировать задачу";
+  $("submitTaskButton").textContent="Сохранить изменения";
+  $("title").value=t.title;$("description").value=t.description||"";
+  $("taskResult").value=t.result||"";
+  $("taskStatus").value=t.status==="review"?"work":t.status;
+  $("agent").value=t.agent;$("priority").value=t.priority||"Средний";$("deadline").value=t.deadline||"";
+  if(t.status==="work"||t.status==="review"){
+    $("taskStatus").disabled=true;$("agent").disabled=true;
+  }else{
+    $("taskStatus").disabled=false;$("agent").disabled=false;
+  }
+  $("formPanel").classList.remove("hidden");
+}
+function newFor(id){showForm();$("agent").value=id}
+function showAgentForm(){
+  if(!isDirector()){showToast("Добавлять агентов может только директор.");return}
+  openSection("agentForm");
+  $("newAgentName").value="";$("newAgentIcon").value="🌿";
+  $("newAgentRole").value="";$("newAgentPrompt").value="";$("newAgentStatus").value="idle";
+  refreshAgentSelects();$("agentFormPanel").classList.remove("hidden");
+  requestAnimationFrame(()=>$("newAgentName").focus({preventScroll:true}));
+}
+function hideAgentForm(){
+  $("agentFormPanel").classList.add("hidden");
+  if(activeSection==="agentForm")openSection("map");
+}
+async function addAgent(){
+  if(!isDirector()){showToast("Добавлять агентов может только директор.");return}
+  const name=$("newAgentName").value.trim(),icon=$("newAgentIcon").value.trim()||"🌿";
+  const role=$("newAgentRole").value.trim(),prompt=$("newAgentPrompt").value.trim();
+  const status=$("newAgentStatus").value;
+  const links=Array.from($("newAgentLinks").selectedOptions).map(o=>o.value);
+  if(!name){showToast("Укажи название агента.");$("newAgentName").focus();return}
+  if(!["idle","work","done"].includes(status)){showToast("Проверь статус агента.");return}
+  const key="agent_"+makeId();
+  const position=screenToWorld(viewport.clientWidth/2,viewport.clientHeight/2);
+  try{
+    await apiRequest("save_agent",{
+      name,agent_key:key,role,description:role,status,icon,color:"#59e6a5",
+      is_builtin:0,position_x:position.x,position_y:position.y,
+      metadata:{prompt,icon}
+    });
+    await refreshData(false);
+    const newAgent=agents[key];
+    if(newAgent&&newAgent.dbId){
+      for(const target of links){
+        if(!agents[target]?.dbId)continue;
+        await apiRequest("save_link",{
+          source_agent_id:newAgent.dbId,
+          target_agent_id:agents[target].dbId,
+          link_type:"related",metadata:{}
         });
-
-        result.textContent = success
-          ? 'MetaMask принял запрос на добавление ARBR.'
-          : 'Запрос отменён.';
-      } catch (error) {
-        result.textContent = 'Ошибка: ' + error.message;
       }
+      await refreshData(false);
+    }
+    hideAgentForm();fitMap();showToast("Агент сохранён на сервере.");
+  }catch(error){showToast(error.message||"Не удалось сохранить агента.")}
+}
+function agentTaskCount(id){return tasks.filter(t=>t.agent===id).length}
+function agentDoneCount(id){return tasks.filter(t=>t.agent===id&&t.status==="done").length}
+function agentWorkCount(id){return tasks.filter(t=>t.agent===id&&["work","review"].includes(t.status)).length}
+function effectiveStatus(id){
+  const a=agents[id];if(!a)return"idle";
+  const own=tasks.filter(t=>t.agent===id);
+  if(own.some(t=>t.status==="work"||t.status==="review"))return"work";
+  if(own.length&&own.every(t=>t.status==="done"))return"done";
+  if(own.length&&own.every(t=>t.status==="new"))return"idle";
+  return a.status||"idle";
+}
+function renderAgents(){
+  $("agentCount").textContent=Object.keys(agents).length+" агентов";
+  $("agents").innerHTML=Object.entries(agents).map(([id,a])=>{
+    const status=effectiveStatus(id),own=tasks.filter(t=>t.agent===id);
+    const ownList=own.length
+      ?`<div class="agent-task-list"><h4>Задачи агента · ${own.length}</h4>${own.map(t=>`
+        <div class="agent-task-row">
+          <span class="task-title-mini">${escapeHTML(t.title)}</span>
+          <span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span>
+          <button class="btn secondary small" onclick="openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button>
+        </div>`).join("")}</div>`
+      :'<div class="agent-task-list"><h4>Задачи агента</h4><div class="muted">Пока нет назначенных задач.</div></div>';
+    return `<article class="agent">
+      <div class="agent-top"><div class="agent-icon">${escapeHTML(a.icon)}</div>
+        <div style="min-width:0;flex:1"><h3>${escapeHTML(a.name)}</h3><div class="agent-role">${escapeHTML(a.role)}</div></div>
+        <span class="pill ${status==="work"?"green":""}">${statusLabel(status)}</span>
+      </div>
+      <div class="agent-desc">${escapeHTML(a.prompt||"Инструкция пока не заполнена.")}</div>
+      <div class="agent-stats"><span class="pill">Задач: ${agentTaskCount(id)}</span><span class="pill green">Завершено: ${agentDoneCount(id)}</span><span class="pill">Связей: ${(a.links||[]).filter(x=>agents[x]).length}</span></div>
+      ${ownList}
+      <div class="agent-actions">
+        <button class="btn secondary small" onclick="copyPrompt('${escapeHTML(id)}')">Скопировать инструкцию</button>
+        ${isDirector()?`<button class="btn secondary small" onclick="newFor('${escapeHTML(id)}')">＋ Задача</button>`:""}
+        <button class="btn secondary small" onclick="focusAgent('${escapeHTML(id)}')">На карте</button>
+        ${a.custom&&isDirector()?`<button class="btn danger small" onclick="deleteAgent('${escapeHTML(id)}')">Удалить</button>`:""}
+      </div>
+    </article>`;
+  }).join("");
+}
+function openTaskFromAgent(id){
+  $("filter").value="all";$("agentFilter").value="all";openSection("tasks");
+  requestAnimationFrame(()=>{const el=$("task-"+id);if(el){el.open=true;el.scrollIntoView({behavior:"smooth",block:"start"})}});
+}
+async function deleteAgent(id){
+  if(!isDirector()){showToast("Удалять агентов может только директор.");return}
+  const a=agents[id];if(!a||!a.custom||!a.dbId)return;
+  if(!confirm("Удалить агента и его связи?"))return;
+  try{
+    await apiRequest("delete_agent",{id:a.dbId});
+    await refreshData(false);showToast("Агент удалён.");
+  }catch(error){showToast(error.message||"Не удалось удалить агента.")}
+}
+function openAgentDetail(id){
+  const a=agents[id];if(!a)return;
+  selectedNode=id;renderMap();
+  const status=effectiveStatus(id),linked=(a.links||[]).filter(x=>agents[x]);
+  const related=linked.length?linked.map(x=>escapeHTML(agents[x].name)).join(", "):"Нет связанных агентов";
+  $("agentDetailCard").innerHTML=`
+    <div class="detail-top"><div class="detail-icon">${escapeHTML(a.icon)}</div>
+      <div style="min-width:0;flex:1"><div class="detail-title" id="detailName">${escapeHTML(a.name)}</div>
+        <div class="detail-role">${escapeHTML(a.role||"Роль не указана")}</div>
+        <div class="detail-status pill ${status==="work"?"green":""}">${statusLabel(status)}</div>
+      </div>
+      <button class="btn secondary small detail-close" onclick="closeAgentDetail()" aria-label="Закрыть карточку">✕</button>
+    </div>
+    <div class="detail-section"><h3>Инструкция агента</h3><div class="detail-copy">${escapeHTML(a.prompt||"Инструкция пока не заполнена.")}</div></div>
+    <div class="detail-section"><h3>Задачи</h3>
+      <div class="detail-copy">Всего: ${agentTaskCount(id)} · В работе: ${agentWorkCount(id)} · Завершено: ${agentDoneCount(id)}</div>
+      ${tasks.filter(t=>t.agent===id).map(t=>`<div class="agent-task-row"><span class="task-title-mini">${escapeHTML(t.title)}</span><span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span><button class="btn secondary small" onclick="closeAgentDetail();openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button></div>`).join("")||'<p class="muted">Назначенных задач пока нет.</p>'}
+    </div>
+    <div class="detail-section"><h3>Связи</h3><div class="detail-copy">${related}</div></div>
+    <div class="detail-actions">
+      ${isDirector()?`<button class="btn" onclick="detailNewTask('${escapeHTML(id)}')">＋ Поставить задачу</button>`:""}
+      <button class="btn secondary" onclick="copyPrompt('${escapeHTML(id)}')">Скопировать инструкцию</button>
+      <button class="btn secondary" onclick="closeAgentDetail();focusAgent('${escapeHTML(id)}')">Центрировать на карте</button>
+    </div>`;
+  $("agentDetailOverlay").classList.remove("hidden");
+}
+function closeAgentDetail(){$("agentDetailOverlay").classList.add("hidden");if(selectedNode)renderMap()}
+function detailNewTask(id){closeAgentDetail();newFor(id)}
+$("agentDetailOverlay").addEventListener("click",e=>{if(e.target===$("agentDetailOverlay"))closeAgentDetail()});
+
+/* Задачи, назначения и результаты. */
+function resultsForTask(taskId){
+  const task=tasks.find(t=>t.id===String(taskId));
+  return task?results.filter(r=>r.taskId===Number(task.dbId)):[];
+}
+function renderTasks(){
+  const root=$("tasks"),filter=$("filter").value,agentFilter=$("agentFilter").value;
+  const openIds=new Set(Array.from(root.querySelectorAll("details.task[open]")).map(el=>el.dataset.taskId));
+  const visible=tasks.filter(t=>(filter==="all"||t.status===filter)&&(agentFilter==="all"||t.agent===agentFilter));
+  if(!visible.length){root.innerHTML='<div class="empty-state">Задач в этой категории пока нет.</div>';return}
+  root.innerHTML=visible.map(t=>{
+    const due=deadlineInfo(t),priorityClass=t.priority==="Высокий"?"priority-high":t.priority==="Низкий"?"priority-low":"priority-medium";
+    const taskResults=resultsForTask(t.id);
+    const latest=taskResults.slice().sort((a,b)=>Number(b.id)-Number(a.id))[0];
+    const resultBlock=latest
+      ?`<div><strong>Результат сотрудника</strong></div><div class="result-display">${escapeHTML(latest.content)}</div><div class="result-note">Статус: ${escapeHTML(latest.status==="approved"?"Принят":latest.status==="rejected"?"Возвращён на доработку":"Ожидает проверки")}</div>`
+      :t.result&&t.result.trim()
+        ?`<div><strong>Результат</strong></div><div class="result-display">${escapeHTML(t.result)}</div>`
+        :`<div class="result-note">Результат пока не добавлен.</div>`;
+    const canClaim=!isDirector()&&t.status==="new"&&t.agent==="technical";
+    const isAssigned=t.assignedUserId===Number(currentUser?.id);
+    const canSubmit=!isDirector()&&isAssigned&&t.status==="work";
+    const assignment=t.assignedDisplayName||t.assignedUsername;
+    const managerButtons=isDirector()?`
+      <div class="form-actions">
+        <button class="btn secondary" onclick="editTask('${escapeHTML(t.id)}')">Редактировать задачу</button>
+        <button class="btn secondary" onclick="copyTask('${escapeHTML(t.id)}')">Подготовить запрос</button>
+        <button class="btn danger" onclick="deleteTask('${escapeHTML(t.id)}')">Удалить</button>
+      </div>`:"";
+    const resultActions=isDirector()&&latest&&latest.status==="submitted"?`
+      <div class="form-actions">
+        <button class="btn" onclick="reviewResult('${escapeHTML(t.id)}',${latest.id},'approve')">Принять результат</button>
+        <button class="btn danger" onclick="reviewResult('${escapeHTML(t.id)}',${latest.id},'reject')">Вернуть на доработку</button>
+      </div>`:"";
+    const submitEditor=canSubmit?`
+      <div class="result-editor">
+        <label for="result-${escapeHTML(t.id)}">Отправить результат выполнения</label>
+        <textarea id="result-${escapeHTML(t.id)}" placeholder="Опиши выполненную работу и приложи ссылку на материалы, если необходимо"></textarea>
+        <div class="form-actions"><button class="btn" onclick="submitTaskResult('${escapeHTML(t.id)}')">Отправить директору на проверку</button></div>
+      </div>`:"";
+    return `<details class="task ${due.overdue?"overdue-task":""}" id="task-${escapeHTML(t.id)}" data-task-id="${escapeHTML(t.id)}" ${openIds.has(t.id)?"open":""}>
+      <summary><div class="task-main"><div class="task-title">${escapeHTML(t.title)}</div><div class="task-meta">
+        <span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span>
+        <span class="deadline-badge ${due.className}">${escapeHTML(due.text)}</span>
+        <span class="priority-badge ${priorityClass}">${escapeHTML(t.priority||"Средний")}</span>
+      </div></div></summary>
+      <div class="task-content">
+        <div><strong>Описание задачи</strong></div><p>${escapeHTML(t.description||"Описание отсутствует")}</p>
+        <small>Ответственный агент: ${escapeHTML(agents[t.agent]?.name||"Не назначен")}<br>
+        Создана: ${t.created?new Date(t.created).toLocaleDateString("ru-RU"):"—"}<br>
+        ${assignment?`Исполнитель: ${escapeHTML(assignment)}`:"Исполнитель пока не назначен"}</small>
+        ${canClaim?`<div class="form-actions"><button class="btn" onclick="claimTask('${escapeHTML(t.id)}')">Взять задачу</button></div>`:""}
+        ${isAssigned&&t.status==="review"?'<div class="result-note">Результат отправлен директору и ожидает проверки.</div>':""}
+        ${resultBlock}
+        ${resultActions}
+        ${submitEditor}
+        ${managerButtons}
+      </div>
+    </details>`;
+  }).join("");
+}
+async function claimTask(id){
+  const task=tasks.find(t=>t.id===String(id));
+  if(!task||task.status!=="new"){showToast("Эта задача уже недоступна для назначения.");return}
+  if(isDirector()||task.agent!=="technical"){
+    showToast("Сотрудник может брать только новые технические задачи.");return;
+  }
+  try{
+    await apiRequest("claim_task",{task_id:task.dbId});
+    await refreshData(false);
+    showToast("Задача назначена тебе.");
+  }catch(error){showToast(error.message||"Не удалось взять задачу.")}
+}
+async function submitTaskResult(id){
+  const task=tasks.find(t=>t.id===String(id));
+  const field=$("result-"+id);
+  if(!task||!field)return;
+  const content=field.value.trim();
+  if(!content){showToast("Добавь описание результата.");field.focus();return}
+  try{
+    await apiRequest("submit_task_result",{task_id:task.dbId,content,payload:{}});
+    await refreshData(false);
+    showToast("Результат отправлен директору на проверку.");
+  }catch(error){showToast(error.message||"Не удалось отправить результат.")}
+}
+async function reviewResult(taskId,resultId,decision){
+  if(!isDirector()){showToast("Проверять результаты может только директор.");return}
+  const task=tasks.find(t=>t.id===String(taskId));
+  if(!task){showToast("Задача не найдена.");return}
+  if(decision==="approve"){
+    if(!confirm("Принять результат и завершить задачу?"))return;
+    try{
+      await apiRequest("approve_task_result",{task_id:task.dbId,result_id:Number(resultId)});
+      await refreshData(false);
+      showToast("Результат принят. Задача завершена.");
+    }catch(error){showToast(error.message||"Не удалось принять результат.")}
+    return;
+  }
+  const comment=window.prompt("Что необходимо исправить?","Пожалуйста, уточни результат и дополни отчёт.");
+  if(comment===null)return;
+  if(!comment.trim()){showToast("Укажи комментарий для доработки.");return}
+  try{
+    await apiRequest("reject_task_result",{
+      task_id:task.dbId,result_id:Number(resultId),comment:comment.trim()
+    });
+    await refreshData(false);
+    showToast("Результат возвращён на доработку.");
+  }catch(error){showToast(error.message||"Не удалось вернуть результат.")}
+}
+async function deleteTask(id){
+  if(!isDirector()){showToast("Удалять задачи может только директор.");return}
+  const task=tasks.find(t=>t.id===String(id));
+  if(!task)return;
+  if(!confirm("Удалить задачу и её результаты?"))return;
+  try{
+    await apiRequest("delete_task",{id:task.dbId});
+    if(editingTaskId===task.id)hideForm();
+    await refreshData(false);
+    showToast("Задача удалена.");
+  }catch(error){showToast(error.message||"Не удалось удалить задачу.")}
+}
+function renderStats(){
+  $("statTotal").textContent=tasks.length;
+  $("statWork").textContent=tasks.filter(t=>t.status==="work"||t.status==="review").length;
+  $("statDone").textContent=tasks.filter(t=>t.status==="done").length;
+  $("statOverdue").textContent=tasks.filter(t=>deadlineInfo(t).overdue).length;
+}
+function render(){
+  refreshAgentSelects();renderStats();renderAgents();renderTasks();renderMap();
+}
+function copyPrompt(id){
+  const a=agents[id];if(!a)return;
+  copyText((a.prompt||a.role)+"\n\nРаботай по конкретным задачам ARBR. Не выдумывай факты. В конце укажи результат, риски и следующий шаг.");
+}
+function copyTask(id){
+  const t=tasks.find(x=>x.id===String(id));if(!t)return;
+  const a=agents[t.agent];if(!a)return;
+  copyText(`${a.prompt||a.role}\n\nЗАДАЧА: ${t.title}\nОписание: ${t.description}\nОтветственный: ${a.name}\nПриоритет: ${t.priority}\nСрок: ${t.deadline?formatDate(t.deadline):"Не указан"}\n\nДай конкретный результат, шаги выполнения, риски и критерий готовности.`);
+}
+async function copyText(text){
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(text);showToast("Скопировано. Вставь текст в чат агента.");return;
+    }
+  }catch(e){}
+  const area=document.createElement("textarea");
+  area.value=text;area.style.position="fixed";area.style.opacity="0";
+  document.body.appendChild(area);area.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  area.remove();
+  if(ok)showToast("Текст скопирован.");
+  else window.prompt("Скопируй текст вручную:",text);
+}
+function exportData(){
+  const payload={
+    version:3,exportedAt:new Date().toISOString(),
+    exportedFrom:"ARBR Agent Hub",
+    user:{username:currentUser?.username||"",role:currentUser?.role||""},
+    tasks,agents:Object.fromEntries(Object.entries(agents).map(([id,a])=>[id,{
+      name:a.name,icon:a.icon,role:a.role,prompt:a.prompt,status:a.status,
+      links:a.links,x:a.x,y:a.y,dbId:a.dbId
+    }])),
+    results,people
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="arbr-agents-server-export.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("Экспорт серверных данных подготовлен.");
+}
+
+/* Карта агентов. Масштаб и перемещение хранятся только в памяти страницы. */
+const NODE_W=160,NODE_H=100,NODE_GAP=48;
+const viewport=$("mapViewport"),svg=$("networkSvg"),world=$("networkWorld"),nodesRoot=$("mapNodes");
+let nodeEls={},drag=null,selectedNode=null,mapInitialized=false;
+const activePointers=new Map();let pinchState=null;
+const MIN_MAP_SCALE=1e-8;
+
+function ensureAgentEdgesLayer(){
+  if(!agentEdgesLayer||!agentEdgesLayer.isConnected){
+    agentEdgesLayer=world.querySelector("#arbrAgentEdgesLayer");
+    if(!agentEdgesLayer){
+      agentEdgesLayer=document.createElementNS("http://www.w3.org/2000/svg","g");
+      agentEdgesLayer.setAttribute("id","arbrAgentEdgesLayer");
+      world.insertBefore(agentEdgesLayer,world.firstChild);
+    }
+  }
+  return agentEdgesLayer;
+}
+function refreshPeopleMap(reload=false){
+  const peopleMap=window.ARBRPeopleMap;
+  if(!peopleMap)return;
+  try{
+    if(reload&&typeof peopleMap.reload==="function"){
+      const result=peopleMap.reload();
+      if(result&&typeof result.catch==="function")result.catch(error=>console.error("ARBR people map reload:",error));
+      return;
+    }
+    if(typeof peopleMap.render==="function")peopleMap.render();
+  }catch(error){console.error("ARBR people map:",error)}
+}
+function resizeMapSvg(){
+  const r=viewport.getBoundingClientRect();
+  if(r.width&&r.height){
+    svg.setAttribute("viewBox",`0 0 ${r.width} ${r.height}`);
+    svg.setAttribute("width",r.width);svg.setAttribute("height",r.height);
+  }
+  if(mapInitialized)renderMap();
+}
+function getNodePosition(id,index){
+  if(nodePositions[id]&&Number.isFinite(nodePositions[id].x)&&Number.isFinite(nodePositions[id].y))return{x:nodePositions[id].x,y:nodePositions[id].y};
+  const a=agents[id];
+  if(a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&(a.x!==0||a.y!==0))return{x:a.x,y:a.y};
+  const count=Object.keys(agents).length;
+  const columns=Math.max(1,Math.ceil(Math.sqrt(count)));
+  const col=index%columns,row=Math.floor(index/columns);
+  const totalWidth=columns*(NODE_W+NODE_GAP)-NODE_GAP;
+  const rows=Math.ceil(count/columns);
+  const totalHeight=rows*(NODE_H+NODE_GAP)-NODE_GAP;
+  const startX=Math.max(40,(viewport.clientWidth-totalWidth)/2);
+  const startY=Math.max(100,(viewport.clientHeight-totalHeight)/2);
+  return{x:startX+col*(NODE_W+NODE_GAP),y:startY+row*(NODE_H+NODE_GAP)};
+}
+function screenToWorld(sx,sy){return{x:(sx-mapX)/mapScale,y:(sy-mapY)/mapScale}}
+function applyMapTransform(){
+  const transform=`translate(${mapX}px,${mapY}px) scale(${mapScale})`;
+  nodesRoot.style.transform=transform;
+  nodesRoot.style.transformOrigin="0 0";
+  svg.style.transform=transform;
+  svg.style.transformOrigin="0 0";
+}
+async function saveAgentPosition(id){
+  const a=agents[id],p=nodePositions[id];
+  if(!a||!p||!a.dbId||!isDirector())return;
+  try{
+    await apiRequest("save_agent",{
+      id:a.dbId,name:a.name,agent_key:a.agent_key,
+      role:a.role,description:a.description||a.role,
+      status:a.status,icon:a.icon,color:a.color||"#59e6a5",
+      is_builtin:a.isBuiltin?1:0,
+      position_x:p.x,position_y:p.y,
+      metadata:{prompt:a.prompt||"",icon:a.icon}
+    });
+  }catch(error){showToast("Не удалось сохранить положение агента: "+error.message)}
+}
+function scheduleAgentPositionSave(id){
+  if(!isDirector())return;
+  clearTimeout(positionSaveTimers[id]);
+  positionSaveTimers[id]=setTimeout(()=>{
+    delete positionSaveTimers[id];
+    saveAgentPosition(id);
+  },450);
+}
+async function savePersonNodePosition(personId,x,y){
+  try{
+    await apiRequest("save_user_node_position",{user_id:Number(personId),position_x:x,position_y:y});
+  }catch(error){console.error("ARBR person position:",error)}
+}
+function positionOverlaps(candidate,placed,gap=NODE_GAP){
+  return placed.some(p=>!(
+    candidate.x+NODE_W+gap<=p.x||
+    p.x+NODE_W+gap<=candidate.x||
+    candidate.y+NODE_H+gap<=p.y||
+    p.y+NODE_H+gap<=candidate.y
+  ));
+}
+function resolveAgentLayout(){
+  const entries=Object.entries(agents);
+  const placed=[];
+  const ordered=entries.slice().sort((a,b)=>{
+    const ap=nodePositions[a[0]],bp=nodePositions[b[0]];
+    const ah=!!(ap&&(ap.x!==0||ap.y!==0)),bh=!!(bp&&(bp.x!==0||bp.y!==0));
+    return Number(bh)-Number(ah);
+  });
+
+  ordered.forEach(([id],index)=>{
+    const current=nodePositions[id];
+    let candidate=current&&Number.isFinite(current.x)&&Number.isFinite(current.y)
+      ?{x:current.x,y:current.y}
+      :getNodePosition(id,index);
+
+    if(positionOverlaps(candidate,placed)){
+      const cols=Math.max(1,Math.ceil(Math.sqrt(entries.length)));
+      let found=false;
+      for(let ring=0;ring<Math.max(8,entries.length+3)&&!found;ring++){
+        const radius=ring*(NODE_W+NODE_GAP);
+        for(let slot=0;slot<Math.max(cols*4,entries.length*2+4);slot++){
+          const col=slot%cols,row=Math.floor(slot/cols);
+          const next={
+            x:40+col*(NODE_W+NODE_GAP)+radius,
+            y:105+row*(NODE_H+NODE_GAP)+(ring%2)*(NODE_H+NODE_GAP)
+          };
+          if(!positionOverlaps(next,placed)){
+            candidate=next;found=true;break;
+          }
+        }
+      }
+      if(!found){
+        let row=0;
+        do{
+          candidate={x:40,y:105+row*(NODE_H+NODE_GAP)};
+          row++;
+        }while(positionOverlaps(candidate,placed)&&row<10000);
+      }
+    }
+    nodePositions[id]={x:candidate.x,y:candidate.y};
+    placed.push({x:candidate.x,y:candidate.y,id});
+  });
+}
+function renderMap(){
+  const entries=Object.entries(agents),needed=new Set(entries.map(([id])=>id));
+  for(const id of Object.keys(nodeEls)){
+    if(!needed.has(id)){nodeEls[id].remove();delete nodeEls[id]}
+  }
+
+  resolveAgentLayout();
+
+  entries.forEach(([id,a])=>{
+    const status=effectiveStatus(id),p=nodePositions[id];
+    let el=nodeEls[id];
+    if(!el){
+      el=document.createElement("div");el.className="node";el.dataset.agentId=id;
+      el.innerHTML='<div class="node-top"><div class="node-icon"></div><div class="node-name"></div></div><div class="node-role"></div><div class="node-status"></div>';
+      nodesRoot.appendChild(el);nodeEls[id]=el;
+      el.addEventListener("pointerdown",onNodePointerDown);
+      el.addEventListener("click",()=>{if(drag&&drag.moved)return;openAgentDetail(id)});
+      el.addEventListener("dblclick",e=>{e.preventDefault();focusAgent(id)});
+      el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAgentDetail(id)}});
+    }
+    el.style.left=p.x+"px";el.style.top=p.y+"px";
+    el.querySelector(".node-icon").textContent=a.icon;
+    el.querySelector(".node-name").textContent=a.name;
+    el.querySelector(".node-role").textContent=a.role||"Роль не указана";
+    el.querySelector(".node-status").textContent=statusLabel(status);
+    el.querySelector(".node-status").className="node-status "+status;
+    el.classList.toggle("busy",status==="work");el.classList.toggle("selected",selectedNode===id);
+    el.setAttribute("aria-label",a.name+", "+statusLabel(status));
+    el.setAttribute("role","button");el.setAttribute("tabindex","0");
+    el.title=a.name+" — нажми для карточки; перетащи для перемещения";
+  });
+  drawEdges();applyMapTransform();
+}
+function drawEdges(){
+  const edges=[],seen=new Set();
+  for(const [id,a] of Object.entries(agents)){
+    for(const target of a.links||[]){
+      if(!agents[target]||target===id)continue;
+      const key=[id,target].sort().join("|");
+      if(seen.has(key))continue;
+      seen.add(key);edges.push([id,target]);
+    }
+  }
+  const layer=ensureAgentEdgesLayer();layer.replaceChildren();
+  const ns="http://www.w3.org/2000/svg";
+  for(const [aId,bId] of edges){
+    const a=nodePositions[aId]||getNodePosition(aId,Object.keys(agents).indexOf(aId));
+    const b=nodePositions[bId]||getNodePosition(bId,Object.keys(agents).indexOf(bId));
+    const line=document.createElementNS(ns,"line");
+    line.setAttribute("x1",a.x+NODE_W/2);line.setAttribute("y1",a.y+NODE_H/2);
+    line.setAttribute("x2",b.x+NODE_W/2);line.setAttribute("y2",b.y+NODE_H/2);
+    line.setAttribute("class","edge"+((selectedNode===aId||selectedNode===bId)?" active":""));
+    layer.appendChild(line);
+  }
+}
+function onNodePointerDown(e){
+  if(activePointers.size>=2)return;
+  if(e.button!==undefined&&e.button!==0)return;
+  e.stopPropagation();
+  const id=e.currentTarget.dataset.agentId;
+  const p=nodePositions[id]||getNodePosition(id,Object.keys(agents).indexOf(id));
+  drag={type:"node",id,startX:e.clientX,startY:e.clientY,originalX:p.x,originalY:p.y,moved:false,pointerId:e.pointerId};
+  selectedNode=id;
+  try{e.currentTarget.setPointerCapture(e.pointerId)}catch(err){}
+  viewport.classList.add("dragging");
+}
+viewport.addEventListener("pointerdown",e=>{
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size===2){
+    const pts=Array.from(activePointers.values()).slice(0,2),r=viewport.getBoundingClientRect();
+    const mx=(pts[0].x+pts[1].x)/2-r.left,my=(pts[0].y+pts[1].y)/2-r.top;
+    pinchState={
+      distance:Math.max(1,Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y)),
+      scale:mapScale,worldX:(mx-mapX)/mapScale,worldY:(my-mapY)/mapScale
     };
-  </script>
+    drag=null;viewport.classList.remove("dragging");e.preventDefault();
+  }
+},{capture:true,passive:false});
+viewport.addEventListener("pointermove",e=>{
+  if(!activePointers.has(e.pointerId))return;
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2&&pinchState){
+    const pts=Array.from(activePointers.values()).slice(0,2);
+    const distance=Math.max(1,Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y));
+    const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+    const r=viewport.getBoundingClientRect(),cx=mx-r.left,cy=my-r.top;
+    mapScale=Math.max(MIN_MAP_SCALE,pinchState.scale*distance/pinchState.distance);
+    mapX=cx-pinchState.worldX*mapScale;mapY=cy-pinchState.worldY*mapScale;
+    applyMapTransform();e.preventDefault();e.stopImmediatePropagation();
+  }
+},{capture:true,passive:false});
+function clearPointer(e){
+  activePointers.delete(e.pointerId);
+  if(activePointers.size<2)pinchState=null;
+  if(activePointers.size===0){drag=null;viewport.classList.remove("dragging")}
+}
+viewport.addEventListener("pointerup",clearPointer,{capture:true});
+viewport.addEventListener("pointercancel",clearPointer,{capture:true});
+viewport.addEventListener("pointerdown",e=>{
+  if(activePointers.size>=2||e.target.closest(".node"))return;
+  if(e.button!==undefined&&e.button!==0)return;
+  drag={type:"map",startX:e.clientX,startY:e.clientY,originalX:mapX,originalY:mapY,moved:false,pointerId:e.pointerId};
+  viewport.classList.add("dragging");
+  try{viewport.setPointerCapture(e.pointerId)}catch(err){}
+});
+viewport.addEventListener("pointermove",e=>{
+  if(activePointers.size>=2&&pinchState)return;
+  if(!drag||drag.pointerId!==e.pointerId)return;
+  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+  if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+  if(drag.type==="node"){
+    nodePositions[drag.id]={x:drag.originalX+dx/mapScale,y:drag.originalY+dy/mapScale};
+    const el=nodeEls[drag.id];
+    if(el){el.style.left=nodePositions[drag.id].x+"px";el.style.top=nodePositions[drag.id].y+"px"}
+    drawEdges();
+  }else{
+    mapX=drag.originalX+dx;mapY=drag.originalY+dy;applyMapTransform();
+  }
+});
+function endPointer(){
+  if(activePointers.size>=2||!drag)return;
+  const finished=drag,moved=drag.moved;
+  drag=null;viewport.classList.remove("dragging");
+  if(moved&&finished.type==="node")scheduleAgentPositionSave(finished.id);
+  if(moved)renderMap();
+}
+viewport.addEventListener("pointerup",endPointer);
+viewport.addEventListener("pointercancel",endPointer);
+viewport.addEventListener("wheel",e=>{
+  e.preventDefault();
+  const r=viewport.getBoundingClientRect();
+  zoomAt(e.deltaY<0?1.1:.91,e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+function zoomAt(f,sx=viewport.clientWidth/2,sy=viewport.clientHeight/2){
+  const old=mapScale;
+  mapScale=Math.max(MIN_MAP_SCALE,mapScale*f);
+  const ratio=mapScale/old;
+  mapX=sx-(sx-mapX)*ratio;mapY=sy-(sy-mapY)*ratio;
+  applyMapTransform();
+}
+function zoomMap(f){zoomAt(f)}
+function fitMap(){
+  const ids=Object.keys(agents);
+  if(!ids.length)return;
+  const ps=ids.map(id=>nodePositions[id]).filter(Boolean);
+  if(!ps.length)return;
+  const minX=Math.min(...ps.map(p=>p.x)),minY=Math.min(...ps.map(p=>p.y));
+  const maxX=Math.max(...ps.map(p=>p.x+NODE_W)),maxY=Math.max(...ps.map(p=>p.y+NODE_H));
+  const pad=70,w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);
+  const availableW=Math.max(100,viewport.clientWidth-pad*2);
+  const availableH=Math.max(100,viewport.clientHeight-pad*2);
+  mapScale=Math.max(MIN_MAP_SCALE,Math.min(1.35,availableW/w,availableH/h));
+  mapX=(viewport.clientWidth-w*mapScale)/2-minX*mapScale;
+  mapY=(viewport.clientHeight-h*mapScale)/2-minY*mapScale;
+  applyMapTransform();
+}
+function resetMap(){
+  nodePositions={};
+  resolveAgentLayout();
+  mapScale=1;mapX=0;mapY=0;selectedNode=null;
+  renderMap();fitMap();
+  if(isDirector())Object.keys(agents).forEach(id=>scheduleAgentPositionSave(id));
+  showToast("Расположение узлов обновлено.");
+}
+function focusAgent(id){
+  if(!agents[id])return;
+  selectedNode=id;
+  if(activeSection!=="map")openSection("map");
+  $("agentDetailOverlay").classList.add("hidden");
+  const p=nodePositions[id]||getNodePosition(id,Object.keys(agents).indexOf(id));
+  mapX=viewport.clientWidth/2-(p.x+NODE_W/2)*mapScale;
+  mapY=viewport.clientHeight/2-(p.y+NODE_H/2)*mapScale;
+  renderMap();
+}
+function findPersonNodeElement(personId){
+  const selectors=[
+    `[data-person-id="${CSS.escape(String(personId))}"]`,
+    `[data-user-id="${CSS.escape(String(personId))}"]`,
+    `[data-people-id="${CSS.escape(String(personId))}"]`
+  ];
+  for(const selector of selectors){
+    const el=nodesRoot.querySelector(selector);
+    if(el)return el;
+  }
+  return Array.from(nodesRoot.querySelectorAll("*")).find(el=>
+    el.dataset?.personId===String(personId)||
+    el.dataset?.userId===String(personId)||
+    el.dataset?.peopleId===String(personId)
+  )||null;
+}
+function getPersonNodeWorldRect(person,element){
+  if(element){
+    const left=parseFloat(element.style.left);
+    const top=parseFloat(element.style.top);
+    if(Number.isFinite(left)&&Number.isFinite(top)){
+      return{
+        x:left,y:top,
+        width:element.offsetWidth||150,
+        height:element.offsetHeight||90
+      };
+    }
+    const rect=element.getBoundingClientRect();
+    const parentRect=nodesRoot.getBoundingClientRect();
+    return{
+      x:(rect.left-parentRect.left)/mapScale,
+      y:(rect.top-parentRect.top)/mapScale,
+      width:rect.width/mapScale,
+      height:rect.height/mapScale
+    };
+  }
+  const x=Number(person.position_x),y=Number(person.position_y);
+  return{
+    x:Number.isFinite(x)?x:0,
+    y:Number.isFinite(y)?y:0,
+    width:150,height:90
+  };
+}
+function focusMyNetwork(){
+  const peopleMap=window.ARBRPeopleMap;
+  const state=peopleMap?.getState?.();
+  const personList=state?.people||people;
+  const me=personList.find(p=>
+    p.is_current_user===true||p.is_current_user===1||
+    (currentUser?.id!=null&&Number(p.id)===Number(currentUser.id))
+  );
+  if(!me){
+    showToast("Персональный узел пользователя пока не найден.");
+    fitMap();
+    return;
+  }
+
+  if(activeSection!=="map")openSection("map");
+  $("agentDetailOverlay").classList.add("hidden");
+
+  const links=(state?.links||userAgentLinks).filter(link=>
+    Number(link.user_id)===Number(me.id)
+  );
+  const linkedKeys=links.map(link=>{
+    if(link.agent_key&&agents[link.agent_key])return link.agent_key;
+    const found=Object.values(agents).find(a=>
+      Number(a.dbId)===Number(link.agent_id)
+    );
+    return found?.id||null;
+  }).filter(Boolean);
+  const targets=[...new Set(linkedKeys)];
+
+  const personElement=findPersonNodeElement(me.id);
+  const personPoint=getPersonNodeWorldRect(me,personElement);
+  const points=[personPoint,...targets.map(id=>{
+    const p=nodePositions[id]||getNodePosition(id,Object.keys(agents).indexOf(id));
+    return{x:p.x,y:p.y,width:NODE_W,height:NODE_H};
+  })];
+
+  if(!targets.length){
+    showToast("У пользователя пока нет связей с агентами. Показан персональный узел.");
+  }
+
+  const minX=Math.min(...points.map(p=>p.x));
+  const minY=Math.min(...points.map(p=>p.y));
+  const maxX=Math.max(...points.map(p=>p.x+p.width));
+  const maxY=Math.max(...points.map(p=>p.y+p.height));
+  const pad=65,w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);
+  const availableW=Math.max(50,viewport.clientWidth-pad*2);
+  const availableH=Math.max(50,viewport.clientHeight-pad*2);
+
+  mapScale=Math.max(MIN_MAP_SCALE,Math.min(1.5,availableW/w,availableH/h));
+  mapX=(viewport.clientWidth-w*mapScale)/2-minX*mapScale;
+  mapY=(viewport.clientHeight-h*mapScale)/2-minY*mapScale;
+  selectedNode=targets[0]||null;
+  renderMap();
+}
+
+/* Не допускаем масштабирование страницы жестом, но оставляем pinch zoom карты. */
+document.addEventListener("gesturestart",e=>{
+  if(!e.target.closest("#mapViewport"))e.preventDefault();
+},{passive:false});
+document.addEventListener("gesturechange",e=>{
+  if(!e.target.closest("#mapViewport"))e.preventDefault();
+},{passive:false});
+document.addEventListener("gestureend",e=>{
+  if(!e.target.closest("#mapViewport"))e.preventDefault();
+},{passive:false});
+document.addEventListener("touchmove",e=>{
+  if(e.touches&&e.touches.length>1&&!e.target.closest("#mapViewport"))e.preventDefault();
+},{passive:false});
+
+window.addEventListener("resize",()=>{
+  resizeMapSvg();
+  if(!mapInitialized){fitMap();mapInitialized=true}
+});
+
+async function initializeHub(){
+  try{
+    await loadBootstrap();
+    requestAnimationFrame(()=>{
+      resizeMapSvg();
+      resolveAgentLayout();
+      fitMap();
+      mapInitialized=true;
+      refreshPeopleMap(true);
+    });
+  }catch(error){
+    $("connectionStatus").textContent="Ошибка загрузки";
+    $("tasks").innerHTML='<div class="empty-state">Не удалось загрузить серверные данные. Обнови страницу или проверь авторизацию.</div>';
+  }
+}
+</script>
+
+<script src="people-map.js"></script>
+<script>
+initializeHub();
+</script>
 </body>
 </html>
