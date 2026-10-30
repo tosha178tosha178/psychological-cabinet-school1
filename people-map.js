@@ -675,6 +675,28 @@
         font-size:10px;
       }
 
+      .arbr-person-balance{
+        display:flex;align-items:center;gap:12px;padding:14px;
+        border:1px solid rgba(92,231,169,.42);border-radius:14px;
+        background:linear-gradient(120deg,rgba(19,91,61,.42),rgba(7,36,28,.72));
+        box-shadow:0 0 20px rgba(45,220,150,.09);
+      }
+      .arbr-token-mark{
+        width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+        border:1px solid rgba(125,244,186,.62);border-radius:50%;
+        color:#caffdf;background:radial-gradient(circle,#267d53,#0b3020 72%);
+        box-shadow:0 0 14px rgba(67,226,148,.25);font-size:21px;
+      }
+      .arbr-person-balance small{display:block;color:#91c9ac;font-size:10px;margin-bottom:4px}
+      .arbr-person-balance strong{display:block;color:#b8ffd4;font-size:19px;font-weight:800;overflow-wrap:anywhere}
+      .arbr-person-logout{
+        display:inline-flex;align-items:center;justify-content:center;
+        min-height:38px;padding:0 14px;border:1px solid rgba(110,190,151,.3);
+        border-radius:10px;color:#d8f6e5;background:rgba(20,72,50,.42);
+        text-decoration:none;font-size:12px;font-weight:700;
+      }
+      .arbr-person-logout:hover{background:rgba(30,110,72,.55);border-color:#69dca0}
+
       .arbr-person-empty {
         color:#8eae9f;
         font-size:12px;
@@ -806,6 +828,15 @@
     const completed = completedTasks(person);
     const currentTask = activeTask(person);
     const activeCount = activeTasksCount(person);
+    const ownBalance = isSelf && state.user?.balance && typeof state.user.balance === 'object'
+      ? state.user.balance
+      : null;
+    const balanceAmount = ownBalance
+      ? (Number.isFinite(Number(ownBalance.amount))
+          ? Number(ownBalance.amount).toLocaleString('ru-RU', { maximumFractionDigits: 6 })
+          : String(ownBalance.amount))
+      : 'Пока нет начислений';
+    const balanceCurrency = ownBalance?.currency || 'ARBR';
 
     const linkedAgents = links.map(link =>
       getAgentById(link.agent_id)
@@ -900,12 +931,20 @@
 
       ${isSelf ? `
         <div class="arbr-person-section">
+          <h4>Баланс токена ARBR</h4>
+          <div class="arbr-person-balance">
+            <span class="arbr-token-mark" aria-hidden="true">🌳</span>
+            <span><small>Ваш личный баланс</small><strong>${escapeHtml(balanceAmount)} ${escapeHtml(balanceCurrency)}</strong></span>
+          </div>
+        </div>
+        <div class="arbr-person-section">
           <h4>Ваш профиль</h4>
           <p>
             Это ваш персональный узел командной сети.
             Перемещать его можете только вы.
             Личные данные доступны для изменения только владельцу аккаунта.
           </p>
+          <a class="arbr-person-logout" href="logout.php">Выйти из аккаунта</a>
         </div>
       ` : ''}
     `;
