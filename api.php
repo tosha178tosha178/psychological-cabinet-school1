@@ -530,6 +530,27 @@ function apiEnsurePasswordResetRequestsTable(PDO $db): void
     );
 }
 
+function apiEnsureBalanceTransactionsTable(PDO $db): void
+{
+    $db->exec(
+        'CREATE TABLE IF NOT EXISTS arbr_balance_transactions (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            operation_key VARCHAR(64) NOT NULL,
+            user_id BIGINT UNSIGNED NOT NULL,
+            director_id BIGINT UNSIGNED NOT NULL,
+            amount DECIMAL(24,6) NOT NULL,
+            balance_before DECIMAL(24,6) NOT NULL,
+            balance_after DECIMAL(24,6) NOT NULL,
+            currency VARCHAR(16) NOT NULL DEFAULT "ARBR",
+            note VARCHAR(500) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_arbr_balance_operation (operation_key),
+            INDEX idx_arbr_balance_user (user_id, created_at),
+            INDEX idx_arbr_balance_director (director_id, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
 function apiBootstrap(PDO $db, array $user): never
 {
     apiEnsureUserPreferencesTable($db);
@@ -719,6 +740,28 @@ function apiBootstrap(PDO $db, array $user): never
         $preferenceRows[(int)$preferenceRow['user_id']] = $preferenceRow;
     }
 
+    $directorBalances = [];
+    if ($isDirector) {
+        $balanceRows = $db->query(
+            'SELECT b.user_id, b.amount, b.currency, b.updated_at
+             FROM arbr_balances b
+             INNER JOIN (
+                SELECT user_id, MAX(id) AS latest_id
+                FROM arbr_balances
+                GROUP BY user_id
+             ) latest ON latest.latest_id = b.id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($balanceRows as $balanceRow) {
+            $directorBalances[(int)$balanceRow['user_id']] = [
+                'amount' => $balanceRow['amount'] !== null && $balanceRow['amount'] !== ''
+                    ? $balanceRow['amount'] : '0',
+                'currency' => !empty($balanceRow['currency']) ? $balanceRow['currency'] : 'ARBR',
+                'updated_at' => $balanceRow['updated_at'] ?? null,
+            ];
+        }
+    }
+
     foreach ($people as &$person) {
         $personPreferences = $preferenceRows[(int)$person['id']] ?? [];
         $person['profile_emoji'] = $personPreferences['profile_emoji'] ?? '🌳';
@@ -729,6 +772,15 @@ function apiBootstrap(PDO $db, array $user): never
 
         $person['is_current_user'] =
             ((int)$person['id'] === $user['id']);
+
+        if ($isDirector) {
+            $person['wallet_address'] = $personPreferences['wallet_address'] ?? '';
+            $person['balance'] = $directorBalances[(int)$person['id']] ?? [
+                'amount' => '0',
+                'currency' => 'ARBR',
+                'updated_at' => null,
+            ];
+        }
 
         $stats = apiGetPersonStats($db, (int)$person['id']);
 
@@ -937,6 +989,155 @@ try {
     );
 
     switch ($action) {
+        case 'credit_employee_balance': {
+            apiRequireDirector($user);
+            apiEnsureBalanceTransactionsTable($db);
+
+            $targetUserId = apiId($input['user_id'] ?? null);
+            $amountRaw = trim((string)($input['amount'] ?? ''));
+            $operationKey = apiText($input['operation_key'] ?? '', 64);
+            $note = apiText($input['note'] ?? '', 500);
+
+            if (!$targetUserId) {
+                apiResponse(['ok' => false, 'error' => 'Выберите сотрудника.'], 400);
+            }
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/', $amountRaw)) {
+                apiResponse(['ok' => false, 'error' => 'Укажите сумму от 0.000001 до 1 000 000 000 ARBR, не более 6 знаков после запятой.'], 400);
+            }
+            $amount = (float)$amountRaw;
+            if (!is_finite($amount) || $amount <= 0 || $amount > 1000000000) {
+                apiResponse(['ok' => false, 'error' => 'Сумма начисления должна быть больше нуля и не превышать 1 000 000 000 ARBR.'], 400);
+            }
+            if (!preg_match('/^[a-fA-F0-9-]{16,64}$/', $operationKey)) {
+                apiResponse(['ok' => false, 'error' => 'Не удалось подтвердить операцию. Обновите страницу и повторите попытку.'], 400);
+            }
+
+            $db->beginTransaction();
+            try {
+                $existingOperation = $db->prepare(
+                    'SELECT id, user_id, amount, balance_after
+                     FROM arbr_balance_transactions
+                     WHERE operation_key = :operation_key
+                     LIMIT 1'
+                );
+                $existingOperation->execute([':operation_key' => $operationKey]);
+                $existing = $existingOperation->fetch(PDO::FETCH_ASSOC);
+
+                if ($existing) {
+                    if ((int)$existing['user_id'] !== $targetUserId) {
+                        $db->rollBack();
+                        apiResponse(['ok' => false, 'error' => 'Ключ операции уже использован для другого сотрудника.'], 409);
+                    }
+                    $db->commit();
+                    apiResponse([
+                        'ok' => true,
+                        'duplicate' => true,
+                        'user_id' => $targetUserId,
+                        'balance' => $existing['balance_after'],
+                        'message' => 'Это начисление уже было сохранено. Повторно токены не начислялись.',
+                    ]);
+                }
+
+                $targetStmt = $db->prepare(
+                    'SELECT id, role, status
+                     FROM arbr_users
+                     WHERE id = :id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $targetStmt->execute([':id' => $targetUserId]);
+                $target = $targetStmt->fetch(PDO::FETCH_ASSOC);
+
+                if (
+                    !$target
+                    || $target['status'] !== 'active'
+                    || !in_array(strtolower((string)$target['role']), ['employee', 'tester', 'marketer', 'it', 'accountant'], true)
+                ) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Активный аккаунт сотрудника не найден.'], 404);
+                }
+
+                $balanceStmt = $db->prepare(
+                    'SELECT id, amount, currency
+                     FROM arbr_balances
+                     WHERE user_id = :user_id
+                     ORDER BY id DESC
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $balanceStmt->execute([':user_id' => $targetUserId]);
+                $balanceRow = $balanceStmt->fetch(PDO::FETCH_ASSOC);
+
+                $before = $balanceRow && $balanceRow['amount'] !== null
+                    ? (float)$balanceRow['amount'] : 0.0;
+                $after = $before + $amount;
+                if (!is_finite($after) || $after > 999999999999999999) {
+                    throw new RuntimeException('Баланс сотрудника превышает допустимый предел.');
+                }
+
+                $beforeSql = number_format($before, 6, '.', '');
+                $amountSql = number_format($amount, 6, '.', '');
+                $afterSql = number_format($after, 6, '.', '');
+
+                if ($balanceRow) {
+                    $saveBalance = $db->prepare(
+                        'UPDATE arbr_balances
+                         SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP
+                         WHERE id = :id'
+                    );
+                    $saveBalance->execute([
+                        ':amount' => $afterSql,
+                        ':id' => (int)$balanceRow['id'],
+                    ]);
+                } else {
+                    $saveBalance = $db->prepare(
+                        'INSERT INTO arbr_balances (user_id, amount, currency, updated_at)
+                         VALUES (:user_id, :amount, "ARBR", CURRENT_TIMESTAMP)'
+                    );
+                    $saveBalance->execute([
+                        ':user_id' => $targetUserId,
+                        ':amount' => $afterSql,
+                    ]);
+                }
+
+                $log = $db->prepare(
+                    'INSERT INTO arbr_balance_transactions
+                        (operation_key, user_id, director_id, amount, balance_before, balance_after, currency, note)
+                     VALUES
+                        (:operation_key, :user_id, :director_id, :amount, :balance_before, :balance_after, "ARBR", :note)'
+                );
+                $log->execute([
+                    ':operation_key' => $operationKey,
+                    ':user_id' => $targetUserId,
+                    ':director_id' => $user['id'],
+                    ':amount' => $amountSql,
+                    ':balance_before' => $beforeSql,
+                    ':balance_after' => $afterSql,
+                    ':note' => $note !== '' ? $note : null,
+                ]);
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'duplicate' => false,
+                    'user_id' => $targetUserId,
+                    'amount_added' => $amountSql,
+                    'balance' => $afterSql,
+                    'currency' => 'ARBR',
+                    'message' => 'Токены ARBR начислены сотруднику.',
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                if ($e instanceof PDOException && $e->getCode() === '23000') {
+                    apiResponse(['ok' => false, 'error' => 'Операция с таким ключом уже зарегистрирована. Обновите список балансов.'], 409);
+                }
+                throw $e;
+            }
+        }
+
         case 'resolve_password_reset': {
             apiRequireDirector($user);
 
