@@ -501,10 +501,43 @@ function apiEnsureUserPreferencesTable(PDO $db): void
     }
 }
 
+function apiEnsurePasswordResetRequestsTable(PDO $db): void
+{
+    $db->exec(
+        'CREATE TABLE IF NOT EXISTS arbr_password_reset_requests (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id BIGINT UNSIGNED NULL,
+            username_requested VARCHAR(64) NOT NULL,
+            request_note VARCHAR(500) NULL,
+            status VARCHAR(20) NOT NULL DEFAULT "pending",
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            resolved_by BIGINT UNSIGNED NULL,
+            resolved_at TIMESTAMP NULL DEFAULT NULL,
+            INDEX idx_arbr_password_reset_status (status, created_at),
+            INDEX idx_arbr_password_reset_user (user_id, status)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
 function apiBootstrap(PDO $db, array $user): never
 {
     apiEnsureUserPreferencesTable($db);
     $isDirector = apiIsDirector($user);
+    $passwordResetRequests = [];
+
+    if ($isDirector) {
+        apiEnsurePasswordResetRequestsTable($db);
+        $passwordResetRequests = $db->query(
+            'SELECT
+                r.id, r.user_id, r.username_requested, r.request_note,
+                r.status, r.created_at,
+                u.display_name, u.role
+             FROM arbr_password_reset_requests r
+             LEFT JOIN arbr_users u ON u.id = r.user_id
+             WHERE r.status = "pending"
+             ORDER BY r.created_at ASC, r.id ASC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     $agents = $db->query(
         'SELECT
@@ -775,18 +808,95 @@ function apiBootstrap(PDO $db, array $user): never
         'results' => $results,
         'people' => $people,
         'user_agent_links' => $userAgentLinks,
+        'password_reset_requests' => $isDirector ? $passwordResetRequests : [],
     ]);
 }
 
 try {
     $db = arbr_db();
-    $user = apiUser($db);
 
     $method = strtoupper(
         (string)($_SERVER['REQUEST_METHOD'] ?? 'GET')
     );
 
     $action = apiText($_GET['action'] ?? '', 80);
+
+    /*
+     * Публичная заявка на сброс пароля.
+     * Ответ одинаковый для существующего и неизвестного логина,
+     * чтобы не раскрывать наличие учётных записей.
+     */
+    if ($method === 'POST' && $action === 'request_password_reset') {
+        $input = apiInput();
+        $username = apiText($input['username'] ?? '', 64);
+        $note = apiText($input['note'] ?? '', 500);
+
+        if (!preg_match('/^[a-zA-Z0-9._-]{3,64}$/', $username)) {
+            apiResponse([
+                'ok' => false,
+                'error' => 'Проверьте логин. Допустимы 3–64 латинских символа, цифры, точка, дефис и подчёркивание.',
+            ], 400);
+        }
+
+        $lastRequestAt = (int)($_SESSION['arbr_password_reset_last_request'] ?? 0);
+        if ($lastRequestAt > 0 && time() - $lastRequestAt < 30) {
+            apiResponse([
+                'ok' => false,
+                'error' => 'Подождите 30 секунд перед повторной отправкой.',
+            ], 429);
+        }
+        $_SESSION['arbr_password_reset_last_request'] = time();
+
+        apiEnsurePasswordResetRequestsTable($db);
+
+        $userStmt = $db->prepare(
+            'SELECT id, username, role, status
+             FROM arbr_users
+             WHERE username = :username
+             LIMIT 1'
+        );
+        $userStmt->execute([':username' => $username]);
+        $requestedUser = $userStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (
+            $requestedUser
+            && $requestedUser['status'] === 'active'
+            && in_array(
+                strtolower((string)$requestedUser['role']),
+                ['employee', 'tester', 'marketer', 'it', 'accountant'],
+                true
+            )
+        ) {
+            $pendingStmt = $db->prepare(
+                'SELECT id
+                 FROM arbr_password_reset_requests
+                 WHERE user_id = :user_id AND status = "pending"
+                 LIMIT 1'
+            );
+            $pendingStmt->execute([':user_id' => (int)$requestedUser['id']]);
+
+            if (!$pendingStmt->fetchColumn()) {
+                $insert = $db->prepare(
+                    'INSERT INTO arbr_password_reset_requests
+                        (user_id, username_requested, request_note, status)
+                     VALUES
+                        (:user_id, :username, :note, "pending")'
+                );
+                $insert->execute([
+                    ':user_id' => (int)$requestedUser['id'],
+                    ':username' => $requestedUser['username'],
+                    ':note' => $note !== '' ? $note : null,
+                ]);
+            }
+        }
+
+        apiResponse([
+            'ok' => true,
+            'message' => 'Если активная учётная запись с таким логином существует, заявка будет передана директору ARBR. Дождитесь связи с вами.',
+        ]);
+    }
+
+    $user = apiUser($db);
 
     if ($method === 'GET' && $action === 'bootstrap') {
         apiBootstrap($db, $user);
@@ -815,6 +925,110 @@ try {
     );
 
     switch ($action) {
+        case 'resolve_password_reset': {
+            apiRequireDirector($user);
+
+            $requestId = apiId($input['request_id'] ?? null);
+            $newPassword = is_string($input['new_password'] ?? null)
+                ? (string)$input['new_password']
+                : '';
+
+            if (!$requestId) {
+                apiResponse(['ok' => false, 'error' => 'Заявка не найдена.'], 400);
+            }
+            if (strlen($newPassword) < 12 || strlen($newPassword) > 1024) {
+                apiResponse(['ok' => false, 'error' => 'Новый пароль должен содержать от 12 до 1024 символов.'], 400);
+            }
+
+            apiEnsurePasswordResetRequestsTable($db);
+            $db->beginTransaction();
+
+            try {
+                $requestStmt = $db->prepare(
+                    'SELECT id, user_id, status
+                     FROM arbr_password_reset_requests
+                     WHERE id = :id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $requestStmt->execute([':id' => $requestId]);
+                $request = $requestStmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$request || $request['status'] !== 'pending' || empty($request['user_id'])) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Заявка уже обработана или недействительна.'], 409);
+                }
+
+                $targetStmt = $db->prepare(
+                    'SELECT id, role, status
+                     FROM arbr_users
+                     WHERE id = :id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $targetStmt->execute([':id' => (int)$request['user_id']]);
+                $target = $targetStmt->fetch(PDO::FETCH_ASSOC);
+
+                if (
+                    !$target
+                    || $target['status'] !== 'active'
+                    || !in_array(
+                        strtolower((string)$target['role']),
+                        ['employee', 'tester', 'marketer', 'it', 'accountant'],
+                        true
+                    )
+                ) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Учётная запись сотрудника недоступна для сброса пароля.'], 409);
+                }
+
+                $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+                if ($passwordHash === false) {
+                    throw new RuntimeException('Не удалось создать хеш пароля.');
+                }
+
+                $updateUser = $db->prepare(
+                    'UPDATE arbr_users
+                     SET password_hash = :password_hash
+                     WHERE id = :id'
+                );
+                $updateUser->execute([
+                    ':password_hash' => $passwordHash,
+                    ':id' => (int)$target['id'],
+                ]);
+
+                $resolveStmt = $db->prepare(
+                    'UPDATE arbr_password_reset_requests
+                     SET status = "resolved",
+                         resolved_by = :director_id,
+                         resolved_at = CURRENT_TIMESTAMP
+                     WHERE id = :id AND status = "pending"'
+                );
+                $resolveStmt->execute([
+                    ':director_id' => $user['id'],
+                    ':id' => $requestId,
+                ]);
+
+                if ($resolveStmt->rowCount() !== 1) {
+                    throw new RuntimeException('Не удалось закрыть заявку.');
+                }
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'message' => 'Пароль сотрудника изменён. Передайте его сотруднику безопасным способом.',
+                    'request_id' => $requestId,
+                    'user_id' => (int)$target['id'],
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
         case 'save_profile': {
             apiEnsureUserPreferencesTable($db);
 
