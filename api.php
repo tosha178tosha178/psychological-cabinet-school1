@@ -469,8 +469,23 @@ function apiGetPersonStats(PDO $db, int $userId): array
         'current_task' => $currentTask,
     ];
 }
+function apiEnsureUserPreferencesTable(PDO $db): void
+{
+    $db->exec(
+        'CREATE TABLE IF NOT EXISTS arbr_user_preferences (
+            user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+            profile_emoji VARCHAR(16) NOT NULL DEFAULT "🌳",
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_arbr_user_preferences_user
+                FOREIGN KEY (user_id) REFERENCES arbr_users(id)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
 function apiBootstrap(PDO $db, array $user): never
 {
+    apiEnsureUserPreferencesTable($db);
     $isDirector = apiIsDirector($user);
 
     $agents = $db->query(
@@ -632,7 +647,11 @@ function apiBootstrap(PDO $db, array $user): never
             u.id'
     )->fetchAll(PDO::FETCH_ASSOC);
 
+    $emojiRows = $db->query(
+        'SELECT user_id, profile_emoji FROM arbr_user_preferences'
+    )->fetchAll(PDO::FETCH_KEY_PAIR);
     foreach ($people as &$person) {
+        $person['profile_emoji'] = $emojiRows[(int)$person['id']] ?? '🌳';
         $person['id'] = (int)$person['id'];
         $person['position_x'] = (float)$person['position_x'];
         $person['position_y'] = (float)$person['position_y'];
@@ -718,6 +737,7 @@ function apiBootstrap(PDO $db, array $user): never
             'admin_role' => $user['admin_role'],
             'is_director' => $isDirector,
             'is_admin' => apiIsAdmin($user),
+            'profile_emoji' => $emojiRows[$user['id']] ?? '🌳',
             'balance' => $ownBalance,
         ],
 
@@ -767,6 +787,22 @@ try {
     );
 
     switch ($action) {
+        case 'save_profile_emoji': {
+            apiEnsureUserPreferencesTable($db);
+            $emoji = apiText($input['emoji'] ?? '', 16);
+            $allowedEmojis = ['🌳','🌱','🌿','🍀','🌲','🌴','🌵','🌻','🌼','🌸','🍃','🌍','⭐','✨','🦋','🐝','🦉','🦊','🐢','💚','💎','🔥','🚀','🪴'];
+            if (!in_array($emoji, $allowedEmojis, true)) {
+                apiResponse(['ok' => false, 'error' => 'Выберите эмодзи из предложенного списка.'], 400);
+            }
+            $stmt = $db->prepare(
+                'INSERT INTO arbr_user_preferences (user_id, profile_emoji)
+                 VALUES (:user_id, :emoji)
+                 ON DUPLICATE KEY UPDATE profile_emoji = VALUES(profile_emoji)'
+            );
+            $stmt->execute([':user_id' => $user['id'], ':emoji' => $emoji]);
+            apiResponse(['ok' => true, 'user_id' => $user['id'], 'profile_emoji' => $emoji]);
+        }
+
         case 'save_user_node_position': {
             $targetUserId = apiId($input['user_id'] ?? null);
 
