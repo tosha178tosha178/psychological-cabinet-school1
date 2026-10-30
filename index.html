@@ -67,25 +67,63 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .map-zoom button { width:34px;height:34px;padding:0;font-size:19px; }
 .map-viewport { position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#020a07;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain; }
 .map-viewport.dragging { cursor:grabbing; }
-.nebula{position:absolute;z-index:0;left:-3200px;top:-2400px;width:6400px;height:4800px;overflow:visible;pointer-events:none;transform-origin:0 0;will-change:transform;background:radial-gradient(ellipse at 50% 48%,rgba(19,91,59,.22),transparent 47%),radial-gradient(ellipse at 17% 25%,rgba(28,130,82,.2),transparent 28%),radial-gradient(ellipse at 79% 68%,rgba(18,111,91,.18),transparent 31%),radial-gradient(ellipse at 50% 50%,#06150f,#020a07 72%,#010604)}
-.nebula:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 1050px 470px at 17% 25%,rgba(43,178,111,.24),rgba(22,103,70,.13) 38%,transparent 72%),radial-gradient(ellipse 900px 650px at 75% 18%,rgba(36,135,113,.2),rgba(18,88,72,.1) 42%,transparent 72%),radial-gradient(ellipse 1200px 540px at 56% 76%,rgba(64,167,106,.18),rgba(24,94,65,.09) 46%,transparent 74%),radial-gradient(ellipse 700px 900px at 88% 82%,rgba(29,122,91,.17),transparent 70%),radial-gradient(ellipse 760px 620px at 28% 79%,rgba(83,157,93,.13),transparent 72%),conic-gradient(from 20deg at 50% 50%,transparent 0 12%,rgba(58,166,112,.08) 18%,transparent 27%,rgba(31,128,99,.08) 43%,transparent 58%,rgba(78,176,113,.07) 73%,transparent 88%);filter:blur(78px) saturate(125%);animation:cosmicNebulaDrift 190s ease-in-out infinite alternate}
-.nebula:after{content:"";position:absolute;inset:0;opacity:.9;background-image:radial-gradient(1px 1px at 3% 8%,#e7ffe9 65%,transparent),radial-gradient(2px 2px at 7% 29%,#b9f4cf 65%,transparent),radial-gradient(1px 1px at 11% 72%,#fff 65%,transparent),radial-gradient(1px 1px at 15% 48%,#d4ffe0 65%,transparent),radial-gradient(2px 2px at 19% 91%,#a9eec4 65%,transparent),radial-gradient(1px 1px at 23% 17%,#fff 65%,transparent),radial-gradient(1px 1px at 27% 61%,#c9ffda 65%,transparent),radial-gradient(2px 2px at 31% 36%,#e4ffeb 65%,transparent),radial-gradient(1px 1px at 35% 83%,#fff 65%,transparent),radial-gradient(1px 1px at 39% 12%,#b9f4cf 65%,transparent),radial-gradient(2px 2px at 43% 54%,#d8ffe4 65%,transparent),radial-gradient(1px 1px at 47% 95%,#fff 65%,transparent),radial-gradient(1px 1px at 51% 27%,#caffdc 65%,transparent),radial-gradient(2px 2px at 55% 69%,#e6ffec 65%,transparent),radial-gradient(1px 1px at 59% 7%,#fff 65%,transparent),radial-gradient(1px 1px at 63% 43%,#c6f9d5 65%,transparent),radial-gradient(2px 2px at 67% 87%,#e7ffec 65%,transparent),radial-gradient(1px 1px at 71% 21%,#fff 65%,transparent),radial-gradient(1px 1px at 75% 59%,#b9f4cf 65%,transparent),radial-gradient(2px 2px at 79% 94%,#e5ffea 65%,transparent),radial-gradient(1px 1px at 83% 35%,#fff 65%,transparent),radial-gradient(1px 1px at 87% 76%,#caffdc 65%,transparent),radial-gradient(2px 2px at 91% 14%,#e7ffec 65%,transparent),radial-gradient(1px 1px at 96% 52%,#fff 65%,transparent);background-size:100% 100%;filter:drop-shadow(0 0 4px rgba(152,255,185,.55));animation:cosmicStarPulse 23s ease-in-out infinite alternate}
-@keyframes cosmicNebulaDrift{0%{transform:translate(-1.5%,1%) rotate(-2deg) scale(.98);opacity:.76}100%{transform:translate(1.5%,-1%) rotate(2deg) scale(1.04);opacity:1}}@keyframes cosmicStarPulse{0%{opacity:.55}50%{opacity:1}100%{opacity:.72}}
-.cosmic-galaxy{position:absolute;width:920px;height:510px;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(231,255,230,.92) 0 1%,rgba(126,231,164,.68) 3%,rgba(51,160,105,.32) 12%,transparent 32%),repeating-conic-gradient(from 10deg at 50% 50%,transparent 0 12deg,rgba(118,224,157,.22) 20deg,rgba(118,224,157,.02) 32deg,transparent 42deg),radial-gradient(ellipse,rgba(54,160,108,.22),transparent 67%);box-shadow:0 0 90px rgba(67,202,125,.12),inset 0 0 55px rgba(104,223,151,.12);filter:blur(1px);opacity:.72;animation:galaxySlowTurn 260s linear infinite}
-.cosmic-galaxy:before,.cosmic-galaxy:after{content:"";position:absolute;inset:12% -8%;border-radius:50%;border:2px solid rgba(119,228,157,.14);transform:rotate(-18deg) scaleY(.27);box-shadow:0 0 32px rgba(80,205,132,.18),0 0 85px rgba(52,155,107,.12)}.cosmic-galaxy:after{inset:25% -18%;border-color:rgba(155,238,174,.1);transform:rotate(-18deg) scaleY(.16)}
-.galaxy-one{left:400px;top:300px;transform:rotate(-17deg) scale(1.05)}.galaxy-two{left:3950px;top:2750px;width:690px;height:390px;opacity:.58;animation-duration:330s;animation-direction:reverse}
-.milky-way{position:absolute;left:1100px;top:1750px;width:4200px;height:520px;border-radius:50%;transform:rotate(-24deg);background:radial-gradient(ellipse,rgba(102,210,145,.2),rgba(45,139,98,.12) 34%,transparent 72%);filter:blur(28px);opacity:.8;pointer-events:none;animation:milkyWayDrift 210s ease-in-out infinite alternate}.milky-way:before{content:"";position:absolute;inset:34% -3%;border-radius:50%;background:repeating-linear-gradient(90deg,transparent 0 38px,rgba(184,255,199,.11) 40px,transparent 44px 90px);filter:blur(16px);transform:rotate(-3deg)}
-@keyframes galaxySlowTurn{from{rotate:0deg}to{rotate:360deg}}@keyframes milkyWayDrift{from{translate:-1.5% 0}to{translate:1.5% 0}}
-.cosmic-planet{position:absolute;border-radius:50%;pointer-events:none;overflow:visible;box-shadow:inset -18px -13px 24px rgba(0,0,0,.58),inset 7px 5px 15px rgba(230,255,235,.28),0 0 34px var(--planet-glow,rgba(83,211,133,.35));animation:planetDrift var(--planet-speed,180s) ease-in-out infinite alternate}.cosmic-planet:before{content:"";position:absolute;inset:-12%;border:1px solid rgba(169,255,190,.25);border-radius:50%;filter:blur(2px)}
-.planet-emerald{left:1050px;top:760px;width:150px;height:150px;--planet-glow:rgba(74,229,139,.55);--planet-speed:210s;background:radial-gradient(circle at 30% 26%,#d4ffd5 0 2%,#78d99b 9%,#287d5a 42%,#092c25 78%)}.planet-teal{left:3100px;top:850px;width:230px;height:230px;--planet-glow:rgba(65,206,175,.45);--planet-speed:260s;background:radial-gradient(circle at 32% 28%,#d8ffe9 0 2%,#72d9b5 12%,#167d75 45%,#082d36 80%)}.planet-ringed{left:4750px;top:1650px;width:190px;height:190px;--planet-glow:rgba(147,218,134,.48);--planet-speed:230s;background:radial-gradient(circle at 32% 26%,#f2ffd4 0 2%,#b3d47b 14%,#637d3d 48%,#1a3024 82%)}.planet-ringed:after{content:"";position:absolute;left:-42%;top:32%;width:184%;height:38%;border:13px solid rgba(163,231,157,.54);border-left-color:rgba(201,255,196,.35);border-right-color:rgba(85,163,119,.5);border-radius:50%;transform:rotate(-22deg);box-shadow:0 0 18px rgba(107,227,148,.28)}
-.planet-lime{left:2150px;top:3150px;width:112px;height:112px;--planet-glow:rgba(174,230,111,.38);--planet-speed:175s;background:radial-gradient(circle at 32% 25%,#f2ffd9 0 2%,#b8d97b 14%,#567d3b 48%,#172f22 83%)}.planet-bluegreen{left:5200px;top:3550px;width:82px;height:82px;--planet-glow:rgba(76,209,190,.38);--planet-speed:195s;background:radial-gradient(circle at 30% 28%,#e3fff0 0 2%,#7cd8c1 14%,#246e70 53%,#102b32 84%)}@keyframes planetDrift{from{translate:-12px -8px;rotate:-4deg}to{translate:14px 11px;rotate:5deg}}
-.cosmic-comet{position:absolute;width:7px;height:7px;border-radius:50%;background:#effff0;box-shadow:0 0 12px 4px #9dffb4,0 0 35px 12px rgba(65,220,133,.55);pointer-events:none;animation:cosmicCometFlight var(--comet-speed,190s) linear infinite}.cosmic-comet:after{content:"";position:absolute;right:3px;top:50%;width:var(--tail,250px);height:3px;transform:translateY(-50%);transform-origin:right center;border-radius:100%;background:linear-gradient(90deg,transparent,rgba(83,226,142,.12),rgba(178,255,193,.72),#f1fff0);filter:blur(1px)}
-.comet-a{left:700px;top:2100px;--tail:360px;--comet-speed:210s}.comet-b{left:3500px;top:350px;--tail:260px;--comet-speed:255s;animation-delay:-85s}.comet-c{left:5150px;top:3000px;--tail:310px;--comet-speed:235s;animation-delay:-140s}.comet-d{left:1900px;top:3900px;--tail:220px;--comet-speed:280s;animation-delay:-45s}@keyframes cosmicCometFlight{0%{translate:-120px -65px;rotate:-18deg;opacity:.25}50%{opacity:.95}100%{translate:360px 210px;rotate:-18deg;opacity:.25}}
-.cosmic-asteroid{position:absolute;width:var(--rock-size,34px);height:calc(var(--rock-size,34px)*.78);border-radius:38% 52% 43% 47%;pointer-events:none;background:radial-gradient(ellipse at 29% 24%,rgba(226,255,229,.72) 0 4%,transparent 18%),radial-gradient(ellipse at 70% 70%,rgba(0,0,0,.7) 0 9%,transparent 25%),linear-gradient(145deg,#9db69e,#496a57 48%,#172b24 100%);border:1px solid rgba(180,255,196,.24);box-shadow:inset -7px -6px 10px rgba(0,0,0,.55),0 0 18px rgba(78,204,124,.2);animation:asteroidOrbit var(--rock-speed,190s) ease-in-out infinite alternate}
-.rock-a{left:1750px;top:560px;--rock-size:42px;--rock-speed:185s}.rock-b{left:2600px;top:1900px;--rock-size:27px;--rock-speed:230s}.rock-c{left:4300px;top:620px;--rock-size:55px;--rock-speed:250s}.rock-d{left:5500px;top:2250px;--rock-size:22px;--rock-speed:170s}.rock-e{left:850px;top:3500px;--rock-size:31px;--rock-speed:215s}.rock-f{left:3650px;top:3900px;--rock-size:38px;--rock-speed:265s}@keyframes asteroidOrbit{from{translate:-18px 12px;rotate:-20deg}to{translate:22px -16px;rotate:35deg}}
-.cosmic-meteor{position:absolute;width:4px;height:4px;border-radius:50%;background:#f4fff4;box-shadow:0 0 12px 4px #aaffbd;pointer-events:none;animation:cosmicMeteorDrift var(--meteor-speed,95s) ease-in-out infinite}.cosmic-meteor:after{content:"";position:absolute;right:2px;top:1px;width:var(--meteor-tail,160px);height:2px;transform:rotate(-25deg);transform-origin:right center;background:linear-gradient(90deg,transparent,rgba(102,233,150,.2),#c9ffd4);filter:blur(1px)}
-.meteor-a{left:1300px;top:1250px;--meteor-speed:125s;--meteor-tail:180px}.meteor-b{left:4700px;top:900px;--meteor-speed:155s;--meteor-tail:140px;animation-delay:-72s}.meteor-c{left:3200px;top:3100px;--meteor-speed:145s;--meteor-tail:210px}@keyframes cosmicMeteorDrift{0%{translate:0 0;opacity:.12}50%{translate:85px 55px;opacity:.8}100%{translate:170px 110px;opacity:.12}}
-@media(prefers-reduced-motion:reduce){.nebula:before,.nebula:after,.cosmic-galaxy,.milky-way,.cosmic-planet,.cosmic-comet,.cosmic-asteroid,.cosmic-meteor{animation:none!important}}
+.nebula{
+ position:absolute;z-index:0;left:-3200px;top:-2400px;width:6400px;height:4800px;
+ overflow:hidden;pointer-events:none;transform-origin:0 0;will-change:transform;
+ background:
+  radial-gradient(ellipse 1300px 900px at 23% 28%,rgba(28,150,91,.26),transparent 72%),
+  radial-gradient(ellipse 1150px 780px at 78% 66%,rgba(18,119,91,.23),transparent 72%),
+  radial-gradient(ellipse 850px 1100px at 53% 48%,rgba(62,157,91,.16),transparent 72%),
+  radial-gradient(ellipse 720px 560px at 86% 15%,rgba(30,104,82,.2),transparent 72%),
+  radial-gradient(ellipse 900px 650px at 12% 83%,rgba(39,128,78,.17),transparent 72%),
+  #020b08;
+}
+.nebula:before{
+ content:"";position:absolute;inset:-12%;pointer-events:none;
+ background:
+  radial-gradient(ellipse 1250px 390px at 18% 26%,rgba(100,220,142,.2),rgba(35,135,88,.12) 38%,transparent 72%),
+  radial-gradient(ellipse 1500px 480px at 68% 58%,rgba(66,190,130,.17),rgba(22,105,79,.1) 44%,transparent 74%),
+  radial-gradient(ellipse 820px 1000px at 48% 82%,rgba(81,166,101,.13),transparent 73%),
+  conic-gradient(from 25deg at 50% 50%,transparent 0 12%,rgba(81,190,126,.09) 19%,transparent 28%,rgba(38,144,103,.1) 43%,transparent 57%,rgba(103,198,119,.08) 72%,transparent 88%);
+ filter:blur(72px) saturate(125%);
+ animation:greenGalaxyDrift 150s ease-in-out infinite alternate;
+}
+.nebula:after{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.88;
+ background-image:
+  radial-gradient(1px 1px at 3% 8%,#eaffee 65%,transparent 100%),
+  radial-gradient(2px 2px at 7% 29%,#b9f4cf 65%,transparent 100%),
+  radial-gradient(1px 1px at 11% 72%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 15% 48%,#d4ffe0 65%,transparent 100%),
+  radial-gradient(2px 2px at 19% 91%,#a9eec4 65%,transparent 100%),
+  radial-gradient(1px 1px at 23% 17%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 27% 61%,#c9ffda 65%,transparent 100%),
+  radial-gradient(2px 2px at 31% 36%,#e4ffeb 65%,transparent 100%),
+  radial-gradient(1px 1px at 35% 83%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 39% 12%,#b9f4cf 65%,transparent 100%),
+  radial-gradient(2px 2px at 43% 54%,#d8ffe4 65%,transparent 100%),
+  radial-gradient(1px 1px at 47% 95%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 51% 27%,#caffdc 65%,transparent 100%),
+  radial-gradient(2px 2px at 55% 69%,#e6ffec 65%,transparent 100%),
+  radial-gradient(1px 1px at 59% 7%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 63% 43%,#c6f9d5 65%,transparent 100%),
+  radial-gradient(2px 2px at 67% 87%,#e7ffec 65%,transparent 100%),
+  radial-gradient(1px 1px at 71% 21%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 75% 59%,#b9f4cf 65%,transparent 100%),
+  radial-gradient(2px 2px at 79% 94%,#e5ffea 65%,transparent 100%),
+  radial-gradient(1px 1px at 83% 35%,#fff 65%,transparent 100%),
+  radial-gradient(1px 1px at 87% 76%,#caffdc 65%,transparent 100%),
+  radial-gradient(2px 2px at 91% 14%,#e7ffec 65%,transparent 100%),
+  radial-gradient(1px 1px at 96% 52%,#fff 65%,transparent 100%);
+ filter:drop-shadow(0 0 5px rgba(152,255,185,.48));
+ animation:greenStarTwinkle 28s ease-in-out infinite alternate;
+}
+@keyframes greenGalaxyDrift{
+ 0%{transform:translate3d(-1.2%,.8%,0) rotate(-1.5deg) scale(.98);opacity:.72}
+ 100%{transform:translate3d(1.2%,-.8%,0) rotate(1.5deg) scale(1.04);opacity:1}
+}
+@keyframes greenStarTwinkle{0%{opacity:.55}50%{opacity:.95}100%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.nebula:before,.nebula:after{animation:none!important}}
 #networkSvg { position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none; }
 #networkWorld { transform-origin:0 0; }
 #mapNodes { position:absolute;inset:0;transform-origin:0 0; }
@@ -295,7 +333,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       </div>
     </div>
     <div id="mapViewport" class="map-viewport" aria-label="Интерактивная карта агентов">
-      <div class="nebula" id="cosmicWorld" aria-hidden="true"><div class="milky-way"></div><div class="cosmic-galaxy galaxy-one"></div><div class="cosmic-galaxy galaxy-two"></div><i class="cosmic-planet planet-emerald"></i><i class="cosmic-planet planet-teal"></i><i class="cosmic-planet planet-ringed"></i><i class="cosmic-planet planet-lime"></i><i class="cosmic-planet planet-bluegreen"></i><i class="cosmic-comet comet-a"></i><i class="cosmic-comet comet-b"></i><i class="cosmic-comet comet-c"></i><i class="cosmic-comet comet-d"></i><i class="cosmic-asteroid rock-a"></i><i class="cosmic-asteroid rock-b"></i><i class="cosmic-asteroid rock-c"></i><i class="cosmic-asteroid rock-d"></i><i class="cosmic-asteroid rock-e"></i><i class="cosmic-asteroid rock-f"></i><i class="cosmic-meteor meteor-a"></i><i class="cosmic-meteor meteor-b"></i><i class="cosmic-meteor meteor-c"></i></div>
+      <div class="nebula" id="cosmicWorld" aria-hidden="true"></div>
       <svg id="networkSvg" aria-hidden="true"><g id="networkWorld"></g></svg>
       <div id="mapNodes"></div>
       <div class="map-hint">Перемещение — одним пальцем · Масштаб — двумя пальцами · Нажми на агента для карточки</div>
@@ -1678,7 +1716,7 @@ async function initializeHub(){
 }
 </script>
 
-<script src="people-map.js?v=20261030-8"></script>
+<script src="people-map.js?v=20261030-9"></script>
 <script>
 initializeHub();
 </script>
