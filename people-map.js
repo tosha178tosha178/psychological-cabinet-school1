@@ -1,0 +1,1381 @@
+
+/*
+ * ARBR — People Map Integration
+ * Версия 2.1
+ *
+ * Один персональный узел на пользователя.
+ * Просмотр профилей всеми участниками.
+ * Перемещение только собственного узла.
+ * Карточка профиля слева.
+ * Статистика из bootstrap API.
+ * Персональные связи в отдельной SVG-группе.
+ */
+
+(() => {
+  'use strict';
+
+  if (window.ARBRPeopleMap) return;
+
+  const API_URL = 'api.php';
+
+  const state = {
+    loaded: false,
+    loading: false,
+    csrf: '',
+    user: null,
+    people: [],
+    agents: [],
+    tasks: [],
+    links: [],
+    selectedPersonId: null,
+    positions: {},
+    saving: new Set(),
+    dragPointerId: null
+  };
+
+  const $ = (selector, root = document) =>
+    root.querySelector(selector);
+
+  const escapeHtml = value =>
+    String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    })[char]);
+
+  const number = value => {
+    const result = Number(value);
+    return Number.isFinite(result) ? result : 0;
+  };
+
+  const currentUserId = () => number(state.user?.id);
+
+  const isDirector = () =>
+    Boolean(state.user?.is_director) ||
+    String(state.user?.role || '').toLowerCase() === 'director';
+
+  function personName(person) {
+    return person.display_name ||
+      person.full_name ||
+      person.username ||
+      `Участник ${person.id}`;
+  }
+
+  function personRole(person) {
+    if (
+      String(person.role || '').toLowerCase() === 'director' ||
+      Boolean(person.is_director)
+    ) {
+      return 'Директор ARBR';
+    }
+
+    return person.position ||
+      person.job_title ||
+      person.title ||
+      person.role_name ||
+      'Участник команды';
+  }
+
+  function personDescription(person) {
+    return person.description ||
+      person.specialization ||
+      person.bio ||
+      person.about ||
+      'Описание профиля пока не заполнено.';
+  }
+
+  function personStatus(person) {
+    const value = String(
+      person.status || person.account_status || 'active'
+    ).toLowerCase();
+
+    const labels = {
+      active: 'Активен',
+      online: 'В сети',
+      offline: 'Не в сети',
+      inactive: 'Неактивен',
+      paused: 'Приостановлен',
+      invited: 'Приглашён'
+    };
+
+    return labels[value] || person.status || 'Участник ARBR';
+  }
+
+  function personJoined(person) {
+    const value =
+      person.created_at ||
+      person.joined_at ||
+      person.registered_at ||
+      person.date_joined;
+
+    if (!value) return 'Не указана';
+
+    const date = new Date(String(value).replace(' ', 'T'));
+
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    return date.toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  }
+
+  function getAgentById(id) {
+    return state.agents.find(agent =>
+      number(agent.id) === number(id)
+    );
+  }
+
+  function personLinks(personId) {
+    return state.links.filter(link =>
+      number(link.user_id) === number(personId)
+    );
+  }
+
+  /*
+   * Статистика берётся из people, сформированного API.
+   * Это важно: после одобрения результата назначение задачи
+   * может удаляться, поэтому считать завершённые задачи
+   * по текущим назначениям нельзя.
+   */
+
+  function completedTasks(person) {
+    if (person.completed_tasks !== undefined) {
+      return Math.max(0, number(person.completed_tasks));
+    }
+
+    return 0;
+  }
+
+  function activeTask(person) {
+    if (
+      person.active_task_title ||
+      person.active_task_id
+    ) {
+      return {
+        id: person.active_task_id,
+        title: person.active_task_title || 'Задача ARBR',
+        status: person.active_task_status || 'work',
+        assigned_agent_id: person.active_task_agent_id || null
+      };
+    }
+
+    /*
+     * Совместимость со старым bootstrap.
+     * Используем только если API ещё не передаёт active_task_*.
+     */
+    return state.tasks.find(task =>
+      number(
+        task.assigned_user_id ??
+        task.user_id ??
+        task.executor_id ??
+        task.assigned_to
+      ) === number(person.id) &&
+      ['work', 'review'].includes(
+        String(task.status || '').toLowerCase()
+      )
+    ) || null;
+  }
+
+  function activeTasksCount(person) {
+    if (person.active_tasks_count !== undefined) {
+      return Math.max(0, number(person.active_tasks_count));
+    }
+
+    return activeTask(person) ? 1 : 0;
+  }
+
+  function taskStatusLabel(status) {
+    const labels = {
+      new: 'Новая',
+      work: 'В работе',
+      review: 'На проверке',
+      done: 'Завершена'
+    };
+
+    return labels[String(status || '').toLowerCase()] ||
+      'Не определён';
+  }
+
+  function taskAgentName(task) {
+    const agent = getAgentById(task.assigned_agent_id);
+    return agent?.name || 'Направление ARBR';
+  }
+
+  function requestOptions(data) {
+    return {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': state.csrf
+      },
+      body: JSON.stringify({
+        ...data,
+        csrf: state.csrf
+      })
+    };
+  }
+
+  async function apiPost(data) {
+    const response = await fetch(API_URL, requestOptions(data));
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error('Сервер вернул некорректный ответ.');
+    }
+
+    if (!response.ok || !result.ok) {
+      throw new Error(
+        result.error || 'Не удалось выполнить действие.'
+      );
+    }
+
+    return result;
+  }
+
+  function notify(message, type = 'info') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, type);
+      return;
+    }
+
+    const toast = $('#toast');
+
+    if (toast) {
+      toast.textContent = message;
+      toast.classList.add('show');
+
+      window.setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+
+      return;
+    }
+
+    console.info('[ARBR]', message);
+  }
+
+  async function loadData() {
+    if (state.loading) return;
+
+    state.loading = true;
+
+    try {
+      const response = await fetch(
+        `${API_URL}?action=bootstrap&_=${Date.now()}`,
+        {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error || 'Не удалось загрузить участников.'
+        );
+      }
+
+      state.csrf = data.csrf || '';
+      state.user = data.user || null;
+      state.people = Array.isArray(data.people)
+        ? data.people
+        : [];
+      state.agents = Array.isArray(data.agents)
+        ? data.agents
+        : [];
+      state.tasks = Array.isArray(data.tasks)
+        ? data.tasks
+        : [];
+      state.links = Array.isArray(data.user_agent_links)
+        ? data.user_agent_links
+        : [];
+
+      state.loaded = true;
+
+      state.people.forEach(person => {
+        const x = number(person.position_x);
+        const y = number(person.position_y);
+
+        if (x !== 0 || y !== 0) {
+          state.positions[person.id] = { x, y };
+        } else if (!state.positions[person.id]) {
+          delete state.positions[person.id];
+        }
+      });
+
+      installStyles();
+      renderPeople();
+      updateAgentStatusStyles();
+      drawPersonEdges();
+
+      if (state.selectedPersonId !== null) {
+        const selected = state.people.find(person =>
+          number(person.id) === number(state.selectedPersonId)
+        );
+
+        if (selected) {
+          renderPersonCard(selected);
+        } else {
+          closePersonCard();
+        }
+      }
+    } catch (error) {
+      console.error('[ARBR people map]', error);
+      notify(
+        error.message || 'Ошибка загрузки участников.',
+        'error'
+      );
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function installStyles() {
+    if ($('#arbrPeopleMapStyles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'arbrPeopleMapStyles';
+
+    style.textContent = `
+      .arbr-person-node {
+        position:absolute;
+        width:160px;
+        min-height:86px;
+        box-sizing:border-box;
+        transform:translate(-50%,-50%);
+        z-index:8;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:5px;
+        padding:12px 10px;
+        border:1px solid rgba(72,224,174,.48);
+        border-radius:15px;
+        color:#e9fff6;
+        background:
+          radial-gradient(circle at 50% 0%,
+            rgba(40,160,120,.22),transparent 70%),
+          rgba(5,25,23,.94);
+        box-shadow:
+          0 0 18px rgba(27,190,135,.16),
+          inset 0 0 15px rgba(27,190,135,.08);
+        cursor:grab;
+        user-select:none;
+        touch-action:none;
+        transition:border-color .2s,box-shadow .2s;
+      }
+
+      .arbr-person-node:active { cursor:grabbing; }
+
+      .arbr-person-node.current {
+        border-color:rgba(90,255,190,.95);
+        box-shadow:
+          0 0 23px rgba(40,240,165,.35),
+          inset 0 0 15px rgba(40,240,165,.12);
+      }
+
+      .arbr-person-node.director {
+        border-color:rgba(255,211,120,.8);
+        box-shadow:
+          0 0 20px rgba(255,196,95,.2),
+          0 0 30px rgba(35,220,160,.12);
+      }
+
+      .arbr-person-node .person-icon {
+        font-size:19px;
+        line-height:1;
+      }
+
+      .arbr-person-node .person-name,
+      .arbr-person-node .person-role {
+        max-width:140px;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+      }
+
+      .arbr-person-node .person-name {
+        font-size:12px;
+        font-weight:700;
+      }
+
+      .arbr-person-node .person-role {
+        font-size:10px;
+        color:#83cbb2;
+      }
+
+      .arbr-person-node.director .person-role {
+        color:#f4d38e;
+      }
+
+      .arbr-person-node.dragging {
+        z-index:30;
+        border-color:#a1ffe0;
+        box-shadow:0 0 30px rgba(45,255,180,.55);
+      }
+
+      .arbr-person-node.selected {
+        outline:2px solid rgba(102,232,237,.65);
+        outline-offset:4px;
+      }
+
+      .node.has-new {
+        border-color:rgba(255,91,105,.95)!important;
+        animation:arbrNewPulse 1.7s ease-in-out infinite;
+        box-shadow:
+          0 0 17px rgba(255,65,90,.5),
+          0 0 30px rgba(35,220,160,.25)!important;
+      }
+
+      .node.busy {
+        box-shadow:
+          0 0 17px rgba(40,150,255,.38),
+          0 0 28px rgba(35,220,160,.22)!important;
+      }
+
+      @keyframes arbrNewPulse {
+        0%,100% {
+          box-shadow:
+            0 0 12px rgba(255,65,90,.32),
+            0 0 22px rgba(35,220,160,.18);
+        }
+        50% {
+          box-shadow:
+            0 0 25px rgba(255,65,90,.72),
+            0 0 38px rgba(35,220,160,.42);
+        }
+      }
+
+      .arbr-person-edge {
+        stroke:rgba(65,225,170,.68);
+        stroke-width:1.7;
+        stroke-dasharray:5 5;
+        filter:drop-shadow(0 0 4px rgba(45,230,170,.45));
+        pointer-events:none;
+      }
+
+      .arbr-person-drawer {
+        position:fixed;
+        z-index:10050;
+        top:0;
+        bottom:0;
+        left:0;
+        width:min(390px,92vw);
+        box-sizing:border-box;
+        padding:22px;
+        overflow-y:auto;
+        color:#eafff5;
+        background:
+          radial-gradient(circle at 0% 0%,
+            rgba(36,120,91,.22),transparent 48%),
+          linear-gradient(155deg,#102a25,#071713 75%);
+        border-right:1px solid rgba(66,220,165,.38);
+        box-shadow:12px 0 45px rgba(0,0,0,.38);
+        transform:translateX(-105%);
+        visibility:hidden;
+        transition:transform .28s ease,visibility .28s ease;
+      }
+
+      .arbr-person-drawer.open {
+        transform:translateX(0);
+        visibility:visible;
+      }
+
+      .arbr-person-drawer-head {
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:12px;
+        margin-bottom:22px;
+      }
+
+      .arbr-person-drawer h3 {
+        margin:0 0 7px;
+        font-size:21px;
+        line-height:1.25;
+      }
+
+      .arbr-person-drawer p {
+        color:#a4cbbb;
+        font-size:13px;
+        line-height:1.55;
+      }
+
+      .arbr-person-drawer .person-close {
+        flex:0 0 auto;
+        width:34px;
+        height:34px;
+        border:1px solid rgba(75,220,165,.35);
+        border-radius:10px;
+        color:#eafff5;
+        background:rgba(25,120,85,.25);
+        cursor:pointer;
+        font-size:18px;
+      }
+
+      .arbr-person-avatar {
+        width:58px;
+        height:58px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        margin-bottom:14px;
+        border:1px solid rgba(90,220,170,.4);
+        border-radius:18px;
+        background:rgba(30,120,90,.25);
+        font-size:27px;
+      }
+
+      .arbr-person-tag {
+        display:inline-flex;
+        padding:5px 9px;
+        margin:3px 5px 3px 0;
+        border:1px solid rgba(75,220,165,.25);
+        border-radius:20px;
+        color:#a9e9ce;
+        background:rgba(20,90,65,.22);
+        font-size:10px;
+      }
+
+      .arbr-person-section {
+        margin-top:19px;
+        padding-top:15px;
+        border-top:1px solid rgba(90,180,145,.18);
+      }
+
+      .arbr-person-section h4 {
+        margin:0 0 10px;
+        color:#8ee4bd;
+        font-size:11px;
+        font-weight:700;
+        letter-spacing:.08em;
+        text-transform:uppercase;
+      }
+
+      .arbr-person-info { display:grid;gap:11px; }
+
+      .arbr-person-info-row {
+        display:flex;
+        flex-direction:column;
+        gap:4px;
+      }
+
+      .arbr-person-info-row small {
+        color:#7fae9b;
+        font-size:10px;
+      }
+
+      .arbr-person-info-row strong {
+        color:#e4f8ed;
+        font-size:13px;
+        font-weight:600;
+        overflow-wrap:anywhere;
+      }
+
+      .arbr-person-metrics {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:9px;
+      }
+
+      .arbr-person-metric {
+        padding:13px 11px;
+        border:1px solid rgba(90,180,145,.2);
+        border-radius:13px;
+        background:rgba(15,55,43,.42);
+      }
+
+      .arbr-person-metric strong {
+        display:block;
+        color:#79edb7;
+        font-size:22px;
+      }
+
+      .arbr-person-metric span {
+        display:block;
+        margin-top:4px;
+        color:#9ac5b1;
+        font-size:10px;
+      }
+
+      .arbr-person-task {
+        padding:12px;
+        border:1px solid rgba(90,180,145,.2);
+        border-radius:12px;
+        background:rgba(15,55,43,.35);
+      }
+
+      .arbr-person-task strong {
+        display:block;
+        margin-bottom:7px;
+        color:#eafff5;
+        font-size:13px;
+      }
+
+      .arbr-person-task small {
+        color:#92bdaa;
+        font-size:10px;
+      }
+
+      .arbr-person-empty {
+        color:#8eae9f;
+        font-size:12px;
+      }
+
+      .arbr-person-edges-list {
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+      }
+
+      .arbr-person-backdrop {
+        position:fixed;
+        inset:0;
+        z-index:10040;
+        display:none;
+        background:rgba(0,10,9,.48);
+        backdrop-filter:blur(3px);
+      }
+
+      .arbr-person-backdrop.open { display:block; }
+
+      .arbr-person-legend {
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        margin:4px 8px;
+        color:#a9d8c5;
+        font-size:10px;
+      }
+
+      .arbr-person-legend i {
+        width:8px;
+        height:8px;
+        display:inline-block;
+        border-radius:50%;
+        background:#4ce0a5;
+      }
+
+      @media(max-width:600px) {
+        .arbr-person-node {
+          width:135px;
+          min-height:76px;
+          padding:9px 7px;
+        }
+        .arbr-person-drawer {
+          width:min(350px,92vw);
+          padding:18px;
+        }
+      }
+
+      @media(prefers-reduced-motion:reduce) {
+        .arbr-person-drawer,
+        .arbr-person-node { transition:none!important; }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function ensurePersonDrawer() {
+    if ($('#arbrPersonDrawer')) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'arbrPersonBackdrop';
+    backdrop.className = 'arbr-person-backdrop';
+
+    const drawer = document.createElement('aside');
+    drawer.id = 'arbrPersonDrawer';
+    drawer.className = 'arbr-person-drawer';
+    drawer.setAttribute('aria-label', 'Карточка участника');
+    drawer.setAttribute('aria-hidden', 'true');
+
+    drawer.innerHTML = `
+      <div class="arbr-person-drawer-head">
+        <div id="arbrPersonCardContent"></div>
+        <button type="button"
+          class="person-close"
+          id="arbrPersonDrawerClose"
+          aria-label="Закрыть карточку">×</button>
+      </div>
+    `;
+
+    document.body.append(backdrop, drawer);
+
+    backdrop.addEventListener('click', closePersonCard);
+
+    $('#arbrPersonDrawerClose').addEventListener(
+      'click',
+      closePersonCard
+    );
+  }
+
+  function openPersonCard(personId) {
+    const person = state.people.find(item =>
+      number(item.id) === number(personId)
+    );
+
+    if (!person) return;
+
+    state.selectedPersonId = number(person.id);
+
+    ensurePersonDrawer();
+    renderPersonCard(person);
+
+    $('#arbrPersonDrawer').classList.add('open');
+    $('#arbrPersonDrawer').setAttribute('aria-hidden', 'false');
+    $('#arbrPersonBackdrop').classList.add('open');
+
+    document.querySelectorAll('.arbr-person-node')
+      .forEach(node => {
+        node.classList.toggle(
+          'selected',
+          number(node.dataset.personId) === number(person.id)
+        );
+      });
+  }
+
+  function renderPersonCard(person) {
+    const content = $('#arbrPersonCardContent');
+    if (!content) return;
+
+    const isSelf = number(person.id) === currentUserId();
+    const director =
+      String(person.role || '').toLowerCase() === 'director' ||
+      Boolean(person.is_director);
+
+    const links = personLinks(person.id);
+    const completed = completedTasks(person);
+    const currentTask = activeTask(person);
+    const activeCount = activeTasksCount(person);
+
+    const linkedAgents = links.map(link =>
+      getAgentById(link.agent_id)
+    ).filter(Boolean);
+
+    const taskHtml = currentTask
+      ? `
+        <div class="arbr-person-task">
+          <strong>${escapeHtml(
+            currentTask.title || 'Задача ARBR'
+          )}</strong>
+          <small>
+            ${escapeHtml(taskAgentName(currentTask))}
+            · ${escapeHtml(taskStatusLabel(currentTask.status))}
+          </small>
+        </div>
+      `
+      : `
+        <div class="arbr-person-empty">
+          Сейчас нет активной назначенной задачи.
+        </div>
+      `;
+
+    const linkedHtml = linkedAgents.length
+      ? linkedAgents.map(agent => `
+          <span class="arbr-person-tag">
+            ${escapeHtml(agent.name)}
+          </span>
+        `).join('')
+      : '<span class="arbr-person-empty">Нет активных связей</span>';
+
+    content.innerHTML = `
+      <div class="arbr-person-avatar">
+        ${director ? '👑' : '👤'}
+      </div>
+
+      <h3>${escapeHtml(personName(person))}</h3>
+
+      <div>
+        <span class="arbr-person-tag">
+          ${escapeHtml(personRole(person))}
+        </span>
+        ${isSelf
+          ? '<span class="arbr-person-tag">Ваш профиль</span>'
+          : ''}
+      </div>
+
+      <div class="arbr-person-section">
+        <h4>О сотруднике</h4>
+        <p>${escapeHtml(personDescription(person))}</p>
+      </div>
+
+      <div class="arbr-person-section">
+        <h4>Информация</h4>
+        <div class="arbr-person-info">
+          <div class="arbr-person-info-row">
+            <small>Статус</small>
+            <strong>${escapeHtml(personStatus(person))}</strong>
+          </div>
+          <div class="arbr-person-info-row">
+            <small>В команде с</small>
+            <strong>${escapeHtml(personJoined(person))}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="arbr-person-section">
+        <h4>Результаты работы</h4>
+        <div class="arbr-person-metrics">
+          <div class="arbr-person-metric">
+            <strong>${completed}</strong>
+            <span>Завершено задач</span>
+          </div>
+          <div class="arbr-person-metric">
+            <strong>${activeCount}</strong>
+            <span>Активных задач</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arbr-person-section">
+        <h4>Текущая задача</h4>
+        ${taskHtml}
+      </div>
+
+      <div class="arbr-person-section">
+        <h4>Рабочие направления</h4>
+        <div class="arbr-person-edges-list">
+          ${linkedHtml}
+        </div>
+      </div>
+
+      ${isSelf ? `
+        <div class="arbr-person-section">
+          <h4>Ваш профиль</h4>
+          <p>
+            Это ваш персональный узел командной сети.
+            Перемещать его можете только вы.
+            Личные данные доступны для изменения только владельцу аккаунта.
+          </p>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function closePersonCard() {
+    state.selectedPersonId = null;
+
+    $('#arbrPersonDrawer')?.classList.remove('open');
+    $('#arbrPersonDrawer')?.setAttribute('aria-hidden', 'true');
+    $('#arbrPersonBackdrop')?.classList.remove('open');
+
+    document.querySelectorAll('.arbr-person-node.selected')
+      .forEach(node => node.classList.remove('selected'));
+  }
+
+  function fallbackPosition(person, index) {
+    const centerX = 0;
+    const centerY = 260;
+    const count = Math.max(state.people.length, 1);
+    const angle = (index * Math.PI * 2) / count;
+    const radius = Math.max(260, count * 28);
+
+    return {
+      x: centerX + Math.cos(angle) * radius,
+      y: centerY + Math.sin(angle) * radius + 340
+    };
+  }
+
+  function getPersonPosition(person, index) {
+    const saved = state.positions[person.id];
+
+    if (saved && (saved.x !== 0 || saved.y !== 0)) {
+      return saved;
+    }
+
+    const x = number(person.position_x);
+    const y = number(person.position_y);
+
+    if (x !== 0 || y !== 0) return { x, y };
+
+    return fallbackPosition(person, index);
+  }
+
+  function renderPeople() {
+    const container = $('#mapNodes');
+
+    if (!container || !state.loaded) return;
+
+    container.querySelectorAll('.arbr-person-node')
+      .forEach(node => node.remove());
+
+    state.people.forEach((person, index) => {
+      const position = getPersonPosition(person, index);
+      const node = document.createElement('div');
+
+      const director =
+        String(person.role || '').toLowerCase() === 'director' ||
+        Boolean(person.is_director);
+
+      const isSelf = number(person.id) === currentUserId();
+
+      node.className = 'arbr-person-node';
+      node.dataset.personId = String(person.id);
+
+      if (isSelf) node.classList.add('current');
+      if (director) node.classList.add('director');
+
+      if (number(state.selectedPersonId) === number(person.id)) {
+        node.classList.add('selected');
+      }
+
+      node.style.left = `${position.x}px`;
+      node.style.top = `${position.y}px`;
+
+      node.innerHTML = `
+        <span class="person-icon">${director ? '👑' : '👤'}</span>
+        <span class="person-name">
+          ${escapeHtml(personName(person))}
+        </span>
+        <span class="person-role">
+          ${escapeHtml(personRole(person))}
+        </span>
+      `;
+
+      node.addEventListener('click', event => {
+        if (node.dataset.wasDragged === '1') {
+          node.dataset.wasDragged = '0';
+          return;
+        }
+
+        event.stopPropagation();
+        openPersonCard(person.id);
+      });
+
+      node.addEventListener('pointerdown', event => {
+        startPersonDrag(event, node, person);
+      });
+
+      container.appendChild(node);
+    });
+  }
+
+  function mapScreenToWorld(clientX, clientY) {
+    if (typeof window.screenToWorld === 'function') {
+      return window.screenToWorld(clientX, clientY);
+    }
+
+    const viewport = $('#mapViewport');
+
+    if (!viewport) return { x: 0, y: 0 };
+
+    const rect = viewport.getBoundingClientRect();
+    const scale = number(window.mapScale) || 1;
+    const mapX = number(window.mapX);
+    const mapY = number(window.mapY);
+
+    return {
+      x: (clientX - rect.left - mapX) / scale,
+      y: (clientY - rect.top - mapY) / scale
+    };
+  }
+
+  function startPersonDrag(event, node, person) {
+    if (event.button !== undefined && event.button !== 0) return;
+
+    if (number(person.id) !== currentUserId()) return;
+
+    if (state.dragPointerId !== null) return;
+
+    event.stopPropagation();
+
+    const pointerId = event.pointerId;
+    state.dragPointerId = pointerId;
+
+    const start = mapScreenToWorld(
+      event.clientX,
+      event.clientY
+    );
+
+    const initial = getPersonPosition(
+      person,
+      state.people.indexOf(person)
+    );
+
+    const offsetX = start.x - initial.x;
+    const offsetY = start.y - initial.y;
+
+    let moved = false;
+
+    try {
+      node.setPointerCapture(pointerId);
+    } catch (_) {}
+
+    const onMove = moveEvent => {
+      if (moveEvent.pointerId !== pointerId) return;
+
+      const point = mapScreenToWorld(
+        moveEvent.clientX,
+        moveEvent.clientY
+      );
+
+      const x = point.x - offsetX;
+      const y = point.y - offsetY;
+
+      if (
+        Math.abs(x - initial.x) > 3 ||
+        Math.abs(y - initial.y) > 3
+      ) {
+        moved = true;
+        node.classList.add('dragging');
+      }
+
+      if (!moved) return;
+
+      node.style.left = `${x}px`;
+      node.style.top = `${y}px`;
+
+      state.positions[person.id] = { x, y };
+
+      drawPersonEdges();
+    };
+
+    const onUp = async upEvent => {
+      if (
+        upEvent.pointerId !== undefined &&
+        upEvent.pointerId !== pointerId
+      ) return;
+
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+
+      node.classList.remove('dragging');
+      state.dragPointerId = null;
+
+      if (!moved) return;
+
+      node.dataset.wasDragged = '1';
+
+      const position = state.positions[person.id];
+
+      try {
+        await savePersonPosition(
+          person.id,
+          position.x,
+          position.y
+        );
+      } catch (error) {
+        notify(
+          error.message || 'Не удалось сохранить положение узла.',
+          'error'
+        );
+      }
+    };
+
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+  }
+
+  async function savePersonPosition(userId, x, y) {
+    const key = String(userId);
+
+    if (key !== String(currentUserId())) {
+      throw new Error('Можно перемещать только собственный узел.');
+    }
+
+    if (state.saving.has(key)) return;
+
+    state.saving.add(key);
+
+    try {
+      await apiPost({
+        action: 'save_user_node_position',
+        user_id: number(userId),
+        position_x: Number(x.toFixed(2)),
+        position_y: Number(y.toFixed(2))
+      });
+    } finally {
+      state.saving.delete(key);
+    }
+  }
+
+  function agentNodeCenter(agent) {
+    const node = Array.from(
+      document.querySelectorAll('.node[data-agent-id]')
+    ).find(item =>
+      number(item.dataset.agentId) === number(agent.id)
+    );
+
+    if (node) {
+      return {
+        x: node.offsetLeft + node.offsetWidth / 2,
+        y: node.offsetTop + node.offsetHeight / 2
+      };
+    }
+
+    if (typeof window.getNodePosition === 'function') {
+      const index = state.agents.indexOf(agent);
+      const pos = window.getNodePosition(agent.id, index);
+
+      if (pos) {
+        return {
+          x: number(pos.x) + 80,
+          y: number(pos.y) + 43
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function personNodeCenter(person) {
+    const node = Array.from(
+      document.querySelectorAll('.arbr-person-node')
+    ).find(item =>
+      number(item.dataset.personId) === number(person.id)
+    );
+
+    if (!node) return null;
+
+    return {
+      x: parseFloat(node.style.left) || 0,
+      y: parseFloat(node.style.top) || 0
+    };
+  }
+
+  /*
+   * Линии персональных связей хранятся в собственной группе.
+   * Мы не очищаем #networkWorld и не удаляем линии других систем.
+   * Если drawEdges() очищает SVG, группа создаётся заново.
+   */
+
+  function ensurePersonEdgeLayer() {
+    const world = $('#networkWorld');
+
+    if (!world) return null;
+
+    let layer = $('#arbrPersonEdgesLayer', world);
+
+    if (!layer) {
+      layer = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'g'
+      );
+
+      layer.id = 'arbrPersonEdgesLayer';
+      layer.setAttribute('pointer-events', 'none');
+      world.appendChild(layer);
+    }
+
+    return layer;
+  }
+
+  function drawPersonEdges() {
+    if (!state.loaded) return;
+
+    const layer = ensurePersonEdgeLayer();
+    if (!layer) return;
+
+    layer.replaceChildren();
+
+    state.links.forEach(link => {
+      const person = state.people.find(item =>
+        number(item.id) === number(link.user_id)
+      );
+
+      const agent = getAgentById(link.agent_id);
+
+      if (!person || !agent) return;
+
+      const a = personNodeCenter(person);
+      const b = agentNodeCenter(agent);
+
+      if (!a || !b) return;
+
+      const line = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'line'
+      );
+
+      line.classList.add('arbr-person-edge');
+      line.setAttribute('x1', String(a.x));
+      line.setAttribute('y1', String(a.y));
+      line.setAttribute('x2', String(b.x));
+      line.setAttribute('y2', String(b.y));
+      line.dataset.userLinkId = String(link.id);
+
+      layer.appendChild(line);
+    });
+  }
+
+  function updateAgentStatusStyles() {
+    state.agents.forEach(agent => {
+      const node = Array.from(
+        document.querySelectorAll('.node[data-agent-id]')
+      ).find(item =>
+        number(item.dataset.agentId) === number(agent.id)
+      );
+
+      if (!node) return;
+
+      node.classList.remove('has-new', 'busy');
+
+      const tasks = state.tasks.filter(task =>
+        number(task.assigned_agent_id) === number(agent.id)
+      );
+
+      if (tasks.some(task =>
+        String(task.status).toLowerCase() === 'new'
+      )) {
+        node.classList.add('has-new');
+      } else if (tasks.some(task =>
+        ['work', 'review'].includes(
+          String(task.status).toLowerCase()
+        )
+      )) {
+        node.classList.add('busy');
+      }
+    });
+  }
+
+  function addLegend() {
+    const toolbar = $('.map-toolbar');
+
+    if (!toolbar || $('#arbrPeopleLegend')) return;
+
+    const legend = document.createElement('span');
+
+    legend.id = 'arbrPeopleLegend';
+    legend.className = 'arbr-person-legend';
+    legend.innerHTML = '<i></i> Участники сети';
+
+    toolbar.appendChild(legend);
+  }
+
+  function wrapMapFunction(name, callback) {
+    const original = window[name];
+
+    if (
+      typeof original !== 'function' ||
+      original.__arbrPeopleWrapped
+    ) {
+      return;
+    }
+
+    const wrapped = function (...args) {
+      const result = original.apply(this, args);
+
+      try {
+        callback();
+      } catch (error) {
+        console.error(
+          `[ARBR] ${name} extension error`,
+          error
+        );
+      }
+
+      return result;
+    };
+
+    wrapped.__arbrPeopleWrapped = true;
+    window[name] = wrapped;
+  }
+
+  function installMapHooks() {
+    wrapMapFunction('renderMap', () => {
+      renderPeople();
+      updateAgentStatusStyles();
+      drawPersonEdges();
+    });
+
+    wrapMapFunction('drawEdges', () => {
+      drawPersonEdges();
+    });
+
+    window.addEventListener('resize', () => {
+      window.setTimeout(drawPersonEdges, 100);
+    });
+
+    /*
+     * Повторная отрисовка после изменения масштаба/позиции карты.
+     * Не вмешиваемся в обработчики жестов самой карты.
+     */
+    ['map:transformed', 'arbr:map-transformed'].forEach(name => {
+      window.addEventListener(name, drawPersonEdges);
+    });
+  }
+
+  function installInteractions() {
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closePersonCard();
+    });
+
+    window.addEventListener(
+      'arbr:refresh-people-map',
+      loadData
+    );
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadData();
+    });
+
+    const viewport = $('#mapViewport');
+
+    if (viewport) {
+      viewport.addEventListener('pointerup', () => {
+        window.setTimeout(drawPersonEdges, 50);
+      });
+
+      viewport.addEventListener('wheel', () => {
+        window.setTimeout(drawPersonEdges, 50);
+      }, { passive: true });
+    }
+  }
+
+  async function initialize() {
+    if (!$('#mapViewport') || !$('#mapNodes')) {
+      console.warn('[ARBR] Контейнер карты не найден.');
+      return;
+    }
+
+    installStyles();
+    ensurePersonDrawer();
+    addLegend();
+    installInteractions();
+
+    await loadData();
+
+    installMapHooks();
+
+    window.setTimeout(() => {
+      renderPeople();
+      updateAgentStatusStyles();
+      drawPersonEdges();
+    }, 350);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener(
+      'DOMContentLoaded',
+      initialize,
+      { once: true }
+    );
+  } else {
+    initialize();
+  }
+
+  window.ARBRPeopleMap = {
+    reload: loadData,
+    render: renderPeople,
+    openPerson: openPersonCard,
+    close: closePersonCard,
+    getState: () => ({
+      people: state.people,
+      links: state.links,
+      user: state.user
+    })
+  };
+})();
