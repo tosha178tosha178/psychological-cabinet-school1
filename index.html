@@ -59,6 +59,8 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .map-toolbar { position:absolute;z-index:5;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border:1px solid #2a5540;border-radius:14px;background:rgba(5,20,13,.78);backdrop-filter:blur(14px); }
 .map-title { font-weight:800;margin-right:auto;font-size:13px; }
 .map-legend { display:flex;gap:9px;flex-wrap:wrap;color:var(--muted);font-size:10px; }
+.map-help-launch{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #4c9e70;border-radius:11px;color:#e8fff0;background:linear-gradient(145deg,#1c6743,#103c29);box-shadow:0 0 15px #39d77a25;font-size:12px;font-weight:800;white-space:nowrap}
+.map-help-launch .help-icon{font-size:17px;line-height:1}
 .legend-item { display:flex;align-items:center;gap:5px; }
 .legend-dot { width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px #66e8ed; }
 .legend-dot.idle { background:#799b89;box-shadow:none; }
@@ -290,7 +292,23 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 }
 .tree-map-app-close .close-x {font-size:20px;line-height:1}
 .tree-map-app-frame-wrap {position:relative;flex:1;min-height:0;background:#07140d}
-.tree-map-app-frame {display:block;width:100%;height:100%;border:0;background:#07140d}
+ .tree-map-app-frame {display:block;width:100%;height:100%;border:0;background:#07140d}
+.tour-overlay{position:fixed;z-index:130;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:rgba(1,9,5,.58);backdrop-filter:blur(2px)}
+.tour-card{position:relative;z-index:160;width:min(680px,100%);padding:24px 26px 20px;border:1px solid #55bd7c;border-radius:20px;background:linear-gradient(145deg,#102f20,#081a12);box-shadow:0 18px 70px #000c,0 0 35px #37d87935;color:#edfff3}
+.tour-kicker{display:flex;align-items:center;gap:8px;color:#8fe8ae;font-size:12px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
+.tour-step-count{margin-left:auto;color:#a8cbb5;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.tour-card h2{margin:12px 0 10px;font-size:clamp(23px,4vw,32px);line-height:1.12;color:#caffd9}
+.tour-card p{margin:0;color:#e0f1e5;font-size:clamp(16px,2.4vw,19px);line-height:1.55}
+.tour-tip{margin-top:13px;padding:11px 13px;border-left:3px solid #57d889;border-radius:0 10px 10px 0;background:#153c28;color:#bfe9cd;font-size:14px;line-height:1.45}
+.tour-progress{height:5px;margin:19px 0 17px;overflow:hidden;border-radius:10px;background:#1c3a29}
+.tour-progress span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#40b86d,#a5ffc1);transition:width .2s ease}
+.tour-actions{display:flex;align-items:center;gap:9px}
+.tour-actions .btn{min-height:43px;padding:0 17px;font-size:14px}
+.tour-actions .tour-next{margin-left:auto;border:1px solid #6bd990;background:linear-gradient(145deg,#23834d,#155b35);color:white;font-weight:900}
+.tour-target{position:relative!important;z-index:145!important;outline:3px solid #9dffbd!important;outline-offset:5px!important;border-radius:12px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
+.tour-raised{z-index:145!important;position:relative!important}
+@keyframes tourPulse{0%,100%{outline-color:#9dffbd;box-shadow:0 0 0 7px #47dc8038,0 0 18px #70ffa580}50%{outline-color:#fff;box-shadow:0 0 0 11px #47dc8060,0 0 34px #70ffa5d0}}
+@media(max-width:600px){.map-help-launch{min-height:31px;padding:0 8px;font-size:10px;gap:4px}.map-help-launch .help-icon{font-size:15px}.tour-overlay{padding:12px 10px calc(12px + env(safe-area-inset-bottom))}.tour-card{padding:19px 17px 15px;border-radius:17px}.tour-card h2{font-size:24px}.tour-card p{font-size:16px}.tour-tip{font-size:13px}.tour-actions{gap:6px}.tour-actions .btn{min-height:42px;padding:0 12px;font-size:13px}}
 @media(max-width:600px) {
   .nav-btn.map-app-launch {transform:translateY(-4px)}
   .nav-btn.map-app-launch .nav-label {font-size:9px}
@@ -490,6 +508,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
         <span class="legend-item"><i class="legend-dot idle"></i>Ожидает</span>
         <span class="legend-item"><i class="legend-line"></i>Связь</span>
       </div>
+      <button type="button" class="map-help-launch" onclick="startProductTour()" aria-label="Обучение по ARBR Agent Hub" title="Краткое обучение по основным функциям"><span class="help-icon">🎓</span><span>Обучение</span></button>
       <div class="map-zoom">
         <button class="btn secondary" onclick="zoomMap(1.2)" aria-label="Увеличить">＋</button>
         <button class="btn secondary" onclick="zoomMap(.83)" aria-label="Уменьшить">−</button>
@@ -596,6 +615,21 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
     </header>
     <div class="tree-map-app-frame-wrap">
       <iframe id="treeMapAppFrame" class="tree-map-app-frame" title="Приложение Map_trees — интерактивная карта деревьев" src="https://древокоин.рф/map_tree.html" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="geolocation"></iframe>
+    </div>
+  </section>
+</div>
+
+<div id="productTour" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourDescription">
+  <section class="tour-card">
+    <div class="tour-kicker"><span>🎓 ARBR Agent Hub</span><span class="tour-step-count" id="tourStepCount">Шаг 1 из 6</span></div>
+    <h2 id="tourTitle">Добро пожаловать!</h2>
+    <p id="tourDescription"></p>
+    <div class="tour-tip" id="tourTip"></div>
+    <div class="tour-progress"><span id="tourProgressBar" style="width:16.6%"></span></div>
+    <div class="tour-actions">
+      <button type="button" class="btn secondary" onclick="closeProductTour()">Пропустить</button>
+      <button type="button" class="btn secondary" id="tourBackButton" onclick="changeProductTourStep(-1)">Назад</button>
+      <button type="button" class="btn tour-next" id="tourNextButton" onclick="changeProductTourStep(1)">Далее →</button>
     </div>
   </section>
 </div>
