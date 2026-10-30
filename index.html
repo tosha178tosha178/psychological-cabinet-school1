@@ -497,6 +497,10 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
   .agent-detail-overlay { padding:10px; }.agent-detail-card { padding:15px;border-radius:16px; }
 }
 @media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important; } }
+.tour-overlay.tour-self-demo-mode{z-index:10060!important;align-items:flex-end!important;justify-content:center!important;padding:12px 16px calc(18px + env(safe-area-inset-bottom))!important}
+.tour-overlay.tour-self-demo-mode .tour-card{width:min(520px,calc(100vw - 32px))}
+#mapNodes .arbr-person-node.tour-self-target{z-index:1000!important;outline:4px solid #8dffbd!important;outline-offset:8px!important;box-shadow:0 0 0 12px #47dc8055,0 0 38px #70ffa5d9!important;filter:brightness(1.2);animation:tourPulse 1.35s ease-in-out infinite}
+@media(max-width:600px){.tour-overlay.tour-self-demo-mode{padding:12px 10px calc(78px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-self-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-self-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-self-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
 </style>
 </head>
 <body>
@@ -1300,6 +1304,67 @@ function stopProductTourGlowDemo(){
   $("productTour")?.classList.remove("tour-demo-mode");
 }
 let productTourPersonDemoNode=null;
+let productTourSelfDemoNode=null;
+let productTourSelfDemoOriginalView=null;
+function stopProductTourSelfDemo(){
+  productTourSelfDemoNode?.classList.remove("tour-self-target");
+  productTourSelfDemoNode=null;
+  if(productTourSelfDemoOriginalView){
+    mapX=productTourSelfDemoOriginalView.x;
+    mapY=productTourSelfDemoOriginalView.y;
+    mapScale=productTourSelfDemoOriginalView.scale;
+    applyMapTransform();
+    productTourSelfDemoOriginalView=null;
+  }
+  $("productTour")?.classList.remove("tour-self-demo-mode");
+}
+function startProductTourSelfDemo(){
+  stopProductTourSelfDemo();
+  const state=window.ARBRPeopleMap?.getState?.();
+  const peopleList=state?.people||[];
+  const ownId=state?.user?.id??currentUser?.id;
+  const person=peopleList.find(item=>
+    (ownId!=null&&Number(item.id)===Number(ownId))||
+    item.is_current_user===true||item.is_current_user===1
+  );
+  const node=person
+    ?document.querySelector('.arbr-person-node[data-person-id="'+CSS.escape(String(person.id))+'"]')
+    :document.querySelector("#mapNodes .arbr-person-node.current");
+  if(!node||!person){
+    $("tourDescription").textContent="Твой персональный узел пока не появился на карте. Когда профиль будет загружен, здесь можно будет увидеть своё место в сети.";
+    $("tourTip").textContent="У каждого участника есть собственный узел. Он отмечен на карте как персональный и может быть перемещён самим участником.";
+    return;
+  }
+  if(activeSection!=="map")openSection("map");
+  $("agentDetailOverlay")?.classList.add("hidden");
+  window.ARBRPeopleMap?.close?.();
+  productTourSelfDemoOriginalView={x:mapX,y:mapY,scale:mapScale};
+  productTourSelfDemoNode=node;
+  node.classList.add("tour-self-target");
+  $("productTour")?.classList.add("tour-self-demo-mode");
+  requestAnimationFrame(()=>{
+    if(!node.isConnected||productTourSelfDemoNode!==node)return;
+    const viewportRect=viewport.getBoundingClientRect();
+    const cardRect=$("productTour")?.querySelector(".tour-card")?.getBoundingClientRect();
+    const left=parseFloat(node.style.left);
+    const top=parseFloat(node.style.top);
+    const width=node.offsetWidth||160;
+    const height=node.offsetHeight||90;
+    const scale=Math.min(2.0,Math.max(1.35,Math.min(
+      (viewportRect.width-44)/width,
+      ((cardRect?.top||viewportRect.bottom)-viewportRect.top-48)/height
+    )));
+    const targetX=viewportRect.left+viewportRect.width/2;
+    const freeBottom=cardRect?Math.min(viewportRect.bottom,cardRect.top-20):viewportRect.bottom-24;
+    const targetY=viewportRect.top+Math.max(40,(freeBottom-viewportRect.top)*.48);
+    mapScale=scale;
+    mapX=targetX-viewportRect.left-(left+width/2)*mapScale;
+    mapY=targetY-viewportRect.top-(top+height/2)*mapScale;
+    applyMapTransform();
+  });
+  $("tourDescription").textContent="Вот твой персональный блок на карте ARBR. Карта приблизилась к нему, а сам узел выделен зелёной рамкой. Теперь ты можешь увидеть своё место среди участников и агентов сети.";
+  $("tourTip").textContent="Твой узел можно перетаскивать по карте. Это меняет только его расположение, а не данные профиля. Нажми «Далее», чтобы продолжить.";
+}
 function stopProductTourPersonDemo(){
   productTourPersonDemoNode?.classList.remove("tour-person-target");
   productTourPersonDemoNode=null;
@@ -1408,6 +1473,7 @@ function startProductTourGlowDemo(){
 function productTourSteps(){
   const steps=[
     {selector:"#mapViewport",title:"Карта мультиагентной сети",text:"Это главное рабочее пространство ARBR. Здесь отображаются директор, сотрудники и агенты в виде узлов. Перемещай карту, приближай и отдаляй её, чтобы изучать структуру команды.",tip:"Нажми на узел участника, чтобы открыть его личную карточку и посмотреть доступную информацию."},
+    {selector:"#mapNodes",title:"Найди себя на карте",text:"Сейчас карта приблизилась к твоему персональному блоку. Он выделен зелёной рамкой, поэтому ты можешь легко узнать свой узел и увидеть, где находишься в общей структуре ARBR.",tip:"Твой блок можно перетаскивать по карте. Его положение не меняет профиль или задачи.",demoSelf:true},
     {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
     {selector:"#mapNodes",title:"Личные карточки сотрудников",text:"Нажатие на узел сотрудника открывает его личную карточку справа. В карточке можно посмотреть профиль, роль, баланс ARBR и доступную информацию о работе сотрудника. Сейчас на карте показан пример такой карточки.",tip:"В обычной работе нажми на любого сотрудника — его карточка появится справа. Нажми «Далее», чтобы продолжить обучение.",demoPerson:true},
     {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"На карте показан один и тот же агент. Сначала он подсвечен красным ореолом — это означает, что у направления есть новые задачи, которые сотрудник может взять в работу.",tip:"Изучи красный ореол. Когда будешь готов, нажми «Далее» — подсветка этого же агента изменится на синюю.",demoGlow:true},
@@ -1425,6 +1491,7 @@ function renderProductTourStep(){
   productTourIndex=Math.max(0,Math.min(productTourIndex,steps.length-1));
   stopProductTourGlowDemo();
   stopProductTourPersonDemo();
+  stopProductTourSelfDemo();
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   const step=steps[productTourIndex];
@@ -1443,6 +1510,7 @@ function renderProductTourStep(){
   $("tourBackButton").style.opacity=productTourIndex===0?".45":"1";
   if(step.demoGlow)startProductTourGlowDemo();
   if(step.demoPerson)startProductTourPersonDemo();
+  if(step.demoSelf)startProductTourSelfDemo();
   $("tourNextButton").textContent=productTourIndex===steps.length-1?"Завершить ✓":(step.demoGlow&&productTourGlowDemoPhase==="red"?"Далее: синий ореол →":"Далее →");
 }
 function startProductTour(){
@@ -1471,6 +1539,7 @@ function changeProductTourStep(direction){
 function closeProductTour(){
   stopProductTourGlowDemo();
   stopProductTourPersonDemo();
+  stopProductTourSelfDemo();
   $("productTour")?.classList.add("hidden");
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   productTourCurrentTarget=null;
