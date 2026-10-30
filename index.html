@@ -122,6 +122,107 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 @media (prefers-reduced-motion:reduce) {
    .nebula:before,.nebula:after {animation:none!important}
 }
+
+/* Глубокое звёздное поле: мелкая россыпь, яркие звёзды и мягкое мерцание. */
+.nebula-stars {
+   position:absolute;inset:-3%;pointer-events:none;opacity:.92;
+   background-image:
+     radial-gradient(1px 1px at 4% 23%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 7% 81%,#b9d7ff 65%,transparent 100%),
+     radial-gradient(2px 2px at 13% 53%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 18% 11%,#ffe4f6 65%,transparent 100%),
+     radial-gradient(1px 1px at 24% 39%,#d5e4ff 65%,transparent 100%),
+     radial-gradient(2px 2px at 28% 72%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 34% 19%,#c7f6ff 65%,transparent 100%),
+     radial-gradient(1px 1px at 39% 91%,#fff 65%,transparent 100%),
+     radial-gradient(2px 2px at 45% 43%,#ffe7f5 65%,transparent 100%),
+     radial-gradient(1px 1px at 49% 7%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 55% 66%,#cbdcff 65%,transparent 100%),
+     radial-gradient(2px 2px at 61% 27%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 66% 88%,#f6d9ff 65%,transparent 100%),
+     radial-gradient(1px 1px at 72% 49%,#d2faff 65%,transparent 100%),
+     radial-gradient(2px 2px at 78% 13%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 83% 69%,#ffe5d2 65%,transparent 100%),
+     radial-gradient(1px 1px at 89% 32%,#fff 65%,transparent 100%),
+     radial-gradient(2px 2px at 95% 84%,#d9e2ff 65%,transparent 100%),
+     radial-gradient(1px 1px at 2% 94%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 31% 5%,#d8e7ff 65%,transparent 100%),
+     radial-gradient(1px 1px at 58% 96%,#fff 65%,transparent 100%),
+     radial-gradient(1px 1px at 93% 5%,#f8dfff 65%,transparent 100%);
+   background-size:100% 100%;
+   filter:drop-shadow(0 0 3px rgba(190,210,255,.65));
+   animation:starfieldPulse 13s ease-in-out infinite alternate;
+}
+.nebula-stars:before,.nebula-stars:after {
+   content:"";position:absolute;inset:0;
+   background-image:
+     radial-gradient(1px 1px at 11% 31%,#fff 60%,transparent 100%),
+     radial-gradient(1px 1px at 21% 94%,#d6e7ff 60%,transparent 100%),
+     radial-gradient(1px 1px at 37% 63%,#fff 60%,transparent 100%),
+     radial-gradient(1px 1px at 53% 18%,#f7dfff 60%,transparent 100%),
+     radial-gradient(1px 1px at 69% 78%,#fff 60%,transparent 100%),
+     radial-gradient(1px 1px at 81% 43%,#d9faff 60%,transparent 100%),
+     radial-gradient(1px 1px at 98% 57%,#fff 60%,transparent 100%);
+   animation:starLayerDrift 38s linear infinite;
+}
+.nebula-stars:after {transform:scale(1.18);opacity:.6;animation-duration:57s;animation-direction:reverse}
+@keyframes starfieldPulse {0%{opacity:.58}50%{opacity:1}100%{opacity:.76}}
+@keyframes starLayerDrift {from{transform:translate3d(0,0,0)}to{transform:translate3d(-2%,1.5%,0)}}
+
+/* Кометы с цветными ядрами и длинными полупрозрачными хвостами. */
+.nebula-comet {
+   position:absolute;z-index:1;width:5px;height:5px;border-radius:50%;
+   pointer-events:none;opacity:0;
+   background:#fff;box-shadow:0 0 7px 2px currentColor,0 0 18px 5px currentColor;
+   will-change:transform,opacity;
+}
+.nebula-comet:before {
+   content:"";position:absolute;right:2px;top:50%;width:var(--tail,190px);height:2px;
+   transform:translateY(-50%);
+   transform-origin:right center;border-radius:100%;
+   background:linear-gradient(90deg,transparent 0%,currentColor 68%,rgba(255,255,255,.95) 100%);
+   filter:blur(1px);box-shadow:0 0 9px currentColor;
+}
+.nebula-comet:after {
+   content:"";position:absolute;inset:-5px;border-radius:50%;
+   border:1px solid currentColor;opacity:.55;filter:blur(2px);
+}
+.comet-blue {color:#8bdcff;--tail:230px;top:17%;left:-20%;animation:cometFlight 19s linear 2s infinite}
+.comet-pink {color:#ff9bd9;--tail:170px;top:62%;left:-25%;animation:cometFlight 25s linear 8s infinite}
+.comet-gold {color:#ffd18a;--tail:145px;top:37%;left:-18%;animation:cometFlight 31s linear 15s infinite}
+.comet-violet {color:#c4a0ff;--tail:205px;top:82%;left:-22%;animation:cometFlight 27s linear 21s infinite}
+.comet-cyan {color:#8bfff0;--tail:125px;top:7%;left:-15%;animation:cometFlight 34s linear 27s infinite}
+@keyframes cometFlight {
+   0%{transform:translate3d(0,0,0) rotate(-24deg) scale(.65);opacity:0}
+   5%{opacity:.9}
+   18%{opacity:1}
+   34%{transform:translate3d(145vw,42vh,0) rotate(-24deg) scale(1.05);opacity:0}
+   100%{transform:translate3d(145vw,42vh,0) rotate(-24deg) scale(1.05);opacity:0}
+}
+/* Редкие быстрые метеоры — короткая вспышка, не постоянный визуальный шум. */
+.nebula-meteor {
+   position:absolute;z-index:1;width:2px;height:2px;border-radius:50%;
+   background:#fff;box-shadow:0 0 8px 2px #c9e5ff;
+   pointer-events:none;opacity:0;
+}
+.nebula-meteor:after {
+   content:"";position:absolute;right:1px;top:0;width:var(--meteor-tail,115px);height:1px;
+   transform:rotate(-28deg);transform-origin:right center;
+   background:linear-gradient(90deg,transparent,rgba(190,220,255,.8),#fff);
+   filter:blur(.5px);
+}
+.meteor-one {top:24%;left:78%;--meteor-tail:130px;animation:meteorFlash 12s ease-in 4s infinite}
+.meteor-two {top:72%;left:42%;--meteor-tail:95px;animation:meteorFlash 17s ease-in 11s infinite}
+.meteor-three {top:9%;left:56%;--meteor-tail:150px;animation:meteorFlash 21s ease-in 16s infinite}
+@keyframes meteorFlash {
+   0%,72%,100%{transform:translate3d(0,0,0) rotate(-28deg);opacity:0}
+   74%{opacity:1}
+   82%{transform:translate3d(-34vw,25vh,0) rotate(-28deg);opacity:0}
+}
+@media (prefers-reduced-motion:reduce) {
+   .nebula-stars,.nebula-stars:before,.nebula-stars:after,
+   .nebula-comet,.nebula-meteor {animation:none!important;opacity:.8}
+}
 #networkSvg { position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none; }
 #networkWorld { transform-origin:0 0; }
 #mapNodes { position:absolute;inset:0;transform-origin:0 0; }
@@ -331,7 +432,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       </div>
     </div>
     <div id="mapViewport" class="map-viewport" aria-label="Интерактивная карта агентов">
-      <div class="nebula" aria-hidden="true"></div>
+      <div class="nebula" aria-hidden="true"><div class="nebula-stars"></div><i class="nebula-comet comet-blue"></i><i class="nebula-comet comet-pink"></i><i class="nebula-comet comet-gold"></i><i class="nebula-comet comet-violet"></i><i class="nebula-comet comet-cyan"></i><i class="nebula-meteor meteor-one"></i><i class="nebula-meteor meteor-two"></i><i class="nebula-meteor meteor-three"></i></div>
       <svg id="networkSvg" aria-hidden="true"><g id="networkWorld"></g></svg>
       <div id="mapNodes"></div>
       <div class="map-hint">Перемещение — одним пальцем · Масштаб — двумя пальцами · Нажми на агента для карточки</div>
