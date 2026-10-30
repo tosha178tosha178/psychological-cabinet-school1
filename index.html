@@ -1958,55 +1958,21 @@ async function savePersonNodePosition(personId,x,y){
     await apiRequest("save_user_node_position",{user_id:Number(personId),position_x:x,position_y:y});
   }catch(error){console.error("ARBR person position:",error)}
 }
-function positionOverlaps(candidate,placed,gap=NODE_GAP){
-  return placed.some(p=>!(
-    candidate.x+NODE_W+gap<=p.x||
-    p.x+NODE_W+gap<=candidate.x||
-    candidate.y+NODE_H+gap<=p.y||
-    p.y+NODE_H+gap<=candidate.y
-  ));
-}
 function resolveAgentLayout(){
-  const entries=Object.entries(agents);
-  const placed=[];
-  const ordered=entries.slice().sort((a,b)=>{
-    const ap=nodePositions[a[0]],bp=nodePositions[b[0]];
-    const ah=!!(ap&&(ap.x!==0||ap.y!==0)),bh=!!(bp&&(bp.x!==0||bp.y!==0));
-    return Number(bh)-Number(ah);
-  });
-
-  ordered.forEach(([id],index)=>{
+  // Свободная расстановка: существующие координаты никогда не корректируем
+  // из-за пересечения с другими узлами. Новые агенты получают только
+  // начальную позицию, после чего координаты задаёт пользователь.
+  Object.entries(agents).forEach(([id],index)=>{
     const current=nodePositions[id];
-    let candidate=current&&Number.isFinite(current.x)&&Number.isFinite(current.y)
-      ?{x:current.x,y:current.y}
-      :getNodePosition(id,index);
-
-    if(positionOverlaps(candidate,placed)){
-      const cols=Math.max(1,Math.ceil(Math.sqrt(entries.length)));
-      let found=false;
-      for(let ring=0;ring<Math.max(8,entries.length+3)&&!found;ring++){
-        const radius=ring*(NODE_W+NODE_GAP);
-        for(let slot=0;slot<Math.max(cols*4,entries.length*2+4);slot++){
-          const col=slot%cols,row=Math.floor(slot/cols);
-          const next={
-            x:40+col*(NODE_W+NODE_GAP)+radius,
-            y:105+row*(NODE_H+NODE_GAP)+(ring%2)*(NODE_H+NODE_GAP)
-          };
-          if(!positionOverlaps(next,placed)){
-            candidate=next;found=true;break;
-          }
-        }
-      }
-      if(!found){
-        let row=0;
-        do{
-          candidate={x:40,y:105+row*(NODE_H+NODE_GAP)};
-          row++;
-        }while(positionOverlaps(candidate,placed)&&row<10000);
-      }
+    if(
+      current&&
+      Number.isFinite(current.x)&&
+      Number.isFinite(current.y)
+    ){
+      return;
     }
-    nodePositions[id]={x:candidate.x,y:candidate.y};
-    placed.push({x:candidate.x,y:candidate.y,id});
+    const initial=getNodePosition(id,index);
+    nodePositions[id]={x:initial.x,y:initial.y};
   });
 }
 function renderMap(){
