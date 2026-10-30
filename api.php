@@ -499,6 +499,17 @@ function apiEnsureUserPreferencesTable(PDO $db): void
              ADD COLUMN profile_bio TEXT NULL AFTER profile_emoji'
         );
     }
+
+    $walletColumn = $db->query(
+        "SHOW COLUMNS FROM arbr_user_preferences LIKE 'wallet_address'"
+    )->fetch(PDO::FETCH_ASSOC);
+
+    if (!$walletColumn) {
+        $db->exec(
+            'ALTER TABLE arbr_user_preferences
+             ADD COLUMN wallet_address VARCHAR(42) NULL AFTER profile_bio'
+        );
+    }
 }
 
 function apiEnsurePasswordResetRequestsTable(PDO $db): void
@@ -700,7 +711,7 @@ function apiBootstrap(PDO $db, array $user): never
 
     $preferenceRows = [];
     $preferenceQuery = $db->query(
-        'SELECT user_id, profile_emoji, profile_bio
+        'SELECT user_id, profile_emoji, profile_bio, wallet_address
          FROM arbr_user_preferences'
     )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -799,6 +810,7 @@ function apiBootstrap(PDO $db, array $user): never
             'is_admin' => apiIsAdmin($user),
             'profile_emoji' => $preferenceRows[$user['id']]['profile_emoji'] ?? '🌳',
             'profile_bio' => $preferenceRows[$user['id']]['profile_bio'] ?? '',
+            'wallet_address' => $preferenceRows[$user['id']]['wallet_address'] ?? '',
             'balance' => $ownBalance,
         ],
 
@@ -1130,6 +1142,39 @@ try {
                 'display_name' => $displayName,
                 'profile_bio' => $bio,
                 'role' => $savedRole,
+            ]);
+        }
+
+        case 'save_wallet_address': {
+            apiEnsureUserPreferencesTable($db);
+
+            $walletAddress = trim(apiText($input['wallet_address'] ?? '', 42));
+            if ($walletAddress !== '' && !preg_match('/^0x[a-fA-F0-9]{40}$/', $walletAddress)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Некорректный адрес Ethereum. Адрес Rabby должен начинаться с 0x и содержать 40 шестнадцатеричных символов после префикса.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'INSERT INTO arbr_user_preferences
+                    (user_id, profile_emoji, wallet_address)
+                 VALUES
+                    (:user_id, "🌳", :wallet_address)
+                 ON DUPLICATE KEY UPDATE
+                    wallet_address = VALUES(wallet_address)'
+            );
+            $stmt->execute([
+                ':user_id' => $user['id'],
+                ':wallet_address' => $walletAddress !== '' ? $walletAddress : null,
+            ]);
+
+            apiResponse([
+                'ok' => true,
+                'wallet_address' => $walletAddress,
+                'message' => $walletAddress !== ''
+                    ? 'Адрес Rabby Wallet сохранён.'
+                    : 'Адрес кошелька удалён.',
             ]);
         }
 
