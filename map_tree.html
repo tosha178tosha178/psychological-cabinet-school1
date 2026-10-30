@@ -1,0 +1,2104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#173f2b">
+  <script>
+    // Запрещаем масштабирование самой страницы жестом/двойным касанием,
+    // но оставляем MapLibre возможность приближать и вращать карту внутри #map.
+    document.addEventListener("gesturestart", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("gesturechange", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("gestureend", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("dblclick", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.addEventListener("pageshow", function (event) {
+      const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (event.persisted || (nav && nav.type === "reload")) {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+    });
+  </script>
+  <title>ARBR — Карта деревьев</title>
+  <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--forest:#123c2a;--forest-2:#1c6242;--leaf:#c9f27b;--sage:#e8f1e8;--paper:#fffdf8;--ink:#17261d;--muted:#68776d;--line:#dce6dc;--danger:#b42318;--shadow:0 18px 55px rgba(12,39,24,.20)}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+    body{font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#e9efe7;color:var(--ink)}
+    button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.55)}
+    :root{--arbr-fixed-header-height:88px}
+    .app-shell{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;background:#dfe9de}
+    #map{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;background:#dfe9de;z-index:1}
+    .maplibregl-canvas{outline:none}.maplibregl-ctrl-top-right{top:calc(var(--arbr-map-hint-top, 82px) + 56px);right:12px;z-index:8}.maplibregl-ctrl-group{border-radius:16px!important;overflow:hidden;box-shadow:0 5px 18px rgba(18,60,42,.24)!important}.maplibregl-ctrl-group button{width:44px;height:44px}
+    /* ARBR: декоративный компас вместо стандартной чёрно-белой пиктограммы */
+    .maplibregl-ctrl-group button.maplibregl-ctrl-compass{display:grid;place-items:center;border:2px solid rgba(255,255,255,.96)!important;border-radius:15px!important;background:linear-gradient(145deg,#fafff3 0%,#d9f3b1 48%,#a7d96c 100%)!important;box-shadow:inset 0 1px 0 #fff,0 2px 7px rgba(18,60,42,.12);transition:filter .18s ease,transform .18s ease}
+    .maplibregl-ctrl-group button.maplibregl-ctrl-compass:hover{filter:brightness(1.04) saturate(1.1)}
+    .maplibregl-ctrl-group button.maplibregl-ctrl-compass:active{transform:scale(.94)}
+    .maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon{width:30px;height:30px;background-size:30px 30px;background-repeat:no-repeat;background-position:center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23fffdf5' stroke='%23123c2a' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23b8d79b' stroke-width='1.5'/%3E%3Cpath d='M32 7 L38 29 L32 25 L26 29 Z' fill='%23d83b35' stroke='%239c2525' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M32 57 L26 35 L32 39 L38 35 Z' fill='%231c6242' stroke='%23123c2a' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M7 32 L25 28 L22 32 L25 36 Z' fill='%23d8b35b'/%3E%3Cpath d='M57 32 L39 36 L42 32 L39 28 Z' fill='%23d8b35b'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23fffdf5' stroke='%23123c2a' stroke-width='2'/%3E%3C/svg%3E")!important}
+    .topbar{position:absolute;z-index:5;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;pointer-events:none}
+    .topbar-inner{display:flex;align-items:center;gap:10px;max-width:780px;margin:0 auto;pointer-events:auto}
+    .brand-card{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 14px;border:1px solid #ffffffa8;border-radius:18px;background:#fffdf5f2;box-shadow:0 5px 20px #173f2b20;backdrop-filter:blur(14px)}
+    .brand-mark{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:14px;background:var(--forest);color:var(--leaf);font-size:23px}
+    .brand-copy{min-width:0}.brand-name{font-size:17px;line-height:1.1;font-weight:900;letter-spacing:.11em;color:var(--forest)}.brand-subtitle{margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap}
+    .top-location{margin-left:auto;display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid #ffffffb8;border-radius:16px;background:#fffdf5f2;color:var(--forest);box-shadow:0 5px 20px #173f2b20;font-size:22px;backdrop-filter:blur(14px)}
+    .map-hint{position:absolute;z-index:10;top:var(--arbr-map-hint-top, calc(env(safe-area-inset-top, 0px) + 8px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:8px 13px;border:1px solid #ffffffb8;border-radius:999px;background:#fffdf0ed;box-shadow:0 4px 16px #173f2b17;color:#365b43;font-size:12px;font-weight:700;text-align:center;pointer-events:none;backdrop-filter:blur(10px)}
+    .map-status-chip{position:absolute;z-index:4;top:calc(var(--arbr-fixed-header-height) + 54px);left:14px;max-width:calc(100% - 28px);padding:7px 11px;border-radius:10px;background:#123c2ae8;color:#fff;font-size:11px;box-shadow:0 4px 14px #123c2a20;pointer-events:none}
+    .bottom-dock{position:fixed;z-index:20;left:0;right:0;bottom:calc(var(--arbr-browser-bottom, 0px) + env(safe-area-inset-bottom,0px));padding:10px 14px 10px;background:linear-gradient(180deg,transparent,rgba(15,45,29,.08) 15%,rgba(15,45,29,.13));pointer-events:none;transform:translateZ(0);will-change:bottom}
+    .dock-inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px;pointer-events:auto}
+    .dock-button{min-height:58px;border:1px solid #ffffffb8;border-radius:19px;background:#fffdf5f2;color:var(--forest);box-shadow:0 8px 24px #123c2a25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 7px;font-size:11px;font-weight:800;backdrop-filter:blur(14px)}
+    .dock-button .dock-icon{font-size:20px;line-height:1.1}.dock-button:disabled{background:#e3e8df;color:#7a877d;box-shadow:0 4px 14px #123c2a12;opacity:.95}.add-tree-fab{position:fixed;z-index:22;left:50%;bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 82px);transform:translateX(-50%);display:grid;place-items:center;width:66px;height:66px;padding:0;border:3px solid #fff;border-radius:50%;background:linear-gradient(145deg,#d8ff8b 0%,#a8e65c 55%,#72bd45 100%);color:#17472d;box-shadow:0 8px 24px #123c2a45, inset 0 2px 0 #ffffffa8;font-size:0;pointer-events:auto;transition:transform .18s,filter .18s,box-shadow .18s}.add-tree-fab span{display:block;font-size:46px;font-weight:500;line-height:1;transform:translateY(-2px)}.add-tree-fab:not(:disabled):active{transform:translateX(-50%) scale(.92)}.add-tree-fab:focus-visible{outline:3px solid #fff;outline-offset:4px}.add-tree-fab:disabled{background:linear-gradient(145deg,#f1f4ed,#dce5d7);color:#7d8a7d;border-color:#ffffffd9;box-shadow:0 5px 16px #123c2a20;opacity:.92;filter:saturate(.45)}
+    .fit-all-trees-fab{position:fixed;z-index:22;left:calc(50% - 91px);bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 91px);width:48px;height:48px;padding:0;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:linear-gradient(145deg,#fffef7 0%,#e5f4d8 55%,#c4e5a4 100%);color:#17472d;box-shadow:0 6px 18px #123c2a35,inset 0 1px 0 #ffffffc9;pointer-events:auto;transition:transform .18s,filter .18s,box-shadow .18s}.fit-all-trees-fab svg{width:29px;height:29px;display:block}.fit-all-trees-fab:active:not(:disabled){transform:scale(.92)}.fit-all-trees-fab:focus-visible{outline:3px solid #fff;outline-offset:4px}.fit-all-trees-fab:disabled{opacity:.55;filter:saturate(.45);cursor:not-allowed;box-shadow:0 4px 12px #123c2a18}
+    .sheet-backdrop{position:fixed;inset:0;z-index:34;background:rgba(7,26,16,.36);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s;backdrop-filter:blur(2px)}.sheet-backdrop.open{opacity:1;visibility:visible}
+    .bottom-sheet{position:fixed;z-index:35;left:0;right:0;bottom:calc(var(--arbr-browser-bottom, 0px) + env(safe-area-inset-bottom,0px));max-height:min(88dvh,900px);padding:0 12px calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.75,.2,1),visibility .28s;pointer-events:none}
+    .bottom-sheet.open{transform:translateY(0);visibility:visible;pointer-events:auto}.sheet-card{max-width:760px;max-height:calc(88dvh - env(safe-area-inset-bottom,0px) - 12px);margin:0 auto;overflow:hidden;border:1px solid #ffffffb8;border-radius:26px;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .sheet-grab{width:42px;height:5px;border-radius:999px;background:#cbd6ca;margin:9px auto 4px;flex:0 0 auto}.sheet-header{display:flex;align-items:center;gap:12px;padding:12px 17px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}.sheet-heading{min-width:0;flex:1}.sheet-eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:var(--forest-2)}.sheet-title{font-size:21px;line-height:1.2;margin:3px 0 0;font-weight:850;letter-spacing:-.03em}.sheet-close{width:auto;min-width:76px;height:40px;padding:0 14px;border:1px solid #2b7748;border-radius:13px;background:linear-gradient(135deg,#3a9258,#1b633b);color:#fff;font-size:13px;font-weight:850;letter-spacing:.01em;white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 12px #123c2a26;display:inline-flex;align-items:center;justify-content:center}.sheet-body{padding:16px 17px 20px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .sheet-panel{min-width:0}.sheet-panel h2{display:none}.sheet-panel>.muted{font-size:13px;line-height:1.5;margin-bottom:14px}.sheet-panel form{display:block}
+    label{display:block;font-weight:800;font-size:13px;margin:14px 0 6px;color:#294533}input,textarea{display:block;width:100%;min-height:46px;border:1px solid #d2ddd2;border-radius:13px;padding:12px 13px;background:#fff;color:var(--ink);color-scheme:light;outline:none}input:focus,textarea:focus{border-color:#5e956e;box-shadow:0 0 0 3px #cce5ce}input::placeholder,textarea::placeholder{color:#9aa69b}textarea{min-height:88px;resize:vertical}
+    input:autofill,input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:autofill,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active{-webkit-text-fill-color:var(--ink)!important;caret-color:var(--ink);-webkit-box-shadow:0 0 0 1000px #fff inset!important;box-shadow:0 0 0 1000px #fff inset!important;background-color:#fff!important;color:var(--ink)!important;transition:background-color 99999s ease-out 0s}
+    .coords{display:grid;grid-template-columns:1fr 1fr;gap:9px}.coords label{margin-top:10px}.species-picker{display:flex;gap:7px;align-items:stretch}.species-picker input{min-width:0;flex:1}.species-toggle{flex:0 0 46px;padding:8px;font-size:21px}.species-hint{margin-top:6px;font-size:11px;line-height:1.45;color:var(--muted)}.species-options{max-height:190px;overflow:auto;margin-top:6px;border:1px solid #d2ddd2;border-radius:13px;background:#fff;box-shadow:0 8px 20px #173f2b18;position:relative;z-index:15}.species-option{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:0;background:#fff;color:var(--ink);font-weight:600;border:0;border-bottom:1px solid #edf1ed}.species-option:hover,.species-option:focus{background:var(--sage);outline:none}.species-empty{padding:12px;color:var(--muted);font-size:13px}
+    .primary,.secondary,.light{border:0;border-radius:14px;padding:12px 15px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:850}.primary{background:var(--forest);color:#fff}.secondary{background:var(--sage);color:var(--forest)}.light{background:#fff;color:var(--forest)}#choose-point{width:100%;margin-top:10px!important}#submit-tree{width:100%;margin-top:17px!important;background:var(--leaf);color:#193c25}#tree-form button[type=reset]{width:100%;margin-top:8px!important}
+    .muted{color:var(--muted);font-size:13px;margin:0}.status{min-height:22px;margin-top:10px;font-size:13px;color:var(--forest-2);overflow-wrap:anywhere}.status.error{color:var(--danger)}.hint{margin-top:12px;padding:11px 12px;border-radius:13px;background:#f0f5ed;color:#58695b;font-size:12px}.photo-preview{display:none;width:100%;max-width:320px;max-height:220px;object-fit:cover;border-radius:14px;margin-top:10px;border:1px solid var(--line)}.tree-photo-view{display:block;width:100%;max-width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0 0 9px}.tree-search-wrap{position:relative;margin:14px 0 8px}.tree-search-wrap label{margin:0 0 6px}.tree-search-wrap input{background:#fffdf8;font-size:16px!important;line-height:1.4;max-width:100%;scroll-margin:0}.tree-search-suggestions{position:absolute;z-index:18;top:100%;left:0;right:0;max-height:250px;overflow:auto;margin-top:5px;border:1px solid #d2ddd2;border-radius:14px;background:#fff;box-shadow:0 12px 28px #173f2b20}.tree-search-suggestions[hidden]{display:none}.tree-search-option{display:flex;width:100%;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;border:0;border-bottom:1px solid #edf1ed;border-radius:0;background:#fff;color:var(--ink);font-weight:750}.tree-search-option:last-child{border-bottom:0}.tree-search-option:hover,.tree-search-option:focus{background:#f0f5ed;outline:none}.tree-search-option small{font-size:11px;font-weight:500;color:var(--muted)}.tree-list{display:grid;gap:9px;margin-top:14px}.tree-card{padding:12px;border:1px solid var(--line);border-radius:16px;cursor:pointer;background:#fff}.tree-card:hover,.tree-card:focus{background:#f4f8f1;outline:2px solid #cfe3c9}.tree-card h3{font-size:14px;line-height:1.35;margin:0 0 4px}.tree-card-title{display:flex;align-items:center;gap:9px}.tree-card-icon{width:38px;height:38px;flex:0 0 38px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;background:var(--sage);font-size:22px}.tree-card p{font-size:12px;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}.tree-card small{font-size:11px;color:var(--muted)}.count{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;border-radius:999px;background:var(--sage);padding:2px 8px;font-size:12px;font-weight:900;color:var(--forest);vertical-align:middle;margin-left:5px}.tree-list-empty{padding:25px 15px;text-align:center;border:1px dashed #cbd9c9;border-radius:16px;color:var(--muted);font-size:13px}
+    .selected-point-marker{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--leaf);border:3px solid #fff;box-shadow:0 3px 12px #123c2a70;font-size:23px;line-height:1}.user-location-marker{width:22px;height:22px;border-radius:50%;background:#2878e8;border:4px solid #fff;box-shadow:0 0 0 4px #2878e855,0 2px 8px #0004}.location-status{font-size:12px;color:var(--muted);margin:0}.maplibregl-popup{z-index:30}.maplibregl-popup-content{border-radius:18px;padding:14px;max-width:280px;box-shadow:0 12px 36px #123c2a35;border:1px solid #dce7d9;background:#fffdf7;animation:arbrPopupIn .2s ease-out}.maplibregl-popup-close-button{font-size:22px;color:var(--forest);padding:3px 8px;border-radius:9px}.maplibregl-popup-tip{border-top-color:#fffdf7!important;border-bottom-color:#fffdf7!important}.popup-title{font-weight:850;margin-bottom:7px;color:var(--forest);padding-right:20px}@keyframes arbrPopupIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .tree-drawer-backdrop{position:fixed;inset:0;z-index:24;background:rgba(7,26,16,.28);opacity:0;visibility:hidden;transition:opacity .24s,visibility .24s;backdrop-filter:blur(2px)}.tree-drawer-backdrop.open{opacity:1;visibility:visible}
+    .tree-drawer{position:fixed;z-index:25;top:calc(var(--arbr-fixed-header-height) + env(safe-area-inset-top,0px));right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:min(440px,100vw);padding:0 10px;transform:translateX(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.75,.2,1),visibility .28s;pointer-events:none;will-change:transform}
+    .tree-drawer.open{transform:translateX(0);visibility:visible;pointer-events:auto}.tree-drawer-card{height:100%;overflow:hidden;border:1px solid #ffffffb8;border-radius:24px;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column}.tree-drawer-header{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid var(--line);flex:0 0 auto}.tree-drawer-heading{min-width:0;flex:1}.tree-drawer-eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:var(--forest-2)}.tree-drawer-title{font-size:21px;line-height:1.2;margin:4px 0 0;font-weight:850;overflow-wrap:anywhere}.tree-drawer-body{padding:16px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.tree-drawer-photo{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:16px;margin-bottom:14px;background:var(--sage)}.tree-drawer-species{display:inline-flex;padding:6px 10px;border-radius:999px;background:var(--sage);color:var(--forest-2);font-size:12px;font-weight:800;margin:0 0 14px}.tree-drawer-description{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px}.tree-drawer-section-title{font-size:14px;font-weight:850;color:var(--forest);margin:18px 0 8px}.tree-drawer-coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tree-drawer-coordinate{padding:11px;border:1px solid var(--line);border-radius:13px;background:#fff}.tree-drawer-coordinate span{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.tree-drawer-coordinate strong{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.tree-drawer-actions{display:grid;gap:9px;margin-top:17px}.tree-drawer-actions button{width:100%}.report-form{display:none;margin-top:14px;padding:14px;border:1px solid #ffd0d0;border-radius:16px;background:#fffafa}.report-form.open{display:block!important;visibility:visible;opacity:1}.report-form[hidden]{display:none!important}.report-form label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px;color:#7f1d1d}.report-form label:first-child{margin-top:0}.report-form textarea{width:100%;min-height:100px;resize:vertical;padding:11px 12px;border:1px solid #f2b8b8;border-radius:12px;background:#fff;font-size:16px!important;line-height:1.45;scroll-margin:16px}.report-form select,.report-form input[type=file]{display:block;width:100%;min-height:44px;border:1px solid #f2b8b8;border-radius:12px;padding:10px;background:#fff;color:var(--ink);font:16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;max-width:100%;scroll-margin:16px}.report-form input[type=file]{font-size:12px}.report-button{background:linear-gradient(135deg,#ff4545,#c91424)!important;color:#fff!important;border:1px solid #b91c1c!important;box-shadow:0 5px 16px #dc262640}.report-button:active{transform:scale(.99)}.report-hint{font-size:11px;line-height:1.45;color:#7f1d1d;margin:8px 0 0}.report-status{font-size:12px;margin-top:9px;overflow-wrap:anywhere;color:#7f1d1d}.reported-tree-note{display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:4px 8px;border-radius:999px;background:#fff0f0;color:#b91c1c;font-size:11px;font-weight:850}.copy-coords{border:0;background:transparent;color:var(--forest-2);font-size:11px;font-weight:800;padding:7px 0 0;text-align:left}
+    @media(max-width:759px){.tree-drawer{top:calc(var(--arbr-fixed-header-height) + env(safe-area-inset-top,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:min(420px,100vw);padding:0 7px}.tree-drawer-card{border-radius:22px}.tree-drawer-header{padding:12px 12px;min-height:68px}.tree-drawer-body{padding:14px}.tree-drawer-photo{max-height:230px}.tree-drawer-header .sheet-close{display:inline-flex;align-items:center;justify-content:center;width:auto;height:40px;min-width:76px;padding:0 13px;background:linear-gradient(135deg,#3a9258,#1b633b);color:#fff;border:1px solid #2b7748;border-radius:13px;font-size:13px;font-weight:850;line-height:1;position:relative;z-index:2;box-shadow:0 4px 12px #123c2a26}}
+    @media(min-width:760px){.fit-all-trees-fab{left:calc(50% - 96px);bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 97px);width:52px;height:52px}.map-hint{font-size:13px}.maplibregl-ctrl-top-right{top:calc(var(--arbr-map-hint-top, 82px) + 58px);right:18px;z-index:8}.bottom-dock{padding:12px 24px 12px}.dock-inner{max-width:520px;gap:14px}.dock-button{min-height:62px}.add-tree-fab{bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 88px);width:70px;height:70px}.bottom-sheet{padding-bottom:18px}.sheet-card{max-width:680px;max-height:min(82dvh,850px)}.sheet-body{padding:20px 24px 24px}.sheet-header{padding:14px 24px}.sheet-title{font-size:24px}.sheet-panel>.muted{font-size:14px}.coords{gap:12px}}
+    @media(max-width:380px){.fit-all-trees-fab{left:calc(50% - 84px);width:44px;height:44px;bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 87px)}.fit-all-trees-fab svg{width:26px;height:26px}.dock-inner{gap:7px}.dock-button{border-radius:16px;font-size:10px}.add-tree-fab{width:60px;height:60px;bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 78px)}.add-tree-fab span{font-size:42px}.coords{grid-template-columns:1fr;gap:0}.sheet-title{font-size:19px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+    
+/* ARBR — обновлённое оформление карточек заданий */
+.arbr-tasks-panel > .muted {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.map-task-card {
+  position: relative;
+  overflow: hidden;
+  margin: 12px 0;
+  border: 1px solid #dce8dc;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffffff 0%, #fbfdf8 100%);
+  box-shadow: 0 5px 18px rgba(18, 60, 42, .08);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+
+.map-task-card:hover {
+  border-color: #b8d5b8;
+  box-shadow: 0 9px 25px rgba(18, 60, 42, .13);
+}
+
+.map-task-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 19px 17px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+}
+
+.map-task-toggle:focus-visible {
+  outline: 3px solid #83bd91;
+  outline-offset: -4px;
+  border-radius: 20px;
+}
+
+.map-task-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.map-task-main > strong {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 850;
+  letter-spacing: -.025em;
+  color: #174b32;
+  overflow-wrap: anywhere;
+}
+
+.map-task-summary {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #65756a;
+  overflow-wrap: anywhere;
+}
+
+.map-task-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.map-task-pills > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 27px;
+  padding: 5px 10px;
+  border: 1px solid #dcebdd;
+  border-radius: 999px;
+  background: #edf6e9;
+  color: #24623d;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.map-task-pills > span.gold {
+  border-color: #f0dfb3;
+  background: #fff5dc;
+  color: #795714;
+}
+
+.map-task-chevron {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e0ebdf;
+  border-radius: 14px;
+  background: #f0f6ec;
+  color: #20583a;
+  font-size: 21px;
+  transition: transform .22s ease, background .22s ease;
+}
+
+.map-task-toggle[aria-expanded="true"] .map-task-chevron {
+  transform: rotate(180deg);
+  background: #e1f0d8;
+}
+
+.map-task-details {
+  padding: 3px 17px 19px;
+  border-top: 1px solid #e8efe6;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #43564a;
+  overflow-wrap: anywhere;
+}
+
+.map-task-details[hidden] {
+  display: none;
+}
+
+.map-task-reward {
+  margin: 16px 0;
+  padding: 18px;
+  border: 1px solid #34714b;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at top right, rgba(201, 242, 123, .19), transparent 60%),
+    linear-gradient(135deg, #174b32 0%, #103b29 100%);
+  color: #fff;
+  box-shadow: 0 7px 17px rgba(18, 60, 42, .13);
+}
+
+.map-task-reward small {
+  display: block;
+  color: #d9ebdd;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.map-task-reward strong {
+  display: block;
+  margin: 5px 0;
+  color: #c9f27b;
+  font-size: clamp(27px, 6vw, 34px);
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.map-task-reward p {
+  margin: 8px 0 0;
+  color: #e2eee4;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.map-task-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 16px 0;
+}
+
+.map-task-info-grid > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e3ece1;
+  border-radius: 14px;
+  background: #f7faf5;
+}
+
+.map-task-info-grid b,
+.map-task-info-grid span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.map-task-info-grid b {
+  margin-bottom: 4px;
+  color: #245438;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.map-task-info-grid span {
+  color: #69796c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.map-task-details h3 {
+  margin: 20px 0 8px;
+  color: #174b32;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 850;
+}
+
+.map-task-details ol,
+.map-task-details ul {
+  padding-left: 21px;
+  margin: 9px 0;
+}
+
+.map-task-details li {
+  padding-left: 3px;
+  margin: 8px 0;
+}
+
+.map-task-notice {
+  margin-top: 15px;
+  padding: 13px 14px;
+  border: 1px solid #f0dfb5;
+  border-left: 4px solid #d5a43c;
+  border-radius: 12px;
+  background: #fff9e9;
+  color: #624b1d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.map-task-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 49px;
+  margin-top: 16px;
+  padding: 13px 16px;
+  border: 1px solid #b4dc79;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #d9f8a6 0%, #c9f27b 100%);
+  color: #183a24;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 850;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(66, 112, 43, .12);
+  transition: transform .15s ease, filter .15s ease;
+}
+
+.map-task-action:hover {
+  filter: brightness(.97);
+}
+
+.map-task-action:active {
+  transform: scale(.985);
+}
+
+.map-task-full-link {
+  display: block;
+  margin-top: 13px;
+  padding: 8px;
+  color: #20623f;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+}
+
+.map-task-full-link:hover {
+  text-decoration: underline;
+}
+
+.map-task-empty,
+.map-task-disclaimer {
+  margin: 12px 0 0;
+  padding: 15px;
+  border: 1px dashed #cbdcc8;
+  border-radius: 15px;
+  background: #f5f9f1;
+  color: #58695b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 380px) {
+  .map-task-toggle {
+    grid-template-columns: minmax(0, 1fr) 32px;
+    gap: 9px;
+    padding: 15px 12px;
+  }
+
+  .map-task-main > strong {
+    font-size: 16px;
+  }
+
+  .map-task-chevron {
+    width: 32px;
+    height: 32px;
+    border-radius: 11px;
+  }
+
+  .map-task-details {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .map-task-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .map-task-reward {
+    padding: 15px;
+  }
+}
+
+    @media(max-width:380px){.dock-inner{gap:5px}.dock-button{padding:7px 4px;font-size:9px;min-height:54px}.dock-button .dock-icon{font-size:18px}.dock-button.add-main{font-size:10px;min-height:64px}.map-task-info-grid{grid-template-columns:1fr}}
+
+/* ARBR: оформление динамических карточек заданий */
+.arbr-tasks-panel .map-task-card {
+  display: block;
+  margin: 14px 0;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(145deg, #ffffff 0%, #f4faf3 100%);
+  border: 1px solid #cfe2cf;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(24, 65, 42, 0.10);
+}
+
+.arbr-tasks-panel .map-task-title {
+  padding: 18px 18px 8px;
+  color: #174b32;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.arbr-tasks-panel .map-task-summary {
+  padding: 0 18px 14px;
+  color: #58695b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.arbr-tasks-panel .map-task-reward {
+  margin: 0 14px 12px;
+  padding: 13px 15px;
+  border: 1px solid #d7e9c5;
+  border-radius: 14px;
+  background: #edf8df;
+  color: #24542e;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.arbr-tasks-panel .map-task-deadline {
+  margin: 0 18px 14px;
+  color: #68766a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.arbr-tasks-panel .map-task-actions {
+  display: grid;
+  gap: 9px;
+  padding: 0 14px 15px;
+}
+
+.arbr-tasks-panel a.map-task-action {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 13px;
+  background: #174b32;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(23, 75, 50, 0.15);
+}
+
+.arbr-tasks-panel a.map-task-action:hover {
+  background: #246641;
+}
+
+.arbr-tasks-panel .map-task-add-tree {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 13px 16px;
+  border: 1px solid #c7e99b;
+  border-radius: 13px;
+  background: #d9f5ad;
+  color: #21452a;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.arbr-tasks-panel .map-task-add-tree:hover {
+  background: #c9ed91;
+}
+
+.arbr-tasks-panel .map-task-action:focus-visible,
+.arbr-tasks-panel .map-task-add-tree:focus-visible {
+  outline: 3px solid #83bd91;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .arbr-tasks-panel .map-task-title {
+    padding: 16px 15px 7px;
+    font-size: 17px;
+  }
+
+  .arbr-tasks-panel .map-task-summary {
+    padding: 0 15px 12px;
+    font-size: 13px;
+  }
+}
+
+  </style>
+
+<style id="arbr-approved-report-styles">
+.tree-reports-section{margin:18px 0 2px;border:1px solid #f0caca;border-radius:14px;background:#fff5f5;overflow:hidden}.tree-reports-section>summary{cursor:pointer;list-style:none;padding:13px 14px;font-size:14px;font-weight:850;color:#a83232;display:flex;align-items:center;justify-content:space-between;gap:10px}.tree-reports-section>summary::-webkit-details-marker{display:none}.tree-reports-section>summary:after{content:"＋";font-size:18px;line-height:1;color:#b94a4a}.tree-reports-section[open]>summary:after{content:"−"}.tree-reports-content{padding:0 12px 12px}.tree-report-item{padding:12px 0;border-top:1px solid #f1dada}.tree-report-item:first-child{border-top:0}.tree-report-category{font-size:13px;font-weight:850;color:#a83232;margin-bottom:6px}.tree-report-message{font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.tree-report-photo{display:block;width:100%;max-height:250px;object-fit:contain;background:#f8eaea;border-radius:10px;margin-top:9px}.tree-report-date{font-size:11px;color:#866b6b;margin-top:7px}.tree-reports-loading,.tree-reports-empty,.tree-reports-error{font-size:12px;line-height:1.5;color:#705858;padding:9px 0}.tree-reports-error{color:#8b2020}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="map" role="application" aria-label="Интерактивная карта городских деревьев"></div>
+    <div class="map-hint" id="map-hint">Коснитесь карты, чтобы отметить дерево</div>
+    <div id="location-status" class="location-status" role="status" aria-live="polite" style="position:absolute;left:-9999px">Нажмите, чтобы показать ваше местоположение на карте.</div>
+    <div class="bottom-dock"><div class="dock-inner"><button class="dock-button" type="button" id="open-tree-list"><span class="dock-icon">🌿</span><span>Деревья</span></button><button class="dock-button" type="button" id="open-tasks"><span class="dock-icon">🎯</span><span>Задания</span></button><button class="dock-button" type="button" id="my-location-bottom"><span class="dock-icon">◎</span><span>Моё место</span></button></div></div><button class="fit-all-trees-fab" type="button" id="fit-all-trees" disabled aria-label="Показать все деревья на карте" title="Показать все добавленные деревья"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M5 11 17 6l14 5 12-5v30l-12 5-14-5-12 5Z" fill="#f7fff0" stroke="#1c6242" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 6v30M31 11v30" fill="none" stroke="#7aa66a" stroke-width="2"/><path d="M24 12c-5 0-8 4-8 8 0 3 2 5 5 6l-1 7h8l-1-7c3-1 5-3 5-6 0-4-3-8-8-8Z" fill="#3d9857" stroke="#17472d" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 25v9m-4-5 4 2 4-2" stroke="#fffdf5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button><button class="add-tree-fab" type="button" id="open-add-tree" disabled aria-label="Добавить дерево" title="Сначала выберите точку на карте"><span aria-hidden="true">＋</span></button>
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <section class="bottom-sheet" id="add-sheet" aria-hidden="true" aria-label="Добавление дерева"><div class="sheet-card"><div class="sheet-grab"></div><div class="sheet-header"><div class="sheet-heading"><div class="sheet-eyebrow">Вклад в городскую природу</div><div class="sheet-title">Добавить дерево</div></div><button class="sheet-close" type="button" data-close-sheet aria-label="Скрыть">Скрыть</button></div><div class="sheet-body"><section class="sheet-panel" id="add-tree">
+        <h2>＋ Добавить дерево</h2>
+        <p class="muted">Каждая заявка сначала проходит модерацию. До одобрения она не появится на публичной карте.</p>
+        <form id="tree-form">
+          <label for="species">Вид / порода дерева *</label>
+          <div class="species-picker">
+            <input id="species" name="species" maxlength="100" required autocomplete="off" placeholder="Начните вводить, например: берёза" aria-describedby="species-hint" aria-controls="species-options" aria-expanded="false" role="combobox">
+            <button class="secondary species-toggle" type="button" id="species-toggle" aria-label="Показать список видов деревьев" aria-expanded="false">⌄</button>
+          </div>
+          <div id="species-options" class="species-options" role="listbox" hidden></div>
+          <p class="species-hint" id="species-hint">Начните вводить название для поиска или нажмите стрелку, чтобы открыть весь список. Можно указать свой вариант.</p>
+          <label for="title">Название дерева / ориентир *</label>
+          <input id="title" maxlength="120" required placeholder="Например, старый дуб у парка">
+
+          <div class="coords">
+            <div><label for="latitude">Широта *</label><input id="latitude" type="number" step="any" min="-90" max="90" required placeholder="59.900000"></div>
+            <div><label for="longitude">Долгота *</label><input id="longitude" type="number" step="any" min="-180" max="180" required placeholder="29.080000"></div>
+          </div>
+          <button class="secondary" type="button" id="choose-point" style="margin-top:10px;width:100%">📍 Выбрать точку на карте</button>
+
+          <label for="description">Описание</label>
+          <textarea id="description" maxlength="2000" placeholder="Вид дерева, состояние, примерный возраст или история места"></textarea>
+
+          <label for="telegram-handle">Способ связи *</label>
+          <input id="telegram-handle" type="text" inputmode="text" maxlength="200" required placeholder="@username, ссылка ВК, email или телефон MAX" autocomplete="off">
+          <p class="muted">Укажите любой удобный контакт: Telegram, ВКонтакте, электронную почту или телефон для MAX. Контакт не отображается на публичной карте.</p>
+
+          <label for="tree-photo">Фотография дерева</label>
+          <input id="tree-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+          <p class="muted" id="photo-help">Необязательно. JPEG, PNG или WebP, размер до 50 МБ.</p>
+          <img id="photo-preview" class="photo-preview" alt="Предпросмотр фотографии дерева" hidden>
+
+          <button class="primary" type="submit" id="submit-tree" style="width:100%;margin-top:18px">Отправить на модерацию</button>
+          <button class="secondary" type="reset" style="width:100%;margin-top:8px">Очистить форму</button>
+          <div id="form-status" class="status" role="status" aria-live="polite"></div>
+        </form>
+        <div class="hint">Пожалуйста, добавляйте реальные деревья и проверяйте координаты перед отправкой.</div>
+      </section></div></div></section>
+    <section class="bottom-sheet" id="list-sheet" aria-hidden="true" aria-label="Опубликованные деревья"><div class="sheet-card"><div class="sheet-grab"></div><div class="sheet-header"><div class="sheet-heading"><div class="sheet-eyebrow">Открытая карта ARBR</div><div class="sheet-title">Опубликованные деревья <span class="count" id="tree-count">0</span></div></div><button class="sheet-close" type="button" data-close-sheet aria-label="Скрыть">Скрыть</button></div><div class="sheet-body"><section class="sheet-panel" id="tree-list">
+        <h2>🌳 Опубликованные деревья</h2>
+        <p class="muted" id="map-status" role="status" aria-live="polite">Загружаем опубликованные деревья…</p>
+        <div class="tree-search-wrap">
+          <label for="tree-search">Найти дерево</label>
+          <input id="tree-search" type="search" autocomplete="off" placeholder="Название, вид или описание…" aria-controls="tree-search-suggestions" aria-autocomplete="list">
+          <div id="tree-search-suggestions" class="tree-search-suggestions" role="listbox" aria-label="Подходящие деревья" hidden></div>
+        </div>
+        <div id="trees" class="tree-list"><p class="muted">Загружаем список…</p></div>
+      </section></div></div></section>
+    <section class="bottom-sheet" id="tasks-sheet" aria-hidden="true" aria-label="Задания ARBR">
+      <div class="sheet-card">
+        <div class="sheet-grab"></div>
+        <div class="sheet-header">
+          <div class="sheet-heading">
+            <div class="sheet-eyebrow">🌿 Экологические миссии</div>
+            <div class="sheet-title">Задания ARBR</div>
+          </div>
+          <button class="sheet-close" type="button" data-close-sheet aria-label="Скрыть задания">Скрыть</button>
+        </div>
+        <div class="sheet-body">
+          <section class="sheet-panel arbr-tasks-panel">
+            <p class="muted">Выполняй реальные экологические действия, подтверждай результат и получай тестовые токены ARBR. Каждая заявка проверяется вручную.</p>
+                    <div id="map-tasks-list" class="map-tasks-list" aria-live="polite">
+          <p class="map-task-empty">Загружаем актуальные задания ARBR…</p>
+        </div>
+        <p class="map-task-disclaimer">ARBR использует тестовые токены в сети Sepolia. Вознаграждения отправляются вручную после проверки; это не денежная выплата.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+    <div class="tree-drawer-backdrop" id="tree-drawer-backdrop"></div>
+    <aside class="tree-drawer" id="tree-drawer" aria-hidden="true" aria-label="Информация о дереве"><div class="tree-drawer-card"><div class="tree-drawer-header"><div class="tree-drawer-heading"><div class="tree-drawer-eyebrow">Карточка дерева ARBR</div><h2 class="tree-drawer-title" id="tree-drawer-title">Дерево</h2></div><button class="sheet-close" type="button" id="close-tree-drawer" aria-label="Скрыть карточку дерева">Скрыть</button></div><div class="tree-drawer-body" id="tree-drawer-body"></div></div></aside>
+  </div>
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const API = new URL("api/", document.baseURI).toString();
+    const $ = id => document.getElementById(id);
+    // Располагаем подсказку сразу под фактической нижней границей шапки,
+    // а не по фиксированному числу пикселей: это учитывает safe-area и размеры экрана.
+    function positionMapHint() {
+      const header = document.querySelector(".topbar");
+      // На текущей карте шапка бренда убрана. Поэтому подсказка должна
+      // располагаться у верхнего края, с учётом безопасной зоны телефона.
+      // Если шапка будет добавлена обратно, подсказка станет сразу под ней.
+      const top = header
+        ? Math.ceil(header.getBoundingClientRect().bottom + 4)
+        : Math.ceil((window.visualViewport ? window.visualViewport.offsetTop : 0) + 8 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-area-top")) || 0));
+      document.documentElement.style.setProperty("--arbr-map-hint-top", top + "px");
+    }
+    positionMapHint();
+    window.addEventListener("resize", positionMapHint, { passive: true });
+    window.addEventListener("orientationchange", positionMapHint, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionMapHint);
+    async function apiJson(url, options = {}) {
+      const response = await fetch(url, { credentials: "same-origin", ...options });
+      let payload;
+      const raw = await response.text();
+      try { payload = raw ? JSON.parse(raw) : {}; }
+      catch (_) { throw new Error("Сервер вернул не JSON (HTTP " + response.status + "). Проверьте PHP API."); }
+      if (!response.ok || payload.success === false || payload.error) {
+        throw new Error(payload.message || payload.error || ("Ошибка сервера: HTTP " + response.status));
+      }
+      return payload;
+    }
+    const formStatus = $("form-status");
+    const PHOTO_BUCKET = "tree-photos";
+    const MAX_PHOTO_SIZE = 50 * 1024 * 1024;
+    let photoPreviewUrl = null;
+    let map;
+    let selectedPointMarker = null;
+    let currentLocationMarker = null;
+    let choosingPoint = false;
+    let treeById = new Map();
+    // Все одобренные деревья отображаются отдельными значками без кластеризации.
+    let allTreeFeatures = [];
+    let activeTreePopup = null;
+    const addSheet = $("add-sheet");
+    const listSheet = $("list-sheet");
+    const tasksSheet = $("tasks-sheet");
+    const backdrop = $("sheet-backdrop");
+    const treeDrawer = $("tree-drawer");
+    const treeDrawerBackdrop = $("tree-drawer-backdrop");
+    let activeDrawerTree = null;
+    const addTreeButton = $("open-add-tree");
+    function closeSheets() {
+      addSheet.classList.remove("open"); listSheet.classList.remove("open"); tasksSheet.classList.remove("open"); backdrop.classList.remove("open");
+      addSheet.setAttribute("aria-hidden", "true"); listSheet.setAttribute("aria-hidden", "true"); tasksSheet.setAttribute("aria-hidden", "true");
+      closeTreeDrawer();
+    }
+    function openSheet(which) {
+      if (which === "add" && addTreeButton.disabled) return;
+      closeSheets(); const sheet = which === "add" ? addSheet : which === "tasks" ? tasksSheet : listSheet;
+      sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); backdrop.classList.add("open");
+      const body = sheet.querySelector(".sheet-body"); if (body) body.scrollTop = 0;
+    }
+    $("open-add-tree").addEventListener("click", () => openSheet("add"));
+    $("fit-all-trees").addEventListener("click", fitAllTrees);
+    $("open-tree-list").addEventListener("click", () => openSheet("list"));
+    $("open-tasks").addEventListener("click", () => openSheet("tasks"));
+    document.querySelectorAll("[data-close-sheet]").forEach(button => button.addEventListener("click", closeSheets));
+    backdrop.addEventListener("click", closeSheets);
+    document.addEventListener("keydown", event => { if (event.key === "Escape") { closeSheets(); closeTreeDrawer(); } });
+
+    function setStatus(el, message, isError = false) {
+      el.textContent = message;
+      el.classList.toggle("error", isError);
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      })[ch]);
+    }
+    function isPhoneLike(value) {
+      const contact = String(value ?? "").trim();
+      return Boolean(contact) && /^[+\d\s().-]+$/.test(contact);
+    }
+
+    function formatRussianPhoneInput(value) {
+      const raw = String(value ?? "").trim();
+      if (!raw || !isPhoneLike(raw)) return null;
+
+      let digits = raw.replace(/\D/g, "");
+      if (!digits) return "";
+
+      // Принимаем российский номер с 8, с 7/+7 или без кода страны.
+      if (digits.startsWith("8")) {
+        digits = "7" + digits.slice(1);
+      } else if (!digits.startsWith("7")) {
+        digits = "7" + digits;
+      }
+
+      // Не позволяем случайно ввести больше 11 цифр.
+      digits = digits.slice(0, 11);
+      const national = digits.slice(1);
+      let result = "+7";
+      if (national.length > 0) result += " (" + national.slice(0, 3);
+      if (national.length >= 3) result += ")";
+      if (national.length > 3) result += "-" + national.slice(3, 6);
+      if (national.length > 6) result += "-" + national.slice(6, 8);
+      if (national.length > 8) result += "-" + national.slice(8, 10);
+      return result;
+    }
+
+    function normalizeContact(value) {
+      const contact = String(value ?? "").trim();
+      if (!contact || contact.length > 200 || /[\r\n]/.test(contact)) return null;
+
+      // Телефон проверяем раньше Telegram: иначе строка из 10 цифр
+      // ошибочно распознаётся как ник вида @9211234567.
+      if (isPhoneLike(contact)) {
+        const digits = contact.replace(/\D/g, "");
+        if (digits.length === 10 || digits.length === 11) {
+          const formatted = formatRussianPhoneInput(contact);
+          if (formatted && formatted.replace(/\D/g, "").length === 11) return formatted;
+        }
+        return null;
+      }
+
+      const telegramName = contact.replace(/^@+/, "");
+      if (/^[A-Za-z0-9_]{5,32}$/.test(telegramName)) return "@" + telegramName.toLowerCase();
+      return contact;
+    }
+
+    const contactInput = $("telegram-handle");
+    contactInput.addEventListener("input", () => {
+      const formatted = formatRussianPhoneInput(contactInput.value);
+      if (formatted !== null && formatted !== contactInput.value) {
+        contactInput.value = formatted;
+      }
+    });
+    // Фотография отправляется вместе с заявкой на PHP-сервер.
+    async function uploadTreePhoto(file) {
+      if (!file) return null;
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(file.type)) throw new Error("Выберите фотографию в формате JPEG, PNG или WebP.");
+      if (file.size > MAX_PHOTO_SIZE) throw new Error("Фотография должна быть не больше 50 МБ.");
+      return file;
+    }
+    function publicPhotoUrl(value) {
+      if (!value) return null;
+      const raw = String(value).trim();
+      if (/^https?:\/\//i.test(raw)) return raw;
+      if (raw.startsWith("/")) return raw;
+      // PHP API stores the relative photo path in photo_url.
+      return new URL(raw.replace(/^\.\//, ""), document.baseURI).toString();
+    }
+    $("tree-photo").addEventListener("change", () => {
+      const input = $("tree-photo");
+      const file = input.files && input.files[0];
+      const preview = $("photo-preview");
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      preview.removeAttribute("src"); preview.hidden = true; preview.style.display = "none";
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        input.value = ""; setStatus(formStatus, "Выберите фотографию в формате JPEG, PNG или WebP.", true); return;
+      }
+      if (file.size > MAX_PHOTO_SIZE) {
+        input.value = ""; setStatus(formStatus, "Фотография должна быть не больше 50 МБ.", true); return;
+      }
+      photoPreviewUrl = URL.createObjectURL(file);
+      preview.src = photoPreviewUrl; preview.hidden = false; preview.style.display = "block";
+      setStatus(formStatus, "Фотография выбрана. Она загрузится при отправке заявки.");
+    });
+
+    const SPECIES_PREFIX = /^Вид дерева:\s*([^\n]+)\s*(?:\n\n)?/i;
+    function getTreeSpecies(tree) {
+      const description = String(tree.description || "");
+      const saved = description.match(SPECIES_PREFIX);
+      if (saved) return saved[1].trim();
+      const text = `${tree.title || ""} ${description}`.toLowerCase();
+      const known = [
+        [/(сакура|вишня декоративная)/, "Сакура (вишня декоративная)"],
+        [/(сосна|кедр сибирский)/, "Сосна / кедр"], [/(ель|пихта)/, "Ель / пихта"], [/лиственниц/, "Лиственница"], [/можжевельник/, "Можжевельник"], [/бер[её]з/, "Берёза"], [/дуб/, "Дуб"], [/кл[её]н/, "Клён"], [/лип[аы]/, "Липа"], [/тополь/, "Тополь"], [/осин/, "Осина"], [/ива|верб/, "Ива"], [/ольх/, "Ольха"], [/ясен/, "Ясень"], [/вяз/, "Вяз"], [/рябин/, "Рябина"], [/чер[её]мух/, "Черёмуха"], [/каштан/, "Каштан"], [/орех/, "Орех"], [/яблон/, "Яблоня"], [/груш/, "Груша"], [/вишн/, "Вишня"], [/черешн/, "Черешня"], [/слив|алыч/, "Слива / алыча"], [/абрикос/, "Абрикос"], [/магноли/, "Магнолия"], [/гинкго/, "Гинкго"], [/боярышник/, "Боярышник"], [/робиния|акаци/, "Акация"]
+      ];
+      const match = known.find(([pattern]) => pattern.test(text));
+      return match ? match[1] : "Дерево";
+    }
+    function speciesIcon(species) {
+      // Единая классификация для маркера, всплывающего окна и карточки дерева.
+      // Нормализуем пробелы и регистр; специфические виды проверяем раньше общих групп.
+      const s = String(species || "")
+        .normalize("NFC")
+        .toLocaleLowerCase("ru")
+        .replace(/[ё]/g, "е")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!s || /другой вид|не знаю|не определен|не определён/.test(s)) return "🌱";
+
+      // Деревья с характерными отдельными значками — всегда выше общих совпадений.
+      if (/дуб/.test(s)) return "🌳";
+      if (/сакур|вишня декоративная/.test(s)) return "🌸";
+      if (/магноли/.test(s)) return "🌺";
+      if (/клен/.test(s)) return "🍁";
+      if (/каштан/.test(s)) return "🌰";
+      if (/орех|лещина|орешник/.test(s)) return "🌰";
+      if (/берез/.test(s)) return "🌳";
+      if (/граб|бук/.test(s)) return "🌳";
+      if (/ива|верб/.test(s)) return "🌿";
+      if (/черемух/.test(s)) return "🌸";
+      if (/рябин|боярышник|ирга|кизильник/.test(s)) return "🍒";
+
+      // Хвойные.
+      if (/сосна|ель|пихт|лиственниц|кедр|можжевельник|туя|тис ягодный|кипарис|кипарисовик/.test(s)) return "🌲";
+
+      // Плодовые деревья и кустарники. Сакура/черёмуха уже обработаны выше.
+      if (/яблон|груш|вишн|черешн|слив|алыч|абрикос|персик|айв|мушмул/.test(s)) return "🍎";
+
+      // Остальные лиственные и декоративные виды из списка ARBR.
+      if (/топол|осин|ольх|ясен|вяз|лип|робини|акаци|караг|катальп|гинкго|платан|софор|бархат|самшит|бузин|сирен|жимолост|тамариск|лох|шелковиц|тутовник|падуб/.test(s)) return "🌳";
+
+      // Для нового названия не угадываем семейство: используем нейтральную зелёную веточку.
+      return "🌿";
+    }
+    function displayDescription(tree) {
+      return String(tree.description || "").replace(SPECIES_PREFIX, "").trim() || "Описание не добавлено.";
+    }
+    const SPECIES_OPTIONS = ["Сосна обыкновенная", "Ель европейская", "Ель сибирская", "Пихта сибирская", "Лиственница сибирская", "Кедр сибирский (сосна кедровая)", "Можжевельник", "Туя западная", "Тис ягодный", "Кипарисовик", "Берёза повислая", "Берёза пушистая", "Дуб черешчатый", "Дуб красный", "Клён остролистный", "Клён ясенелистный", "Клён татарский", "Липа мелколистная", "Липа крупнолистная", "Осина", "Тополь чёрный", "Тополь белый", "Ива белая", "Ива плакучая", "Ольха чёрная", "Ольха серая", "Ясень обыкновенный", "Вяз гладкий", "Вяз шершавый", "Рябина обыкновенная", "Черёмуха обыкновенная", "Орешник (лещина)", "Граб обыкновенный", "Бук европейский", "Каштан конский", "Орех маньчжурский", "Орех грецкий", "Робиния (белая акация)", "Карагана древовидная (жёлтая акация)", "Ирга", "Яблоня", "Груша", "Вишня", "Черешня", "Слива", "Абрикос", "Персик", "Алыча", "Боярышник", "Кизильник", "Черёмуха Маака", "Сакура (вишня декоративная)", "Магнолия", "Катальпа", "Гинкго двулопастный", "Платан", "Софора японская", "Амурский бархат", "Другой вид / не знаю"];
+
+    function renderSpeciesOptions(openAll = false) {
+      const input = $("species");
+      const dropdown = $("species-options");
+      const query = openAll ? "" : input.value.trim().toLocaleLowerCase("ru");
+      const matches = SPECIES_OPTIONS.filter(name => name.toLocaleLowerCase("ru").includes(query));
+      dropdown.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "species-empty";
+        empty.textContent = "В списке совпадений нет. Можно оставить введённое название.";
+        dropdown.append(empty);
+      } else {
+        matches.forEach(name => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.className = "species-option";
+          option.role = "option";
+          option.textContent = name;
+          option.addEventListener("click", () => {
+            input.value = name;
+            dropdown.hidden = true;
+            input.setAttribute("aria-expanded", "false");
+            $("species-toggle").setAttribute("aria-expanded", "false");
+            input.focus();
+          });
+          dropdown.append(option);
+        });
+      }
+      dropdown.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      $("species-toggle").setAttribute("aria-expanded", "true");
+    }
+    $("species").addEventListener("input", () => renderSpeciesOptions());
+    $("species").addEventListener("focus", () => renderSpeciesOptions());
+    $("species-toggle").addEventListener("click", () => {
+      if ($("species-options").hidden) renderSpeciesOptions(true);
+      else {
+        $("species-options").hidden = true;
+        $("species").setAttribute("aria-expanded", "false");
+        $("species-toggle").setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".species-picker") && !event.target.closest("#species-options")) {
+        $("species-options").hidden = true;
+        $("species").setAttribute("aria-expanded", "false");
+        $("species-toggle").setAttribute("aria-expanded", "false");
+      }
+    });
+
+    function iconImageName(emoji) {
+      const codePoints = Array.from(emoji).map(char => char.codePointAt(0).toString(16)).join("-");
+      return "arbr-tree-" + codePoints;
+    }
+
+    function addTreeIconImage(emoji) {
+      const imageName = iconImageName(emoji);
+      if (map.hasImage(imageName)) return imageName;
+
+      // Рисуем значок один раз как изображение стиля. Его географическое положение
+      // дальше рассчитывает сам движок MapLibre при любом zoom/bearing/pitch.
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 96;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Не удалось подготовить значок дерева.");
+      ctx.clearRect(0, 0, 96, 96);
+      ctx.beginPath();
+      ctx.arc(48, 48, 34, 0, Math.PI * 2);
+      ctx.fillStyle = "#e7f4e9";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#246b45";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(48, 48, 29.5, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = '42px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText(emoji, 48, 50);
+      map.addImage(imageName, ctx.getImageData(0, 0, 96, 96), { pixelRatio: 2 });
+      return imageName;
+    }
+
+    function addClusterCountImage(count) {
+      const imageName = "arbr-cluster-count-" + String(count);
+      if (map.hasImage(imageName)) return imageName;
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.beginPath();
+      ctx.arc(32, 32, 29, 0, Math.PI * 2);
+      ctx.fillStyle = "#246b45";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      const label = String(count);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `bold ${label.length >= 4 ? 14 : label.length === 3 ? 18 : 24}px Arial, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(label, 32, 33);
+      map.addImage(imageName, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+      return imageName;
+    }
+
+    function ensureVisibleClusterCountImages() {
+      if (!map || !map.isStyleLoaded() || !map.getLayer("arbr-cluster-circles")) return;
+      let added = false;
+      let visibleClusters = [];
+      try {
+        visibleClusters = map.queryRenderedFeatures({ layers: ["arbr-cluster-circles"] });
+      } catch (_) { return; }
+      const counts = new Set(visibleClusters.map(feature => Number(feature.properties && feature.properties.point_count)).filter(count => Number.isFinite(count) && count >= 2));
+      counts.forEach(count => {
+        const name = "arbr-cluster-count-" + String(count);
+        if (!map.hasImage(name) && addClusterCountImage(count)) added = true;
+      });
+      if (added) map.triggerRepaint();
+    }
+
+    function setupTreeLayer() {
+      if (!map.getSource("arbr-trees")) {
+        map.addSource("arbr-trees", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+          cluster: true,
+          clusterRadius: 15,
+          clusterMaxZoom: 15,
+          clusterMinPoints: 2,
+          // Суммируем деревья с сообщениями о проблемах внутри каждого кластера.
+          // Свойство используется для показа красного пульсирующего ореола кластера.
+          clusterProperties: {
+            clusterReportedCount: [
+              "+",
+              ["case", ["==", ["get", "hasReport"], true], 1, 0]
+            ]
+          }
+        });
+      }
+      if (!map.getSource("arbr-reported-trees")) {
+        map.addSource("arbr-reported-trees", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] }
+        });
+      }
+      if (!map.getLayer("arbr-tree-icons")) {
+        map.addLayer({
+          id: "arbr-tree-icons",
+          type: "symbol",
+          source: "arbr-trees",
+          filter: ["!", ["has", "point_count"]],
+          layout: {
+            "icon-image": ["get", "iconImage"],
+            "icon-size": 1,
+            "icon-anchor": "center",
+            "icon-rotation-alignment": "viewport",
+            "icon-pitch-alignment": "viewport",
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true
+          }
+        });
+      }
+      if (!map.getLayer("arbr-cluster-circles")) {
+        map.addLayer({
+          id: "arbr-cluster-circles",
+          type: "circle",
+          source: "arbr-trees",
+          filter: ["has", "point_count"],
+          paint: {
+            "circle-radius": ["step", ["get", "point_count"], 20, 10, 23, 30, 27, 100, 31],
+            "circle-color": "#246b45",
+            "circle-opacity": 0.96,
+            "circle-stroke-width": 3,
+            "circle-stroke-color": "#ffffff"
+          }
+        });
+      }
+      if (!map.getLayer("arbr-cluster-reported-halo")) {
+        map.addLayer({
+          id: "arbr-cluster-reported-halo",
+          type: "circle",
+          source: "arbr-trees",
+          filter: ["all", ["has", "point_count"], [">", ["get", "clusterReportedCount"], 0]],
+          paint: {
+            "circle-radius": 28,
+            "circle-color": "#ef233c",
+            "circle-opacity": 0.24,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#ff4d5e",
+            "circle-stroke-opacity": 0.58
+          }
+        }, "arbr-cluster-circles");
+      }
+      if (!map.getLayer("arbr-cluster-count")) {
+        map.addLayer({
+          id: "arbr-cluster-count",
+          type: "symbol",
+          source: "arbr-trees",
+          filter: ["has", "point_count"],
+          layout: {
+            "icon-image": ["concat", "arbr-cluster-count-", ["to-string", ["get", "point_count"]]],
+            "icon-size": 1,
+            "icon-anchor": "center",
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true
+          }
+        });
+      }
+      if (!map.getLayer("arbr-reported-halo")) {
+        map.addLayer({
+          id: "arbr-reported-halo",
+          type: "circle",
+          source: "arbr-reported-trees",
+          paint: {
+            "circle-radius": 20,
+            "circle-color": "#ef233c",
+            "circle-opacity": 0.24,
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#ff4d5e",
+            "circle-stroke-opacity": 0.58
+          }
+        }, "arbr-tree-icons");
+        animateReportedTreeHalo();
+      }
+
+      map.on("click", "arbr-tree-icons", event => {
+        const feature = event.features && event.features[0];
+        if (!feature) return;
+        const treeId = String(feature.properties.treeId);
+        const tree = treeById.get(treeId);
+        if (!tree) return;
+        event.preventDefault();
+        showTreePopup(tree, feature.geometry.coordinates);
+      });
+      map.on("mouseenter", "arbr-tree-icons", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "arbr-tree-icons", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
+
+      map.on("click", "arbr-cluster-circles", event => {
+        const feature = event.features && event.features[0];
+        if (!feature) return;
+        event.preventDefault();
+        const source = map.getSource("arbr-trees");
+        if (!source || typeof source.getClusterExpansionZoom !== "function") return;
+        source.getClusterExpansionZoom(Number(feature.properties.cluster_id), (error, zoom) => {
+          if (error) {
+            map.easeTo({ center: feature.geometry.coordinates, zoom: Math.min(map.getZoom() + 2, 18), duration: 350, essential: true });
+            return;
+          }
+          map.easeTo({ center: feature.geometry.coordinates, zoom: Math.min(Number(zoom) || map.getZoom() + 1, 18), duration: 420, essential: true });
+        });
+      });
+      map.on("mouseenter", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
+      map.on("render", ensureVisibleClusterCountImages);
+    }
+
+    let reportPulseLastUpdate = 0;
+    function animateReportedTreeHalo(timestamp) {
+      if (!map || (!map.getLayer("arbr-reported-halo") && !map.getLayer("arbr-cluster-reported-halo"))) return;
+      if (!timestamp || timestamp - reportPulseLastUpdate >= 70) {
+        reportPulseLastUpdate = timestamp || 0;
+        const phase = ((timestamp || performance.now()) % 1500) / 1500;
+        const wave = (Math.sin(phase * Math.PI * 2) + 1) / 2;
+        try {
+          // Один ритм пульсации для проблемного дерева и кластера с такими деревьями.
+          if (map.getLayer("arbr-reported-halo")) {
+            map.setPaintProperty("arbr-reported-halo", "circle-radius", 19 + wave * 3);
+            map.setPaintProperty("arbr-reported-halo", "circle-opacity", 0.12 + wave * 0.22);
+            map.setPaintProperty("arbr-reported-halo", "circle-stroke-opacity", 0.3 + wave * 0.35);
+          }
+          if (map.getLayer("arbr-cluster-reported-halo")) {
+            map.setPaintProperty("arbr-cluster-reported-halo", "circle-radius", 27 + wave * 4);
+            map.setPaintProperty("arbr-cluster-reported-halo", "circle-opacity", 0.12 + wave * 0.22);
+            map.setPaintProperty("arbr-cluster-reported-halo", "circle-stroke-opacity", 0.3 + wave * 0.35);
+          }
+        } catch (_) {}
+      }
+      requestAnimationFrame(animateReportedTreeHalo);
+    }
+    function refreshTreeSources() {
+      // MapLibre автоматически объединяет близкие деревья в кластеры на малом масштабе.
+      if (!map || !map.isStyleLoaded() || !map.getSource("arbr-trees")) return;
+      map.getSource("arbr-trees").setData({
+        type: "FeatureCollection",
+        features: allTreeFeatures
+      });
+      if (map.getSource("arbr-reported-trees")) {
+        map.getSource("arbr-reported-trees").setData({
+          type: "FeatureCollection",
+          features: allTreeFeatures.filter(feature => feature.properties && (
+            feature.properties.hasReport === true ||
+            feature.properties.hasReport === 1 ||
+            feature.properties.hasReport === "1"
+          ))
+        });
+      }
+      map.triggerRepaint();
+    }
+
+    function closeTreeDrawer() {
+      if (!treeDrawer) return;
+      treeDrawer.classList.remove("open");
+      treeDrawerBackdrop.classList.remove("open");
+      treeDrawer.setAttribute("aria-hidden", "true");
+      activeDrawerTree = null;
+    }
+    function openTreeDrawer(tree) {
+      if (!tree) return;
+      activeDrawerTree = tree;
+      if (activeTreePopup) { activeTreePopup.remove(); activeTreePopup = null; }
+      addSheet.classList.remove("open"); listSheet.classList.remove("open"); backdrop.classList.remove("open");
+      addSheet.setAttribute("aria-hidden", "true"); listSheet.setAttribute("aria-hidden", "true");
+      const lat = Number(tree.latitude), lng = Number(tree.longitude);
+      const species = getTreeSpecies(tree);
+      $("tree-drawer-title").textContent = tree.title || "Дерево";
+      const body = $("tree-drawer-body");
+      body.replaceChildren();
+      const photoUrl = publicPhotoUrl(tree.photo_url);
+      if (photoUrl) {
+        const photo = document.createElement("img");
+        photo.className = "tree-drawer-photo";
+        photo.src = photoUrl;
+        photo.alt = "Фотография: " + (tree.title || "дерево");
+        photo.loading = "lazy";
+        body.append(photo);
+      }
+      const speciesBadge = document.createElement("div");
+      speciesBadge.className = "tree-drawer-species";
+      speciesBadge.textContent = speciesIcon(species) + " Вид: " + species;
+      const description = document.createElement("p");
+      description.className = "tree-drawer-description";
+      description.textContent = displayDescription(tree);
+      const coordsTitle = document.createElement("div");
+      coordsTitle.className = "tree-drawer-section-title";
+      coordsTitle.textContent = "Координаты дерева";
+      const coords = document.createElement("div");
+      coords.className = "tree-drawer-coords";
+      [["Широта", lat], ["Долгота", lng]].forEach(([label, value]) => {
+        const item = document.createElement("div"); item.className = "tree-drawer-coordinate";
+        const caption = document.createElement("span"); caption.textContent = label;
+        const number = document.createElement("strong"); number.textContent = Number.isFinite(value) ? value.toFixed(6) : "—";
+        item.append(caption, number); coords.append(item);
+      });
+      const copy = document.createElement("button");
+      copy.type = "button"; copy.className = "copy-coords";
+      copy.textContent = "Скопировать координаты";
+      copy.addEventListener("click", async () => {
+        const value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+        try { await navigator.clipboard.writeText(value); copy.textContent = "Координаты скопированы"; }
+        catch (_) { copy.textContent = value; }
+      });
+      const approvedReportsSection = document.createElement("details");
+      approvedReportsSection.className = "tree-reports-section";
+      approvedReportsSection.innerHTML = '<summary>Выявленные проблемы</summary><div class="tree-reports-content"><div class="tree-reports-loading">Проверяем подтверждённые сообщения…</div></div>';
+      const approvedReportsContent = approvedReportsSection.querySelector(".tree-reports-content");
+      const actions = document.createElement("div"); actions.className = "tree-drawer-actions";
+      const reportButton = document.createElement("button");
+      reportButton.type = "button";
+      reportButton.className = "primary report-button";
+      reportButton.textContent = "🚨 Сообщить о проблеме";
+      const reportForm = document.createElement("form");
+      reportForm.className = "report-form";
+      reportForm.innerHTML = '<label for="tree-report-category">Что случилось с деревом?</label><select id="tree-report-category" name="category" required><option value="">Выберите категорию</option><option value="disease">Болезнь или грибок</option><option value="pests">Вредители</option><option value="trunk_damage">Повреждение ствола или ветвей</option><option value="dangerous">Возможная опасность для людей</option><option value="drying">Дерево засыхает</option><option value="other">Другая проблема</option></select><label for="tree-report-message">Описание проблемы</label><textarea id="tree-report-message" name="message" maxlength="3000" required placeholder="Опишите, что вы заметили, и где именно"></textarea><label for="tree-report-photo">Фотография (необязательно)</label><input id="tree-report-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="report-hint">Красная отметка появится после отправки сообщения. Она не означает, что опасность уже подтверждена.</p><button class="primary report-button" type="submit" style="width:100%;margin-top:12px">Отправить сообщение</button><div class="report-status" role="status" aria-live="polite"></div>';
+      reportButton.setAttribute("aria-expanded", "false");
+      reportButton.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        // Показываем форму явно внутри прокручиваемой карточки дерева.
+        // Фокус не переводим автоматически, чтобы не открывать клавиатуру iPhone.
+        const shouldOpen = !reportForm.classList.contains("open");
+        reportForm.classList.toggle("open", shouldOpen);
+        reportForm.hidden = !shouldOpen;
+        reportButton.setAttribute("aria-expanded", String(shouldOpen));
+        reportButton.textContent = shouldOpen ? "✕ Скрыть форму сообщения" : "🚨 Сообщить о проблеме";
+        if (shouldOpen) {
+          requestAnimationFrame(() => {
+            const drawerBody = $("tree-drawer-body");
+            if (drawerBody && reportForm.isConnected) {
+              drawerBody.scrollTo({ top: drawerBody.scrollHeight, behavior: "smooth" });
+            }
+          });
+        }
+      });
+      reportForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const status = reportForm.querySelector(".report-status");
+        const submit = reportForm.querySelector('button[type="submit"]');
+        const category = reportForm.querySelector('select[name="category"]').value;
+        const message = reportForm.querySelector('textarea[name="message"]').value.trim();
+        const photoInput = reportForm.querySelector('input[name="photo"]');
+        const photo = photoInput.files && photoInput.files[0];
+        if (!category) { status.textContent = "Выберите категорию проблемы."; return; }
+        if (!message) { status.textContent = "Опишите, пожалуйста, проблему."; return; }
+        if (photo && photo.size > MAX_PHOTO_SIZE) { status.textContent = "Фотография должна быть не больше 50 МБ."; return; }
+        if (photo && !["image/jpeg", "image/png", "image/webp"].includes(photo.type)) { status.textContent = "Допустимы только JPEG, PNG и WebP."; return; }
+        submit.disabled = true;
+        status.textContent = photo ? "Отправляем сообщение и фотографию…" : "Отправляем сообщение…";
+        try {
+          const formData = new FormData();
+          formData.append("tree_id", String(tree.id));
+          formData.append("category", category);
+          formData.append("message", message);
+          formData.append("website", "");
+          if (photo) formData.append("photo", photo);
+          await apiJson(new URL("submit-report.php", API).toString(), { method: "POST", body: formData });
+          status.textContent = "Спасибо! Сообщение о проблеме отправлено. Маркер дерева отмечен красным.";
+          reportForm.reset();
+          tree.has_report = true;
+          tree.report_count = Math.max(1, Number(tree.report_count) || 0);
+          const treeFeature = allTreeFeatures.find(feature => String(feature.properties.treeId) === String(tree.id));
+          if (treeFeature) treeFeature.properties.hasReport = true;
+          const card = $("trees").querySelector('.tree-card[data-tree-id="' + CSS.escape(String(tree.id)) + '"]');
+          if (card && !card.querySelector(".reported-tree-note")) {
+            const note = document.createElement("div"); note.className = "reported-tree-note"; note.textContent = "🔴 Есть сообщение о проблеме"; card.append(note);
+          }
+          refreshTreeSources();
+        } catch (error) {
+          status.textContent = "Не удалось отправить сообщение: " + (error.message || "ошибка сервера");
+        } finally { submit.disabled = false; }
+      });
+      actions.append(reportButton); body.append(speciesBadge, description, coordsTitle, coords, copy, approvedReportsSection, actions, reportForm);
+      treeDrawer.classList.add("open"); treeDrawerBackdrop.classList.add("open"); treeDrawer.setAttribute("aria-hidden", "false");
+      loadApprovedTreeReports(tree, approvedReportsContent);
+    }
+
+    const reportCategoryLabels = {
+      disease: "Болезнь или грибок", pests: "Вредители", trunk_damage: "Повреждение ствола или ветвей",
+      dangerous: "Возможная опасность для людей", drying: "Дерево засыхает", other: "Другая проблема"
+    };
+    async function loadApprovedTreeReports(tree, container) {
+      if (!container || !tree || !tree.id) return;
+      container.replaceChildren();
+      const loading = document.createElement("div"); loading.className = "tree-reports-loading"; loading.textContent = "Загружаем подтверждённые сообщения…"; container.append(loading);
+      try {
+        const url = new URL("tree-reports.php", API); url.searchParams.set("tree_id", String(tree.id));
+        const payload = await apiJson(url.toString(), { headers: { "Accept": "application/json" } });
+        const reports = Array.isArray(payload.reports) ? payload.reports : [];
+        container.replaceChildren();
+        if (!reports.length) {
+          const empty = document.createElement("div"); empty.className = "tree-reports-empty"; empty.textContent = "Пока нет подтверждённых сообщений о проблемах с этим деревом."; container.append(empty); return;
+        }
+        reports.forEach(report => {
+          const item = document.createElement("article"); item.className = "tree-report-item";
+          const category = document.createElement("div"); category.className = "tree-report-category"; category.textContent = report.category_label || reportCategoryLabels[report.category] || "Другая проблема";
+          const message = document.createElement("div"); message.className = "tree-report-message"; message.textContent = report.message || "Описание не указано.";
+          item.append(category, message);
+          const imageUrl = publicPhotoUrl(report.photo_url);
+          if (imageUrl) { const image = document.createElement("img"); image.className = "tree-report-photo"; image.src = imageUrl; image.alt = "Фотография подтверждённой проблемы"; image.loading = "lazy"; image.addEventListener("error", () => image.remove(), { once: true }); item.append(image); }
+          if (report.created_at) { const date = document.createElement("div"); date.className = "tree-report-date"; date.textContent = "Сообщение от: " + String(report.created_at); item.append(date); }
+          container.append(item);
+        });
+      } catch (error) {
+        container.replaceChildren(); const failed = document.createElement("div"); failed.className = "tree-reports-error"; failed.textContent = "Не удалось загрузить подтверждённые сообщения. Попробуйте открыть карточку позже."; container.append(failed);
+        console.warn("Loading approved tree reports failed:", error);
+      }
+    }
+    $("close-tree-drawer").addEventListener("click", closeTreeDrawer);
+    treeDrawerBackdrop.addEventListener("click", closeTreeDrawer);
+
+    function createTreePopupContent(tree) {
+      const popup = document.createElement("div");
+      const heading = document.createElement("div");
+      const species = getTreeSpecies(tree);
+      heading.className = "popup-title";
+      heading.textContent = speciesIcon(species) + " " + (tree.title || "Дерево");
+      const speciesLine = document.createElement("div");
+      speciesLine.style.cssText = "font-size:13px;color:#246b45;font-weight:700;margin-bottom:6px";
+      speciesLine.textContent = "Вид: " + species;
+      const desc = document.createElement("div");
+      desc.textContent = displayDescription(tree);
+      const photoUrl = publicPhotoUrl(tree.photo_url);
+      if (photoUrl) {
+        const photo = document.createElement("img");
+        photo.src = photoUrl;
+        photo.alt = "Фотография: " + (tree.title || "дерево");
+        photo.className = "tree-photo-view";
+        photo.loading = "lazy";
+        popup.append(photo);
+      }
+      popup.append(heading, speciesLine, desc);
+      return popup;
+    }
+    function showTreePopup(tree, coordinates) {
+      // Карточка дерева выезжает справа и показывает полную информацию.
+      openTreeDrawer(tree);
+    }
+
+    function fitAllTrees() {
+      if (!map || !map.isStyleLoaded() || !allTreeFeatures.length) return;
+      // Возвращаем карту к общему охвату всех опубликованных деревьев.
+      if (allTreeFeatures.length === 1) {
+        const coordinates = allTreeFeatures[0].geometry.coordinates;
+        map.flyTo({ center: coordinates, zoom: 12, duration: 650, essential: true });
+        return;
+      }
+      const bounds = new maplibregl.LngLatBounds();
+      allTreeFeatures.forEach(feature => bounds.extend(feature.geometry.coordinates));
+      map.fitBounds(bounds, {
+        padding: { top: 112, right: 42, bottom: 170, left: 42 },
+        maxZoom: 12,
+        duration: 700,
+        essential: true
+      });
+    }
+
+    function initMap() {
+      map = new maplibregl.Map({
+        container: "map",
+        center: [29.085, 59.90],
+        zoom: 12,
+        attributionControl: true,
+        style: {
+          version: 8,
+          sources: {
+            osm: {
+              type: "raster",
+              tiles: [
+                "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              ],
+              tileSize: 256,
+              attribution: "© OpenStreetMap contributors"
+            }
+          },
+          layers: [{ id: "osm", type: "raster", source: "osm" }]
+        }
+      });
+      map.addControl(new maplibregl.NavigationControl({ showZoom: false, showCompass: true }), "top-right");
+      map.on("click", event => {
+        // Если нажали на опубликованное дерево, обработчик слоя откроет popup.
+        const interactiveTreeLayers = [];
+        if (map.getLayer("arbr-tree-icons")) interactiveTreeLayers.push("arbr-tree-icons");
+        if (map.getLayer("arbr-cluster-circles")) interactiveTreeLayers.push("arbr-cluster-circles");
+        if (interactiveTreeLayers.length) {
+          const hits = map.queryRenderedFeatures(event.point, { layers: interactiveTreeLayers });
+          if (hits.length) return;
+        }
+        const wasChoosingPoint = choosingPoint;
+        const latitude = event.lngLat.lat.toFixed(6);
+        const longitude = event.lngLat.lng.toFixed(6);
+        $("latitude").value = latitude;
+        $("longitude").value = longitude;
+        addTreeButton.disabled = false;
+        addTreeButton.title = "Добавить дерево в выбранной точке";
+        $("map-hint").textContent = "Точка выбрана — можно добавить дерево";
+
+        if (selectedPointMarker) selectedPointMarker.remove();
+        const pin = document.createElement("div");
+        pin.className = "selected-point-marker";
+        pin.textContent = "🌱";
+        pin.setAttribute("role", "img");
+        pin.setAttribute("aria-label", "Выбранная точка добавления дерева");
+        selectedPointMarker = new maplibregl.Marker({ element: pin, anchor: "center" })
+          .setLngLat([event.lngLat.lng, event.lngLat.lat])
+          .addTo(map);
+
+        choosingPoint = false;
+        $("choose-point").textContent = "📍 Выбрать точку на карте";
+        map.getCanvas().style.cursor = "";
+        setStatus(formStatus, "Координаты выбраны. Заполните остальные поля.");
+        if (wasChoosingPoint) openSheet("add");
+      });
+      map.on("load", () => {
+        setupTreeLayer();
+        loadApprovedTrees();
+      });
+      map.on("error", event => {
+        console.warn("MapLibre error:", event.error || event);
+      });
+    }
+
+    async function loadApprovedTrees() {
+      const list = $("trees");
+      list.replaceChildren();
+      treeById = new Map();
+      let data;
+      try {
+        const response = await apiJson(API + "trees.php", { headers: { "Accept": "application/json" } });
+        data = Array.isArray(response) ? response : (Array.isArray(response.trees) ? response.trees : (Array.isArray(response.data) ? response.data : null));
+        if (!data) throw new Error("Ответ api/trees.php не содержит список деревьев.");
+      } catch (error) {
+        console.error("Loading trees failed:", error);
+        $("map-status").textContent = "Не удалось загрузить деревья. Обновите страницу позже.";
+        list.textContent = "Список деревьев временно недоступен.";
+        return;
+      }
+
+      $("tree-count").textContent = data.length;
+      $("map-status").textContent = data.length
+        ? "На карте показаны только одобренные деревья."
+        : "Пока нет опубликованных деревьев. Вы можете отправить первую заявку.";
+
+      const features = [];
+      data.forEach(tree => {
+        const lat = Number(tree.latitude), lng = Number(tree.longitude);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) return;
+        const species = getTreeSpecies(tree);
+        const emoji = speciesIcon(species);
+        const imageName = addTreeIconImage(emoji);
+        treeById.set(String(tree.id), tree);
+        features.push({
+          type: "Feature",
+          id: String(tree.id),
+          geometry: { type: "Point", coordinates: [lng, lat] },
+          properties: { treeId: String(tree.id), iconImage: imageName, hasReport: Boolean(tree.has_report === true || tree.has_report === 1 || tree.has_report === "1") }
+        });
+
+        const photoUrl = publicPhotoUrl(tree.photo_url);
+        const card = document.createElement("article");
+        card.className = "tree-card";
+        card.dataset.treeId = String(tree.id);
+        card.tabIndex = 0;
+        if (photoUrl) {
+          const photo = document.createElement("img");
+          photo.src = photoUrl;
+          photo.alt = "Фотография: " + (tree.title || "дерево");
+          photo.className = "tree-photo-view";
+          photo.loading = "lazy";
+          card.append(photo);
+        }
+        const cardTitle = document.createElement("div");
+        cardTitle.className = "tree-card-title";
+        const cardIcon = document.createElement("span");
+        cardIcon.className = "tree-card-icon";
+        cardIcon.textContent = emoji;
+        cardIcon.setAttribute("aria-label", species);
+        const h3 = document.createElement("h3");
+        h3.textContent = tree.title || "Дерево";
+        cardTitle.append(cardIcon, h3);
+        const speciesLabel = document.createElement("p");
+        speciesLabel.className = "muted";
+        speciesLabel.textContent = "Вид: " + species;
+        const p = document.createElement("p");
+        p.textContent = displayDescription(tree);
+        const small = document.createElement("small");
+        small.textContent = lat.toFixed(5) + ", " + lng.toFixed(5);
+        card.append(cardTitle, speciesLabel, p, small);
+        if (tree.has_report === true || tree.has_report === 1 || tree.has_report === "1") {
+          const reportNote = document.createElement("div");
+          reportNote.className = "reported-tree-note";
+          reportNote.textContent = "🔴 Есть сообщение о проблеме";
+          card.append(reportNote);
+        }
+        card.dataset.searchText = [tree.title, species, displayDescription(tree), lat.toFixed(5), lng.toFixed(5)].join(" ").toLocaleLowerCase("ru");
+        const focus = () => {
+          closeSheets();
+          const popup = activeTreePopup;
+          if (popup && typeof popup.remove === "function") popup.remove();
+          activeTreePopup = null;
+          closeTreeDrawer();
+          // Мгновенно переносим карту к выбранному дереву вместо долгого полёта.
+          map.stop();
+          map.jumpTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16) });
+          // Не вызываем scrollIntoView: на iPhone это прокручивало весь документ
+          // и смещало верхнюю шапку и нижнюю панель после выбора результата поиска.
+          if (document.activeElement && typeof document.activeElement.blur === "function") {
+            document.activeElement.blur();
+          }
+
+          // После закрытия списка и перемещения карты обновляем отдельные значки.
+          const refreshSelectedTreeMarker = () => {
+            if (!map || !map.isStyleLoaded()) return;
+            map.resize();
+            refreshTreeSources();
+            map.triggerRepaint();
+          };
+          requestAnimationFrame(() => {
+            refreshSelectedTreeMarker();
+            requestAnimationFrame(refreshSelectedTreeMarker);
+          });
+          map.once("idle", refreshSelectedTreeMarker);
+        };
+        card.addEventListener("click", focus);
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            focus();
+          }
+        });
+        list.append(card);
+      });
+
+      allTreeFeatures = features;
+      $("fit-all-trees").disabled = allTreeFeatures.length === 0;
+      refreshTreeSources();
+
+      // При первом открытии автоматически показываем все опубликованные деревья.
+      // Масштаб подбирается по координатам; при отдалении близкие деревья объединяются в кластеры.
+      if (allTreeFeatures.length) {
+        const allTreesBounds = new maplibregl.LngLatBounds();
+        allTreeFeatures.forEach(feature => allTreesBounds.extend(feature.geometry.coordinates));
+        map.fitBounds(allTreesBounds, {
+          padding: { top: 70, right: 55, bottom: 70, left: 55 },
+          maxZoom: 12,
+          duration: 0
+        });
+
+        // После первичного fitBounds обновляем источник, чтобы кластеры сразу отобразились.
+        const refreshInitialTreeMarkers = () => {
+          if (!map || !map.isStyleLoaded()) return;
+          map.resize();
+          refreshTreeSources();
+          map.triggerRepaint();
+          requestAnimationFrame(() => {
+            if (!map || !map.isStyleLoaded()) return;
+            refreshTreeSources();
+            map.triggerRepaint();
+          });
+        };
+        requestAnimationFrame(refreshInitialTreeMarkers);
+        map.once("idle", refreshInitialTreeMarkers);
+      }
+
+      if (!data.length) {
+        const p = document.createElement("p");
+        p.className = "tree-list-empty";
+        p.textContent = "Пока нет опубликованных деревьев. Добавьте первое дерево на карту!";
+        list.append(p);
+      }
+    }
+
+    const treeSearchInput = $("tree-search");
+    const treeSearchSuggestions = $("tree-search-suggestions");
+
+    function searchTreeEntries() {
+      const query = String(treeSearchInput.value || "").trim().toLocaleLowerCase("ru");
+      const cards = Array.from($("trees").querySelectorAll(".tree-card"));
+
+      // Оставляем список деревьев на месте во время ввода. Поиск влияет только
+      // на подсказки, поэтому отсутствие совпадений не делает список пустым.
+      cards.forEach(card => { card.hidden = false; });
+      treeSearchSuggestions.replaceChildren();
+
+      if (!query) {
+        treeSearchSuggestions.hidden = true;
+        return;
+      }
+
+      const matches = cards.filter(card =>
+        (card.dataset.searchText || "").toLocaleLowerCase("ru").includes(query)
+      );
+
+      if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "tree-search-option";
+        empty.textContent = "Ничего не найдено. Попробуйте другое название или вид дерева.";
+        empty.setAttribute("role", "status");
+        treeSearchSuggestions.append(empty);
+        treeSearchSuggestions.hidden = false;
+        return;
+      }
+
+      matches.slice(0, 8).forEach(card => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tree-search-option";
+        button.setAttribute("role", "option");
+        const title = card.querySelector("h3")?.textContent || "Дерево";
+        const species = card.querySelector(".tree-card-title")?.nextElementSibling?.textContent || "";
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = title;
+        const detail = document.createElement("small");
+        detail.textContent = species;
+        button.append(titleSpan, detail);
+        button.addEventListener("click", () => {
+          treeSearchInput.value = title;
+          treeSearchSuggestions.hidden = true;
+          // Сначала закрываем экранную клавиатуру, затем перемещаем карту.
+          treeSearchInput.blur();
+          card.click();
+        });
+        treeSearchSuggestions.append(button);
+      });
+      treeSearchSuggestions.hidden = false;
+    }
+
+    treeSearchInput.addEventListener("input", searchTreeEntries);
+    treeSearchInput.addEventListener("keydown", event => {
+      if (event.key === "Escape") treeSearchSuggestions.hidden = true;
+      if (event.key === "ArrowDown" && !treeSearchSuggestions.hidden) {
+        const first = treeSearchSuggestions.querySelector("button");
+        if (first) { event.preventDefault(); first.focus(); }
+      }
+      if (event.key === "Enter" && !treeSearchSuggestions.hidden) {
+        const first = treeSearchSuggestions.querySelector("button");
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".tree-search-wrap")) treeSearchSuggestions.hidden = true;
+    });
+
+    $("my-location-bottom").addEventListener("click", () => {
+      const button = $("my-location-bottom");
+      const status = $("location-status");
+      if (!navigator.geolocation) {
+        status.textContent = "Этот браузер не поддерживает определение местоположения.";
+        return;
+      }
+      button.disabled = true;
+      const icon = button.querySelector(".dock-icon");
+      if (icon) icon.textContent = "…";
+      status.textContent = "Разрешите доступ к геопозиции, если браузер спросит.";
+      navigator.geolocation.getCurrentPosition(position => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (currentLocationMarker) currentLocationMarker.remove();
+        const dot = document.createElement("div");
+        dot.className = "user-location-marker";
+        dot.setAttribute("role", "img");
+        dot.setAttribute("aria-label", "Ваше местоположение");
+        currentLocationMarker = new maplibregl.Marker({ element: dot, anchor: "center" })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+        map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 16), essential: true });
+        status.textContent = "Ваше местоположение показано на карте.";
+        button.disabled = false;
+        if (icon) icon.textContent = "◎";
+      }, error => {
+        let message = "Не удалось определить местоположение.";
+        if (error.code === error.PERMISSION_DENIED) {
+          message = "Доступ к местоположению запрещён. Разрешите его для сайта в настройках браузера.";
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          message = "Местоположение сейчас недоступно. Попробуйте ещё раз на улице или проверьте GPS.";
+        } else if (error.code === error.TIMEOUT) {
+          message = "Поиск местоположения занял слишком много времени. Попробуйте ещё раз.";
+        }
+        status.textContent = message;
+        button.disabled = false;
+        if (icon) icon.textContent = "◎";
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+
+    $("choose-point").addEventListener("click", () => {
+      choosingPoint = !choosingPoint;
+      if (choosingPoint) closeSheets();
+      $("choose-point").textContent = choosingPoint ? "Теперь нажмите на нужное место карты…" : "📍 Выбрать точку на карте";
+      map.getCanvas().style.cursor = choosingPoint ? "crosshair" : "";
+      if (choosingPoint) {
+        setStatus(formStatus, "Нажмите на карту, чтобы подставить координаты.");
+        $("map").scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    });
+
+    $("tree-form").addEventListener("reset", () => {
+      addTreeButton.disabled = true;
+      addTreeButton.title = "Сначала выберите точку на карте";
+      $("map-hint").textContent = "Коснитесь карты, чтобы отметить дерево";
+      if (selectedPointMarker) { selectedPointMarker.remove(); selectedPointMarker = null; }
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      const preview = $("photo-preview");
+      preview.removeAttribute("src"); preview.hidden = true; preview.style.display = "none";
+    });
+
+    $("tree-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      setStatus(formStatus, "");
+      const title = $("title").value.trim();
+      const species = $("species").value.trim();
+      const userDescription = $("description").value.trim();
+      const description = `Вид дерева: ${species}\n\n${userDescription}`.trim();
+      const latitude = Number($("latitude").value);
+      const longitude = Number($("longitude").value);
+      const contact = normalizeContact($("telegram-handle").value);
+      if (!species) return setStatus(formStatus, "Выберите или укажите вид дерева.", true);
+      if (!title) return setStatus(formStatus, "Укажите название дерева или ориентир.", true);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return setStatus(formStatus, "Проверьте координаты дерева.", true);
+      if (!contact) {
+        const raw = $("telegram-handle").value.trim();
+        if (isPhoneLike(raw)) return setStatus(formStatus, "Проверьте номер телефона: укажите полный российский номер из 10 цифр или 11 цифр с кодом страны.", true);
+        return setStatus(formStatus, "Укажите корректный способ связи длиной до 200 символов.", true);
+      }
+      const button = $("submit-tree");
+      button.disabled = true;
+      try {
+        const file = await uploadTreePhoto($("tree-photo").files[0] || null);
+        button.textContent = file ? "Загружаем фотографию и отправляем…" : "Отправляем…";
+        const fd = new FormData();
+        fd.append("title", title);
+        fd.append("species", species);
+        fd.append("tree_type", species);
+        fd.append("description", description);
+        fd.append("latitude", String(latitude));
+        fd.append("longitude", String(longitude));
+        fd.append("contact", contact);
+        fd.append("telegram_handle", contact);
+        if (file) fd.append("photo", file, file.name);
+        const result = await apiJson(API + "submit-tree.php", { method: "POST", body: fd, headers: { "Accept": "application/json" } });
+        setStatus(formStatus, result.message || "Дерево отправлено на модерацию.");
+        $("tree-form").reset();
+      } catch (error) {
+        console.error("Tree submission failed:", error);
+        setStatus(formStatus, "Не удалось отправить заявку. Причина: " + (error?.message || "ошибка сервера"), true);
+      } finally {
+        button.disabled = !$("latitude").value || !$("longitude").value;
+        button.textContent = "Отправить на модерацию";
+      }
+    });
+// ============================================================
+
+/* ============================================================
+   ARBR TASKS — единая загрузка заданий для карты
+   Источник: api/tasks.php
+   Данные соответствуют полям arbr_tasks и arbr-tasks.html.
+   ============================================================ */
+
+const ARBR_TASKS_API_URL = new URL("tasks.php", API).toString();
+
+let arbrTasksRefreshTimer = null;
+let arbrTasksRequestInProgress = false;
+let arbrTasksLastSignature = "";
+let arbrTasksInitialized = false;
+
+function arbrTaskText(value, fallback = "") {
+  if (value === null || value === undefined) return fallback;
+  return String(value).trim() || fallback;
+}
+
+function arbrTaskGetList(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return [];
+
+  for (const key of ["tasks", "data", "results", "items"]) {
+    if (Array.isArray(payload[key])) return payload[key];
+  }
+
+  return [];
+}
+
+
+function arbrTaskIsPublished(task) {
+  if (!task || typeof task !== "object") return false;
+
+  const status = String(task.status ?? "").trim().toLowerCase();
+
+  if (
+    ["draft", "hidden", "deleted", "archived", "unpublished", "черновик"].includes(status)
+  ) {
+    return false;
+  }
+
+  if (
+    task.is_published === false ||
+    task.is_published === 0 ||
+    task.is_published === "0" ||
+    task.published === false ||
+    task.published === 0 ||
+    task.published === "0"
+  ) {
+    return false;
+  }
+
+  // Публикацию и сроки уже фильтрует api/tasks.php.
+  // Не фильтруем даты повторно на клиенте: формат MySQL
+  // "YYYY-MM-DD HH:MM:SS" может разбираться браузерами неодинаково.
+  return true;
+}
+
+function arbrTaskFindPanel() {
+  // Сначала используем точный контейнер списка заданий.
+  return document.getElementById("map-tasks-list")
+    || document.getElementById("map-task-list")
+    || document.getElementById("map-tasks")
+    || document.querySelector(".map-tasks-list");
+}
+
+function arbrTaskGetFields(task) {
+  return {
+    id: arbrTaskText(task.id ?? task.task_id ?? task.uuid),
+    title: arbrTaskText(
+      task.title ?? task.name ?? task.task_title,
+      "Экологическое задание"
+    ),
+    category: arbrTaskText(task.category),
+    summary: arbrTaskText(task.summary ?? task.short_description),
+    description: arbrTaskText(task.description ?? task.details),
+    instructions: arbrTaskText(
+      task.instructions ??
+      task.completion_conditions ??
+      task.conditions ??
+      task.how_to_complete ??
+      task.steps
+    ),
+    rewardAmount:
+      task.reward_amount ??
+      task.reward_arbr ??
+      task.reward ??
+      task.amount,
+    rewardLabel: arbrTaskText(task.reward_label),
+    startAt: arbrTaskText(task.start_at),
+    deadline: arbrTaskText(task.deadline_at ?? task.deadline),
+    buttonText: arbrTaskText(task.button_text, "Подробнее"),
+    buttonUrl: arbrTaskText(task.button_url)
+  };
+}
+
+function arbrTaskAddText(parent, className, text) {
+  if (!text) return null;
+
+  const element = document.createElement("div");
+  element.className = className;
+  element.textContent = text;
+  parent.append(element);
+
+  return element;
+}
+
+function arbrTaskFormatDate(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(date);
+}
+
+
+function arbrTaskCreateCard(task) {
+  const fields = arbrTaskGetFields(task);
+
+  const card = document.createElement("article");
+  card.className = "map-task-card task-card";
+  if (fields.id) card.dataset.taskId = fields.id;
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "map-task-toggle";
+  toggle.setAttribute("aria-expanded", "false");
+
+  const main = document.createElement("span");
+  main.className = "map-task-main";
+
+  if (fields.category) {
+    const pills = document.createElement("span");
+    pills.className = "map-task-pills";
+
+    const category = document.createElement("span");
+    category.textContent = fields.category;
+    pills.append(category);
+    main.append(pills);
+  }
+
+  const title = document.createElement("strong");
+  title.textContent = fields.title;
+  main.append(title);
+
+  if (fields.summary || fields.description) {
+    const summary = document.createElement("span");
+    summary.className = "map-task-summary";
+    summary.textContent = fields.summary || fields.description;
+    main.append(summary);
+  }
+
+  const meta = document.createElement("span");
+  meta.className = "map-task-pills";
+
+    const rewardAmount = task.reward_amount
+    ?? task.reward_arbr
+    ?? task.reward
+    ?? task.amount
+    ?? null;
+
+  const rewardLabel = String(task.reward_label ?? "").trim();
+
+  if (
+    rewardAmount !== null &&
+    rewardAmount !== undefined &&
+    String(rewardAmount).trim() !== ""
+  ) {
+    const reward = document.createElement("span");
+    reward.className = "gold";
+    reward.textContent = "🎁 " + String(rewardAmount) + " ARBR";
+    meta.append(reward);
+  } else if (rewardLabel) {
+    const reward = document.createElement("span");
+    reward.className = "gold";
+    reward.textContent = "🎁 " + rewardLabel;
+    meta.append(reward);
+  }
+
+  if (fields.startAt) {
+    const start = document.createElement("span");
+    start.textContent = "📅 С " + arbrTaskFormatDate(fields.startAt);
+    meta.append(start);
+  }
+
+  if (fields.deadline) {
+    const deadline = document.createElement("span");
+    deadline.textContent = "До " + arbrTaskFormatDate(fields.deadline);
+    meta.append(deadline);
+  }
+
+  if (meta.childElementCount) main.append(meta);
+
+  const chevron = document.createElement("span");
+  chevron.className = "map-task-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  chevron.textContent = "⌄";
+
+  toggle.append(main, chevron);
+
+  const details = document.createElement("div");
+  details.className = "map-task-details";
+  details.hidden = true;
+
+  const description = fields.description && fields.summary
+    ? fields.description
+    : "";
+
+  if (description) {
+    const text = document.createElement("p");
+    text.textContent = description;
+    details.append(text);
+  }
+
+  if (fields.instructions) {
+    const heading = document.createElement("h3");
+    heading.textContent = "Условия выполнения";
+
+    const instructions = document.createElement("div");
+    instructions.style.whiteSpace = "pre-line";
+    instructions.textContent = fields.instructions;
+
+    details.append(heading, instructions);
+  }
+
+  if (fields.buttonUrl) {
+    try {
+      const url = new URL(fields.buttonUrl, document.baseURI);
+
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        const link = document.createElement("a");
+        link.className = "map-task-full-link";
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = fields.buttonText || "Подробнее";
+        details.append(link);
+      }
+    } catch (error) {
+      console.warn("ARBR task: некорректная ссылка", error);
+    }
+  }
+
+  const addButton = document.createElement("button");
+  addButton.type = "button";
+  addButton.className = "map-task-action";
+  addButton.textContent = "🌱 Добавить дерево";
+
+  addButton.addEventListener("click", () => {
+    const openButton = document.getElementById("open-add-tree");
+
+    if (openButton) {
+      openButton.click();
+    }
+  });
+
+  details.append(addButton);
+
+  toggle.addEventListener("click", () => {
+    const expanded = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!expanded));
+    details.hidden = expanded;
+  });
+
+  card.append(toggle, details);
+  return card;
+}
+
+function arbrTaskRender(tasks) {
+  const panel = arbrTaskFindPanel();
+
+  if (!panel) {
+    console.warn(
+      "ARBR tasks: не найден контейнер списка. Проверьте ID HTML-элемента заданий."
+    );
+    return;
+  }
+
+  const published = tasks.filter(arbrTaskIsPublished);
+  const signature = JSON.stringify(published);
+
+  if (signature === arbrTasksLastSignature) return;
+
+  const fragment = document.createDocumentFragment();
+
+  if (published.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "tasks-empty map-task-empty";
+    empty.textContent =
+      "Сейчас нет опубликованных заданий. Новые миссии появятся здесь после публикации.";
+    fragment.append(empty);
+  } else {
+    published.forEach(task => {
+      fragment.append(arbrTaskCreateCard(task));
+    });
+  }
+
+  // Очищаем только контейнер списка, не всю панель и не карту.
+  panel.replaceChildren(fragment);
+  arbrTasksLastSignature = signature;
+}
+
+async function loadArbrTasks() {
+  if (arbrTasksRequestInProgress) return;
+
+  arbrTasksRequestInProgress = true;
+
+  try {
+    const response = await fetch(ARBR_TASKS_API_URL, {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const payload = await response.json();
+
+    if (payload && payload.success === false) {
+      throw new Error(payload.message || "API вернул ошибку");
+    }
+
+    arbrTaskRender(arbrTaskGetList(payload));
+    arbrTasksInitialized = true;
+  } catch (error) {
+    console.error("ARBR tasks: ошибка загрузки заданий:", error);
+
+    // Не удаляем уже загруженные карточки при временной сетевой ошибке.
+    if (!arbrTasksInitialized) {
+      const panel = arbrTaskFindPanel();
+
+      if (panel) {
+        const errorMessage = document.createElement("div");
+        errorMessage.className = "tasks-empty map-task-loading-error";
+        errorMessage.textContent =
+          "Не удалось загрузить задания. Попробуйте обновить страницу.";
+        panel.replaceChildren(errorMessage);
+      }
+    }
+  } finally {
+    arbrTasksRequestInProgress = false;
+  }
+}
+
+function startArbrTasksRefresh() {
+  loadArbrTasks();
+
+  if (arbrTasksRefreshTimer !== null) {
+    clearInterval(arbrTasksRefreshTimer);
+  }
+
+  arbrTasksRefreshTimer = setInterval(loadArbrTasks, 60000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadArbrTasks();
+});
+
+startArbrTasksRefresh();
+    initMap();
+  })();
+  </script>
+  <script src="site-components.js"></script>
+</body>
+</html>
