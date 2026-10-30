@@ -370,6 +370,18 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .detail-copy { white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#d3e8d9; }
 .detail-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:18px; }
 .detail-status { margin-top:12px; }
+.header-balance{cursor:pointer;font-family:inherit}
+.wallet-modal-overlay{position:fixed;z-index:95;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(1,9,5,.82);backdrop-filter:blur(10px)}
+.wallet-modal-card{width:min(680px,100%);max-height:min(92dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #347d59;border-radius:20px;background:linear-gradient(145deg,#102c20,#071710);box-shadow:0 25px 90px #000b,0 0 35px #17ad7530}
+.wallet-modal-head{display:flex;align-items:center;gap:12px;padding:15px 18px;background:#102a20;border-bottom:1px solid var(--line)}
+.wallet-modal-head h2{font-size:18px;margin:0}
+.wallet-modal-head button{margin-left:auto}
+.wallet-modal-body{padding:18px;overflow:auto;overscroll-behavior:contain}
+.wallet-warning{padding:12px 14px;border:1px solid #79612f;border-radius:12px;background:#302813;color:#ffe4a3;font-size:13px;margin:14px 0}
+.wallet-address-box{padding:12px;border:1px solid #28533d;border-radius:12px;background:#071710;overflow-wrap:anywhere;font-size:13px;color:#b9f5d0}
+.wallet-instructions{height:min(55dvh,520px);min-height:280px;border:1px solid #28533d;border-radius:12px;overflow:hidden;background:#fff;margin-top:13px}
+.wallet-instructions iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+@media(max-width:600px){.wallet-modal-overlay{padding:8px}.wallet-modal-card{max-height:calc(100dvh - 16px);border-radius:15px}.wallet-modal-body{padding:12px}.wallet-modal-head{padding:12px}.wallet-instructions{height:55dvh;min-height:240px}}
 .toast { position:fixed;bottom:calc(var(--bottom-h) + env(safe-area-inset-bottom) + 10px);left:50%;transform:translateX(-50%);background:#143d2a;border:1px solid #3d805a;color:#e6fff0;border-radius:12px;padding:12px 18px;z-index:100;box-shadow:0 10px 40px #0006;font-size:13px;width:max-content;max-width:calc(100vw - 24px); }
 @media(max-width:850px) { .overlay-body .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.agent-grid { grid-template-columns:1fr; } }
 @media(max-width:600px) {
@@ -400,7 +412,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       <div><h1>ARBR Agent Hub</h1><div class="header-sub">Мультиагентная сеть · Управление проектом</div></div>
     </div>
     <div class="header-right">
-      <div class="header-balance" aria-label="Баланс токенов ARBR"><img src="/favicon.svg" alt="ARBR"><b id="headerProfileBalance">0 ARBR</b></div>
+      <button type="button" class="header-balance" id="headerWalletButton" onclick="openWalletModal()" aria-label="Открыть подключение кошелька" title="Подключить Rabby Wallet"><img src="/favicon.svg" alt="ARBR"><b id="headerProfileBalance">0 ARBR</b></button>
       <div class="online" id="connectionStatus">Подключение…</div>
       <button class="header-action hidden" id="headerAddTask" onclick="toggleCreateMenu()" aria-label="Создать сотрудника или агента" title="Создать сотрудника или агента">＋</button>
       <div class="create-menu hidden" id="createMenu" role="menu" aria-label="Создание">
@@ -518,6 +530,33 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
     <div class="overlay-head"><h2 id="overlayTitle">Раздел</h2><button class="btn secondary small overlay-close" onclick="closeSection()" aria-label="Закрыть раздел">✕ Закрыть</button></div>
     <div id="overlayBody" class="overlay-body"></div>
   </div>
+</div>
+<div id="walletModal" class="wallet-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+  <section class="wallet-modal-card">
+    <div class="wallet-modal-head"><div class="brand-mark" aria-hidden="true">👛</div><h2 id="walletModalTitle">Подключение кошелька</h2><button type="button" class="btn secondary small" onclick="closeWalletModal()" aria-label="Закрыть окно кошелька">✕</button></div>
+    <div class="wallet-modal-body">
+      <div class="eyebrow">ARBR WALLET</div>
+      <p class="muted">Укажи адрес своего личного кошелька, чтобы команда могла использовать его для начисления токенов ARBR.</p>
+      <div class="wallet-warning"><strong>Важно: нужен именно Rabby Wallet.</strong><br>Убедись, что адрес скопирован из Rabby Wallet. Никому не передавай seed-фразу, приватный ключ или пароль от кошелька — ARBR никогда их не запрашивает.</div>
+      <div id="walletSavedBlock" class="hidden">
+        <label>Сохранённый адрес</label>
+        <div id="walletSavedAddress" class="wallet-address-box"></div>
+      </div>
+      <div class="form-actions"><button type="button" class="btn" id="walletAddButton" onclick="showWalletAddressForm()">＋ Добавить кошелёк</button></div>
+      <div id="walletAddressForm" class="hidden">
+        <label for="walletAddressInput">Адрес Rabby Wallet</label>
+        <input id="walletAddressInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="42" placeholder="0x1234... (42 символа)">
+        <div class="form-note">Адрес начинается с 0x и состоит из 42 символов. Вставь публичный адрес из Rabby Wallet.</div>
+        <div class="form-actions"><button type="button" class="btn" id="walletSaveButton" onclick="saveWalletAddress()">Сохранить адрес</button><button type="button" class="btn secondary" onclick="cancelWalletAddressEdit()">Отмена</button></div>
+      </div>
+      <div class="form-actions"><button type="button" class="btn secondary" id="walletInstructionButton" onclick="toggleWalletInstructions()">Открыть инструкцию</button></div>
+      <div id="walletInstructionsPanel" class="hidden">
+        <p class="form-note">Инструкция ARBR открывается здесь, внутри панели. Если сайт запрещает встроенный просмотр, ниже появится сообщение браузера; в таком случае можно открыть инструкцию в отдельной вкладке.</p>
+        <div class="wallet-instructions"><iframe id="walletInstructionsFrame" title="Инструкция по наградам ARBR" src="https://древокоин.рф/arbr-rewards.html" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        <p class="form-note"><a href="https://древокоин.рф/arbr-rewards.html" target="_blank" rel="noopener noreferrer" style="color:var(--green)">Открыть инструкцию в новой вкладке</a></p>
+      </div>
+    </div>
+  </section>
 </div>
 <div id="agentDetailOverlay" class="agent-detail-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="detailName"><div id="agentDetailCard" class="agent-detail-card"></div></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -765,6 +804,64 @@ function renderProfileHeader(){
   const balance=$("headerProfileBalance");
   if(balance)balance.textContent=currentBalanceText();
 }
+function openWalletModal(){
+  if(!currentUser){showToast("Профиль ещё загружается. Попробуй через секунду.");return}
+  const modal=$("walletModal");
+  if(!modal)return;
+  const address=String(currentUser.wallet_address||"");
+  $("walletSavedBlock").classList.toggle("hidden",!address);
+  $("walletSavedAddress").textContent=address;
+  $("walletAddressInput").value=address;
+  $("walletAddressForm").classList.add("hidden");
+  $("walletAddButton").textContent=address?"Изменить кошелёк":"＋ Добавить кошелёк";
+  $("walletAddButton").classList.remove("hidden");
+  $("walletInstructionsPanel").classList.add("hidden");
+  $("walletInstructionButton").textContent="Открыть инструкцию";
+  modal.classList.remove("hidden");
+}
+function closeWalletModal(){
+  $("walletModal")?.classList.add("hidden");
+}
+function showWalletAddressForm(){
+  $("walletAddressForm").classList.remove("hidden");
+  $("walletAddressInput").value=String(currentUser?.wallet_address||"");
+  $("walletAddressInput").focus({preventScroll:true});
+}
+function cancelWalletAddressEdit(){
+  $("walletAddressForm").classList.add("hidden");
+}
+async function saveWalletAddress(){
+  const field=$("walletAddressInput");
+  const wallet_address=field.value.trim();
+  if(!/^0x[a-fA-F0-9]{40}$/.test(wallet_address)){
+    showToast("Проверь адрес: он должен начинаться с 0x и содержать 40 шестнадцатеричных символов.");
+    field.focus();return;
+  }
+  const button=$("walletSaveButton");
+  button.disabled=true;button.textContent="Сохранение…";
+  try{
+    const response=await apiRequest("save_wallet_address",{wallet_address});
+    currentUser.wallet_address=response.wallet_address||wallet_address;
+    $("walletSavedAddress").textContent=currentUser.wallet_address;
+    $("walletSavedBlock").classList.remove("hidden");
+    $("walletAddressForm").classList.add("hidden");
+    $("walletAddButton").textContent="Изменить кошелёк";
+    showToast(response.message||"Адрес Rabby Wallet сохранён.");
+  }catch(error){showToast(error.message||"Не удалось сохранить адрес кошелька.")}
+  finally{button.disabled=false;button.textContent="Сохранить адрес"}
+}
+function toggleWalletInstructions(){
+  const panel=$("walletInstructionsPanel");
+  const opening=panel.classList.contains("hidden");
+  panel.classList.toggle("hidden",!opening);
+  $("walletInstructionButton").textContent=opening?"Скрыть инструкцию":"Открыть инструкцию";
+}
+$("walletModal")?.addEventListener("click",event=>{
+  if(event.target===$("walletModal"))closeWalletModal();
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!$("walletModal")?.classList.contains("hidden"))closeWalletModal();
+});
 function updateRoleControls(){
   const director=isDirector();
   const plus=$("headerAddTask");
