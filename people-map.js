@@ -343,7 +343,11 @@
         );
 
         if (selected) {
-          renderPersonCard(selected);
+          // Не уничтожаем введённый текст: bootstrap обновляет данные периодически.
+          // Открытый редактор остаётся в DOM до сохранения или отмены.
+          if (number(state.profileEditingPersonId) !== number(selected.id)) {
+            renderPersonCard(selected);
+          }
         } else {
           closePersonCard();
         }
