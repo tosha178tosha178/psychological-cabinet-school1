@@ -461,42 +461,7 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
-      /* Активный узел: толстая контрастная алмазно-синяя линия по периметру.
-         Фон, текст и иконка агента остаются без изменений. */
-      .node.busy {
-        border:4px solid #e8f6ff!important;
-        outline:2px solid #278cff!important;
-        outline-offset:3px!important;
-        animation:arbrBusyDiamondBorder .9s ease-in-out infinite!important;
-        box-shadow:
-          0 0 0 3px rgba(33,133,255,.95),
-          0 0 12px 5px rgba(125,195,255,1),
-          0 0 28px 11px rgba(40,125,255,.98),
-          0 0 55px 18px rgba(20,80,255,.8),
-          inset 0 0 0 1px rgba(255,255,255,.95)!important;
-      }
-
-      @keyframes arbrBusyDiamondBorder {
-        0%,100% { border-color:#4a9aff;outline-color:#176cff;filter:brightness(1.05); }
-        50% { border-color:#fff;outline-color:#9bd4ff;filter:brightness(1.65); }
-      }
-
-      .node.busy:after {
-        content:"";position:absolute;inset:-12px;
-        border:3px solid #75baff;border-radius:25px;
-        box-shadow:
-          0 0 12px 3px #b8ddff,
-          0 0 28px 8px rgba(49,139,255,1),
-          0 0 52px 15px rgba(20,85,255,.95);
-        pointer-events:none;
-        animation:arbrBusyDiamondHalo .9s ease-in-out infinite;
-      }
-
-      @keyframes arbrBusyDiamondHalo {
-        0%,100% { opacity:.72;transform:scale(1); }
-        50% { opacity:1;transform:scale(1.07); }
-      }
-
+      /* Статус busy не меняет внешний вид самого узла агента. */
       /* Новые задачи получают отдельный красно-изумрудный ореол. */
       .node.has-new {
         border-color:rgba(255,75,96,.98)!important;
@@ -511,12 +476,6 @@
 
       /* Если у агента одновременно есть новые и активные задачи:
          синий цвет показывает работу, красный ореол — новую задачу. */
-      .node.busy.has-new {
-        border:4px solid #e8f6ff!important;
-        outline:2px solid #278cff!important;
-        outline-offset:3px!important;
-        animation:arbrBusyDiamondBorder .9s ease-in-out infinite!important;
-      }
       .node.busy.has-new:after {
         border-color:rgba(255,75,96,.9);
         box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.4);
@@ -540,36 +499,32 @@
         }
       }
 
-      /* Связь участника с активным агентом: чистая алмазно-синяя светящаяся линия. */
+      /* Ярко выделяем именно SVG-связь сотрудника с его активным агентом. */
       .arbr-person-edge {
-        stroke:#70baff;
-        stroke-width:3.6;
+        stroke:#16a8ff!important;
+        stroke-width:6!important;
         stroke-linecap:round;
-        stroke-dasharray:9 5;
-        filter:drop-shadow(0 0 5px rgba(105,185,255,1))
-               drop-shadow(0 0 13px rgba(45,125,255,.95))
-               drop-shadow(0 0 24px rgba(25,90,255,.72));
+        stroke-dasharray:none!important;
+        opacity:1!important;
+        filter:
+          drop-shadow(0 0 3px #ffffff)
+          drop-shadow(0 0 8px #20b7ff)
+          drop-shadow(0 0 17px rgba(0,125,255,1))
+          drop-shadow(0 0 30px rgba(0,90,255,.95));
         pointer-events:none;
-        animation:arbrPersonEdgeShimmer 1.05s ease-in-out infinite,
-                  arbrPersonEdgeFlow 5s linear infinite;
+        animation:arbrPersonEdgePulse 1.15s ease-in-out infinite;
       }
-      @keyframes arbrPersonEdgeShimmer {
+      @keyframes arbrPersonEdgePulse {
         0%,100% {
-          opacity:.72;
-          stroke:#438fff;
-          filter:drop-shadow(0 0 4px rgba(70,145,255,.9))
-                 drop-shadow(0 0 10px rgba(35,105,255,.8));
+          stroke:#087dff;
+          stroke-width:5.5;
+          filter:drop-shadow(0 0 5px #16a8ff) drop-shadow(0 0 15px #006eff);
         }
         50% {
-          opacity:1;
-          stroke:#eff8ff;
-          filter:drop-shadow(0 0 7px rgba(190,225,255,1))
-                 drop-shadow(0 0 17px rgba(70,155,255,1))
-                 drop-shadow(0 0 30px rgba(25,90,255,.95));
+          stroke:#eafaff;
+          stroke-width:7;
+          filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px #20b7ff) drop-shadow(0 0 27px #006eff);
         }
-      }
-      @keyframes arbrPersonEdgeFlow {
-        to { stroke-dashoffset:-56; }
       }
       @media (prefers-reduced-motion:reduce) {
         .arbr-person-edge { animation:none!important; }
