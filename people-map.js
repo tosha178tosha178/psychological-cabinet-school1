@@ -29,6 +29,7 @@
     tasks: [],
     links: [],
     selectedPersonId: null,
+    profileEditingPersonId: null,
     positions: {},
     saving: new Set(),
     dragPointerId: null
@@ -80,10 +81,11 @@
   }
 
   function personDescription(person) {
-    return person.description ||
-      person.specialization ||
+    return person.profile_bio ||
       person.bio ||
       person.about ||
+      person.description ||
+      person.specialization ||
       'Описание профиля пока не заполнено.';
   }
 
@@ -595,6 +597,40 @@
         font-size:27px;
       }
 
+      .arbr-person-profile-actions {
+        margin:12px 0 4px;
+      }
+      .arbr-person-profile-edit-btn,
+      .arbr-person-profile-save,
+      .arbr-person-profile-cancel {
+        min-height:38px;padding:8px 13px;border:1px solid rgba(92,220,166,.35);
+        border-radius:10px;color:#eafff5;background:rgba(20,90,65,.35);
+        font-size:12px;font-weight:700;cursor:pointer;
+      }
+      .arbr-person-profile-edit-btn,
+      .arbr-person-profile-save {
+        border-color:rgba(100,235,170,.55);
+        background:linear-gradient(120deg,rgba(29,133,87,.72),rgba(16,76,59,.85));
+      }
+      .arbr-person-profile-editor {
+        display:grid;gap:8px;margin:12px 0;padding:14px;
+        border:1px solid rgba(85,210,158,.3);border-radius:13px;
+        background:rgba(5,27,22,.72);
+      }
+      .arbr-person-profile-editor label {
+        margin:4px 0 0;color:#9dd9bd;font-size:11px;font-weight:700;
+      }
+      .arbr-person-profile-editor input,
+      .arbr-person-profile-editor textarea,
+      .arbr-person-profile-editor select {
+        width:100%;box-sizing:border-box;padding:10px 11px;
+        border:1px solid rgba(91,180,139,.35);border-radius:9px;
+        color:#effff5;background:#071a14;font:13px/1.45 Arial,sans-serif;
+      }
+      .arbr-person-profile-editor textarea {resize:vertical;min-height:85px}
+      .arbr-person-profile-editor-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+      .arbr-person-profile-note {color:#8fb9a3;font-size:10px;line-height:1.4}
+
       .arbr-person-tag {
         display:inline-flex;
         padding:5px 9px;
@@ -859,6 +895,9 @@
       (Boolean(person.username) &&
         String(person.username).toLowerCase() === String(state.user?.username || '').toLowerCase());
     const profileEmoji = person.profile_emoji || (String(person.role || '').toLowerCase() === 'director' ? '👑' : '👤');
+    const canEditProfile = isSelf || isDirector();
+    const isEditingProfile = number(state.profileEditingPersonId) === number(person.id);
+    const profileBio = person.profile_bio || person.bio || person.about || '';
     const director =
       String(person.role || '').toLowerCase() === 'director' ||
       Boolean(person.is_director);
@@ -936,6 +975,35 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
           ? '<span class="arbr-person-tag">Ваш профиль</span>'
           : ''}
       </div>
+
+      ${canEditProfile ? `
+        <div class="arbr-person-profile-actions">
+          <button type="button" class="arbr-person-profile-edit-btn" id="arbrProfileEditToggle">
+            ${isEditingProfile ? 'Скрыть редактор' : 'Редактировать профиль'}
+          </button>
+        </div>
+      ` : ''}
+
+      ${isEditingProfile ? `
+        <div class="arbr-person-profile-editor" id="arbrProfileEditor">
+          <label for="arbrProfileDisplayName">Имя в команде</label>
+          <input id="arbrProfileDisplayName" type="text" maxlength="120" value="${escapeHtml(person.display_name || person.full_name || person.username || '')}">
+          <label for="arbrProfileBio">О себе</label>
+          <textarea id="arbrProfileBio" maxlength="2000" rows="4" placeholder="Расскажите о себе, своих интересах и опыте">${escapeHtml(profileBio)}</textarea>
+          ${isDirector() ? `
+            <label for="arbrProfileRole">Роль участника</label>
+            <select id="arbrProfileRole">
+              <option value="employee" ${String(person.role || '').toLowerCase() === 'director' ? '' : 'selected'}>Участник</option>
+              <option value="director" ${String(person.role || '').toLowerCase() === 'director' ? 'selected' : ''}>Директор</option>
+            </select>
+          ` : ''}
+          <div class="arbr-person-profile-editor-actions">
+            <button type="button" class="arbr-person-profile-save" id="arbrProfileSave">Сохранить</button>
+            <button type="button" class="arbr-person-profile-cancel" id="arbrProfileCancel">Отмена</button>
+          </div>
+          ${isDirector() ? '<small class="arbr-person-profile-note">Назначать и менять роли может только директор ARBR.</small>' : ''}
+        </div>
+      ` : ''}
 
       <div class="arbr-person-section">
         <h4>О сотруднике</h4>
@@ -1016,6 +1084,65 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
           chooseOwnProfileEmoji(button.dataset.emoji || '');
         });
       });
+    }
+
+    content.querySelector('#arbrProfileEditToggle')?.addEventListener('click', () => {
+      state.profileEditingPersonId = isEditingProfile ? null : number(person.id);
+      renderPersonCard(person);
+    });
+
+    content.querySelector('#arbrProfileCancel')?.addEventListener('click', () => {
+      state.profileEditingPersonId = null;
+      renderPersonCard(person);
+    });
+
+    content.querySelector('#arbrProfileSave')?.addEventListener('click', () => {
+      savePersonProfile(person);
+    });
+  }
+
+  async function savePersonProfile(person) {
+    const content = $('#arbrPersonCardContent');
+    if (!content) return;
+
+    const displayName = content.querySelector('#arbrProfileDisplayName')?.value.trim() || '';
+    const bio = content.querySelector('#arbrProfileBio')?.value.trim() || '';
+    const roleSelect = content.querySelector('#arbrProfileRole');
+
+    if (!displayName) {
+      notify('Укажите имя для профиля.', 'error');
+      return;
+    }
+
+    const payload = {
+      action: 'save_profile',
+      user_id: number(person.id),
+      display_name: displayName,
+      bio
+    };
+
+    // Роль отправляется только из директорского интерфейса.
+    if (isDirector() && roleSelect) {
+      payload.role = roleSelect.value;
+    }
+
+    const saveButton = content.querySelector('#arbrProfileSave');
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = 'Сохранение…';
+    }
+
+    try {
+      await apiPost(payload);
+      state.profileEditingPersonId = null;
+      await loadData();
+      notify('Профиль сохранён.');
+    } catch (error) {
+      notify(error.message || 'Не удалось сохранить профиль.', 'error');
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = 'Сохранить';
+      }
     }
   }
 
