@@ -32,7 +32,8 @@
     profileEditingPersonId: null,
     positions: {},
     saving: new Set(),
-    dragPointerId: null
+    dragPointerId: null,
+    tourTaskLink: null
   };
 
   const $ = (selector, root = document) =>
@@ -514,6 +515,14 @@
         pointer-events:none;
         animation:arbrPersonEdgePulse 1.15s ease-in-out infinite;
       }
+      .arbr-person-edge.tour-demo {
+        stroke:#58f5a8!important;
+        stroke-width:7!important;
+        stroke-dasharray:13 7!important;
+        filter:drop-shadow(0 0 5px #58f5a8) drop-shadow(0 0 17px rgba(45,255,160,.95))!important;
+        animation:arbrTourTaskEdgeFlow 1.1s linear infinite!important;
+      }
+      @keyframes arbrTourTaskEdgeFlow { to { stroke-dashoffset:-40; } }
       @keyframes arbrPersonEdgePulse {
         0%,100% {
           stroke:#087dff;
@@ -1503,7 +1512,21 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
 
     layer.replaceChildren();
 
-    state.links.forEach(link => {
+    const renderLinks = state.links.slice();
+    const tourLink = state.tourTaskLink;
+    if (tourLink && !renderLinks.some(link =>
+      number(link.user_id) === number(tourLink.userId) &&
+      number(link.agent_id) === number(tourLink.agentId)
+    )) {
+      renderLinks.push({
+        id: 'tour-demo',
+        user_id: tourLink.userId,
+        agent_id: tourLink.agentId,
+        _tourDemo: true
+      });
+    }
+
+    renderLinks.forEach(link => {
       const person = state.people.find(item =>
         number(item.id) === number(link.user_id)
       );
@@ -1543,6 +1566,12 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
         activeAgentIds.add(number(currentTask.assigned_agent_id));
       }
 
+      const isTourDemo = Boolean(
+        tourLink &&
+        number(tourLink.userId) === number(person.id) &&
+        number(tourLink.agentId) === number(link.agent_id)
+      );
+      if (isTourDemo) activeAgentIds.add(number(link.agent_id));
       if (!activeAgentIds.has(number(link.agent_id))) return;
 
       const a = personNodeCenter(person);
@@ -1556,6 +1585,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       );
 
       line.classList.add('arbr-person-edge');
+      if (isTourDemo) line.classList.add('tour-demo');
       line.setAttribute('x1', String(a.x));
       line.setAttribute('y1', String(a.y));
       line.setAttribute('x2', String(b.x));
@@ -1743,6 +1773,12 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
     openPerson: openPersonCard,
     close: closePersonCard,
     isInteracting: () => state.dragPointerId !== null,
+    showTourTaskLink: (userId, agentId, enabled = true) => {
+      state.tourTaskLink = enabled
+        ? { userId: number(userId), agentId: number(agentId) }
+        : null;
+      drawPersonEdges();
+    },
     getState: () => ({
       people: state.people,
       links: state.links,
