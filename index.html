@@ -1262,26 +1262,57 @@ function closeSection(){
 let productTourIndex=0;
 let productTourPreviousFocus=null;
 let productTourCurrentTarget=null;
+let productTourGlowDemoNodes=[];
+function restoreProductTourGlowDemo(){
+  productTourGlowDemoNodes.forEach(item=>{
+    if(!item.el||!item.el.isConnected)return;
+    item.el.classList.toggle("has-new",item.hasNew);
+    item.el.classList.toggle("busy",item.busy);
+  });
+  productTourGlowDemoNodes=[];
+}
+function applyProductTourGlowDemo(){
+  restoreProductTourGlowDemo();
+  const nodes=Array.from(document.querySelectorAll("#mapNodes .node[data-agent-id]"));
+  if(!nodes.length)return;
+  const redNode=nodes[0];
+  const blueNode=nodes.find(node=>node!==redNode)||null;
+  [redNode,blueNode].filter(Boolean).forEach(el=>{
+    productTourGlowDemoNodes.push({
+      el,
+      hasNew:el.classList.contains("has-new"),
+      busy:el.classList.contains("busy")
+    });
+  });
+  redNode.classList.remove("busy");
+  redNode.classList.add("has-new");
+  if(blueNode){
+    blueNode.classList.remove("has-new");
+    blueNode.classList.add("busy");
+  }
+}
 function productTourSteps(){
   const steps=[
     {selector:"#mapViewport",title:"Карта мультиагентной сети",text:"Это главное рабочее пространство ARBR. Здесь отображаются директор, сотрудники и агенты в виде узлов. Перемещай карту, приближай и отдаляй её, чтобы изучать структуру команды.",tip:"Нажми на узел участника, чтобы открыть его личную карточку и посмотреть доступную информацию."},
     {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
+    {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"Посмотри на два узла-образца на карте. Красный ореол означает: у агента есть новые активные задачи, за которые ещё можно взяться. Синий ореол означает: агент уже в работе, а все доступные задачи этого направления заняты другими сотрудниками — свободных задач, к которым можно приступить, сейчас нет.",tip:"Это демонстрационная подсветка: на время этого шага два реальных узла временно окрашиваются как образцы. После перехода дальше их настоящие статусы автоматически восстанавливаются." ,demoGlow:true},
     {selector:".nav-btn[data-section=\"agents\"]",title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
     {selector:".nav-btn[data-section=\"overview\"]",title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
     {selector:".nav-btn.map-app-launch",title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
     {selector:"#headerWalletButton",title:"Баланс ARBR и кошелёк",text:"В верхней панели отображается внутренний баланс ARBR твоего аккаунта. Нажатие открывает настройки адреса Rabby Wallet.",tip:"Внутренний баланс в Agent Hub — это учёт начислений в системе, а не автоматический перевод токенов в блокчейне."},
-    {selector:"#headerAddTask",title:"Управление командой",text:"Директору доступна кнопка «＋»: через неё можно создавать сотрудников и агентов. Права и доступные действия зависят от роли аккаунта.",tip:"Если ты вошёл не как директор, этот элемент может быть скрыт."},
     {selector:".header-right button[onclick=\"exportData()\"]",title:"Экспорт данных",text:"Кнопка со стрелкой в верхней панели сохраняет экспорт данных сети в JSON. Это полезно для резервной копии и переноса информации.",tip:"Храни экспортированные файлы в надёжном месте."}
   ];
-  return steps.filter(s=>s.selector!=="#headerAddTask"||!$("headerAddTask")?.classList.contains("hidden"));
+  return steps;
 }
 function renderProductTourStep(){
   const steps=productTourSteps();
   if(!steps.length)return;
   productTourIndex=Math.max(0,Math.min(productTourIndex,steps.length-1));
+  restoreProductTourGlowDemo();
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   const step=steps[productTourIndex];
+  if(step.demoGlow)applyProductTourGlowDemo();
   productTourCurrentTarget=document.querySelector(step.selector);
   if(productTourCurrentTarget){
     productTourCurrentTarget.classList.add("tour-target");
@@ -1315,6 +1346,7 @@ function changeProductTourStep(direction){
   renderProductTourStep();
 }
 function closeProductTour(){
+  restoreProductTourGlowDemo();
   $("productTour")?.classList.add("hidden");
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   productTourCurrentTarget=null;
