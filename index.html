@@ -1358,8 +1358,9 @@ function startProductTourSelfDemo(){
     const freeBottom=cardRect?Math.min(viewportRect.bottom,cardRect.top-20):viewportRect.bottom-24;
     const targetY=viewportRect.top+Math.max(40,(freeBottom-viewportRect.top)*.48);
     mapScale=scale;
-    mapX=targetX-viewportRect.left-(left+width/2)*mapScale;
-    mapY=targetY-viewportRect.top-(top+height/2)*mapScale;
+    // У персональных узлов left/top — координаты центра (CSS translate(-50%,-50%)).
+    mapX=targetX-viewportRect.left-left*mapScale;
+    mapY=targetY-viewportRect.top-top*mapScale;
     applyMapTransform();
   });
   $("tourDescription").textContent="Вот твой персональный блок на карте ARBR. Карта приблизилась к нему, а сам узел выделен зелёной рамкой. Теперь ты можешь увидеть своё место среди участников и агентов сети.";
