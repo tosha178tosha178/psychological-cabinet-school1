@@ -199,6 +199,37 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
    34%{transform:translate3d(145vw,42vh,0) rotate(-24deg) scale(1.05);opacity:0}
    100%{transform:translate3d(145vw,42vh,0) rotate(-24deg) scale(1.05);opacity:0}
 }
+/* Медленно дрейфующие астероиды: объёмные каменные тела с мягким свечением. */
+.nebula-asteroid {
+   position:absolute;z-index:1;width:34px;height:29px;border-radius:38% 52% 43% 47%;
+   pointer-events:none;opacity:0;
+   background:
+     radial-gradient(ellipse at 29% 27%,rgba(255,255,255,.55) 0 5%,transparent 18%),
+     radial-gradient(ellipse at 68% 67%,rgba(5,10,24,.7) 0 9%,transparent 22%),
+     radial-gradient(ellipse at 43% 57%,rgba(255,255,255,.16) 0 7%,transparent 19%),
+     linear-gradient(145deg,#a9a9ad 0%,#555b6c 38%,#252c3e 72%,#111827 100%);
+   border:1px solid rgba(218,229,255,.25);
+   box-shadow:inset -5px -5px 9px rgba(0,0,0,.55),inset 3px 3px 7px rgba(255,255,255,.17),0 0 15px var(--asteroid-glow,rgba(170,190,255,.18));
+   filter:drop-shadow(0 0 5px var(--asteroid-glow,rgba(170,190,255,.18)));
+}
+.nebula-asteroid:before,.nebula-asteroid:after {
+   content:"";position:absolute;border-radius:50%;pointer-events:none;
+   background:radial-gradient(circle at 35% 30%,rgba(8,13,25,.9),rgba(125,139,164,.28) 65%,transparent 72%);
+   box-shadow:inset 1px 1px 2px rgba(0,0,0,.5);
+}
+.nebula-asteroid:before {width:7px;height:6px;left:8px;top:7px}
+.nebula-asteroid:after {width:4px;height:4px;right:7px;bottom:6px;opacity:.8}
+.asteroid-amber {--asteroid-glow:rgba(255,190,112,.3);width:39px;height:32px;top:18%;left:-8%;animation:asteroidDrift 112s linear 3s infinite}
+.asteroid-blue {--asteroid-glow:rgba(120,190,255,.3);width:25px;height:22px;top:68%;left:-6%;animation:asteroidDrift 137s linear 19s infinite;animation-direction:reverse}
+.asteroid-violet {--asteroid-glow:rgba(196,151,255,.28);width:31px;height:27px;top:43%;left:-7%;animation:asteroidDrift 126s linear 37s infinite}
+.asteroid-copper {--asteroid-glow:rgba(255,145,103,.28);width:19px;height:17px;top:86%;left:-5%;animation:asteroidDrift 151s linear 51s infinite;filter:brightness(.9) drop-shadow(0 0 5px var(--asteroid-glow))}
+@keyframes asteroidDrift {
+   0%{transform:translate3d(-4vw,-3vh,0) rotate(0deg) scale(.78);opacity:0}
+   7%{opacity:.78}
+   48%{opacity:.9}
+   92%{opacity:.72}
+   100%{transform:translate3d(112vw,17vh,0) rotate(410deg) scale(1.12);opacity:0}
+}
 /* Редкие быстрые метеоры — короткая вспышка, не постоянный визуальный шум. */
 .nebula-meteor {
    position:absolute;z-index:1;width:2px;height:2px;border-radius:50%;
@@ -221,7 +252,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 }
 @media (prefers-reduced-motion:reduce) {
    .nebula-stars,.nebula-stars:before,.nebula-stars:after,
-   .nebula-comet,.nebula-meteor {animation:none!important;opacity:.8}
+   .nebula-comet,.nebula-meteor,.nebula-asteroid {animation:none!important;opacity:.8}
 }
 #networkSvg { position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none; }
 #networkWorld { transform-origin:0 0; }
@@ -432,7 +463,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       </div>
     </div>
     <div id="mapViewport" class="map-viewport" aria-label="Интерактивная карта агентов">
-      <div class="nebula" aria-hidden="true"><div class="nebula-stars"></div><i class="nebula-comet comet-blue"></i><i class="nebula-comet comet-pink"></i><i class="nebula-comet comet-gold"></i><i class="nebula-comet comet-violet"></i><i class="nebula-comet comet-cyan"></i><i class="nebula-meteor meteor-one"></i><i class="nebula-meteor meteor-two"></i><i class="nebula-meteor meteor-three"></i></div>
+      <div class="nebula" aria-hidden="true"><div class="nebula-stars"></div><i class="nebula-comet comet-blue"></i><i class="nebula-comet comet-pink"></i><i class="nebula-comet comet-gold"></i><i class="nebula-comet comet-violet"></i><i class="nebula-comet comet-cyan"></i><i class="nebula-meteor meteor-one"></i><i class="nebula-meteor meteor-two"></i><i class="nebula-meteor meteor-three"></i><i class="nebula-asteroid asteroid-amber"></i><i class="nebula-asteroid asteroid-blue"></i><i class="nebula-asteroid asteroid-violet"></i><i class="nebula-asteroid asteroid-copper"></i></div>
       <svg id="networkSvg" aria-hidden="true"><g id="networkWorld"></g></svg>
       <div id="mapNodes"></div>
       <div class="map-hint">Перемещение — одним пальцем · Масштаб — двумя пальцами · Нажми на агента для карточки</div>
