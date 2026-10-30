@@ -286,7 +286,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 @media(max-width:600px) {
   :root { --top-h:62px;--bottom-h:64px; }
   header { padding-left:10px;padding-right:10px; }
-  h1 { font-size:16px; }.header-sub { font-size:9px; }.brand-mark { width:35px;height:35px; }
+  h1 { font-size:16px; }.header-sub { display:none; }.brand-mark { width:35px;height:35px; }
   .header-right .online { display:none; }.header-action { min-width:35px;height:35px; }
   .header-profile{gap:5px;padding:3px 6px 3px 3px}.header-avatar{width:34px;height:34px;flex-basis:34px;font-size:20px}
   .header-profile-meta>strong{max-width:86px;font-size:10px}.header-balance{font-size:10px}.header-balance img{width:14px;height:14px}
@@ -659,7 +659,7 @@ async function loadBootstrap(silent=false){
       refreshPeopleMap(true);
       return true;
     }catch(error){
-      $("connectionStatus").textContent="Нет соединения";
+      if(!silent)$("connectionStatus").textContent="Нет соединения";
       console.error("ARBR bootstrap:",error);
       if(!silent)showToast(error.message||"Не удалось загрузить данные ARBR.");
       throw error;
