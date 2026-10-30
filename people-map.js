@@ -73,7 +73,17 @@
       return 'Директор ARBR';
     }
 
-    return person.position ||
+    const roleLabels = {
+      employee: 'Участник команды',
+      tester: 'Тестировщик',
+      marketer: 'Маркетолог',
+      it: 'Айтишник',
+      accountant: 'Бухгалтер'
+    };
+
+    const roleKey = String(person.role || '').toLowerCase();
+    return roleLabels[roleKey] ||
+      person.position ||
       person.job_title ||
       person.title ||
       person.role_name ||
@@ -993,7 +1003,11 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
           ${isDirector() ? `
             <label for="arbrProfileRole">Роль участника</label>
             <select id="arbrProfileRole">
-              <option value="employee" ${String(person.role || '').toLowerCase() === 'director' ? '' : 'selected'}>Участник</option>
+              <option value="employee" ${String(person.role || '').toLowerCase() === 'employee' ? 'selected' : ''}>Участник команды</option>
+              <option value="tester" ${String(person.role || '').toLowerCase() === 'tester' ? 'selected' : ''}>Тестировщик</option>
+              <option value="marketer" ${String(person.role || '').toLowerCase() === 'marketer' ? 'selected' : ''}>Маркетолог</option>
+              <option value="it" ${String(person.role || '').toLowerCase() === 'it' ? 'selected' : ''}>Айтишник</option>
+              <option value="accountant" ${String(person.role || '').toLowerCase() === 'accountant' ? 'selected' : ''}>Бухгалтер</option>
               <option value="director" ${String(person.role || '').toLowerCase() === 'director' ? 'selected' : ''}>Директор</option>
             </select>
           ` : ''}
