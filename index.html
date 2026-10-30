@@ -157,6 +157,56 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .metric-value { font-size:29px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px; }
 .metric-value.green { color:var(--green); }
 .metric-note { font-size:11px;color:var(--muted); }
+
+/* ARBR Overview analytics */
+.overview-analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.analytics-card{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(15,40,30,.98),rgba(7,24,17,.98));border:1px solid #28513d;border-radius:18px;padding:17px;min-width:0}
+.analytics-card:before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(89,230,165,.55),transparent)}
+.analytics-card.wide{grid-column:1/-1}
+.analytics-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:15px}
+.analytics-title{font-size:14px;font-weight:800;letter-spacing:.1px}
+.analytics-subtitle{font-size:11px;color:var(--muted);margin-top:3px}
+.analytics-tag{font-size:10px;color:#8de8b8;border:1px solid #285c43;background:#0c2b1d;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.analytics-empty{padding:25px 8px;text-align:center;color:var(--muted);font-size:12px}
+.status-chart-layout{display:flex;align-items:center;gap:22px;min-height:175px}
+.status-donut{width:150px;height:150px;flex:0 0 150px;border-radius:50%;position:relative;display:grid;place-items:center;filter:drop-shadow(0 0 18px rgba(89,230,165,.09))}
+.status-donut:after{content:"";position:absolute;inset:17px;border-radius:50%;background:#0b2118;border:1px solid rgba(93,158,119,.18)}
+.status-donut-center{position:relative;z-index:1;text-align:center}
+.status-donut-total{font-size:29px;font-weight:900;line-height:1.1;letter-spacing:-1px}
+.status-donut-caption{font-size:10px;color:var(--muted);margin-top:4px}
+.status-legend{display:grid;gap:10px;min-width:0;flex:1}
+.status-legend-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#d8e9de}
+.status-legend-dot{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
+.status-legend-row strong{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.analytics-bars{display:grid;gap:12px}
+.analytics-bar-row{display:grid;grid-template-columns:minmax(85px,1fr) minmax(70px,2fr) 30px;gap:10px;align-items:center}
+.analytics-bar-name{font-size:11px;color:#d4e6da;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.analytics-bar-track{height:9px;background:#071710;border-radius:10px;overflow:hidden;border:1px solid #1b3a2a}
+.analytics-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#168b62,#64eab0);box-shadow:0 0 12px rgba(89,230,165,.22);min-width:0;transition:width .45s ease}
+.analytics-bar-value{text-align:right;font-size:11px;color:#bcebd0;font-weight:800;font-variant-numeric:tabular-nums}
+.activity-chart{width:100%;height:170px;display:block;overflow:visible}
+.activity-gridline{stroke:rgba(134,175,149,.16);stroke-width:1;stroke-dasharray:3 5}
+.activity-area{fill:url(#arbrActivityFill)}
+.activity-line{fill:none;stroke:#65e9ad;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(89,230,165,.4))}
+.activity-point{fill:#0b2118;stroke:#8cf0bc;stroke-width:2}
+.activity-label{font-size:10px;fill:#91ad9c}
+.analytics-foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--muted);font-size:10px}
+.analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.analytics-kpi{padding:12px 14px;border:1px solid #244a37;border-radius:13px;background:linear-gradient(140deg,#102a20,#091b13)}
+.analytics-kpi-value{font-size:23px;font-weight:900;letter-spacing:-.7px;color:#8cebb8}
+.analytics-kpi-label{font-size:10px;color:var(--muted);margin-top:2px}
+@media(max-width:620px){
+ .overview-analytics{grid-template-columns:1fr;gap:10px}
+ .analytics-card.wide{grid-column:auto}
+ .analytics-card{padding:14px}
+ .status-chart-layout{gap:13px}
+ .status-donut{width:125px;height:125px;flex-basis:125px}
+ .status-donut:after{inset:15px}
+ .analytics-bar-row{grid-template-columns:minmax(75px,1fr) minmax(55px,1.5fr) 24px;gap:7px}
+ .analytics-kpi{padding:10px}
+ .analytics-kpi-value{font-size:20px}
+}
+
 .agent-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
 .agent { padding:15px;min-width:0; }
 .agent-top { display:flex;align-items:flex-start;gap:10px; }
@@ -287,6 +337,26 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       <div class="metric"><div class="metric-label">В работе</div><div class="metric-value green" id="statWork">0</div><div class="metric-note">Активные задачи</div></div>
       <div class="metric"><div class="metric-label">Завершено</div><div class="metric-value" id="statDone">0</div><div class="metric-note">Сохранённые результаты</div></div>
       <div class="metric"><div class="metric-label">Просрочено</div><div class="metric-value" id="statOverdue">0</div><div class="metric-note">Требуют внимания</div></div>
+    </section>
+
+    <section class="analytics-kpis" id="overviewKpis" aria-label="Ключевые показатели">
+      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsCompletion">0%</div><div class="analytics-kpi-label">Доля завершённых задач</div></div>
+      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsAgents">0</div><div class="analytics-kpi-label">Агентов с задачами</div></div>
+      <div class="analytics-kpi"><div class="analytics-kpi-value" id="analyticsResults">0</div><div class="analytics-kpi-label">Отправлено результатов</div></div>
+    </section>
+    <section class="overview-analytics" id="overviewAnalytics" aria-label="Аналитика ARBR">
+      <article class="analytics-card">
+        <div class="analytics-head"><div><div class="analytics-title">Структура задач</div><div class="analytics-subtitle">Распределение по текущим статусам</div></div><span class="analytics-tag">LIVE DATA</span></div>
+        <div id="overviewStatusChart"></div>
+      </article>
+      <article class="analytics-card">
+        <div class="analytics-head"><div><div class="analytics-title">Нагрузка агентов</div><div class="analytics-subtitle">Количество назначенных задач</div></div><span class="analytics-tag">TEAM</span></div>
+        <div id="overviewAgentChart"></div>
+      </article>
+      <article class="analytics-card wide">
+        <div class="analytics-head"><div><div class="analytics-title">Динамика активности</div><div class="analytics-subtitle">Создание задач за последние 7 дней</div></div><span class="analytics-tag">7 DAYS</span></div>
+        <div id="overviewActivityChart"></div>
+      </article>
     </section>
 
     <section id="formPanel" class="panel hidden">
@@ -613,7 +683,7 @@ const overlay=$("sectionOverlay"),overlayBody=$("overlayBody"),sectionContent=$(
 const originalPositions=new Map();
 const panelTitles={overview:"Обзор проекта",tasks:"Задачи и результаты",agents:"Команда агентов",more:"Инструменты ARBR",taskForm:"Новая задача",agentForm:"Новый агент"};
 const sectionElements={
-  overview:[".overview-heading","#metricsSection"],
+  overview:[".overview-heading","#metricsSection","#overviewKpis","#overviewAnalytics"],
   tasks:[".tasks-heading",".tasks-panel"],
   agents:[".agents-heading","#agents"],
   taskForm:["#formPanel"],
@@ -621,7 +691,7 @@ const sectionElements={
   more:[]
 };
 function rememberOriginalPositions(){
-  sectionContent.querySelectorAll(".overview-heading,#metricsSection,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
+  sectionContent.querySelectorAll(".overview-heading,#metricsSection,#overviewKpis,#overviewAnalytics,.tasks-heading,.tasks-panel,.agents-heading,#agents,#formPanel,#agentFormPanel").forEach(el=>{
     originalPositions.set(el,{parent:el.parentNode,next:el.nextSibling});
   });
 }
@@ -1051,6 +1121,64 @@ async function deleteTask(id){
     showToast("Задача удалена.");
   }catch(error){showToast(error.message||"Не удалось удалить задачу.")}
 }
+function renderOverviewAnalytics(){
+  const total=tasks.length;
+  const done=tasks.filter(t=>t.status==="done").length;
+  const assignedAgents=Object.keys(agents).filter(id=>tasks.some(t=>t.agent===id)).length;
+  $("analyticsCompletion").textContent=total?Math.round(done/total*100)+"%":"0%";
+  $("analyticsAgents").textContent=String(assignedAgents);
+  $("analyticsResults").textContent=String(results.length);
+
+  const statusItems=[
+    {key:"new",label:"Новые",color:"#6b9cba",count:tasks.filter(t=>t.status==="new").length},
+    {key:"work",label:"В работе",color:"#48b9e7",count:tasks.filter(t=>t.status==="work").length},
+    {key:"review",label:"На проверке",color:"#b99aff",count:tasks.filter(t=>t.status==="review").length},
+    {key:"done",label:"Завершены",color:"#59e6a5",count:done}
+  ];
+  const statusRoot=$("overviewStatusChart");
+  if(!total){
+    statusRoot.innerHTML='<div class="analytics-empty">Пока нет задач для построения диаграммы</div>';
+  }else{
+    let cursor=0;
+    const stops=statusItems.map(item=>{
+      const start=cursor;cursor+=item.count/total*100;
+      return item.color+" "+start.toFixed(2)+"% "+cursor.toFixed(2)+"%";
+    }).join(", ");
+    statusRoot.innerHTML='<div class="status-chart-layout"><div class="status-donut" style="background:conic-gradient('+stops+')"><div class="status-donut-center"><div class="status-donut-total">'+total+'</div><div class="status-donut-caption">ВСЕГО ЗАДАЧ</div></div></div><div class="status-legend">'+statusItems.map(item=>'<div class="status-legend-row"><i class="status-legend-dot" style="background:'+item.color+'"></i><span>'+item.label+'</span><strong>'+item.count+'</strong></div>').join("")+'</div></div>';
+  }
+
+  const agentRoot=$("overviewAgentChart");
+  const agentItems=Object.entries(agents).map(([id,a])=>({id,name:a.name,count:tasks.filter(t=>t.agent===id).length,done:tasks.filter(t=>t.agent===id&&t.status==="done").length}))
+    .filter(item=>item.count>0).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"ru")).slice(0,7);
+  if(!agentItems.length){
+    agentRoot.innerHTML='<div class="analytics-empty">Назначенных задач пока нет</div>';
+  }else{
+    const max=Math.max(1,...agentItems.map(item=>item.count));
+    agentRoot.innerHTML='<div class="analytics-bars">'+agentItems.map(item=>'<div class="analytics-bar-row"><div class="analytics-bar-name" title="'+escapeHTML(item.name)+'">'+escapeHTML(item.name)+'</div><div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:'+Math.max(3,item.count/max*100)+'%"></div></div><div class="analytics-bar-value">'+item.count+'</div></div>').join("")+'</div><div class="analytics-foot"><span>Показаны агенты с назначенными задачами</span><span>Завершено: '+agentItems.reduce((sum,item)=>sum+item.done,0)+'</span></div>';
+  }
+
+  const activityRoot=$("overviewActivityChart");
+  const now=new Date();
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);
+    const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+    const count=tasks.filter(t=>{
+      const d=new Date(t.created);
+      return !Number.isNaN(d.getTime())&&d.getFullYear()===date.getFullYear()&&d.getMonth()===date.getMonth()&&d.getDate()===date.getDate();
+    }).length;
+    days.push({key,label:date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}),count});
+  }
+  const maxCount=Math.max(1,...days.map(d=>d.count));
+  const points=days.map((d,i)=>{
+    const x=30+i*86;
+    const y=125-(d.count/maxCount)*92;
+    return{x,y,...d};
+  });
+  const polyline=points.map(p=>p.x+","+p.y).join(" ");
+  const area="30,135 "+polyline+" 546,135";
+  activityRoot.innerHTML='<svg class="activity-chart" viewBox="0 0 576 158" role="img" aria-label="Количество созданных задач за семь дней"><defs><linearGradient id="arbrActivityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#59e6a5" stop-opacity=".28"/><stop offset="100%" stop-color="#59e6a5" stop-opacity="0"/></linearGradient></defs><line class="activity-gridline" x1="20" y1="33" x2="556" y2="33"/><line class="activity-gridline" x1="20" y1="79" x2="556" y2="79"/><line class="activity-gridline" x1="20" y1="125" x2="556" y2="125"/><polygon class="activity-area" points="'+area+'"/><polyline class="activity-line" points="'+polyline+'"/>'+points.map(p=>'<circle class="activity-point" cx="'+p.x+'" cy="'+p.y+'" r="4"><title>'+p.label+': '+p.count+'</title></circle>').join("")+points.map(p=>'<text class="activity-label" x="'+p.x+'" y="151" text-anchor="middle">'+p.label+'</text>').join("")+'</svg><div class="analytics-foot"><span>Создано за неделю: '+days.reduce((sum,d)=>sum+d.count,0)+'</span><span>Пик за день: '+Math.max(...days.map(d=>d.count))+'</span></div>';
+}
 function renderStats(){
   $("statTotal").textContent=tasks.length;
   $("statWork").textContent=tasks.filter(t=>t.status==="work"||t.status==="review").length;
@@ -1058,7 +1186,7 @@ function renderStats(){
   $("statOverdue").textContent=tasks.filter(t=>deadlineInfo(t).overdue).length;
 }
 function render(){
-  refreshAgentSelects();renderStats();renderAgents();renderTasks();renderMap();
+  refreshAgentSelects();renderStats();renderOverviewAnalytics();renderAgents();renderTasks();renderMap();
 }
 function copyPrompt(id){
   const a=agents[id];if(!a)return;
