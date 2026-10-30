@@ -150,6 +150,15 @@ function apiIsAdmin(array $user): bool
         || strtolower((string)($user['admin_role'] ?? '')) === 'admin';
 }
 
+function apiIsTeamMember(array $user): bool
+{
+    return in_array(
+        strtolower((string)($user['role'] ?? '')),
+        ['employee', 'tester', 'marketer', 'it', 'accountant'],
+        true
+    );
+}
+
 function apiRequireDirector(array $user): void
 {
     if (!apiIsDirector($user)) {
@@ -251,7 +260,7 @@ function apiCanClaimForAgent(array $user, array $agent): bool
         return true;
     }
 
-    if (strtolower((string)($user['role'] ?? '')) !== 'employee') {
+    if (!apiIsTeamMember($user)) {
         return false;
     }
 
@@ -322,7 +331,7 @@ function apiValidateUserAgentConnection(
 
     if (apiIsDirector($user)) {
         $allowed[] = 'coordinator';
-    } elseif (strtolower((string)$user['role']) !== 'employee') {
+    } elseif (!apiIsTeamMember($user)) {
         apiResponse([
             'ok' => false,
             'error' => 'Недостаточно прав.',
@@ -650,7 +659,7 @@ function apiBootstrap(PDO $db, array $user): never
          LEFT JOIN arbr_user_map_nodes n
             ON n.user_id = u.id
          WHERE u.status = "active"
-           AND LOWER(u.role) IN ("director", "employee")
+           AND LOWER(u.role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
          ORDER BY
             CASE WHEN LOWER(u.role) = "director" THEN 0 ELSE 1 END,
             u.id'
@@ -835,7 +844,7 @@ try {
                  FROM arbr_users
                  WHERE id = :id
                    AND status = "active"
-                   AND LOWER(role) IN ("director", "employee")
+                   AND LOWER(role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
                  LIMIT 1'
             );
             $targetStmt->execute([':id' => $targetUserId]);
@@ -856,7 +865,7 @@ try {
                 }
 
                 $newRole = strtolower(apiText($input['role'] ?? '', 32));
-                if (!in_array($newRole, ['director', 'employee'], true)) {
+                if (!in_array($newRole, ['director', 'employee', 'tester', 'marketer', 'it', 'accountant'], true)) {
                     apiResponse([
                         'ok' => false,
                         'error' => 'Недопустимая роль участника.',
