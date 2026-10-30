@@ -1981,6 +1981,10 @@ async function deleteAgent(id){
     await refreshData(false);showToast("Агент удалён.");
   }catch(error){showToast(error.message||"Не удалось удалить агента.")}
 }
+function isCoordinatorAgent(agent,id){
+  return /координатор|coordinator/i.test([id,agent?.id,agent?.name,agent?.role].filter(Boolean).join(" "));
+}
+
 function openAgentDetail(id){
   const a=agents[id];if(!a)return;
   selectedNode=id;renderMap();
@@ -1989,7 +1993,7 @@ function openAgentDetail(id){
   $("agentDetailCard").innerHTML=`
     <div class="detail-top"><div class="detail-icon">${escapeHTML(a.icon)}</div>
       <div style="min-width:0;flex:1"><div class="detail-title" id="detailName">${escapeHTML(a.name)}</div>
-        <div class="detail-reward">🎁 За выполнение задания — 50 ARBR</div>
+        ${isCoordinatorAgent(a,id)?"":'<div class="detail-reward">🎁 За выполнение задания — 50 ARBR</div>'}
         <div class="detail-role">${escapeHTML(a.role||"Роль не указана")}</div>
         <div class="detail-status pill ${status==="work"?"green":""}">${statusLabel(status)}</div>
       </div>
@@ -2376,6 +2380,7 @@ function renderMap(){
     el.dataset.agentDbId=String(a.dbId||"");
     el.querySelector(".node-icon").textContent=a.icon;
     el.querySelector(".node-name").textContent=a.name;
+    el.querySelector(".node-reward").hidden=isCoordinatorAgent(a,id);
     el.querySelector(".node-role").textContent=a.role||"Роль не указана";
     el.querySelector(".node-status").textContent=statusLabel(status);
     el.querySelector(".node-status").className="node-status "+status;
