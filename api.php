@@ -1018,6 +1018,28 @@ try {
 
             $db->beginTransaction();
             try {
+                $targetStmt = $db->prepare(
+                    'SELECT id, role, status
+                     FROM arbr_users
+                     WHERE id = :id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $targetStmt->execute([':id' => $targetUserId]);
+                $target = $targetStmt->fetch(PDO::FETCH_ASSOC);
+
+                if (
+                    !$target
+                    || $target['status'] !== 'active'
+                    || !(
+                        in_array(strtolower((string)$target['role']), ['employee', 'tester', 'marketer', 'it', 'accountant'], true)
+                        || ((int)$target['id'] === (int)$user['id'] && strtolower((string)$target['role']) === 'director')
+                    )
+                ) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Активный аккаунт сотрудника не найден.'], 404);
+                }
+
                 $existingOperation = $db->prepare(
                     'SELECT id, user_id
                      FROM arbr_balance_transactions
@@ -1051,28 +1073,6 @@ try {
                         'balance' => $currentBalance !== false ? $currentBalance : '0',
                         'message' => 'Это начисление уже было сохранено. Повторно токены не начислялись.',
                     ]);
-                }
-
-                $targetStmt = $db->prepare(
-                    'SELECT id, role, status
-                     FROM arbr_users
-                     WHERE id = :id
-                     LIMIT 1
-                     FOR UPDATE'
-                );
-                $targetStmt->execute([':id' => $targetUserId]);
-                $target = $targetStmt->fetch(PDO::FETCH_ASSOC);
-
-                if (
-                    !$target
-                    || $target['status'] !== 'active'
-                    || !(
-                        in_array(strtolower((string)$target['role']), ['employee', 'tester', 'marketer', 'it', 'accountant'], true)
-                        || ((int)$target['id'] === (int)$user['id'] && strtolower((string)$target['role']) === 'director')
-                    )
-                ) {
-                    $db->rollBack();
-                    apiResponse(['ok' => false, 'error' => 'Активный аккаунт сотрудника не найден.'], 404);
                 }
 
                 $balanceStmt = $db->prepare(
