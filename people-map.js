@@ -447,7 +447,13 @@
       /* В работе — синий индикатор статуса и синяя подсветка узла. */
       .node.busy {
         border-color:rgba(83,177,255,.98)!important;
+        animation:arbrBusyBluePulse 2s ease-in-out infinite!important;
         box-shadow:0 0 15px rgba(54,145,255,.42),0 0 27px rgba(35,220,200,.22),inset 0 0 16px rgba(65,160,255,.10)!important;
+      }
+
+      @keyframes arbrBusyBluePulse {
+        0%,100% { box-shadow:0 0 10px rgba(54,145,255,.28),0 0 18px rgba(35,220,200,.16); }
+        50% { box-shadow:0 0 21px rgba(54,145,255,.58),0 0 34px rgba(35,220,200,.32); }
       }
 
       .node.busy:after {
