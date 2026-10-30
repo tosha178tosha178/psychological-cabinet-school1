@@ -2361,7 +2361,7 @@ function renderMap(){
     let el=nodeEls[id];
     if(!el){
       el=document.createElement("div");el.className="node";el.dataset.agentId=id;
-      el.innerHTML='<div class="node-top"><div class="node-icon"></div><div><div class="node-name"></div><div class="node-reward">🎁 50 ARBR за задание</div></div></div><div class="node-role"></div><div class="node-status"></div>';
+      el.innerHTML='<div class="node-top"><div class="node-icon"></div><div><div class="node-name"></div></div></div><div class="node-role"></div><div class="node-status"></div>';
       nodesRoot.appendChild(el);nodeEls[id]=el;
       el.addEventListener("pointerdown",onNodePointerDown);
       el.addEventListener("click",e=>{
@@ -2380,7 +2380,6 @@ function renderMap(){
     el.dataset.agentDbId=String(a.dbId||"");
     el.querySelector(".node-icon").textContent=a.icon;
     el.querySelector(".node-name").textContent=a.name;
-    el.querySelector(".node-reward").hidden=isCoordinatorAgent(a,id);
     el.querySelector(".node-role").textContent=a.role||"Роль не указана";
     el.querySelector(".node-status").textContent=statusLabel(status);
     el.querySelector(".node-status").className="node-status "+status;
