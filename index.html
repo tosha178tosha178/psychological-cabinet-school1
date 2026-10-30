@@ -68,131 +68,59 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .map-viewport { position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#020a07;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain; }
 .map-viewport.dragging { cursor:grabbing; }
 .nebula {
-   position:absolute;z-index:0;inset:-42%;pointer-events:none;overflow:hidden;isolation:isolate;
+   position:absolute;z-index:0;inset:-35%;pointer-events:none;overflow:hidden;isolation:isolate;
    background:
-     radial-gradient(ellipse at 18% 24%,rgba(20,110,70,.34) 0%,transparent 48%),
-     radial-gradient(ellipse at 82% 76%,rgba(12,105,87,.3) 0%,transparent 46%),
-     radial-gradient(ellipse at 50% 50%,rgba(4,38,26,.72) 0%,transparent 62%),
-     linear-gradient(135deg,#010805 0%,#03150d 38%,#041b13 66%,#010805 100%);
-   animation:nebulaDrift 112s ease-in-out infinite alternate;
+     radial-gradient(ellipse at 50% 50%,rgba(13,18,42,.18) 0%,transparent 62%),
+     linear-gradient(135deg,#02030b 0%,#07091b 38%,#090719 70%,#02030a 100%);
    transform-origin:center;will-change:transform;
 }
 .nebula:before {
-   content:"";position:absolute;inset:-12%;
+   content:"";position:absolute;inset:-14%;
    background:
-     radial-gradient(ellipse at 16% 27%,rgba(48,255,153,.52) 0%,rgba(15,150,86,.2) 19%,transparent 43%),
-     radial-gradient(ellipse at 72% 19%,rgba(24,230,180,.38) 0%,rgba(8,112,91,.16) 22%,transparent 48%),
-     radial-gradient(ellipse at 56% 76%,rgba(115,255,183,.31) 0%,rgba(22,133,80,.16) 24%,transparent 48%),
-     radial-gradient(ellipse at 91% 58%,rgba(28,205,160,.3) 0%,transparent 42%),
-     radial-gradient(ellipse at 31% 83%,rgba(13,112,61,.34) 0%,transparent 42%),
-     radial-gradient(ellipse at 70% 70%,rgba(148,92,220,.16) 0%,transparent 31%),
-     radial-gradient(ellipse at 24% 57%,rgba(238,174,91,.12) 0%,transparent 26%),
-     conic-gradient(from 18deg at 48% 52%,transparent 0 13%,rgba(33,205,130,.15) 21%,transparent 33%,rgba(25,186,166,.13) 47%,transparent 61%,rgba(91,255,179,.12) 75%,transparent 88%);
-   filter:blur(42px) saturate(135%);mix-blend-mode:screen;
-   animation:nebulaCloudFlow 76s ease-in-out infinite alternate;
+     radial-gradient(ellipse at 14% 22%,rgba(75,105,255,.52) 0%,rgba(60,71,190,.23) 22%,transparent 48%),
+     radial-gradient(ellipse at 78% 18%,rgba(190,62,255,.48) 0%,rgba(125,42,190,.2) 24%,transparent 49%),
+     radial-gradient(ellipse at 56% 73%,rgba(255,67,145,.38) 0%,rgba(175,48,128,.17) 24%,transparent 49%),
+     radial-gradient(ellipse at 22% 78%,rgba(35,205,224,.38) 0%,rgba(27,117,188,.16) 24%,transparent 48%),
+     radial-gradient(ellipse at 91% 61%,rgba(255,157,67,.3) 0%,rgba(172,88,63,.13) 22%,transparent 43%),
+     radial-gradient(ellipse at 48% 38%,rgba(104,66,210,.24) 0%,transparent 44%),
+     radial-gradient(ellipse at 69% 91%,rgba(62,224,177,.2) 0%,transparent 38%),
+     conic-gradient(from 22deg at 50% 50%,transparent 0 9%,rgba(95,112,255,.13) 17%,transparent 27%,rgba(255,76,167,.12) 41%,transparent 54%,rgba(46,215,222,.13) 68%,transparent 82%,rgba(255,176,89,.1) 91%,transparent);
+   filter:blur(58px) saturate(150%);mix-blend-mode:screen;
+   animation:cosmicCloudFlow 82s ease-in-out infinite alternate;
 }
 .nebula:after {
-   content:"";position:absolute;inset:0;
+   content:"";position:absolute;inset:0;pointer-events:none;
    background-image:
-     radial-gradient(2px 2px at 8% 17%,#e5fff3 50%,transparent 100%),
-     radial-gradient(1px 1px at 19% 73%,#b1ffda 50%,transparent 100%),
-     radial-gradient(2px 2px at 32% 28%,#e0fff0 50%,transparent 100%),
-     radial-gradient(1px 1px at 43% 61%,#b1ffda 50%,transparent 100%),
-     radial-gradient(2px 2px at 56% 15%,#d4ffe8 50%,transparent 100%),
-     radial-gradient(2px 2px at 66% 83%,#b1ffda 50%,transparent 100%),
-     radial-gradient(1px 1px at 79% 37%,#d4ffe8 50%,transparent 100%),
-     radial-gradient(2px 2px at 92% 67%,#b1ffda 50%,transparent 100%),
-     radial-gradient(1px 1px at 88% 12%,#d4ffe8 50%,transparent 100%),
-     radial-gradient(1px 1px at 14% 48%,#d4ffe8 50%,transparent 100%),
-     radial-gradient(1px 1px at 62% 39%,#fff 50%,transparent 100%),
-     radial-gradient(1px 1px at 27% 90%,#baffdc 50%,transparent 100%),
-     radial-gradient(1px 1px at 49% 8%,#d5fff0 50%,transparent 100%),
-     radial-gradient(1px 1px at 73% 91%,#c5ffe6 50%,transparent 100%),
-     radial-gradient(1px 1px at 4% 86%,#e5fff3 50%,transparent 100%),
-     radial-gradient(1px 1px at 37% 48%,#e5fff3 50%,transparent 100%),
-     radial-gradient(2px 2px at 84% 83%,#c5ffe6 50%,transparent 100%),
-     radial-gradient(1px 1px at 97% 29%,#e5fff3 50%,transparent 100%);
-   background-size:100% 100%;opacity:.76;
-   animation:starTwinkle 8.5s ease-in-out infinite alternate;
+     radial-gradient(1px 1px at 3% 12%,#fff 55%,transparent 100%),
+     radial-gradient(2px 2px at 9% 67%,#c8d9ff 55%,transparent 100%),
+     radial-gradient(1px 1px at 16% 35%,#ffe3f5 55%,transparent 100%),
+     radial-gradient(2px 2px at 22% 88%,#d8faff 55%,transparent 100%),
+     radial-gradient(1px 1px at 29% 16%,#fff 55%,transparent 100%),
+     radial-gradient(2px 2px at 36% 57%,#e4d7ff 55%,transparent 100%),
+     radial-gradient(1px 1px at 43% 29%,#fff1df 55%,transparent 100%),
+     radial-gradient(2px 2px at 51% 81%,#d7e6ff 55%,transparent 100%),
+     radial-gradient(1px 1px at 58% 10%,#fff 55%,transparent 100%),
+     radial-gradient(2px 2px at 64% 47%,#ffd9f0 55%,transparent 100%),
+     radial-gradient(1px 1px at 71% 23%,#fff 55%,transparent 100%),
+     radial-gradient(2px 2px at 77% 76%,#d5faff 55%,transparent 100%),
+     radial-gradient(1px 1px at 84% 38%,#fff 55%,transparent 100%),
+     radial-gradient(2px 2px at 91% 91%,#e5dcff 55%,transparent 100%),
+     radial-gradient(1px 1px at 97% 14%,#fff 55%,transparent 100%),
+     radial-gradient(1px 1px at 12% 5%,#dce8ff 55%,transparent 100%),
+     radial-gradient(1px 1px at 33% 94%,#fff 55%,transparent 100%),
+     radial-gradient(1px 1px at 68% 94%,#ffe4ef 55%,transparent 100%),
+     radial-gradient(1px 1px at 88% 6%,#fff 55%,transparent 100%);
+   background-size:100% 100%;opacity:.78;
+   animation:cosmicStars 9s ease-in-out infinite alternate;
 }
-.nebula-galaxy {
-   position:absolute;inset:-35%;pointer-events:none;opacity:.86;
-   transform:rotate(-24deg) scale(1.08);transform-origin:center;
-   background:
-     radial-gradient(ellipse 52% 13% at 50% 50%,rgba(221,255,239,.22) 0%,rgba(115,255,190,.22) 19%,rgba(30,188,119,.16) 43%,transparent 75%),
-     radial-gradient(ellipse 62% 23% at 50% 50%,rgba(53,239,158,.16) 0%,rgba(15,126,91,.11) 48%,transparent 76%),
-     linear-gradient(156deg,transparent 34%,rgba(17,100,70,.05) 41%,rgba(104,255,181,.15) 47%,rgba(208,255,229,.23) 49.5%,rgba(69,238,162,.19) 52%,rgba(18,120,83,.09) 59%,transparent 67%);
-   filter:blur(17px) saturate(145%);
-   mask-image:radial-gradient(ellipse 70% 56% at 50% 50%,#000 22%,rgba(0,0,0,.86) 55%,transparent 100%);
-   animation:galaxyFlight 88s ease-in-out infinite alternate;
+@keyframes cosmicCloudFlow {
+   0%{transform:translate3d(-2%,1.5%,0) rotate(-4deg) scale(.96);filter:blur(58px) saturate(145%) hue-rotate(-8deg);opacity:.78}
+   50%{opacity:1}
+   100%{transform:translate3d(2%,-1.5%,0) rotate(4deg) scale(1.08);filter:blur(64px) saturate(165%) hue-rotate(12deg);opacity:.86}
 }
-.nebula-galaxy:before {
-   content:"";position:absolute;inset:0;
-   background:
-     repeating-conic-gradient(from 12deg at 50% 50%,transparent 0deg 17deg,rgba(94,255,177,.12) 19deg 22deg,transparent 27deg 43deg),
-     radial-gradient(ellipse 34% 11% at 50% 50%,rgba(225,255,237,.36),rgba(78,238,159,.15) 42%,transparent 78%);
-   filter:blur(27px);mix-blend-mode:screen;opacity:.72;
-   animation:galaxyArms 105s linear infinite;
-}
-.nebula-galaxy:after {
-   content:"";position:absolute;inset:0;
-   background:
-     radial-gradient(ellipse 43% 3% at 50% 50%,rgba(236,255,244,.3),transparent 72%),
-     radial-gradient(ellipse 58% 18% at 50% 50%,transparent 47%,rgba(60,255,166,.12) 55%,transparent 72%);
-   filter:blur(9px);opacity:.9;
-}
-.nebula-starway {
-   position:absolute;inset:-12%;opacity:.76;mix-blend-mode:screen;
-   background:
-     radial-gradient(2px 2px at 17% 72%,#dffff0 50%,transparent 100%),
-     radial-gradient(2px 2px at 25% 64%,#caffdf 50%,transparent 100%),
-     radial-gradient(1px 1px at 34% 57%,#fff 50%,transparent 100%),
-     radial-gradient(2px 2px at 43% 49%,#dffff0 50%,transparent 100%),
-     radial-gradient(1px 1px at 52% 42%,#caffdf 50%,transparent 100%),
-     radial-gradient(2px 2px at 61% 35%,#fff 50%,transparent 100%),
-     radial-gradient(1px 1px at 70% 28%,#dffff0 50%,transparent 100%),
-     radial-gradient(2px 2px at 79% 21%,#caffdf 50%,transparent 100%),
-     conic-gradient(from 226deg at 49% 49%,transparent 0deg 32deg,rgba(70,255,175,.02) 42deg,rgba(83,255,190,.18) 51deg,rgba(47,218,166,.08) 60deg,transparent 75deg 360deg);
-   filter:drop-shadow(0 0 12px rgba(70,255,175,.2));
-   animation:starwayDrift 94s ease-in-out infinite alternate;
-}
-.nebula-starway:before {
-   content:"";position:absolute;inset:0;
-   background:
-     radial-gradient(1px 1px at 14% 20%,#fff 50%,transparent 100%),
-     radial-gradient(2px 2px at 31% 79%,#dffff0 50%,transparent 100%),
-     radial-gradient(1px 1px at 68% 11%,#fff 50%,transparent 100%),
-     radial-gradient(2px 2px at 86% 61%,#caffdf 50%,transparent 100%),
-     radial-gradient(1px 1px at 48% 88%,#fff 50%,transparent 100%);
-   background-size:100% 100%;opacity:.8;
-   animation:starRush 38s linear infinite;
-}
-@keyframes nebulaDrift {
-   0%{transform:translate(-1.5%,1%) rotate(-2deg) scale(1)}
-   50%{transform:translate(1.5%,-1%) rotate(1.5deg) scale(1.055)}
-   100%{transform:translate(-1%,1.5%) rotate(3deg) scale(1.025)}
-}
-@keyframes nebulaCloudFlow {
-   0%{transform:translate3d(-1.5%,1%,0) rotate(-3deg) scale(.96);opacity:.66}
-   100%{transform:translate3d(1.5%,-1%,0) rotate(3deg) scale(1.08);opacity:1}
-}
-@keyframes galaxyFlight {
-   0%{transform:translate3d(1.5%,-1%,0) rotate(-25deg) scale(1.02)}
-   100%{transform:translate3d(-1.5%,1%,0) rotate(-22deg) scale(1.16)}
-}
-@keyframes galaxyArms { from{transform:rotate(0deg) scale(1)} to{transform:rotate(360deg) scale(1.04)} }
-@keyframes starwayDrift {
-   0%{transform:translate3d(-1%,.7%,0) rotate(-1.5deg);opacity:.48}
-   100%{transform:translate3d(1%,-.7%,0) rotate(1.5deg);opacity:.88}
-}
-@keyframes starRush {
-   0%{transform:translate3d(0,0,0) scale(1);opacity:.35}
-   50%{opacity:.9}
-   100%{transform:translate3d(1.5%,-1.5%,0) scale(1.08);opacity:.45}
-}
-@keyframes starTwinkle { 0%{opacity:.52}50%{opacity:.9}100%{opacity:.68} }
+@keyframes cosmicStars {0%{opacity:.48}45%{opacity:.9}100%{opacity:.68}}
 @media (prefers-reduced-motion:reduce) {
-   .nebula,.nebula:before,.nebula:after,.nebula-starway,.nebula-starway:before,.nebula-galaxy,.nebula-galaxy:before {animation:none!important}
+   .nebula:before,.nebula:after {animation:none!important}
 }
 #networkSvg { position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none; }
 #networkWorld { transform-origin:0 0; }
@@ -403,7 +331,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       </div>
     </div>
     <div id="mapViewport" class="map-viewport" aria-label="Интерактивная карта агентов">
-      <div class="nebula" aria-hidden="true"><div class="nebula-galaxy"></div><div class="nebula-starway"></div></div>
+      <div class="nebula" aria-hidden="true"></div>
       <svg id="networkSvg" aria-hidden="true"><g id="networkWorld"></g></svg>
       <div id="mapNodes"></div>
       <div class="map-hint">Перемещение — одним пальцем · Масштаб — двумя пальцами · Нажми на агента для карточки</div>
