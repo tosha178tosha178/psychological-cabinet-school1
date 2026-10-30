@@ -475,9 +475,21 @@ function apiEnsureUserPreferencesTable(PDO $db): void
         'CREATE TABLE IF NOT EXISTS arbr_user_preferences (
             user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
             profile_emoji VARCHAR(16) NOT NULL DEFAULT "🌳",
+            profile_bio TEXT NULL,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
+
+    $bioColumn = $db->query(
+        "SHOW COLUMNS FROM arbr_user_preferences LIKE 'profile_bio'"
+    )->fetch(PDO::FETCH_ASSOC);
+
+    if (!$bioColumn) {
+        $db->exec(
+            'ALTER TABLE arbr_user_preferences
+             ADD COLUMN profile_bio TEXT NULL AFTER profile_emoji'
+        );
+    }
 }
 
 function apiBootstrap(PDO $db, array $user): never
@@ -644,11 +656,20 @@ function apiBootstrap(PDO $db, array $user): never
             u.id'
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    $emojiRows = $db->query(
-        'SELECT user_id, profile_emoji FROM arbr_user_preferences'
-    )->fetchAll(PDO::FETCH_KEY_PAIR);
+    $preferenceRows = [];
+    $preferenceQuery = $db->query(
+        'SELECT user_id, profile_emoji, profile_bio
+         FROM arbr_user_preferences'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($preferenceQuery as $preferenceRow) {
+        $preferenceRows[(int)$preferenceRow['user_id']] = $preferenceRow;
+    }
+
     foreach ($people as &$person) {
-        $person['profile_emoji'] = $emojiRows[(int)$person['id']] ?? '🌳';
+        $personPreferences = $preferenceRows[(int)$person['id']] ?? [];
+        $person['profile_emoji'] = $personPreferences['profile_emoji'] ?? '🌳';
+        $person['profile_bio'] = $personPreferences['profile_bio'] ?? '';
         $person['id'] = (int)$person['id'];
         $person['position_x'] = (float)$person['position_x'];
         $person['position_y'] = (float)$person['position_y'];
@@ -734,7 +755,8 @@ function apiBootstrap(PDO $db, array $user): never
             'admin_role' => $user['admin_role'],
             'is_director' => $isDirector,
             'is_admin' => apiIsAdmin($user),
-            'profile_emoji' => $emojiRows[$user['id']] ?? '🌳',
+            'profile_emoji' => $preferenceRows[$user['id']]['profile_emoji'] ?? '🌳',
+            'profile_bio' => $preferenceRows[$user['id']]['profile_bio'] ?? '',
             'balance' => $ownBalance,
         ],
 
@@ -784,6 +806,110 @@ try {
     );
 
     switch ($action) {
+        case 'save_profile': {
+            apiEnsureUserPreferencesTable($db);
+
+            $targetUserId = apiId($input['user_id'] ?? null) ?? $user['id'];
+            $isOwnProfile = $targetUserId === $user['id'];
+
+            if (!$isOwnProfile && !apiIsDirector($user)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Редактировать профили других участников может только директор ARBR.',
+                ], 403);
+            }
+
+            $displayName = apiText($input['display_name'] ?? '', 120);
+            $bio = apiText($input['bio'] ?? '', 2000);
+            $hasRole = array_key_exists('role', $input);
+
+            if ($displayName === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите имя для профиля.',
+                ], 400);
+            }
+
+            $targetStmt = $db->prepare(
+                'SELECT id
+                 FROM arbr_users
+                 WHERE id = :id
+                   AND status = "active"
+                   AND LOWER(role) IN ("director", "employee")
+                 LIMIT 1'
+            );
+            $targetStmt->execute([':id' => $targetUserId]);
+
+            if (!$targetStmt->fetchColumn()) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Участник не найден.',
+                ], 404);
+            }
+
+            if ($hasRole) {
+                if (!apiIsDirector($user)) {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Изменять роли участников может только директор ARBR.',
+                    ], 403);
+                }
+
+                $newRole = strtolower(apiText($input['role'] ?? '', 32));
+                if (!in_array($newRole, ['director', 'employee'], true)) {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Недопустимая роль участника.',
+                    ], 400);
+                }
+
+                $roleStmt = $db->prepare(
+                    'UPDATE arbr_users SET role = :role WHERE id = :id'
+                );
+                $roleStmt->execute([
+                    ':role' => $newRole,
+                    ':id' => $targetUserId,
+                ]);
+            }
+
+            $nameStmt = $db->prepare(
+                'UPDATE arbr_users
+                 SET display_name = :display_name
+                 WHERE id = :id'
+            );
+            $nameStmt->execute([
+                ':display_name' => $displayName,
+                ':id' => $targetUserId,
+            ]);
+
+            $bioStmt = $db->prepare(
+                'INSERT INTO arbr_user_preferences
+                    (user_id, profile_emoji, profile_bio)
+                 VALUES
+                    (:user_id, "🌳", :bio)
+                 ON DUPLICATE KEY UPDATE
+                    profile_bio = VALUES(profile_bio)'
+            );
+            $bioStmt->execute([
+                ':user_id' => $targetUserId,
+                ':bio' => $bio,
+            ]);
+
+            $roleResultStmt = $db->prepare(
+                'SELECT role FROM arbr_users WHERE id = :id LIMIT 1'
+            );
+            $roleResultStmt->execute([':id' => $targetUserId]);
+            $savedRole = (string)$roleResultStmt->fetchColumn();
+
+            apiResponse([
+                'ok' => true,
+                'user_id' => $targetUserId,
+                'display_name' => $displayName,
+                'profile_bio' => $bio,
+                'role' => $savedRole,
+            ]);
+        }
+
         case 'save_profile_emoji': {
             apiEnsureUserPreferencesTable($db);
             $emoji = apiText($input['emoji'] ?? '', 16);
