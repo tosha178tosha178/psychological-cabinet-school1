@@ -1259,6 +1259,69 @@ function closeSection(){
   if(previousFocus&&typeof previousFocus.focus==="function")previousFocus.focus({preventScroll:true});
   requestAnimationFrame(resizeMapSvg);
 }
+let productTourIndex=0;
+let productTourPreviousFocus=null;
+let productTourCurrentTarget=null;
+function productTourSteps(){
+  const steps=[
+    {selector:"#mapViewport",title:"Карта мультиагентной сети",text:"Это главное рабочее пространство ARBR. Здесь отображаются директор, сотрудники и агенты в виде узлов. Перемещай карту, приближай и отдаляй её, чтобы изучать структуру команды.",tip:"Нажми на узел участника, чтобы открыть его личную карточку и посмотреть доступную информацию."},
+    {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
+    {selector:".nav-btn[data-section=\"agents\"]",title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
+    {selector:".nav-btn[data-section=\"overview\"]",title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
+    {selector:".nav-btn.map-app-launch",title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
+    {selector:"#headerWalletButton",title:"Баланс ARBR и кошелёк",text:"В верхней панели отображается внутренний баланс ARBR твоего аккаунта. Нажатие открывает настройки адреса Rabby Wallet.",tip:"Внутренний баланс в Agent Hub — это учёт начислений в системе, а не автоматический перевод токенов в блокчейне."},
+    {selector:"#headerAddTask",title:"Управление командой",text:"Директору доступна кнопка «＋»: через неё можно создавать сотрудников и агентов. Права и доступные действия зависят от роли аккаунта.",tip:"Если ты вошёл не как директор, этот элемент может быть скрыт."},
+    {selector:".header-right button[onclick=\"exportData()\"]",title:"Экспорт данных",text:"Кнопка со стрелкой в верхней панели сохраняет экспорт данных сети в JSON. Это полезно для резервной копии и переноса информации.",tip:"Храни экспортированные файлы в надёжном месте."}
+  ];
+  return steps.filter(s=>s.selector!=="#headerAddTask"||!$("headerAddTask")?.classList.contains("hidden"));
+}
+function renderProductTourStep(){
+  const steps=productTourSteps();
+  if(!steps.length)return;
+  productTourIndex=Math.max(0,Math.min(productTourIndex,steps.length-1));
+  if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
+  document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
+  const step=steps[productTourIndex];
+  productTourCurrentTarget=document.querySelector(step.selector);
+  if(productTourCurrentTarget){
+    productTourCurrentTarget.classList.add("tour-target");
+    const parent=productTourCurrentTarget.closest("header,.bottom-nav,#mapPanel");
+    if(parent)parent.classList.add("tour-raised");
+  }
+  $("tourTitle").textContent=step.title;
+  $("tourDescription").textContent=step.text;
+  $("tourTip").textContent=step.tip;
+  $("tourStepCount").textContent="Шаг "+(productTourIndex+1)+" из "+steps.length;
+  $("tourProgressBar").style.width=(((productTourIndex+1)/steps.length)*100)+"%";
+  $("tourBackButton").disabled=productTourIndex===0;
+  $("tourBackButton").style.opacity=productTourIndex===0?".45":"1";
+  $("tourNextButton").textContent=productTourIndex===steps.length-1?"Завершить ✓":"Далее →";
+}
+function startProductTour(){
+  if(!$("productTour"))return;
+  if(!$("treeMapApp")?.classList.contains("hidden"))closeTreeMapApp();
+  if(!overlay.classList.contains("hidden"))closeSection();
+  productTourPreviousFocus=document.activeElement;
+  productTourIndex=0;
+  $("productTour").classList.remove("hidden");
+  renderProductTourStep();
+}
+function changeProductTourStep(direction){
+  const steps=productTourSteps();
+  const next=productTourIndex+direction;
+  if(next<0)return;
+  if(next>=steps.length){closeProductTour();return}
+  productTourIndex=next;
+  renderProductTourStep();
+}
+function closeProductTour(){
+  $("productTour")?.classList.add("hidden");
+  if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
+  productTourCurrentTarget=null;
+  document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
+  if(productTourPreviousFocus&&typeof productTourPreviousFocus.focus==="function")productTourPreviousFocus.focus({preventScroll:true});
+}
+$("productTour")?.addEventListener("click",event=>{if(event.target===$("productTour"))closeProductTour()});
 let treeMapPreviousFocus=null;
 function openTreeMapApp(){
   const app=$("treeMapApp");
@@ -1280,7 +1343,8 @@ function closeTreeMapApp(){
 $("treeMapApp")?.addEventListener("click",e=>{if(e.target===$("treeMapApp"))closeTreeMapApp()});
 overlay.addEventListener("click",e=>{if(e.target===overlay)closeSection()});
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&!$("treeMapApp")?.classList.contains("hidden"))closeTreeMapApp();
+  if(e.key==="Escape"&&!$("productTour")?.classList.contains("hidden"))closeProductTour();
+  else if(e.key==="Escape"&&!$("treeMapApp")?.classList.contains("hidden"))closeTreeMapApp();
   else if(e.key==="Escape"&&!overlay.classList.contains("hidden"))closeSection();
   if(e.key==="Escape"&&!$("agentDetailOverlay").classList.contains("hidden"))closeAgentDetail();
 });
