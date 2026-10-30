@@ -104,7 +104,7 @@ try {
         exit;
     }
 
-    if (!in_array($role, ['director', 'admin', 'employee'], true)) {
+    if (!in_array($role, ['director', 'admin', 'employee', 'tester', 'marketer', 'it', 'accountant'], true)) {
         $_SESSION = [];
         session_destroy();
 
