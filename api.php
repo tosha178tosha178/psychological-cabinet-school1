@@ -1052,7 +1052,10 @@ try {
                 if (
                     !$target
                     || $target['status'] !== 'active'
-                    || !in_array(strtolower((string)$target['role']), ['employee', 'tester', 'marketer', 'it', 'accountant'], true)
+                    || !(
+                        in_array(strtolower((string)$target['role']), ['employee', 'tester', 'marketer', 'it', 'accountant'], true)
+                        || ((int)$target['id'] === (int)$user['id'] && strtolower((string)$target['role']) === 'director')
+                    )
                 ) {
                     $db->rollBack();
                     apiResponse(['ok' => false, 'error' => 'Активный аккаунт сотрудника не найден.'], 404);
