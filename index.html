@@ -308,9 +308,16 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-demo-mode .tour-card h2{font-size:25px}
 .tour-overlay.tour-demo-mode .tour-card p{font-size:16px}
 #mapNodes .node.tour-glow-demo{position:relative!important;z-index:1000!important;transform:scale(1.18);outline:3px solid rgba(255,255,255,.9);outline-offset:9px;transition:transform .25s ease,outline-color .25s ease;filter:drop-shadow(0 0 14px rgba(255,255,255,.65))}
-#mapNodes .node.tour-glow-demo.has-new{outline-color:#ff526b!important;box-shadow:0 0 0 8px #ff526b66,0 0 30px #ff526bcc!important}
-#mapNodes .node.tour-glow-demo.tour-glow-blue{outline-color:#55baff!important;box-shadow:0 0 0 8px #55baff66,0 0 30px #55baffcc!important}
-#mapNodes .node.tour-glow-demo.tour-glow-blue.busy{outline-color:#55baff!important;box-shadow:0 0 0 8px #55baff66,0 0 30px #55baffcc!important}
+#mapNodes .node.tour-glow-demo.has-new{outline-color:#ff526b!important;animation:arbrTourRedHalo 1.35s ease-in-out infinite!important}
+#mapNodes .node.tour-glow-demo.tour-glow-blue{outline-color:#55baff!important;animation:arbrTourBlueHalo 1.35s ease-in-out infinite!important}
+@keyframes arbrTourRedHalo{
+  0%,100%{outline-color:#ff526b;box-shadow:0 0 0 5px #ff526b44,0 0 16px #ff526b88;filter:drop-shadow(0 0 7px #ff526b88)}
+  50%{outline-color:#ff8494;box-shadow:0 0 0 11px #ff526b88,0 0 34px #ff526b;filter:drop-shadow(0 0 18px #ff526b)}
+}
+@keyframes arbrTourBlueHalo{
+  0%,100%{outline-color:#55baff;box-shadow:0 0 0 5px #55baff44,0 0 16px #55baff88;filter:drop-shadow(0 0 7px #55baff88)}
+  50%{outline-color:#9bdcff;box-shadow:0 0 0 11px #55baff88,0 0 34px #55baff;filter:drop-shadow(0 0 18px #55baff)}
+}
 .tour-overlay.tour-person-demo-mode{z-index:10060!important;align-items:flex-start!important;justify-content:flex-end!important;padding:78px 22px 20px;background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
 .tour-overlay.tour-person-demo-mode .tour-card{width:min(390px,calc(100vw - 32px));pointer-events:auto}
 .tour-overlay.tour-person-demo-mode .tour-card p{font-size:16px}
@@ -2079,6 +2086,12 @@ function renderMap(){
     el.querySelector(".node-status").textContent=statusLabel(status);
     el.querySelector(".node-status").className="node-status "+status;
     el.classList.toggle("busy",status==="work");el.classList.toggle("selected",selectedNode===id);
+    if(el===productTourGlowDemoNode&&productTourGlowDemoPhase){
+      el.classList.add("tour-glow-demo");
+      el.classList.toggle("has-new",productTourGlowDemoPhase==="red");
+      el.classList.toggle("busy",productTourGlowDemoPhase==="blue");
+      el.classList.toggle("tour-glow-blue",productTourGlowDemoPhase==="blue");
+    }
     el.setAttribute("aria-label",a.name+", "+statusLabel(status));
     el.setAttribute("role","button");el.setAttribute("tabindex","0");
     el.title=a.name+" — нажми для карточки; перетащи для перемещения";
