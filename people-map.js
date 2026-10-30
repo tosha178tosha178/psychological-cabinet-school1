@@ -461,27 +461,40 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
-      /* В работе — яркая алмазно-синяя линия по периметру; цвет самого агента не меняем. */
+      /* Активный узел: толстая контрастная алмазно-синяя линия по периметру.
+         Фон, текст и иконка агента остаются без изменений. */
       .node.busy {
-        border:2px solid #8fc5ff!important;
-        animation:arbrBusyDiamondBorder 1.05s ease-in-out infinite!important;
+        border:4px solid #e8f6ff!important;
+        outline:2px solid #278cff!important;
+        outline-offset:3px!important;
+        animation:arbrBusyDiamondBorder .9s ease-in-out infinite!important;
+        box-shadow:
+          0 0 0 3px rgba(33,133,255,.95),
+          0 0 12px 5px rgba(125,195,255,1),
+          0 0 28px 11px rgba(40,125,255,.98),
+          0 0 55px 18px rgba(20,80,255,.8),
+          inset 0 0 0 1px rgba(255,255,255,.95)!important;
       }
 
       @keyframes arbrBusyDiamondBorder {
-        0%,100% { border-color:#438fff; }
-        50% { border-color:#f0f8ff; }
+        0%,100% { border-color:#4a9aff;outline-color:#176cff;filter:brightness(1.05); }
+        50% { border-color:#fff;outline-color:#9bd4ff;filter:brightness(1.65); }
       }
 
       .node.busy:after {
-        content:"";position:absolute;inset:-9px;
-        border:2px solid rgba(137,195,255,.98);border-radius:23px;
-        box-shadow:0 0 10px rgba(105,180,255,1),0 0 25px rgba(58,139,255,1),0 0 48px rgba(30,103,255,.9),inset 0 0 13px rgba(194,226,255,.42);
-        pointer-events:none;animation:arbrBusyDiamondHalo 1.05s ease-in-out infinite;
+        content:"";position:absolute;inset:-12px;
+        border:3px solid #75baff;border-radius:25px;
+        box-shadow:
+          0 0 12px 3px #b8ddff,
+          0 0 28px 8px rgba(49,139,255,1),
+          0 0 52px 15px rgba(20,85,255,.95);
+        pointer-events:none;
+        animation:arbrBusyDiamondHalo .9s ease-in-out infinite;
       }
 
       @keyframes arbrBusyDiamondHalo {
-        0%,100% { opacity:.58;transform:scale(1); }
-        50% { opacity:1;transform:scale(1.045); }
+        0%,100% { opacity:.72;transform:scale(1); }
+        50% { opacity:1;transform:scale(1.07); }
       }
 
       /* Новые задачи получают отдельный красно-изумрудный ореол. */
@@ -499,8 +512,10 @@
       /* Если у агента одновременно есть новые и активные задачи:
          синий цвет показывает работу, красный ореол — новую задачу. */
       .node.busy.has-new {
-        border:2px solid #8fc5ff!important;
-        animation:arbrBusyDiamondBorder 1.05s ease-in-out infinite!important;
+        border:4px solid #e8f6ff!important;
+        outline:2px solid #278cff!important;
+        outline-offset:3px!important;
+        animation:arbrBusyDiamondBorder .9s ease-in-out infinite!important;
       }
       .node.busy.has-new:after {
         border-color:rgba(255,75,96,.9);
