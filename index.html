@@ -308,8 +308,9 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-demo-mode .tour-card h2{font-size:25px}
 .tour-overlay.tour-demo-mode .tour-card p{font-size:16px}
 #mapNodes .node.tour-glow-demo{position:relative!important;z-index:1000!important;transform:scale(1.18);outline:3px solid rgba(255,255,255,.9);outline-offset:9px;transition:transform .25s ease,outline-color .25s ease;filter:drop-shadow(0 0 14px rgba(255,255,255,.65))}
-#mapNodes .node.tour-glow-demo.has-new{outline-color:#ff526b!important;animation:arbrTourRedHalo 1.35s ease-in-out infinite!important}
-#mapNodes .node.tour-glow-demo.tour-glow-blue{outline-color:#55baff!important;animation:arbrTourBlueHalo 1.35s ease-in-out infinite!important}
+#mapNodes .node.tour-glow-demo.tour-glow-red,
+#mapNodes .node.tour-glow-demo.has-new{outline:3px solid #ff526b!important;outline-color:#ff526b!important;animation:arbrTourRedHalo 1.1s ease-in-out infinite!important}
+#mapNodes .node.tour-glow-demo.tour-glow-blue{outline:3px solid #55baff!important;outline-color:#55baff!important;animation:arbrTourBlueHalo 1.1s ease-in-out infinite!important}
 @keyframes arbrTourRedHalo{
   0%,100%{outline-color:#ff526b;box-shadow:0 0 0 5px #ff526b44,0 0 16px #ff526b88;filter:drop-shadow(0 0 7px #ff526b88)}
   50%{outline-color:#ff8494;box-shadow:0 0 0 11px #ff526b88,0 0 34px #ff526b;filter:drop-shadow(0 0 18px #ff526b)}
@@ -1290,7 +1291,7 @@ function stopProductTourGlowDemo(){
   if(node&&productTourGlowDemoOriginal&&node.isConnected){
     node.classList.toggle("has-new",productTourGlowDemoOriginal.hasNew);
     node.classList.toggle("busy",productTourGlowDemoOriginal.busy);
-    node.classList.remove("tour-glow-demo","tour-glow-blue");
+    node.classList.remove("tour-glow-demo","tour-glow-blue","tour-glow-red");
     node.style.zIndex=productTourGlowDemoOriginal.zIndex;
     node.style.transform=productTourGlowDemoOriginal.transform;
   }
@@ -1334,9 +1335,9 @@ function setProductTourGlowPhase(phase){
   const node=productTourGlowDemoNode;
   if(!node||!node.isConnected)return;
   productTourGlowDemoPhase=phase;
-  node.classList.remove("has-new","busy","tour-glow-blue");
+  node.classList.remove("has-new","busy","tour-glow-blue","tour-glow-red");
   if(phase==="red"){
-    node.classList.add("has-new");
+    node.classList.add("has-new","tour-glow-red");
     $("tourDescription").textContent="Сначала агент подсвечен КРАСНЫМ ореолом. Это означает, что у данного направления есть новые задачи — сотрудник может открыть агента и взять доступную задачу в работу.";
     $("tourTip").textContent="Красный = есть свободные новые задачи. Прочитай пояснение и нажми «Далее», чтобы увидеть синий ореол.";
   }else{
@@ -2089,6 +2090,7 @@ function renderMap(){
     if(el===productTourGlowDemoNode&&productTourGlowDemoPhase){
       el.classList.add("tour-glow-demo");
       el.classList.toggle("has-new",productTourGlowDemoPhase==="red");
+      el.classList.toggle("tour-glow-red",productTourGlowDemoPhase==="red");
       el.classList.toggle("busy",productTourGlowDemoPhase==="blue");
       el.classList.toggle("tour-glow-blue",productTourGlowDemoPhase==="blue");
     }
