@@ -877,7 +877,7 @@
 
     content.innerHTML = `
       <div class="arbr-person-avatar">
-        ${director ? '👑' : '👤'}
+        ${escapeHtml(profileEmoji)}
       </div>
 
       <h3>${escapeHtml(personName(person))}</h3>
