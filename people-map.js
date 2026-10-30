@@ -461,23 +461,24 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
-      /* В работе — синий индикатор статуса и синяя подсветка узла. */
+      /* В работе — насыщенный изумрудный ореол с мягким мерцанием. */
       .node.busy {
-        border-color:rgba(83,177,255,.98)!important;
-        animation:arbrBusyBluePulse 2s ease-in-out infinite!important;
-        box-shadow:0 0 15px rgba(54,145,255,.42),0 0 27px rgba(35,220,200,.22),inset 0 0 16px rgba(65,160,255,.10)!important;
+        border-color:rgba(91,255,174,.98)!important;
+        background:linear-gradient(145deg,rgba(16,91,55,.99),rgba(5,48,31,.99))!important;
+        animation:arbrBusyEmeraldPulse 2.4s ease-in-out infinite!important;
+        box-shadow:0 0 17px rgba(28,231,132,.52),0 0 32px rgba(19,190,105,.32),inset 0 0 18px rgba(83,255,168,.16)!important;
       }
 
-      @keyframes arbrBusyBluePulse {
-        0%,100% { box-shadow:0 0 10px rgba(54,145,255,.28),0 0 18px rgba(35,220,200,.16); }
-        50% { box-shadow:0 0 21px rgba(54,145,255,.58),0 0 34px rgba(35,220,200,.32); }
+      @keyframes arbrBusyEmeraldPulse {
+        0%,100% { box-shadow:0 0 12px rgba(28,231,132,.38),0 0 22px rgba(19,190,105,.22),inset 0 0 12px rgba(83,255,168,.10); }
+        50% { box-shadow:0 0 25px rgba(48,255,153,.88),0 0 44px rgba(19,210,116,.58),inset 0 0 20px rgba(113,255,184,.22); }
       }
 
       .node.busy:after {
-        content:"";position:absolute;inset:-6px;
-        border:1px solid rgba(83,177,255,.72);border-radius:20px;
-        box-shadow:0 0 15px rgba(54,145,255,.38),0 0 24px rgba(35,220,200,.22);
-        pointer-events:none;animation:arbrBusyHalo 2s ease-in-out infinite;
+        content:"";position:absolute;inset:-7px;
+        border:1px solid rgba(91,255,174,.9);border-radius:21px;
+        box-shadow:0 0 16px rgba(34,235,137,.62),0 0 31px rgba(20,190,111,.42);
+        pointer-events:none;animation:arbrBusyHalo 2.4s ease-in-out infinite;
       }
 
       /* Новые задачи получают отдельный красно-изумрудный ореол. */
@@ -493,10 +494,10 @@
       }
 
       /* Если у агента одновременно есть новые и активные задачи:
-         синий цвет показывает статус «В работе», красный ореол — новую задачу. */
+         изумрудный цвет показывает работу, красный ореол — новую задачу. */
       .node.busy.has-new {
-        border-color:rgba(83,177,255,.98)!important;
-        animation:arbrBusyBluePulse 2s ease-in-out infinite!important;
+        border-color:rgba(91,255,174,.98)!important;
+        animation:arbrBusyEmeraldPulse 2.4s ease-in-out infinite!important;
       }
       .node.busy.has-new:after {
         border-color:rgba(255,75,96,.9);
