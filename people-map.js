@@ -762,6 +762,20 @@
   }
 
   function ensurePersonDrawer() {
+    if (!$('#arbrPersonEmojiStyles')) {
+      const style = document.createElement('style');
+      style.id = 'arbrPersonEmojiStyles';
+      style.textContent = `
+        .arbr-person-emoji-editor{margin:12px 0 16px;padding:12px;border:1px solid #28533d;border-radius:13px;background:#0b2118}
+        .arbr-person-emoji-editor>small{display:block;margin-bottom:9px;color:#a8c6b4;font-size:11px}
+        .arbr-person-emoji-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+        .arbr-person-emoji-option{height:38px;border:1px solid #28533d;border-radius:9px;background:#102a20;font-size:21px}
+        .arbr-person-emoji-option.active{border-color:#7df4ba;background:#174a32;box-shadow:0 0 12px #59e6a544}
+        .arbr-person-emoji-option:disabled{opacity:.55;cursor:wait}
+      `;
+      document.head.appendChild(style);
+    }
+
     if ($('#arbrPersonDrawer')) return;
 
     const backdrop = document.createElement('div');
@@ -879,6 +893,14 @@
       <div class="arbr-person-avatar">
         ${escapeHtml(profileEmoji)}
       </div>
+      ${isSelf ? `
+        <div class="arbr-person-emoji-editor">
+          <small>Изменить иконку профиля</small>
+          <div class="arbr-person-emoji-grid">
+${emojiButtons}
+          </div>
+        </div>
+      ` : ''}
 
       <h3>${escapeHtml(personName(person))}</h3>
 
@@ -955,6 +977,28 @@
         </div>
       ` : ''}
     `;
+  }
+
+  async function chooseOwnProfileEmoji(emoji) {
+    const allowed = ${JSON.stringify(emojis)};
+    if (!allowed.includes(emoji)) return;
+
+    const person = state.people.find(item => number(item.id) === currentUserId());
+    if (!person) return;
+
+    document.querySelectorAll('.arbr-person-emoji-option').forEach(button => { button.disabled = true; });
+    try {
+      await apiPost({ action: 'save_profile_emoji', emoji });
+      person.profile_emoji = emoji;
+      if (state.user) state.user.profile_emoji = emoji;
+      renderPeople();
+      renderPersonCard(person);
+      notify('Иконка профиля обновлена.');
+    } catch (error) {
+      notify(error.message || 'Не удалось сохранить иконку профиля.', 'error');
+    } finally {
+      document.querySelectorAll('.arbr-person-emoji-option').forEach(button => { button.disabled = false; });
+    }
   }
 
   function closePersonCard() {
@@ -1492,6 +1536,8 @@
   } else {
     initialize();
   }
+
+  window.ARBRPeopleMapChooseEmoji = chooseOwnProfileEmoji;
 
   window.ARBRPeopleMap = {
     reload: loadData,
