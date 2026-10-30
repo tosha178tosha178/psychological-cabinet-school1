@@ -986,7 +986,7 @@ try {
                  FROM arbr_users
                  WHERE id = :id
                    AND status = "active"
-                   AND LOWER(role) IN ("director", "employee")
+                   AND LOWER(role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
                  LIMIT 1'
             );
 
