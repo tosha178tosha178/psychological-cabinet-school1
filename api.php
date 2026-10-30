@@ -966,6 +966,30 @@ try {
 
     $user = apiUser($db);
 
+    if ($method === 'GET' && $action === 'tutorial_reward_status') {
+        apiEnsureBalanceTransactionsTable($db);
+        $role = strtolower((string)($user['role'] ?? ''));
+        if (!apiIsDirector($user) && !in_array($role, ['employee', 'tester', 'marketer', 'it', 'accountant'], true)) {
+            apiResponse(['ok' => false, 'error' => 'Награда доступна участникам команды ARBR.'], 403);
+        }
+        $referenceKey = 'tutorial_reward_150_v1_user_' . (int)$user['id'];
+        $rewardStmt = $db->prepare(
+            'SELECT id FROM arbr_balance_transactions
+             WHERE reference_key = :reference_key AND user_id = :user_id
+             LIMIT 1'
+        );
+        $rewardStmt->execute([
+            ':reference_key' => $referenceKey,
+            ':user_id' => (int)$user['id'],
+        ]);
+        apiResponse([
+            'ok' => true,
+            'received' => (bool)$rewardStmt->fetch(PDO::FETCH_ASSOC),
+            'amount' => 150,
+            'currency' => 'ARBR',
+        ]);
+    }
+
     if ($method === 'GET' && $action === 'bootstrap') {
         apiBootstrap($db, $user);
     }
@@ -993,6 +1017,118 @@ try {
     );
 
     switch ($action) {
+        case 'claim_tutorial_reward': {
+            apiEnsureBalanceTransactionsTable($db);
+            $role = strtolower((string)($user['role'] ?? ''));
+            if (!apiIsDirector($user) && !in_array($role, ['employee', 'tester', 'marketer', 'it', 'accountant'], true)) {
+                apiResponse(['ok' => false, 'error' => 'Награда доступна участникам команды ARBR.'], 403);
+            }
+
+            $userId = (int)$user['id'];
+            $referenceKey = 'tutorial_reward_150_v1_user_' . $userId;
+            $db->beginTransaction();
+            try {
+                // Блокировка строки пользователя исключает двойное начисление
+                // при двух одновременных нажатиях с разных вкладок.
+                $userLock = $db->prepare(
+                    'SELECT id, status FROM arbr_users WHERE id = :id LIMIT 1 FOR UPDATE'
+                );
+                $userLock->execute([':id' => $userId]);
+                $lockedUser = $userLock->fetch(PDO::FETCH_ASSOC);
+                if (!$lockedUser || $lockedUser['status'] !== 'active') {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Аккаунт неактивен. Войдите снова.'], 403);
+                }
+
+                $existingStmt = $db->prepare(
+                    'SELECT id FROM arbr_balance_transactions
+                     WHERE reference_key = :reference_key AND user_id = :user_id
+                     LIMIT 1'
+                );
+                $existingStmt->execute([
+                    ':reference_key' => $referenceKey,
+                    ':user_id' => $userId,
+                ]);
+                $existing = $existingStmt->fetch(PDO::FETCH_ASSOC);
+
+                if ($existing) {
+                    $balanceStmt = $db->prepare(
+                        'SELECT amount FROM arbr_balances
+                         WHERE user_id = :user_id ORDER BY id DESC LIMIT 1'
+                    );
+                    $balanceStmt->execute([':user_id' => $userId]);
+                    $balance = $balanceStmt->fetchColumn();
+                    $db->commit();
+                    apiResponse([
+                        'ok' => true,
+                        'received' => true,
+                        'amount' => 150,
+                        'currency' => 'ARBR',
+                        'balance' => $balance !== false ? $balance : '0',
+                        'message' => 'Награда за обучение уже находится на вашем балансе.',
+                    ]);
+                }
+
+                $balanceStmt = $db->prepare(
+                    'SELECT id, amount FROM arbr_balances
+                     WHERE user_id = :user_id ORDER BY id DESC LIMIT 1 FOR UPDATE'
+                );
+                $balanceStmt->execute([':user_id' => $userId]);
+                $balanceRow = $balanceStmt->fetch(PDO::FETCH_ASSOC);
+                $before = $balanceRow && $balanceRow['amount'] !== null
+                    ? (float)$balanceRow['amount'] : 0.0;
+                $after = $before + 150;
+                $afterSql = number_format($after, 6, '.', '');
+
+                if ($balanceRow) {
+                    $balanceId = (int)$balanceRow['id'];
+                    $saveBalance = $db->prepare(
+                        'UPDATE arbr_balances
+                         SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP
+                         WHERE id = :id'
+                    );
+                    $saveBalance->execute([':amount' => $afterSql, ':id' => $balanceId]);
+                } else {
+                    $saveBalance = $db->prepare(
+                        'INSERT INTO arbr_balances (user_id, amount, currency, updated_at)
+                         VALUES (:user_id, :amount, "ARBR", CURRENT_TIMESTAMP)'
+                    );
+                    $saveBalance->execute([':user_id' => $userId, ':amount' => $afterSql]);
+                    $balanceId = (int)$db->lastInsertId();
+                }
+
+                $log = $db->prepare(
+                    'INSERT INTO arbr_balance_transactions
+                        (balance_id, user_id, amount, transaction_type, description, reference_key, created_by)
+                     VALUES
+                        (:balance_id, :user_id, "150.0000", "credit", :description, :reference_key, :created_by)'
+                );
+                $log->execute([
+                    ':balance_id' => $balanceId,
+                    ':user_id' => $userId,
+                    ':description' => 'Награда ARBR за первое прохождение обучения Agent Hub',
+                    ':reference_key' => $referenceKey,
+                    ':created_by' => $userId,
+                ]);
+
+                $db->commit();
+                apiResponse([
+                    'ok' => true,
+                    'received' => false,
+                    'amount_added' => '150.0000',
+                    'amount' => 150,
+                    'balance' => $afterSql,
+                    'currency' => 'ARBR',
+                    'message' => 'Награда за первое прохождение обучения начислена.',
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
         case 'credit_employee_balance': {
             apiRequireDirector($user);
             apiEnsureBalanceTransactionsTable($db);
