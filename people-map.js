@@ -558,6 +558,12 @@
         transition:transform .28s ease,visibility .28s ease;
       }
 
+      #arbrPersonDrawer.arbr-person-drawer,
+      #arbrPersonDrawer.arbr-person-drawer.open {
+        right:0!important;
+        left:auto!important;
+      }
+
       .arbr-person-drawer.open {
         transform:translateX(0);
         visibility:visible;
