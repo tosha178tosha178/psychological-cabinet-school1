@@ -692,11 +692,15 @@ function apiBootstrap(PDO $db, array $user): never
     );
     $balanceStmt->execute([':user_id' => $user['id']]);
     $balanceRow = $balanceStmt->fetch(PDO::FETCH_ASSOC);
-    $ownBalance = $balanceRow ? [
-        'amount' => $balanceRow['amount'],
-        'currency' => $balanceRow['currency'],
-        'updated_at' => $balanceRow['updated_at'],
-    ] : null;
+    $ownBalance = [
+        'amount' => ($balanceRow && $balanceRow['amount'] !== null && $balanceRow['amount'] !== '')
+            ? $balanceRow['amount']
+            : '0',
+        'currency' => ($balanceRow && !empty($balanceRow['currency']))
+            ? $balanceRow['currency']
+            : 'ARBR',
+        'updated_at' => $balanceRow['updated_at'] ?? null,
+    ];
 
     apiResponse([
         'ok' => true,
