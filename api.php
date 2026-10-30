@@ -382,6 +382,26 @@ function apiReleaseUserAgentLink(
         return;
     }
 
+    // Keep the person-agent edge while another active task for
+    // the same agent is still assigned to this user.
+    $activeStmt = $db->prepare(
+        'SELECT COUNT(*)
+         FROM arbr_task_assignments aa
+         INNER JOIN arbr_tasks t ON t.id = aa.task_id
+         WHERE aa.assigned_user_id = :user_id
+           AND t.assigned_agent_id = :agent_id
+           AND t.status IN ("work", "review")'
+    );
+
+    $activeStmt->execute([
+        ':user_id' => $userId,
+        ':agent_id' => $agentId,
+    ]);
+
+    if ((int)$activeStmt->fetchColumn() > 0) {
+        return;
+    }
+
     $stmt = $db->prepare(
         'DELETE FROM arbr_user_agent_links
          WHERE user_id = :user_id
@@ -1660,6 +1680,12 @@ try {
                         OR target_agent_id = :id'
                 );
 
+                $stmt->execute([':id' => $id]);
+
+                // Remove any remaining person-agent rows for this agent.
+                $stmt = $db->prepare(
+                    'DELETE FROM arbr_user_agent_links WHERE agent_id = :id'
+                );
                 $stmt->execute([':id' => $id]);
 
                 $stmt = $db->prepare(
