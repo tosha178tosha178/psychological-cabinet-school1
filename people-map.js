@@ -151,6 +151,13 @@
   }
 
   function activeTask(person) {
+    const currentTask = person.current_task &&
+      typeof person.current_task === 'object'
+      ? person.current_task
+      : null;
+
+    if (currentTask) return currentTask;
+
     if (
       person.active_task_title ||
       person.active_task_id
@@ -438,9 +445,27 @@
       }
 
       .node.busy {
+        border-color:rgba(255,83,108,.98)!important;
         box-shadow:
-          0 0 17px rgba(40,150,255,.38),
-          0 0 28px rgba(35,220,160,.22)!important;
+          0 0 16px rgba(255,65,92,.52),
+          0 0 27px rgba(35,220,160,.42),
+          inset 0 0 16px rgba(35,220,160,.12)!important;
+      }
+
+      .node.busy:after {
+        content:"";
+        position:absolute;
+        inset:-6px;
+        border:1px solid rgba(255,83,108,.78);
+        border-radius:20px;
+        box-shadow:0 0 16px rgba(255,65,92,.38),0 0 25px rgba(35,220,160,.38);
+        pointer-events:none;
+        animation:arbrBusyHalo 2s ease-in-out infinite;
+      }
+
+      @keyframes arbrBusyHalo {
+        0%,100% { opacity:.42;transform:scale(1); }
+        50% { opacity:1;transform:scale(1.035); }
       }
 
       @keyframes arbrNewPulse {
@@ -1109,26 +1134,13 @@
       number(item.dataset.agentId) === number(agent.id)
     );
 
-    if (node) {
-      return {
-        x: node.offsetLeft + node.offsetWidth / 2,
-        y: node.offsetTop + node.offsetHeight / 2
-      };
-    }
+    // Не создаём линию к виртуальной точке, если узел удалён.
+    if (!node || !node.isConnected) return null;
 
-    if (typeof window.getNodePosition === 'function') {
-      const index = state.agents.indexOf(agent);
-      const pos = window.getNodePosition(agent.id, index);
-
-      if (pos) {
-        return {
-          x: number(pos.x) + 80,
-          y: number(pos.y) + 43
-        };
-      }
-    }
-
-    return null;
+    return {
+      x: node.offsetLeft + node.offsetWidth / 2,
+      y: node.offsetTop + node.offsetHeight / 2
+    };
   }
 
   function personNodeCenter(person) {
@@ -1190,6 +1202,39 @@
 
       if (!person || !agent) return;
 
+      // Линия соответствует только тому агенту, по которому
+      // у участника есть активная задача work/review.
+      const activeAgentIds = new Set();
+
+      state.tasks.forEach(task => {
+        const assignedUserId = number(
+          task.assigned_user_id ??
+          task.user_id ??
+          task.executor_id ??
+          task.assigned_to
+        );
+        const status = String(task.status || '').toLowerCase();
+
+        if (
+          assignedUserId === number(person.id) &&
+          ['work', 'review'].includes(status) &&
+          number(task.assigned_agent_id) > 0
+        ) {
+          activeAgentIds.add(number(task.assigned_agent_id));
+        }
+      });
+
+      const currentTask = activeTask(person);
+      if (
+        currentTask &&
+        ['work', 'review'].includes(String(currentTask.status || 'work').toLowerCase()) &&
+        number(currentTask.assigned_agent_id) > 0
+      ) {
+        activeAgentIds.add(number(currentTask.assigned_agent_id));
+      }
+
+      if (!activeAgentIds.has(number(link.agent_id))) return;
+
       const a = personNodeCenter(person);
       const b = agentNodeCenter(agent);
 
@@ -1227,15 +1272,29 @@
         number(task.assigned_agent_id) === number(agent.id)
       );
 
+      const hasActivePersonTask = state.people.some(person => {
+        const task = activeTask(person);
+        return Boolean(
+          task &&
+          number(task.assigned_agent_id) === number(agent.id) &&
+          ['work', 'review'].includes(
+            String(task.status || 'work').toLowerCase()
+          )
+        );
+      });
+
       if (tasks.some(task =>
         String(task.status).toLowerCase() === 'new'
       )) {
         node.classList.add('has-new');
-      } else if (tasks.some(task =>
-        ['work', 'review'].includes(
-          String(task.status).toLowerCase()
-        )
-      )) {
+      }
+
+      if (
+        tasks.some(task =>
+          ['work', 'review'].includes(String(task.status).toLowerCase())
+        ) ||
+        hasActivePersonTask
+      ) {
         node.classList.add('busy');
       }
     });
