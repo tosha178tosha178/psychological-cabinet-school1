@@ -530,7 +530,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
    localStorage для задач, агентов, связей и карты не используется. */
 
 const API_URL="api.php";
-let agents={},tasks=[],results=[],people=[],userAgentLinks=[];
+let agents={},tasks=[],results=[],people=[],userAgentLinks=[],passwordResetRequests=[];
 let currentUser=null,csrfToken="",editingTaskId=null;
 let mapScale=1,mapX=0,mapY=0,nodePositions={};
 let toastTimer=null,activeSection="map",previousFocus=null;
@@ -707,6 +707,7 @@ async function loadBootstrap(silent=false){
       results=(Array.isArray(data.results)?data.results:[]).map(resultRecordToUi);
       people=Array.isArray(data.people)?data.people:[];
       userAgentLinks=Array.isArray(data.user_agent_links)?data.user_agent_links:[];
+      passwordResetRequests=isDirector()&&Array.isArray(data.password_reset_requests)?data.password_reset_requests:[];
       nodePositions={};
       records.forEach(record=>{
         const key=agentKeyFromRecord(record);
@@ -854,7 +855,49 @@ function addOverlayActions(section){
     const account=document.createElement("div");account.className="panel";
     account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
     overlayBody.appendChild(account);
+
+    if(isDirector()){
+      const requests=document.createElement("div");
+      requests.className="panel";
+      requests.id="passwordResetRequestsPanel";
+      const pending=passwordResetRequests.filter(item=>item.status==="pending");
+      requests.innerHTML=`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>Заявки на сброс пароля</h2><div class="form-note">Пароль меняет только директор после проверки личности сотрудника.</div></div>
+          <span class="pill">${pending.length} ожидает</span>
+        </div>
+        ${pending.length?pending.map(item=>`
+          <article class="panel" style="background:#0b2118;margin:10px 0;padding:13px">
+            <div style="font-weight:800">${escapeHTML(item.display_name||item.username_requested||"Сотрудник")}</div>
+            <div class="muted" style="font-size:12px;margin-top:4px">${escapeHTML(item.username_requested)} · ${escapeHTML(item.role||"Участник команды")}</div>
+            <div class="form-note">Заявка от: ${escapeHTML(item.created_at||"—")}</div>
+            ${item.request_note?'<p style="white-space:pre-wrap;margin:8px 0">'+escapeHTML(item.request_note)+'</p>':""}
+            <div class="form-grid" style="margin-top:10px">
+              <div><label for="resetPassword-${Number(item.id)}">Новый пароль</label><input id="resetPassword-${Number(item.id)}" type="password" minlength="12" maxlength="1024" autocomplete="new-password" placeholder="Не менее 12 символов"></div>
+              <div><label for="resetPasswordConfirm-${Number(item.id)}">Повторите пароль</label><input id="resetPasswordConfirm-${Number(item.id)}" type="password" minlength="12" maxlength="1024" autocomplete="new-password" placeholder="Повторите пароль"></div>
+            </div>
+            <div class="form-actions"><button class="btn" type="button" onclick="resolvePasswordReset(${Number(item.id)})">Проверить и изменить пароль</button></div>
+          </article>
+        `).join(""):'<div class="empty-state">Новых заявок на сброс пароля нет.</div>'}
+      `;
+      overlayBody.appendChild(requests);
+    }
   }
+}
+async function resolvePasswordReset(requestId){
+  if(!isDirector()){showToast("Менять пароли может только директор.");return}
+  const id=Number(requestId);
+  const password=$("resetPassword-"+id)?.value||"";
+  const confirmation=$("resetPasswordConfirm-"+id)?.value||"";
+  if(password.length<12){showToast("Новый пароль должен содержать не менее 12 символов.");return}
+  if(password!==confirmation){showToast("Пароли не совпадают.");return}
+  if(!confirm("После подтверждения пароль сотрудника будет изменён. Продолжить?"))return;
+  try{
+    const result=await apiRequest("resolve_password_reset",{request_id:id,new_password:password});
+    await refreshData(false);
+    if(activeSection==="more")openSection("more");
+    showToast(result.message||"Пароль изменён.");
+  }catch(error){showToast(error.message||"Не удалось изменить пароль.")}
 }
 function moveToOverlay(section){
   restoreOverlayElements();
