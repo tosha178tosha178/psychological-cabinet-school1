@@ -1273,9 +1273,9 @@ let productTourPreviousFocus=null;
 let productTourCurrentTarget=null;
 let productTourGlowDemoNode=null;
 let productTourGlowDemoOriginal=null;
-let productTourGlowDemoTimer=null;
+let productTourGlowDemoPhase=null;
 function stopProductTourGlowDemo(){
-  if(productTourGlowDemoTimer!==null){window.clearTimeout(productTourGlowDemoTimer);productTourGlowDemoTimer=null;}
+  productTourGlowDemoPhase=null;
   const node=productTourGlowDemoNode;
   if(node&&productTourGlowDemoOriginal&&node.isConnected){
     node.classList.toggle("has-new",productTourGlowDemoOriginal.hasNew);
@@ -1291,17 +1291,17 @@ function stopProductTourGlowDemo(){
 function setProductTourGlowPhase(phase){
   const node=productTourGlowDemoNode;
   if(!node||!node.isConnected)return;
+  productTourGlowDemoPhase=phase;
   node.classList.remove("has-new","busy");
   if(phase==="red"){
     node.classList.add("has-new");
     $("tourDescription").textContent="Сначала агент подсвечен КРАСНЫМ ореолом. Это означает, что у данного направления есть новые задачи — сотрудник может открыть агента и взять доступную задачу в работу.";
-    $("tourTip").textContent="Красный = есть свободные новые задачи. Через несколько секунд тот же агент покажет второй статус.";
+    $("tourTip").textContent="Красный = есть свободные новые задачи. Прочитай пояснение и нажми «Далее», чтобы увидеть синий ореол.";
   }else{
     node.classList.add("busy");
     $("tourDescription").textContent="Теперь тот же агент подсвечен СИНИМ ореолом. Это означает, что агент уже в работе, а все доступные задачи этого направления распределены между другими сотрудниками. Свободных задач, к которым можно приступить, сейчас нет.";
-    $("tourTip").textContent="Синий = направление занято, все доступные задачи уже у сотрудников. Это последовательная демонстрация на одном и том же узле.";
+    $("tourTip").textContent="Синий = направление занято, все доступные задачи уже у сотрудников. Нажми «Далее», чтобы продолжить обучение.";
   }
-  productTourGlowDemoTimer=window.setTimeout(()=>setProductTourGlowPhase(phase==="red"?"blue":"red"),3600);
 }
 function startProductTourGlowDemo(){
   stopProductTourGlowDemo();
@@ -1327,7 +1327,7 @@ function productTourSteps(){
   const steps=[
     {selector:"#mapViewport",title:"Карта мультиагентной сети",text:"Это главное рабочее пространство ARBR. Здесь отображаются директор, сотрудники и агенты в виде узлов. Перемещай карту, приближай и отдаляй её, чтобы изучать структуру команды.",tip:"Нажми на узел участника, чтобы открыть его личную карточку и посмотреть доступную информацию."},
     {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
-    {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"Посмотри на два узла-образца на карте. Красный ореол означает: у агента есть новые активные задачи, за которые ещё можно взяться. Синий ореол означает: агент уже в работе, а все доступные задачи этого направления заняты другими сотрудниками — свободных задач, к которым можно приступить, сейчас нет.",tip:"Это демонстрационная подсветка: на время этого шага два реальных узла временно окрашиваются как образцы. После перехода дальше их настоящие статусы автоматически восстанавливаются." ,demoGlow:true},
+    {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"На карте показан один и тот же агент. Сначала он подсвечен красным ореолом — это означает, что у направления есть новые задачи, которые сотрудник может взять в работу.",tip:"Изучи красный ореол. Когда будешь готов, нажми «Далее» — подсветка этого же агента изменится на синюю.",demoGlow:true},
     {selector:".nav-btn[data-section=\"agents\"]",title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
     {selector:".nav-btn[data-section=\"overview\"]",title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
     {selector:".nav-btn.map-app-launch",title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
@@ -1344,7 +1344,6 @@ function renderProductTourStep(){
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   const step=steps[productTourIndex];
-  if(step.demoGlow)startProductTourGlowDemo();
   productTourCurrentTarget=document.querySelector(step.selector);
   if(productTourCurrentTarget){
     productTourCurrentTarget.classList.add("tour-target");
@@ -1358,7 +1357,8 @@ function renderProductTourStep(){
   $("tourProgressBar").style.width=(((productTourIndex+1)/steps.length)*100)+"%";
   $("tourBackButton").disabled=productTourIndex===0;
   $("tourBackButton").style.opacity=productTourIndex===0?".45":"1";
-  $("tourNextButton").textContent=productTourIndex===steps.length-1?"Завершить ✓":"Далее →";
+  if(step.demoGlow)startProductTourGlowDemo();
+  $("tourNextButton").textContent=productTourIndex===steps.length-1?"Завершить ✓":(step.demoGlow&&productTourGlowDemoPhase==="red"?"Далее: синий ореол →":"Далее →");
 }
 function startProductTour(){
   if(!$("productTour"))return;
@@ -1371,6 +1371,12 @@ function startProductTour(){
 }
 function changeProductTourStep(direction){
   const steps=productTourSteps();
+  const currentStep=steps[productTourIndex];
+  if(direction>0&&currentStep?.demoGlow&&productTourGlowDemoPhase==="red"){
+    setProductTourGlowPhase("blue");
+    $("tourNextButton").textContent="Далее →";
+    return;
+  }
   const next=productTourIndex+direction;
   if(next<0)return;
   if(next>=steps.length){closeProductTour();return}
