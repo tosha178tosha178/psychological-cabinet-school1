@@ -523,6 +523,8 @@
         box-sizing:border-box;
         padding:22px;
         overflow-y:auto;
+        scrollbar-width:none;
+        -ms-overflow-style:none;
         color:#eafff5;
         background:
           radial-gradient(circle at 0% 0%,
@@ -539,6 +541,7 @@
         transform:translateX(0);
         visibility:visible;
       }
+      .arbr-person-drawer::-webkit-scrollbar{display:none;width:0;height:0}
 
       .arbr-person-drawer-head {
         display:flex;
@@ -767,13 +770,12 @@
       const style = document.createElement('style');
       style.id = 'arbrPersonEmojiStyles';
       style.textContent = `
-        .arbr-person-avatar.is-editable{cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
-        .arbr-person-avatar.is-editable:hover,.arbr-person-avatar.is-editable:focus-visible{border-color:#7df4ba;box-shadow:0 0 16px #59e6a566;transform:translateY(-1px);outline:none}
-        .arbr-person-emoji-editor{display:none;margin:12px 0 16px;padding:12px;border:1px solid #28533d;border-radius:13px;background:#0b2118}
-        .arbr-person-emoji-editor.open{display:block}
+          .arbr-person-avatar.is-editable{cursor:pointer;appearance:none;-webkit-appearance:none}
+        .arbr-person-emoji-editor[hidden]{display:none!important}
+        .arbr-person-emoji-editor{margin:12px 0 16px;padding:12px;border:1px solid #28533d;border-radius:13px;background:#0b2118}
         .arbr-person-emoji-editor>small{display:block;margin-bottom:9px;color:#a8c6b4;font-size:11px}
         .arbr-person-emoji-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-        .arbr-person-emoji-option{height:38px;border:1px solid #28533d;border-radius:9px;background:#102a20;font-size:21px}
+        .arbr-person-emoji-option{height:38px;border:1px solid #28533d;border-radius:9px;background:#102a20;font-size:21px;cursor:pointer}
         .arbr-person-emoji-option.active{border-color:#7df4ba;background:#174a32;box-shadow:0 0 12px #59e6a544}
         .arbr-person-emoji-option:disabled{opacity:.55;cursor:wait}
       `;
@@ -803,6 +805,24 @@
     `;
 
     document.body.append(backdrop, drawer);
+
+    const cardContent = $('#arbrPersonCardContent');
+    cardContent.addEventListener('click', event => {
+      const action = event.target.closest('[data-profile-action]');
+      if (!action || !cardContent.contains(action)) return;
+      if (action.dataset.profileAction === 'toggle-emoji') {
+        const editor = $('#arbrProfileEmojiEditor', cardContent);
+        const avatar = $('#arbrOwnProfileAvatar', cardContent);
+        if (!editor || !avatar) return;
+        editor.hidden = !editor.hidden;
+        avatar.setAttribute('aria-expanded', editor.hidden ? 'false' : 'true');
+        return;
+      }
+      if (action.dataset.profileAction === 'select-emoji') {
+        const emoji = action.dataset.emoji || '';
+        chooseOwnProfileEmoji(emoji);
+      }
+    });
 
     backdrop.addEventListener('click', closePersonCard);
 
@@ -895,17 +915,17 @@
 
     content.innerHTML = `
       ${isSelf ? `
-        <button type="button" class="arbr-person-avatar is-editable" id="arbrOwnProfileAvatar" aria-label="Изменить аватарку" aria-expanded="false" title="Нажмите, чтобы выбрать эмодзи">
+        <button type="button" class="arbr-person-avatar is-editable" id="arbrOwnProfileAvatar" data-profile-action="toggle-emoji" aria-label="Изменить аватарку" aria-expanded="false" title="Нажмите, чтобы выбрать эмодзи">
           ${escapeHtml(profileEmoji)}
         </button>
       ` : `
         <div class="arbr-person-avatar">${escapeHtml(profileEmoji)}</div>
       `}
       ${isSelf ? `
-        <div class="arbr-person-emoji-editor" id="arbrProfileEmojiEditor">
+        <div class="arbr-person-emoji-editor" id="arbrProfileEmojiEditor" hidden>
           <small>Изменить иконку профиля</small>
           <div class="arbr-person-emoji-grid">
-${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
+${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-option${emoji === profileEmoji ? ' active' : ''}" data-profile-action="select-emoji" data-emoji="${emoji}" aria-label="Выбрать ${emoji}" aria-pressed="${emoji === profileEmoji ? 'true' : 'false'}">${emoji}</button>`).join('')}
           </div>
         </div>
       ` : ''}
@@ -986,20 +1006,6 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       ` : ''}
     `;
 
-    // Direct listeners also work when Content-Security-Policy blocks inline onclick.
-    const avatarButton = content.querySelector('#arbrOwnProfileAvatar');
-    if (avatarButton) avatarButton.addEventListener('click', toggleOwnProfileEmojiPicker);
-    content.querySelectorAll('.arbr-person-emoji-option').forEach(button => {
-      button.addEventListener('click', () => chooseOwnProfileEmoji(button.textContent.trim()));
-    });
-  }
-
-  function toggleOwnProfileEmojiPicker() {
-    const avatar = document.getElementById('arbrOwnProfileAvatar');
-    const editor = document.getElementById('arbrProfileEmojiEditor');
-    if (!avatar || !editor) return;
-    const opened = editor.classList.toggle('open');
-    avatar.setAttribute('aria-expanded', opened ? 'true' : 'false');
   }
 
   async function chooseOwnProfileEmoji(emoji) {
@@ -1560,8 +1566,6 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
     initialize();
   }
 
-  window.ARBRPeopleMapChooseEmoji = chooseOwnProfileEmoji;
-  window.ARBRPeopleMapToggleEmojiPicker = toggleOwnProfileEmojiPicker;
 
   window.ARBRPeopleMap = {
     reload: loadData,
