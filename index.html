@@ -881,8 +881,45 @@ function addOverlayActions(section){
         `).join(""):'<div class="empty-state">Новых заявок на сброс пароля нет.</div>'}
       `;
       overlayBody.appendChild(requests);
+
+      const staff=document.createElement("div");
+      staff.className="panel";
+      staff.id="manageEmployeesPanel";
+      const activeStaff=people.filter(person=>
+        ["employee","tester","marketer","it","accountant"].includes(String(person.role||"").toLowerCase())
+        && Number(person.id)!==Number(currentUser?.id)
+      );
+      staff.innerHTML=`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>Управление сотрудниками</h2><div class="form-note">Отключение учётной записи запрещает вход, но сохраняет историю задач и результаты.</div></div>
+          <span class="pill">${activeStaff.length}</span>
+        </div>
+        ${activeStaff.length?activeStaff.map(person=>`
+          <article class="panel" style="background:#0b2118;margin:10px 0;padding:13px">
+            <div style="font-weight:800">${escapeHTML(person.display_name||person.username||"Сотрудник")}</div>
+            <div class="muted" style="font-size:12px;margin-top:4px">${escapeHTML(person.username||"")} · ${escapeHTML(person.role||"employee")}</div>
+            <div class="form-actions" style="margin-top:10px">
+              <button class="btn secondary small" type="button" onclick="deleteEmployee(${Number(person.id)})">Отключить сотрудника</button>
+            </div>
+          </article>
+        `).join(""):'<div class="empty-state">Активных сотрудников нет.</div>'}
+      `;
+      overlayBody.appendChild(staff);
     }
   }
+}
+async function deleteEmployee(userId){
+  if(!isDirector()){showToast("Отключать сотрудников может только директор.");return}
+  const person=people.find(item=>Number(item.id)===Number(userId));
+  if(!person)return;
+  const name=person.display_name||person.username||"сотрудника";
+  if(!confirm("Отключить учётную запись «"+name+"»?\n\nСотрудник больше не сможет войти. История задач и результаты сохранятся."))return;
+  try{
+    const response=await apiRequest("delete_employee",{user_id:Number(userId)});
+    await refreshData(false);
+    if(activeSection==="more")openSection("more");
+    showToast(response.message||"Учётная запись отключена.");
+  }catch(error){showToast(error.message||"Не удалось отключить сотрудника.")}
 }
 async function resolvePasswordReset(requestId){
   if(!isDirector()){showToast("Менять пароли может только директор.");return}
