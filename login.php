@@ -410,6 +410,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </button>
         </form>
 
+        <details style="margin-top:16px">
+            <summary style="text-align:center;color:var(--cyan);font-size:13px;cursor:pointer">
+                Забыли пароль?
+            </summary>
+            <form id="passwordResetForm" style="margin-top:14px">
+                <p class="intro" style="margin-bottom:12px">
+                    Заявка появится в разделе «Ещё» у директора ARBR.
+                    Новый пароль может установить только директор.
+                </p>
+                <label for="resetUsername">Логин</label>
+                <input id="resetUsername" name="username" type="text"
+                    maxlength="64" pattern="[A-Za-z0-9._-]{3,64}" required
+                    value="<?= htmlspecialchars($login, ENT_QUOTES, 'UTF-8') ?>">
+                <label for="resetNote">Пояснение (необязательно)</label>
+                <input id="resetNote" name="note" type="text" maxlength="500"
+                    placeholder="Необязательное пояснение">
+                <button type="submit" id="resetSubmit">Отправить заявку директору</button>
+                <div id="resetStatus" role="status" aria-live="polite"
+                    style="margin-top:12px;font-size:13px"></div>
+            </form>
+        </details>
+
         <?php if ($error !== ''): ?>
             <div class="error" role="alert">
                 <?= htmlspecialchars(
@@ -424,5 +446,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Защищённый доступ · ARBR Agent Hub
         </div>
     </main>
+
+    <script>
+    (() => {
+        const form = document.getElementById('passwordResetForm');
+        if (!form) return;
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const status = document.getElementById('resetStatus');
+            const button = document.getElementById('resetSubmit');
+            status.textContent = '';
+            button.disabled = true;
+            button.textContent = 'Отправляем…';
+            try {
+                const response = await fetch('api.php?action=request_password_reset', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                    body: JSON.stringify({
+                        username: document.getElementById('resetUsername').value.trim(),
+                        note: document.getElementById('resetNote').value.trim()
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось отправить заявку.');
+                status.textContent = data.message || 'Заявка отправлена директору ARBR.';
+                form.reset();
+            } catch (error) {
+                status.textContent = error.message || 'Ошибка соединения. Попробуй ещё раз.';
+                status.style.color = 'var(--danger)';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Отправить заявку директору';
+            }
+        });
+    })();
+    </script>
 </body>
 </html>
