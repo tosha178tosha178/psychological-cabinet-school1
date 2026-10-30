@@ -1267,6 +1267,8 @@ function renderMap(){
       el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAgentDetail(id)}});
     }
     el.style.left=p.x+"px";el.style.top=p.y+"px";
+    // UI key is not the DB ID; expose the numeric ID for people-map joins.
+    el.dataset.agentDbId=String(a.dbId||"");
     el.querySelector(".node-icon").textContent=a.icon;
     el.querySelector(".node-name").textContent=a.name;
     el.querySelector(".node-role").textContent=a.role||"Роль не указана";
