@@ -1,0 +1,2123 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
+arbr_start_session();
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+
+function apiResponse(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    echo json_encode(
+        $data,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+    exit;
+}
+
+function apiInput(): array
+{
+    $raw = file_get_contents('php://input');
+
+    if ($raw === false || trim($raw) === '') {
+        return $_POST;
+    }
+
+    $data = json_decode($raw, true);
+
+    if (!is_array($data)) {
+        apiResponse(['ok' => false, 'error' => 'Некорректный JSON.'], 400);
+    }
+
+    return $data;
+}
+
+function apiId(mixed $value): ?int
+{
+    if ($value === null || $value === '') {
+        return null;
+    }
+
+    if (filter_var($value, FILTER_VALIDATE_INT) === false) {
+        return null;
+    }
+
+    $id = (int)$value;
+    return $id > 0 ? $id : null;
+}
+
+function apiText(mixed $value, int $max = 10000): string
+{
+    if (!is_scalar($value)) {
+        return '';
+    }
+
+    $value = trim((string)$value);
+
+    return function_exists('mb_substr')
+        ? mb_substr($value, 0, $max)
+        : substr($value, 0, $max);
+}
+
+function apiJsonValue(mixed $value): ?string
+{
+    if ($value === null || $value === '') {
+        return null;
+    }
+
+    return json_encode(
+        $value,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+}
+
+function apiDecodeRows(array $rows, array $fields = []): array
+{
+    foreach ($rows as &$row) {
+        foreach ($fields as $field) {
+            if (!isset($row[$field]) || !is_string($row[$field])) {
+                continue;
+            }
+
+            $decoded = json_decode($row[$field], true);
+
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $row[$field] = $decoded;
+            }
+        }
+    }
+
+    unset($row);
+    return $rows;
+}
+
+function apiUser(PDO $db): array
+{
+    if (empty($_SESSION['user_id'])) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Необходима авторизация.',
+        ], 401);
+    }
+
+    $stmt = $db->prepare(
+        'SELECT
+            u.id, u.username, u.email, u.display_name,
+            u.role, u.status, u.created_at, u.last_login_at,
+            a.admin_role, a.permissions
+         FROM arbr_users u
+         LEFT JOIN arbr_admins a ON a.user_id = u.id
+         WHERE u.id = :id
+         LIMIT 1'
+    );
+
+    $stmt->execute([':id' => (int)$_SESSION['user_id']]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$user || $user['status'] !== 'active') {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Учётная запись неактивна или не найдена.',
+        ], 403);
+    }
+
+    $permissions = $user['permissions'] ?? null;
+
+    if (is_string($permissions)) {
+        $permissions = json_decode($permissions, true);
+    }
+
+    $user['permissions'] = is_array($permissions) ? $permissions : [];
+    $user['id'] = (int)$user['id'];
+
+    return $user;
+}
+
+function apiIsDirector(array $user): bool
+{
+    return strtolower((string)($user['role'] ?? '')) === 'director'
+        || strtolower((string)($user['admin_role'] ?? '')) === 'director';
+}
+
+function apiIsAdmin(array $user): bool
+{
+    return apiIsDirector($user)
+        || strtolower((string)($user['admin_role'] ?? '')) === 'admin';
+}
+
+function apiRequireDirector(array $user): void
+{
+    if (!apiIsDirector($user)) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Это действие доступно только директору ARBR.',
+        ], 403);
+    }
+}
+
+function apiRequirePermission(array $user, string $permission): void
+{
+    if (apiIsAdmin($user)) {
+        return;
+    }
+
+    $permissions = $user['permissions'] ?? [];
+
+    if (
+        in_array('*', $permissions, true)
+        || in_array($permission, $permissions, true)
+        || !empty($permissions[$permission])
+    ) {
+        return;
+    }
+
+    apiResponse([
+        'ok' => false,
+        'error' => 'Недостаточно прав.',
+    ], 403);
+}
+
+function apiRequireCsrf(array $input): void
+{
+    $provided = (string)(
+        $input['csrf']
+        ?? $_SERVER['HTTP_X_CSRF_TOKEN']
+        ?? ''
+    );
+
+    $expected = (string)($_SESSION['csrf_token'] ?? '');
+
+    if (
+        $provided === ''
+        || $expected === ''
+        || !hash_equals($expected, $provided)
+    ) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Проверка безопасности не пройдена. Обновите страницу.',
+        ], 403);
+    }
+}
+
+function apiHistory(
+    PDO $db,
+    int $taskId,
+    ?int $actorId,
+    string $action,
+    mixed $oldData = null,
+    mixed $newData = null
+): void {
+    $stmt = $db->prepare(
+        'INSERT INTO arbr_task_history
+            (task_id, actor_user_id, action, old_data, new_data)
+         VALUES
+            (:task_id, :actor_id, :action, :old_data, :new_data)'
+    );
+
+    $stmt->execute([
+        ':task_id' => $taskId,
+        ':actor_id' => $actorId,
+        ':action' => $action,
+        ':old_data' => apiJsonValue($oldData),
+        ':new_data' => apiJsonValue($newData),
+    ]);
+}
+
+function apiGetAgent(PDO $db, int $id): ?array
+{
+    $stmt = $db->prepare(
+        'SELECT
+            id, agent_key, name, role, description, status,
+            icon, color, is_builtin, position_x, position_y, metadata
+         FROM arbr_agents
+         WHERE id = :id
+         LIMIT 1'
+    );
+
+    $stmt->execute([':id' => $id]);
+    $agent = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $agent ?: null;
+}
+
+function apiCanClaimForAgent(array $user, array $agent): bool
+{
+    if (apiIsDirector($user)) {
+        return true;
+    }
+
+    if (strtolower((string)($user['role'] ?? '')) !== 'employee') {
+        return false;
+    }
+
+    return in_array(
+        strtolower((string)($agent['agent_key'] ?? '')),
+        ['technical', 'community', 'finance'],
+        true
+    );
+}
+
+function apiGetTask(PDO $db, int $taskId, bool $lock = false): ?array
+{
+    $sql = 'SELECT * FROM arbr_tasks WHERE id = :id LIMIT 1';
+
+    if ($lock) {
+        $sql .= ' FOR UPDATE';
+    }
+
+    $stmt = $db->prepare($sql);
+    $stmt->execute([':id' => $taskId]);
+
+    $task = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $task ?: null;
+}
+
+function apiGetAssignment(PDO $db, int $taskId, bool $lock = false): ?array
+{
+    $sql = 'SELECT
+                task_id, assigned_user_id, assigned_at, updated_at
+            FROM arbr_task_assignments
+            WHERE task_id = :task_id
+            LIMIT 1';
+
+    if ($lock) {
+        $sql .= ' FOR UPDATE';
+    }
+
+    $stmt = $db->prepare($sql);
+    $stmt->execute([':task_id' => $taskId]);
+
+    $assignment = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $assignment ?: null;
+}
+
+function apiValidateUserAgentConnection(
+    PDO $db,
+    array $user,
+    int $agentId
+): array {
+    $agent = apiGetAgent($db, $agentId);
+
+    if (!$agent) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Агент не найден.',
+        ], 404);
+    }
+
+    if ((int)$agent['is_builtin'] !== 1) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Можно подключаться только к встроенным агентам ARBR.',
+        ], 403);
+    }
+
+    $key = strtolower((string)$agent['agent_key']);
+    $allowed = ['technical', 'community', 'finance'];
+
+    if (apiIsDirector($user)) {
+        $allowed[] = 'coordinator';
+    } elseif (strtolower((string)$user['role']) !== 'employee') {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Недостаточно прав.',
+        ], 403);
+    }
+
+    if (!in_array($key, $allowed, true)) {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Для вашей роли подключение к этому агенту недоступно.',
+        ], 403);
+    }
+
+    if (!apiIsDirector($user)) {
+        $stmt = $db->prepare(
+            'SELECT COUNT(*)
+             FROM arbr_tasks
+             WHERE assigned_agent_id = :agent_id
+               AND status = "new"'
+        );
+
+        $stmt->execute([':agent_id' => $agentId]);
+
+        if ((int)$stmt->fetchColumn() < 1) {
+            apiResponse([
+                'ok' => false,
+                'error' => 'У агента пока нет новых задач.',
+            ], 409);
+        }
+    }
+
+    return $agent;
+}
+
+function apiCreateUserAgentLink(
+    PDO $db,
+    int $userId,
+    int $agentId
+): void {
+    $stmt = $db->prepare(
+        'INSERT IGNORE INTO arbr_user_agent_links
+            (user_id, agent_id, created_by)
+         VALUES
+            (:user_id, :agent_id, :created_by)'
+    );
+
+    $stmt->execute([
+        ':user_id' => $userId,
+        ':agent_id' => $agentId,
+        ':created_by' => $userId,
+    ]);
+}
+
+function apiReleaseUserAgentLink(
+    PDO $db,
+    int $userId,
+    ?int $agentId
+): void {
+    if (!$agentId) {
+        return;
+    }
+
+    $stmt = $db->prepare(
+        'DELETE FROM arbr_user_agent_links
+         WHERE user_id = :user_id
+           AND agent_id = :agent_id'
+    );
+
+    $stmt->execute([
+        ':user_id' => $userId,
+        ':agent_id' => $agentId,
+    ]);
+}
+
+/**
+ * Собирает статистику одного участника.
+ *
+ * Активные задачи считаются по текущим назначениям.
+ * Завершённые — по одобренным результатам, отправленным участником.
+ */
+function apiGetPersonStats(PDO $db, int $userId): array
+{
+    $stmt = $db->prepare(
+        'SELECT COUNT(*)
+         FROM arbr_task_assignments aa
+         INNER JOIN arbr_tasks t ON t.id = aa.task_id
+         WHERE aa.assigned_user_id = :user_id
+           AND t.status IN ("work", "review")'
+    );
+
+    $stmt->execute([':user_id' => $userId]);
+    $activeTasks = (int)$stmt->fetchColumn();
+
+    $stmt = $db->prepare(
+        'SELECT COUNT(DISTINCT r.task_id)
+         FROM arbr_task_results r
+         WHERE r.submitted_by = :user_id
+           AND r.status = "approved"'
+    );
+
+    $stmt->execute([':user_id' => $userId]);
+    $completedTasks = (int)$stmt->fetchColumn();
+
+    $stmt = $db->prepare(
+        'SELECT
+            t.id, t.task_key, t.title, t.status,
+            t.priority, t.due_at, t.assigned_agent_id,
+            a.name AS agent_name
+         FROM arbr_task_assignments aa
+         INNER JOIN arbr_tasks t ON t.id = aa.task_id
+         LEFT JOIN arbr_agents a ON a.id = t.assigned_agent_id
+         WHERE aa.assigned_user_id = :user_id
+           AND t.status IN ("work", "review")
+         ORDER BY aa.assigned_at DESC, t.id DESC
+         LIMIT 1'
+    );
+
+    $stmt->execute([':user_id' => $userId]);
+    $currentTask = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    return [
+        'active_tasks_count' => $activeTasks,
+        'completed_tasks_count' => $completedTasks,
+        'current_task' => $currentTask,
+    ];
+}
+function apiBootstrap(PDO $db, array $user): never
+{
+    $isDirector = apiIsDirector($user);
+
+    $agents = $db->query(
+        'SELECT
+            id, agent_key, name, role, description, status,
+            icon, color, is_builtin, position_x, position_y,
+            metadata, created_at, updated_at
+         FROM arbr_agents
+         ORDER BY id'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    $agents = apiDecodeRows($agents, ['metadata']);
+
+    $links = $db->query(
+        'SELECT
+            id, source_agent_id, target_agent_id,
+            link_type, metadata, created_at
+         FROM arbr_agent_links
+         ORDER BY id'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    $links = apiDecodeRows($links, ['metadata']);
+
+    /*
+     * Директор видит полные описания задач.
+     * Сотрудник видит описание новых задач и задач,
+     * назначенных непосредственно ему.
+     * Чужие result_summary не передаются.
+     */
+    $taskSql = '
+        SELECT
+            t.id,
+            t.task_key,
+            t.title,
+            CASE
+                WHEN :is_director = 1
+                  OR t.status = "new"
+                  OR aa.assigned_user_id = :current_user
+                THEN t.description
+                ELSE ""
+            END AS description,
+            t.status,
+            t.priority,
+            t.assigned_agent_id,
+            t.created_by,
+            t.due_at,
+            CASE
+                WHEN :is_director_summary = 1
+                  OR aa.assigned_user_id = :current_user_summary
+                THEN t.result_summary
+                ELSE ""
+            END AS result_summary,
+            t.payload,
+            t.created_at,
+            t.updated_at,
+            aa.assigned_user_id,
+            aa.assigned_at,
+            aa.updated_at AS assignment_updated_at,
+            u.username AS assigned_username,
+            u.display_name AS assigned_display_name
+        FROM arbr_tasks t
+        LEFT JOIN arbr_task_assignments aa
+            ON aa.task_id = t.id
+        LEFT JOIN arbr_users u
+            ON u.id = aa.assigned_user_id
+        ORDER BY t.created_at DESC, t.id DESC
+    ';
+
+    $stmt = $db->prepare($taskSql);
+    $stmt->execute([
+        ':is_director' => $isDirector ? 1 : 0,
+        ':current_user' => $user['id'],
+        ':is_director_summary' => $isDirector ? 1 : 0,
+        ':current_user_summary' => $user['id'],
+    ]);
+
+    $tasks = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $tasks = apiDecodeRows($tasks, ['payload']);
+
+    foreach ($tasks as &$task) {
+        $task['id'] = (int)$task['id'];
+
+        $task['assigned_agent_id'] =
+            $task['assigned_agent_id'] !== null
+                ? (int)$task['assigned_agent_id']
+                : null;
+
+        $task['assigned_user_id'] =
+            $task['assigned_user_id'] !== null
+                ? (int)$task['assigned_user_id']
+                : null;
+    }
+    unset($task);
+
+    /*
+     * Директор видит все результаты.
+     * Сотрудник видит только результаты, отправленные им самим.
+     */
+    if ($isDirector) {
+        $stmt = $db->query(
+            'SELECT
+                id, task_id, agent_id, submitted_by,
+                content, status, payload, created_at, updated_at
+             FROM arbr_task_results
+             ORDER BY created_at DESC, id DESC'
+        );
+    } else {
+        $stmt = $db->prepare(
+            'SELECT
+                id, task_id, agent_id, submitted_by,
+                content, status, payload, created_at, updated_at
+             FROM arbr_task_results
+             WHERE submitted_by = :user_id
+             ORDER BY created_at DESC, id DESC'
+        );
+
+        $stmt->execute([':user_id' => $user['id']]);
+    }
+
+    $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $results = apiDecodeRows($results, ['payload']);
+
+    foreach ($results as &$result) {
+        $result['id'] = (int)$result['id'];
+        $result['task_id'] = (int)$result['task_id'];
+
+        $result['agent_id'] = $result['agent_id'] !== null
+            ? (int)$result['agent_id']
+            : null;
+
+        $result['submitted_by'] = $result['submitted_by'] !== null
+            ? (int)$result['submitted_by']
+            : null;
+    }
+    unset($result);
+
+    /*
+     * Все активные участники получают персональные узлы.
+     * Статистика загружается отдельно для каждого участника.
+     */
+    $people = $db->query(
+        'SELECT
+            u.id,
+            u.username,
+            u.display_name,
+            u.role,
+            u.status,
+            u.created_at,
+            u.last_login_at,
+            COALESCE(n.position_x, 0) AS position_x,
+            COALESCE(n.position_y, 0) AS position_y
+         FROM arbr_users u
+         LEFT JOIN arbr_user_map_nodes n
+            ON n.user_id = u.id
+         WHERE u.status = "active"
+           AND LOWER(u.role) IN ("director", "employee")
+         ORDER BY
+            CASE WHEN LOWER(u.role) = "director" THEN 0 ELSE 1 END,
+            u.id'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($people as &$person) {
+        $person['id'] = (int)$person['id'];
+        $person['position_x'] = (float)$person['position_x'];
+        $person['position_y'] = (float)$person['position_y'];
+
+        $person['is_current_user'] =
+            ((int)$person['id'] === $user['id']);
+
+        $stats = apiGetPersonStats($db, (int)$person['id']);
+
+        $person['active_tasks_count'] =
+            $stats['active_tasks_count'];
+
+        $person['completed_tasks_count'] =
+            $stats['completed_tasks_count'];
+
+        $person['current_task'] =
+            $stats['current_task'];
+    }
+    unset($person);
+
+    $userAgentLinks = $db->query(
+        'SELECT
+            l.id,
+            l.user_id,
+            l.agent_id,
+            l.created_by,
+            l.created_at,
+            a.agent_key,
+            a.name AS agent_name
+         FROM arbr_user_agent_links l
+         INNER JOIN arbr_agents a
+            ON a.id = l.agent_id
+         INNER JOIN arbr_users u
+            ON u.id = l.user_id
+         WHERE u.status = "active"
+         ORDER BY l.id'
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($userAgentLinks as &$link) {
+        $link['id'] = (int)$link['id'];
+        $link['user_id'] = (int)$link['user_id'];
+        $link['agent_id'] = (int)$link['agent_id'];
+        $link['created_by'] = (int)$link['created_by'];
+    }
+    unset($link);
+
+    apiResponse([
+        'ok' => true,
+        'csrf' => $_SESSION['csrf_token'] ?? '',
+
+        'user' => [
+            'id' => $user['id'],
+            'username' => $user['username'],
+            'email' => $user['email'],
+            'display_name' => $user['display_name'],
+            'role' => $user['role'],
+            'status' => $user['status'],
+            'created_at' => $user['created_at'],
+            'last_login_at' => $user['last_login_at'],
+            'admin_role' => $user['admin_role'],
+            'is_director' => $isDirector,
+            'is_admin' => apiIsAdmin($user),
+        ],
+
+        'agents' => $agents,
+        'links' => $links,
+        'tasks' => $tasks,
+        'results' => $results,
+        'people' => $people,
+        'user_agent_links' => $userAgentLinks,
+    ]);
+}
+
+try {
+    $db = arbr_db();
+    $user = apiUser($db);
+
+    $method = strtoupper(
+        (string)($_SERVER['REQUEST_METHOD'] ?? 'GET')
+    );
+
+    $action = apiText($_GET['action'] ?? '', 80);
+
+    if ($method === 'GET' && $action === 'bootstrap') {
+        apiBootstrap($db, $user);
+    }
+
+    if ($method === 'GET') {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Неизвестное GET-действие.',
+        ], 404);
+    }
+
+    if ($method !== 'POST') {
+        apiResponse([
+            'ok' => false,
+            'error' => 'Метод не поддерживается.',
+        ], 405);
+    }
+
+    $input = apiInput();
+    apiRequireCsrf($input);
+
+    $action = apiText(
+        $input['action'] ?? $_GET['action'] ?? '',
+        80
+    );
+
+    switch ($action) {
+        case 'save_user_node_position': {
+            $targetUserId = apiId($input['user_id'] ?? null);
+
+            if (!$targetUserId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указан пользователь.',
+                ], 400);
+            }
+
+            if (
+                $targetUserId !== $user['id']
+                && !apiIsDirector($user)
+            ) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Вы можете перемещать только собственный узел.',
+                ], 403);
+            }
+
+            if (
+                !isset($input['position_x'], $input['position_y'])
+                || !is_numeric($input['position_x'])
+                || !is_numeric($input['position_y'])
+            ) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Некорректные координаты.',
+                ], 400);
+            }
+
+            $x = (float)$input['position_x'];
+            $y = (float)$input['position_y'];
+
+            if (
+                !is_finite($x)
+                || !is_finite($y)
+                || abs($x) > 100000
+                || abs($y) > 100000
+            ) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Координаты выходят за пределы.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT id
+                 FROM arbr_users
+                 WHERE id = :id
+                   AND status = "active"
+                   AND LOWER(role) IN ("director", "employee")
+                 LIMIT 1'
+            );
+
+            $stmt->execute([':id' => $targetUserId]);
+
+            if (!$stmt->fetchColumn()) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Пользователь не найден.',
+                ], 404);
+            }
+
+            $stmt = $db->prepare(
+                'INSERT INTO arbr_user_map_nodes
+                    (user_id, position_x, position_y)
+                 VALUES
+                    (:user_id, :x, :y)
+                 ON DUPLICATE KEY UPDATE
+                    position_x = VALUES(position_x),
+                    position_y = VALUES(position_y)'
+            );
+
+            $stmt->execute([
+                ':user_id' => $targetUserId,
+                ':x' => $x,
+                ':y' => $y,
+            ]);
+
+            apiResponse([
+                'ok' => true,
+                'user_id' => $targetUserId,
+                'position_x' => $x,
+                'position_y' => $y,
+            ]);
+        }
+
+        case 'save_user_agent_link': {
+            $agentId = apiId($input['agent_id'] ?? null);
+
+            if (!$agentId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указан агент.',
+                ], 400);
+            }
+
+            $agent = apiValidateUserAgentConnection(
+                $db,
+                $user,
+                $agentId
+            );
+
+            $stmt = $db->prepare(
+                'SELECT id
+                 FROM arbr_user_agent_links
+                 WHERE user_id = :user_id
+                   AND agent_id = :agent_id
+                 LIMIT 1'
+            );
+
+            $stmt->execute([
+                ':user_id' => $user['id'],
+                ':agent_id' => $agentId,
+            ]);
+
+            $existingId = $stmt->fetchColumn();
+
+            if ($existingId) {
+                apiResponse([
+                    'ok' => true,
+                    'id' => (int)$existingId,
+                    'already_exists' => true,
+                ]);
+            }
+
+            $stmt = $db->prepare(
+                'INSERT INTO arbr_user_agent_links
+                    (user_id, agent_id, created_by)
+                 VALUES
+                    (:user_id, :agent_id, :created_by)'
+            );
+
+            $stmt->execute([
+                ':user_id' => $user['id'],
+                ':agent_id' => $agentId,
+                ':created_by' => $user['id'],
+            ]);
+
+            apiResponse([
+                'ok' => true,
+                'id' => (int)$db->lastInsertId(),
+                'user_id' => $user['id'],
+                'agent_id' => $agentId,
+                'agent_key' => $agent['agent_key'],
+            ]);
+        }
+
+        case 'delete_user_agent_link': {
+            $linkId = apiId($input['id'] ?? null);
+
+            if (!$linkId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указана связь.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT id, user_id
+                 FROM arbr_user_agent_links
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+
+            $stmt->execute([':id' => $linkId]);
+            $link = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$link) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Связь не найдена.',
+                ], 404);
+            }
+
+            if (
+                (int)$link['user_id'] !== $user['id']
+                && !apiIsDirector($user)
+            ) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Недостаточно прав.',
+                ], 403);
+            }
+
+            $stmt = $db->prepare(
+                'DELETE FROM arbr_user_agent_links WHERE id = :id'
+            );
+
+            $stmt->execute([':id' => $linkId]);
+
+            apiResponse(['ok' => true]);
+        }
+
+        case 'claim_task': {
+            $taskId = apiId($input['task_id'] ?? null);
+
+            if (!$taskId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Некорректный ID задачи.',
+                ], 400);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $task = apiGetTask($db, $taskId, true);
+
+                if (!$task) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не найдена.',
+                    ], 404);
+                }
+
+                if ($task['status'] !== 'new') {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Взять можно только новую задачу.',
+                    ], 409);
+                }
+
+                if ($task['assigned_agent_id'] === null) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'У задачи не указан агент.',
+                    ], 409);
+                }
+
+                $agent = apiGetAgent(
+                    $db,
+                    (int)$task['assigned_agent_id']
+                );
+
+                if (!$agent) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Агент задачи не найден.',
+                    ], 409);
+                }
+
+                if (!apiCanClaimForAgent($user, $agent)) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Вам нельзя брать задачи этого агента.',
+                    ], 403);
+                }
+
+                $assignment = apiGetAssignment(
+                    $db,
+                    $taskId,
+                    true
+                );
+
+                if ($assignment) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача уже назначена.',
+                    ], 409);
+                }
+
+                $stmt = $db->prepare(
+                    'INSERT INTO arbr_task_assignments
+                        (task_id, assigned_user_id)
+                     VALUES
+                        (:task_id, :user_id)'
+                );
+
+                $stmt->execute([
+                    ':task_id' => $taskId,
+                    ':user_id' => $user['id'],
+                ]);
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_tasks
+                     SET status = "work"
+                     WHERE id = :id AND status = "new"'
+                );
+
+                $stmt->execute([':id' => $taskId]);
+
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException(
+                        'Не удалось изменить статус задачи.'
+                    );
+                }
+
+                apiCreateUserAgentLink(
+                    $db,
+                    $user['id'],
+                    (int)$task['assigned_agent_id']
+                );
+
+                apiHistory(
+                    $db,
+                    $taskId,
+                    $user['id'],
+                    'claim_task',
+                    [
+                        'status' => 'new',
+                        'assigned_user_id' => null,
+                    ],
+                    [
+                        'status' => 'work',
+                        'assigned_user_id' => $user['id'],
+                        'agent_key' => $agent['agent_key'],
+                    ]
+                );
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'message' => 'Задача назначена вам.',
+                    'task_id' => $taskId,
+                    'status' => 'work',
+                    'assigned_user_id' => $user['id'],
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+        }
+
+        case 'submit_task_result':
+        case 'save_result': {
+            $taskId = apiId($input['task_id'] ?? null);
+            $content = apiText($input['content'] ?? '', 30000);
+
+            if (!$taskId || $content === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите задачу и заполните результат.',
+                ], 400);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $task = apiGetTask($db, $taskId, true);
+
+                if (!$task) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не найдена.',
+                    ], 404);
+                }
+
+                if ($task['status'] !== 'work') {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Отправить результат можно только по задаче в работе.',
+                    ], 409);
+                }
+
+                $assignment = apiGetAssignment(
+                    $db,
+                    $taskId,
+                    true
+                );
+
+                if (
+                    !$assignment
+                    || (int)$assignment['assigned_user_id'] !== $user['id']
+                ) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Эта задача не назначена вам.',
+                    ], 403);
+                }
+
+                $agentId = $task['assigned_agent_id'] !== null
+                    ? (int)$task['assigned_agent_id']
+                    : null;
+
+                $stmt = $db->prepare(
+                    'INSERT INTO arbr_task_results
+                        (task_id, agent_id, submitted_by, content, status, payload)
+                     VALUES
+                        (:task_id, :agent_id, :submitted_by, :content, "submitted", :payload)'
+                );
+
+                $stmt->execute([
+                    ':task_id' => $taskId,
+                    ':agent_id' => $agentId,
+                    ':submitted_by' => $user['id'],
+                    ':content' => $content,
+                    ':payload' => apiJsonValue(
+                        $input['payload'] ?? null
+                    ),
+                ]);
+
+                $resultId = (int)$db->lastInsertId();
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_tasks
+                     SET status = "review",
+                         result_summary = :summary
+                     WHERE id = :id AND status = "work"'
+                );
+
+                $stmt->execute([
+                    ':summary' => $content,
+                    ':id' => $taskId,
+                ]);
+
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException(
+                        'Не удалось отправить задачу на проверку.'
+                    );
+                }
+
+                apiHistory(
+                    $db,
+                    $taskId,
+                    $user['id'],
+                    'submit_task_result',
+                    ['status' => 'work'],
+                    [
+                        'status' => 'review',
+                        'result_id' => $resultId,
+                        'submitted_by' => $user['id'],
+                    ]
+                );
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'id' => $resultId,
+                    'task_id' => $taskId,
+                    'status' => 'review',
+                    'message' => 'Результат отправлен директору на проверку.',
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+        }
+        case 'approve_task_result': {
+            apiRequireDirector($user);
+
+            $taskId = apiId($input['task_id'] ?? null);
+            $resultId = apiId($input['result_id'] ?? null);
+
+            if (!$taskId || !$resultId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите задачу и результат.',
+                ], 400);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $task = apiGetTask($db, $taskId, true);
+
+                if (!$task) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не найдена.',
+                    ], 404);
+                }
+
+                if ($task['status'] !== 'review') {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не находится на проверке.',
+                    ], 409);
+                }
+
+                $assignment = apiGetAssignment(
+                    $db,
+                    $taskId,
+                    true
+                );
+
+                if (!$assignment) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'У задачи нет исполнителя.',
+                    ], 409);
+                }
+
+                $stmt = $db->prepare(
+                    'SELECT id, submitted_by, status
+                     FROM arbr_task_results
+                     WHERE id = :result_id
+                       AND task_id = :task_id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+
+                $stmt->execute([
+                    ':result_id' => $resultId,
+                    ':task_id' => $taskId,
+                ]);
+
+                $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$result) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Результат не найден.',
+                    ], 404);
+                }
+
+                if (
+                    (int)$result['submitted_by']
+                    !== (int)$assignment['assigned_user_id']
+                ) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Результат отправлен не текущим исполнителем.',
+                    ], 409);
+                }
+
+                if (!in_array(
+                    $result['status'],
+                    ['submitted', 'review'],
+                    true
+                )) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Этот результат уже обработан.',
+                    ], 409);
+                }
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_task_results
+                     SET status = "approved"
+                     WHERE id = :id'
+                );
+
+                $stmt->execute([':id' => $resultId]);
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_tasks
+                     SET status = "done"
+                     WHERE id = :id AND status = "review"'
+                );
+
+                $stmt->execute([':id' => $taskId]);
+
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException(
+                        'Не удалось завершить задачу.'
+                    );
+                }
+
+                $assignedUserId = (int)$assignment['assigned_user_id'];
+
+                $agentId = $task['assigned_agent_id'] !== null
+                    ? (int)$task['assigned_agent_id']
+                    : null;
+
+                $stmt = $db->prepare(
+                    'DELETE FROM arbr_task_assignments
+                     WHERE task_id = :task_id'
+                );
+
+                $stmt->execute([':task_id' => $taskId]);
+
+                apiReleaseUserAgentLink(
+                    $db,
+                    $assignedUserId,
+                    $agentId
+                );
+
+                apiHistory(
+                    $db,
+                    $taskId,
+                    $user['id'],
+                    'approve_task_result',
+                    ['status' => 'review'],
+                    [
+                        'status' => 'done',
+                        'result_id' => $resultId,
+                        'released_user_id' => $assignedUserId,
+                        'released_agent_id' => $agentId,
+                    ]
+                );
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'task_id' => $taskId,
+                    'result_id' => $resultId,
+                    'status' => 'done',
+                    'released_user_id' => $assignedUserId,
+                    'message' => 'Результат одобрен. Задача завершена.',
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+        }
+
+        case 'reject_task_result': {
+            apiRequireDirector($user);
+
+            $taskId = apiId($input['task_id'] ?? null);
+            $resultId = apiId($input['result_id'] ?? null);
+            $comment = apiText($input['comment'] ?? '', 10000);
+
+            if (!$taskId || !$resultId || $comment === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите задачу, результат и замечания.',
+                ], 400);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $task = apiGetTask($db, $taskId, true);
+
+                if (!$task) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не найдена.',
+                    ], 404);
+                }
+
+                if ($task['status'] !== 'review') {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не находится на проверке.',
+                    ], 409);
+                }
+
+                $assignment = apiGetAssignment(
+                    $db,
+                    $taskId,
+                    true
+                );
+
+                if (!$assignment) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'У задачи нет исполнителя.',
+                    ], 409);
+                }
+
+                $stmt = $db->prepare(
+                    'SELECT id, submitted_by, status
+                     FROM arbr_task_results
+                     WHERE id = :result_id
+                       AND task_id = :task_id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+
+                $stmt->execute([
+                    ':result_id' => $resultId,
+                    ':task_id' => $taskId,
+                ]);
+
+                $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$result) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Результат не найден.',
+                    ], 404);
+                }
+
+                if (
+                    (int)$result['submitted_by']
+                    !== (int)$assignment['assigned_user_id']
+                ) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Результат не соответствует исполнителю.',
+                    ], 409);
+                }
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_task_results
+                     SET status = "rejected",
+                         payload = JSON_SET(
+                            COALESCE(payload, JSON_OBJECT()),
+                            "$.review_comment",
+                            :comment
+                         )
+                     WHERE id = :id'
+                );
+
+                $stmt->execute([
+                    ':comment' => $comment,
+                    ':id' => $resultId,
+                ]);
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_tasks
+                     SET status = "work"
+                     WHERE id = :id AND status = "review"'
+                );
+
+                $stmt->execute([':id' => $taskId]);
+
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException(
+                        'Не удалось вернуть задачу в работу.'
+                    );
+                }
+
+                apiHistory(
+                    $db,
+                    $taskId,
+                    $user['id'],
+                    'reject_task_result',
+                    ['status' => 'review'],
+                    [
+                        'status' => 'work',
+                        'result_id' => $resultId,
+                        'comment' => $comment,
+                        'assigned_user_id' =>
+                            (int)$assignment['assigned_user_id'],
+                    ]
+                );
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'task_id' => $taskId,
+                    'result_id' => $resultId,
+                    'status' => 'work',
+                    'comment' => $comment,
+                    'message' => 'Результат возвращён на доработку.',
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+        }
+
+        case 'save_agent': {
+            apiRequirePermission($user, 'manage_agents');
+
+            $id = apiId($input['id'] ?? null);
+            $name = apiText($input['name'] ?? '', 255);
+
+            if ($name === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите название агента.',
+                ], 400);
+            }
+
+            $params = [
+                ':agent_key' => apiText(
+                    $input['agent_key'] ?? '',
+                    100
+                ) ?: null,
+
+                ':name' => $name,
+
+                ':role' => apiText(
+                    $input['role'] ?? '',
+                    100
+                ),
+
+                ':description' => apiText(
+                    $input['description'] ?? '',
+                    10000
+                ),
+
+                ':status' => apiText(
+                    $input['status'] ?? 'idle',
+                    40
+                ),
+
+                ':icon' => apiText(
+                    $input['icon'] ?? '',
+                    100
+                ),
+
+                ':color' => apiText(
+                    $input['color'] ?? '',
+                    40
+                ),
+
+                ':is_builtin' => !empty($input['is_builtin']) ? 1 : 0,
+
+                ':position_x' => is_numeric(
+                    $input['position_x'] ?? null
+                ) ? (float)$input['position_x'] : 0,
+
+                ':position_y' => is_numeric(
+                    $input['position_y'] ?? null
+                ) ? (float)$input['position_y'] : 0,
+
+                ':metadata' => apiJsonValue(
+                    $input['metadata'] ?? null
+                ),
+            ];
+
+            if ($id) {
+                $params[':id'] = $id;
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_agents
+                     SET agent_key = :agent_key,
+                         name = :name,
+                         role = :role,
+                         description = :description,
+                         status = :status,
+                         icon = :icon,
+                         color = :color,
+                         is_builtin = :is_builtin,
+                         position_x = :position_x,
+                         position_y = :position_y,
+                         metadata = :metadata
+                     WHERE id = :id'
+                );
+
+                $stmt->execute($params);
+            } else {
+                $stmt = $db->prepare(
+                    'INSERT INTO arbr_agents
+                        (
+                            agent_key, name, role, description,
+                            status, icon, color, is_builtin,
+                            position_x, position_y, metadata
+                        )
+                     VALUES
+                        (
+                            :agent_key, :name, :role, :description,
+                            :status, :icon, :color, :is_builtin,
+                            :position_x, :position_y, :metadata
+                        )'
+                );
+
+                $stmt->execute($params);
+                $id = (int)$db->lastInsertId();
+            }
+
+            apiResponse([
+                'ok' => true,
+                'id' => $id,
+            ]);
+        }
+
+        case 'delete_agent': {
+            apiRequirePermission($user, 'manage_agents');
+
+            $id = apiId($input['id'] ?? null);
+
+            if (!$id) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указан агент.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT is_builtin
+                 FROM arbr_agents
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+
+            $stmt->execute([':id' => $id]);
+            $agent = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$agent) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Агент не найден.',
+                ], 404);
+            }
+
+            if ((int)$agent['is_builtin'] === 1) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Встроенного агента нельзя удалить.',
+                ], 409);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT COUNT(*)
+                 FROM arbr_tasks
+                 WHERE assigned_agent_id = :id'
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            if ((int)$stmt->fetchColumn() > 0) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Сначала переназначьте задачи агента.',
+                ], 409);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $stmt = $db->prepare(
+                    'DELETE FROM arbr_agent_links
+                     WHERE source_agent_id = :id
+                        OR target_agent_id = :id'
+                );
+
+                $stmt->execute([':id' => $id]);
+
+                $stmt = $db->prepare(
+                    'DELETE FROM arbr_agents WHERE id = :id'
+                );
+
+                $stmt->execute([':id' => $id]);
+
+                $db->commit();
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+
+            apiResponse(['ok' => true]);
+        }
+
+        case 'save_link': {
+            apiRequirePermission($user, 'manage_agents');
+
+            $id = apiId($input['id'] ?? null);
+            $source = apiId($input['source_agent_id'] ?? null);
+            $target = apiId($input['target_agent_id'] ?? null);
+
+            if (!$source || !$target || $source === $target) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите два разных узла.',
+                ], 400);
+            }
+
+            if (
+                !apiGetAgent($db, $source)
+                || !apiGetAgent($db, $target)
+            ) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Один из агентов не найден.',
+                ], 404);
+            }
+
+            $params = [
+                ':source' => $source,
+                ':target' => $target,
+                ':type' => apiText(
+                    $input['link_type'] ?? 'default',
+                    100
+                ),
+                ':metadata' => apiJsonValue(
+                    $input['metadata'] ?? null
+                ),
+            ];
+
+            if ($id) {
+                $params[':id'] = $id;
+
+                $stmt = $db->prepare(
+                    'UPDATE arbr_agent_links
+                     SET source_agent_id = :source,
+                         target_agent_id = :target,
+                         link_type = :type,
+                         metadata = :metadata
+                     WHERE id = :id'
+                );
+
+                $stmt->execute($params);
+            } else {
+                $stmt = $db->prepare(
+                    'INSERT INTO arbr_agent_links
+                        (
+                            source_agent_id, target_agent_id,
+                            link_type, metadata
+                        )
+                     VALUES
+                        (:source, :target, :type, :metadata)'
+                );
+
+                $stmt->execute($params);
+                $id = (int)$db->lastInsertId();
+            }
+
+            apiResponse([
+                'ok' => true,
+                'id' => $id,
+            ]);
+        }
+
+        case 'delete_link': {
+            apiRequirePermission($user, 'manage_agents');
+
+            $id = apiId($input['id'] ?? null);
+
+            if (!$id) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указана связь.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'DELETE FROM arbr_agent_links WHERE id = :id'
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            apiResponse(['ok' => true]);
+        }
+
+        case 'save_task': {
+            apiRequireDirector($user);
+
+            $id = apiId($input['id'] ?? null);
+            $title = apiText($input['title'] ?? '', 255);
+            $status = apiText($input['status'] ?? 'new', 40);
+
+            if ($title === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите название задачи.',
+                ], 400);
+            }
+
+            if (!in_array(
+                $status,
+                ['new', 'work', 'review', 'done'],
+                true
+            )) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Недопустимый статус задачи.',
+                ], 400);
+            }
+
+            $agentId = apiId(
+                $input['assigned_agent_id'] ?? null
+            );
+
+            if (!$agentId) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Выберите агента для задачи.',
+                ], 400);
+            }
+
+            if (!apiGetAgent($db, $agentId)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Агент не найден.',
+                ], 404);
+            }
+
+            $taskData = [
+                ':title' => $title,
+
+                ':description' => apiText(
+                    $input['description'] ?? '',
+                    20000
+                ),
+
+                ':status' => $status,
+
+                ':priority' => apiText(
+                    $input['priority'] ?? 'normal',
+                    30
+                ),
+
+                ':agent_id' => $agentId,
+                ':created_by' => $user['id'],
+
+                ':due_at' => apiText(
+                    $input['due_at'] ?? '',
+                    30
+                ) ?: null,
+
+                ':summary' => apiText(
+                    $input['result_summary'] ?? '',
+                    20000
+                ),
+
+                ':payload' => apiJsonValue(
+                    $input['payload'] ?? null
+                ),
+            ];
+
+            $db->beginTransaction();
+
+            try {
+                if ($id) {
+                    $oldTask = apiGetTask($db, $id, true);
+
+                    if (!$oldTask) {
+                        $db->rollBack();
+                        apiResponse([
+                            'ok' => false,
+                            'error' => 'Задача не найдена.',
+                        ], 404);
+                    }
+
+                    if (
+                        in_array(
+                            $oldTask['status'],
+                            ['work', 'review'],
+                            true
+                        )
+                        && $status !== $oldTask['status']
+                    ) {
+                        $db->rollBack();
+                        apiResponse([
+                            'ok' => false,
+                            'error' => 'Активную задачу нельзя переводить в другой статус через редактор.',
+                        ], 409);
+                    }
+
+                    $taskData[':id'] = $id;
+
+                    $stmt = $db->prepare(
+                        'UPDATE arbr_tasks
+                         SET title = :title,
+                             description = :description,
+                             status = :status,
+                             priority = :priority,
+                             assigned_agent_id = :agent_id,
+                             created_by = :created_by,
+                             due_at = :due_at,
+                             result_summary = :summary,
+                             payload = :payload
+                         WHERE id = :id'
+                    );
+
+                    $stmt->execute($taskData);
+
+                    if ($status === 'new' || $status === 'done') {
+                        $stmt = $db->prepare(
+                            'DELETE FROM arbr_task_assignments
+                             WHERE task_id = :id'
+                        );
+
+                        $stmt->execute([':id' => $id]);
+                    }
+
+                    apiHistory(
+                        $db,
+                        $id,
+                        $user['id'],
+                        'save_task',
+                        $oldTask,
+                        [
+                            'title' => $title,
+                            'status' => $status,
+                            'priority' => $taskData[':priority'],
+                            'assigned_agent_id' => $agentId,
+                        ]
+                    );
+                } else {
+                    $taskKey = apiText(
+                        $input['task_key'] ?? '',
+                        100
+                    );
+
+                    $stmt = $db->prepare(
+                        'INSERT INTO arbr_tasks
+                            (
+                                task_key, title, description,
+                                status, priority, assigned_agent_id,
+                                created_by, due_at, result_summary, payload
+                            )
+                         VALUES
+                            (
+                                :task_key, :title, :description,
+                                :status, :priority, :agent_id,
+                                :created_by, :due_at, :summary, :payload
+                            )'
+                    );
+
+                    $stmt->execute([
+                        ':task_key' => $taskKey !== ''
+                            ? $taskKey
+                            : null,
+                        ...$taskData,
+                    ]);
+
+                    $id = (int)$db->lastInsertId();
+
+                    apiHistory(
+                        $db,
+                        $id,
+                        $user['id'],
+                        'save_task',
+                        null,
+                        [
+                            'title' => $title,
+                            'status' => $status,
+                            'priority' => $taskData[':priority'],
+                            'assigned_agent_id' => $agentId,
+                        ]
+                    );
+                }
+
+                $db->commit();
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+
+            apiResponse([
+                'ok' => true,
+                'id' => $id,
+            ]);
+        }
+
+        case 'delete_task': {
+            apiRequireDirector($user);
+
+            $id = apiId($input['id'] ?? null);
+
+            if (!$id) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указана задача.',
+                ], 400);
+            }
+
+            $db->beginTransaction();
+
+            try {
+                $task = apiGetTask($db, $id, true);
+
+                if (!$task) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задача не найдена.',
+                    ], 404);
+                }
+
+                if (in_array(
+                    $task['status'],
+                    ['work', 'review'],
+                    true
+                )) {
+                    $db->rollBack();
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Нельзя удалить задачу, которая выполняется или находится на проверке.',
+                    ], 409);
+                }
+
+                foreach ([
+                    'arbr_task_assignments',
+                    'arbr_task_results',
+                    'arbr_task_history',
+                ] as $table) {
+                    $stmt = $db->prepare(
+                        "DELETE FROM {$table} WHERE task_id = :id"
+                    );
+
+                    $stmt->execute([':id' => $id]);
+                }
+
+                $stmt = $db->prepare(
+                    'DELETE FROM arbr_tasks WHERE id = :id'
+                );
+
+                $stmt->execute([':id' => $id]);
+
+                $db->commit();
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                throw $e;
+            }
+
+            apiResponse(['ok' => true]);
+        }
+
+        case 'delete_result': {
+            apiRequireDirector($user);
+
+            $id = apiId($input['id'] ?? null);
+
+            if (!$id) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не указан результат.',
+                ], 400);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT id, task_id
+                 FROM arbr_task_results
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+
+            $stmt->execute([':id' => $id]);
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$result) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Результат не найден.',
+                ], 404);
+            }
+
+            $stmt = $db->prepare(
+                'SELECT status
+                 FROM arbr_tasks
+                 WHERE id = :id
+                 LIMIT 1'
+            );
+
+            $stmt->execute([
+                ':id' => (int)$result['task_id'],
+            ]);
+
+            $taskStatus = $stmt->fetchColumn();
+
+            if ($taskStatus === 'done') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Нельзя удалять результат завершённой задачи.',
+                ], 409);
+            }
+
+            $stmt = $db->prepare(
+                'DELETE FROM arbr_task_results WHERE id = :id'
+            );
+
+            $stmt->execute([':id' => $id]);
+
+            apiResponse(['ok' => true]);
+        }
+
+        default:
+            apiResponse([
+                'ok' => false,
+                'error' => 'Неизвестное действие API.',
+                'action' => $action,
+            ], 404);
+    }
+} catch (Throwable $e) {
+    error_log(
+        '[ARBR Agent Hub API] '
+        . get_class($e)
+        . ': '
+        . $e->getMessage()
+    );
+
+    apiResponse([
+        'ok' => false,
+        'error' => 'Внутренняя ошибка API. Подробности записаны в журнале сервера.',
+    ], 500);
+}
