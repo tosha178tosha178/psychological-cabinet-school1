@@ -1073,8 +1073,8 @@ async function creditEmployeeBalance(userId){
   const noteField=$("creditNote-"+id);
   const button=$("creditButton-"+id);
   const amount=String(amountField?.value||"").trim().replace(",",".");
-  if(!/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/.test(amount)||Number(amount)<=0||Number(amount)>1000000000){
-    showToast("Укажи сумму больше нуля, не более 1 000 000 000 ARBR и максимум 6 знаков после запятой.");
+  if(!/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,4})?$/.test(amount)||Number(amount)<=0||Number(amount)>1000000000){
+    showToast("Укажи сумму больше нуля, не более 1 000 000 000 ARBR и максимум 4 знака после запятой.");
     amountField?.focus();return;
   }
   if(!confirm("Начислить "+amount+" ARBR сотруднику «"+(person.display_name||person.username||"Сотрудник")+"»?"))return;
