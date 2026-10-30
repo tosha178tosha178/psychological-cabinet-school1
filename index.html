@@ -1491,6 +1491,73 @@ function startProductTourGlowDemo(){
   bringProductTourGlowNodeIntoView(node);
   setProductTourGlowPhase("red");
 }
+let productTourTaskDemo=null;
+function stopProductTourTaskDemo(){
+  if(productTourTaskDemo){
+    window.ARBRPeopleMap?.showTourTaskLink?.(productTourTaskDemo.userId,productTourTaskDemo.agentId,false);
+  }
+  productTourTaskDemo=null;
+  const button=$("tourTaskDemoButton");
+  if(button)button.remove();
+}
+function startProductTourTaskDemo(){
+  stopProductTourTaskDemo();
+  const state=window.ARBRPeopleMap?.getState?.();
+  const peopleList=state?.people||[];
+  const ownId=state?.user?.id??currentUser?.id;
+  const person=peopleList.find(item=>
+    (ownId!=null&&Number(item.id)===Number(ownId))||
+    item.is_current_user===true||item.is_current_user===1
+  );
+  if(!person){
+    $("tourDescription").textContent="Не удалось найти твой персональный блок на карте. После загрузки профиля здесь появится демонстрация назначения задачи агенту.";
+    $("tourTip").textContent="Обнови карту после загрузки профиля и повтори обучение.";
+    return;
+  }
+  const eligible=tasks.find(task=>task.status==="new"&&canClaimTask(task));
+  const fallback=Object.entries(agents).find(([id,agent])=>
+    document.querySelector('.node[data-agent-id="'+CSS.escape(String(id))+'"]')
+  );
+  const agentKey=eligible?.agent||fallback?.[0];
+  const agent=agentKey?agents[agentKey]:null;
+  if(!agent||!agent.dbId){
+    $("tourDescription").textContent="На карте пока нет доступного агента для демонстрации связи.";
+    $("tourTip").textContent="Когда агент появится на карте, обучение сможет показать линию от твоего блока к его узлу.";
+    return;
+  }
+  productTourTaskDemo={
+    userId:Number(person.id),
+    agentId:Number(agent.dbId),
+    title:eligible?.title||"Подготовить материал для ARBR",
+    agentName:agent.name,
+    taken:false
+  };
+  $("tourDescription").textContent="Учебная задача «"+productTourTaskDemo.title+"» относится к агенту «"+agent.name+"». В реальной работе выбери новую задачу, проверь её описание и нажми «Взять задачу».";
+  $("tourTip").textContent="Нажми кнопку ниже — покажу, как после взятия задачи появляется связь между твоим блоком и агентом.";
+  const button=document.createElement("button");
+  button.id="tourTaskDemoButton";
+  button.type="button";
+  button.className="btn";
+  button.style.cssText="display:block;margin-top:12px;width:100%;min-height:44px";
+  button.textContent="Взять задачу в работу";
+  button.addEventListener("click",()=>{
+    if(!productTourTaskDemo)return;
+    productTourTaskDemo.taken=!productTourTaskDemo.taken;
+    window.ARBRPeopleMap?.showTourTaskLink?.(
+      productTourTaskDemo.userId,
+      productTourTaskDemo.agentId,
+      productTourTaskDemo.taken
+    );
+    button.textContent=productTourTaskDemo.taken?"Сбросить демонстрацию":"Взять задачу в работу";
+    $("tourDescription").textContent=productTourTaskDemo.taken
+      ?"Задача «"+productTourTaskDemo.title+"» условно перешла в статус «В работе». Зелёная пульсирующая линия соединяет твой персональный блок с агентом «"+productTourTaskDemo.agentName+"». В реальной работе такая связь отображается после успешного назначения задачи."
+      :"Задача снова показана как новая. Нажми кнопку, чтобы повторить демонстрацию.";
+    $("tourTip").textContent=productTourTaskDemo.taken
+      ?"Линия показывает, к какому агенту относится твоя активная задача. Нажми «Сбросить демонстрацию», чтобы убрать учебную связь."
+      :"Учебная связь не сохраняется в базе и не влияет на реальные задачи.";
+  });
+  $("tourTip").appendChild(button);
+}
 function productTourSteps(){
   const steps=[
     {selector:"#mapViewport",title:"Карта мультиагентной сети",text:"Это главное рабочее пространство ARBR. Здесь отображаются директор, сотрудники и агенты в виде узлов. Перемещай карту, приближай и отдаляй её, чтобы изучать структуру команды.",tip:"Нажми на узел участника, чтобы открыть его личную карточку и посмотреть доступную информацию."},
@@ -1498,6 +1565,7 @@ function productTourSteps(){
     {selector:".map-legend",title:"Статусы и связи",text:"Легенда показывает состояние участников: «В работе» — активный участник, «Ожидает» — сейчас без активной работы. Линии между узлами показывают связи внутри сети.",tip:"Статусы помогают быстро понять, кто сейчас включён в работу команды."},
     {selector:"#mapNodes",title:"Личные карточки сотрудников",text:"Нажатие на узел сотрудника открывает его личную карточку справа. В карточке можно посмотреть профиль, роль, баланс ARBR и доступную информацию о работе сотрудника. Сейчас на карте показан пример такой карточки.",tip:"В обычной работе нажми на любого сотрудника — его карточка появится справа. Нажми «Далее», чтобы продолжить обучение.",demoPerson:true},
     {selector:"#mapNodes",title:"Цветные ореолы агентов",text:"На карте показан один и тот же агент. Сначала он подсвечен красным ореолом — это означает, что у направления есть новые задачи, которые сотрудник может взять в работу.",tip:"Изучи красный ореол. Когда будешь готов, нажми «Далее» — подсветка этого же агента изменится на синюю.",demoGlow:true},
+    {selector:"#mapNodes",title:"Возьми задачу в работу",text:"Посмотри, как участник связывается с агентом через задачу. В этой демонстрации будет показана учебная задача: после нажатия кнопки её статус условно изменится с «Новая» на «В работе», а между твоим блоком и блоком агента появится линия связи.",tip:"Нажми кнопку ниже, чтобы увидеть назначение. Это учебный режим: реальные задачи, назначения и баланс не изменяются.",demoTask:true},
     {selector:".nav-btn[data-section=\"agents\"]",highlightTab:true,title:"Участники и агенты",text:"В разделе «Агенты» собрана команда. Открывай карточки участников, изучай их роли, состояние, задачи и результаты — в зависимости от доступных прав.",tip:"Нажми на кнопку «Агенты» в нижней панели, чтобы перейти к списку команды."},
     {selector:".nav-btn[data-section=\"overview\"]",highlightTab:true,title:"Обзор и аналитика",text:"Раздел «Обзор» помогает оценить общую картину проекта: распределение задач по статусам, нагрузку агентов и динамику активности за последние дни.",tip:"Используй обзор, чтобы видеть не только отдельные действия, но и общий ход работы."},
     {selector:".nav-btn.map-app-launch",highlightTab:true,title:"Map_trees — карта деревьев",text:"Эта кнопка открывает публичную карту деревьев ARBR прямо внутри панели. Можно изучать отмеченные деревья, не покидая Agent Hub.",tip:"Чтобы вернуться в панель, нажми заметную кнопку «Закрыть» в верхней части Map_trees."},
@@ -1513,6 +1581,7 @@ function renderProductTourStep(){
   stopProductTourGlowDemo();
   stopProductTourPersonDemo();
   stopProductTourSelfDemo();
+  stopProductTourTaskDemo();
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   const step=steps[productTourIndex];
@@ -1533,6 +1602,7 @@ function renderProductTourStep(){
   if(step.demoGlow)startProductTourGlowDemo();
   if(step.demoPerson)startProductTourPersonDemo();
   if(step.demoSelf)startProductTourSelfDemo();
+  if(step.demoTask)startProductTourTaskDemo();
   $("tourNextButton").textContent=productTourIndex===steps.length-1?"Завершить ✓":(step.demoGlow&&productTourGlowDemoPhase==="red"?"Далее: синий ореол →":"Далее →");
 }
 function startProductTour(){
@@ -1562,6 +1632,7 @@ function closeProductTour(){
   stopProductTourGlowDemo();
   stopProductTourPersonDemo();
   stopProductTourSelfDemo();
+  stopProductTourTaskDemo();
   $("productTour")?.classList.add("hidden");
   $("productTour")?.classList.remove("tour-tab-mode");
   if(productTourCurrentTarget)productTourCurrentTarget.classList.remove("tour-target");
