@@ -48,6 +48,18 @@ header { position:fixed;z-index:50;top:0;left:0;right:0;height:var(--top-h);padd
 h1 { font-size:18px;margin:0;color:var(--green);letter-spacing:-.4px;line-height:1.2; }
 .header-sub { color:var(--muted);font-size:10px;line-height:1.3;margin-top:3px; }
 .header-right { margin-left:auto;display:flex;align-items:center;gap:7px; }
+.header-profile{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 9px 4px 5px;border:1px solid #28533d;border-radius:14px;background:rgba(12,39,27,.88)}
+.header-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #3a805b;border-radius:11px;background:linear-gradient(145deg,#1e6b4a,#0c3021);font-size:22px;box-shadow:0 0 14px #32d98c20}
+.header-profile-meta{display:grid;gap:2px;min-width:0}
+.header-profile-meta>strong{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#e9fff1}
+.header-balance{display:flex;align-items:center;gap:5px;color:#9af0bd;font-size:11px;white-space:nowrap}
+.header-balance img{width:16px;height:16px;object-fit:contain;filter:drop-shadow(0 0 4px #78ffb8)}
+.profile-emoji-picker{position:absolute;right:110px;top:calc(100% + 9px);z-index:130;width:min(300px,calc(100vw - 24px));padding:12px;border:1px solid #347d59;border-radius:15px;background:linear-gradient(145deg,#102c20,#071710);box-shadow:0 16px 42px #000b}
+.profile-emoji-picker-title{font-size:12px;font-weight:800;color:#c9f8dc;margin-bottom:10px}
+.profile-emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.profile-emoji-option{height:39px;border:1px solid #28533d;border-radius:9px;background:#0b2118;font-size:21px}
+.profile-emoji-option.active{border-color:#7df4ba;background:#174a32;box-shadow:0 0 12px #59e6a544}
+
 .header-action { border:1px solid #2c5741;background:#173729;color:var(--text);min-width:38px;height:38px;border-radius:11px;font-size:17px; }
 .online { display:flex;align-items:center;gap:6px;color:var(--green);font-size:11px; }
 .online:before { content:"";width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 10px #59e6a5; }
@@ -276,6 +288,9 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
   header { padding-left:10px;padding-right:10px; }
   h1 { font-size:16px; }.header-sub { font-size:9px; }.brand-mark { width:35px;height:35px; }
   .header-right .online { display:none; }.header-action { min-width:35px;height:35px; }
+  .header-profile{gap:5px;padding:3px 6px 3px 3px}.header-avatar{width:34px;height:34px;flex-basis:34px;font-size:20px}
+  .header-profile-meta>strong{max-width:86px;font-size:10px}.header-balance{font-size:10px}.header-balance img{width:14px;height:14px}
+  .profile-emoji-picker{right:78px}.profile-emoji-grid{grid-template-columns:repeat(6,1fr)}
   .map-toolbar { top:7px;left:7px;right:7px;padding:7px;gap:6px; }
   .map-title { font-size:12px; }.map-legend { gap:6px;font-size:9px; }.map-zoom button { width:31px;height:31px; }
   .map-hint { font-size:9px;bottom:7px;left:7px; }.section-overlay { padding:7px; }
@@ -298,6 +313,17 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
       <div><h1>ARBR Agent Hub</h1><div class="header-sub">Мультиагентная сеть · Управление проектом</div></div>
     </div>
     <div class="header-right">
+      <div class="header-profile" id="headerProfile">
+        <button type="button" class="header-avatar" id="headerProfileEmoji" onclick="toggleProfileEmojiPicker()" aria-label="Изменить эмодзи профиля" title="Изменить эмодзи профиля">🌳</button>
+        <div class="header-profile-meta">
+          <strong id="headerProfileName">Пользователь</strong>
+          <span class="header-balance"><img src="/favicon.svg" alt=""><b id="headerProfileBalance">0 ARBR</b></span>
+        </div>
+      </div>
+      <div class="profile-emoji-picker hidden" id="profileEmojiPicker" role="dialog" aria-label="Выбор эмодзи профиля">
+        <div class="profile-emoji-picker-title">Выбери эмодзи профиля</div>
+        <div class="profile-emoji-grid" id="profileEmojiGrid"></div>
+      </div>
       <div class="online" id="connectionStatus">Подключение…</div>
       <button class="header-action hidden" id="headerAddTask" onclick="toggleCreateMenu()" aria-label="Создать сотрудника или агента" title="Создать сотрудника или агента">＋</button>
       <div class="create-menu hidden" id="createMenu" role="menu" aria-label="Создание">
@@ -567,7 +593,7 @@ async function apiRequest(action,data={},method="POST"){
   }
   return payload;
 }
-async function loadBootstrap(){
+async function loadBootstrap(silent=false){
   if(bootstrapPromise)return bootstrapPromise;
   bootstrapPromise=(async()=>{
     try{
@@ -635,7 +661,7 @@ async function loadBootstrap(){
     }catch(error){
       $("connectionStatus").textContent="Нет соединения";
       console.error("ARBR bootstrap:",error);
-      showToast(error.message||"Не удалось загрузить данные ARBR.");
+      if(!silent)showToast(error.message||"Не удалось загрузить данные ARBR.");
       throw error;
     }finally{
       bootstrapPromise=null;
@@ -650,11 +676,58 @@ async function refreshData(showMessage=false){
     return true;
   }catch(error){return false}
 }
+function currentBalanceText(){
+  const balance=currentUser?.balance&&typeof currentUser.balance==="object"?currentUser.balance:{};
+  const raw=balance.amount;
+  const amount=raw===null||raw===undefined||raw===""?0:Number(raw);
+  const formatted=Number.isFinite(amount)?amount.toLocaleString("ru-RU",{maximumFractionDigits:6}):"0";
+  return formatted+" "+(balance.currency||"ARBR");
+}
+const PROFILE_EMOJIS=['🌳','🌱','🌿','🍀','🌲','🌴','🌵','🌻','🌼','🌸','🍃','🌍','⭐','✨','🦋','🐝','🦉','🦊','🐢','💚','💎','🔥','🚀','🪴'];
+function renderProfileHeader(){
+  const emoji=currentUser?.profile_emoji||"🌳";
+  const avatar=$("headerProfileEmoji");
+  const name=$("headerProfileName");
+  const balance=$("headerProfileBalance");
+  if(avatar)avatar.textContent=emoji;
+  if(name)name.textContent=currentUser?.display_name||currentUser?.username||"Пользователь";
+  if(balance)balance.textContent=currentBalanceText();
+  const grid=$("profileEmojiGrid");
+  if(grid&&!grid.dataset.ready){
+    grid.innerHTML=PROFILE_EMOJIS.map(value=>'<button type="button" class="profile-emoji-option" data-emoji="'+escapeHTML(value)+'" onclick="selectProfileEmoji(this.dataset.emoji)" aria-label="Выбрать '+escapeHTML(value)+'">'+value+'</button>').join("");
+    grid.dataset.ready="1";
+  }
+  grid?.querySelectorAll(".profile-emoji-option").forEach(button=>button.classList.toggle("active",button.dataset.emoji===emoji));
+}
+function toggleProfileEmojiPicker(){
+  renderProfileHeader();
+  $("profileEmojiPicker")?.classList.toggle("hidden");
+}
+async function selectProfileEmoji(emoji){
+  if(!PROFILE_EMOJIS.includes(emoji))return;
+  const button=$("headerProfileEmoji");
+  if(button)button.disabled=true;
+  try{
+    await apiRequest("save_profile_emoji",{emoji});
+    currentUser={...currentUser,profile_emoji:emoji};
+    renderProfileHeader();
+    $("profileEmojiPicker")?.classList.add("hidden");
+    refreshPeopleMap(true);
+    showToast("Эмодзи профиля обновлено.");
+  }catch(error){showToast(error.message||"Не удалось сохранить эмодзи.")}
+  finally{if(button)button.disabled=false}
+}
+document.addEventListener("click",event=>{
+  if(!event.target.closest("#profileEmojiPicker")&&!event.target.closest("#headerProfileEmoji")){
+    $("profileEmojiPicker")?.classList.add("hidden");
+  }
+});
 function updateRoleControls(){
   const director=isDirector();
   const plus=$("headerAddTask");
   if(plus)plus.classList.toggle("hidden",!director);
   $("createMenu")?.classList.add("hidden");
+  renderProfileHeader();
   const profileName=currentUser?.display_name||currentUser?.username||"Пользователь";
   $("connectionStatus").title=profileName+" · "+(director?"Директор":"Сотрудник");
 }
@@ -1667,6 +1740,16 @@ window.addEventListener("resize",()=>{
   if(!mapInitialized){fitMap();mapInitialized=true}
 });
 
+let liveRefreshTimer=null;
+function startLiveRefresh(){
+  if(liveRefreshTimer!==null)clearInterval(liveRefreshTimer);
+  liveRefreshTimer=setInterval(()=>{
+    if(document.hidden||drag||activePointers.size>0)return;
+    const peopleMap=window.ARBRPeopleMap;
+    if(peopleMap&&typeof peopleMap.isInteracting==="function"&&peopleMap.isInteracting())return;
+    loadBootstrap(true).catch(()=>{});
+  },5000);
+}
 async function initializeHub(){
   try{
     await loadBootstrap();
@@ -1676,6 +1759,7 @@ async function initializeHub(){
       fitMap();
       mapInitialized=true;
       refreshPeopleMap(true);
+      startLiveRefresh();
     });
   }catch(error){
     $("connectionStatus").textContent="Ошибка загрузки";
@@ -1684,7 +1768,7 @@ async function initializeHub(){
 }
 </script>
 
-<script src="people-map.js?v=20261030-3"></script>
+<script src="people-map.js?v=20261030-4"></script>
 <script>
 initializeHub();
 </script>
