@@ -679,6 +679,25 @@ function apiBootstrap(PDO $db, array $user): never
     }
     unset($link);
 
+    /*
+     * Передаём баланс только текущему авторизованному пользователю.
+     * Балансы других участников не входят ни в people, ни в общий bootstrap.
+     */
+    $balanceStmt = $db->prepare(
+        'SELECT amount, currency, updated_at
+         FROM arbr_balances
+         WHERE user_id = :user_id
+         ORDER BY id DESC
+         LIMIT 1'
+    );
+    $balanceStmt->execute([':user_id' => $user['id']]);
+    $balanceRow = $balanceStmt->fetch(PDO::FETCH_ASSOC);
+    $ownBalance = $balanceRow ? [
+        'amount' => $balanceRow['amount'],
+        'currency' => $balanceRow['currency'],
+        'updated_at' => $balanceRow['updated_at'],
+    ] : null;
+
     apiResponse([
         'ok' => true,
         'csrf' => $_SESSION['csrf_token'] ?? '',
@@ -695,6 +714,7 @@ function apiBootstrap(PDO $db, array $user): never
             'admin_role' => $user['admin_role'],
             'is_director' => $isDirector,
             'is_admin' => apiIsAdmin($user),
+            'balance' => $ownBalance,
         ],
 
         'agents' => $agents,
@@ -2128,6 +2148,143 @@ try {
             $stmt->execute([':id' => $id]);
 
             apiResponse(['ok' => true]);
+        }
+
+        case 'create_employee': {
+            apiRequireDirector($user);
+
+            $username = apiText($input['username'] ?? '', 64);
+            $displayName = apiText($input['display_name'] ?? '', 190);
+            $password = (string)($input['password'] ?? '');
+
+            if (!preg_match('/^[a-zA-Z0-9._-]{3,64}$/', $username)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Логин должен содержать 3–64 символа: латинские буквы, цифры, точку, дефис или подчёркивание.',
+                ], 400);
+            }
+
+            if ($displayName === '') {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите имя сотрудника.',
+                ], 400);
+            }
+
+            if (strlen($password) < 12 || strlen($password) > 1024) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Пароль должен содержать не менее 12 символов.',
+                ], 400);
+            }
+
+            $duplicate = $db->prepare(
+                'SELECT id FROM arbr_users WHERE username = :username LIMIT 1'
+            );
+            $duplicate->execute([':username' => $username]);
+
+            if ($duplicate->fetch(PDO::FETCH_ASSOC)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Такой логин уже занят. Выберите другой.',
+                ], 409);
+            }
+
+            /*
+             * Не придумываем email сотрудника: учитываем реальную схему БД.
+             */
+            $columnStmt = $db->prepare(
+                'SELECT IS_NULLABLE, COLUMN_DEFAULT
+                 FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = :table_name
+                   AND COLUMN_NAME = :column_name
+                 LIMIT 1'
+            );
+            $columnStmt->execute([
+                ':table_name' => 'arbr_users',
+                ':column_name' => 'email',
+            ]);
+            $emailColumn = $columnStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$emailColumn) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не удалось определить настройки поля email в arbr_users.',
+                ], 500);
+            }
+
+            $emailNullable = strtoupper((string)$emailColumn['IS_NULLABLE']) === 'YES';
+            $emailHasDefault = $emailColumn['COLUMN_DEFAULT'] !== null;
+
+            if (!$emailNullable && !$emailHasDefault) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'В базе данных поле email обязательно. Нельзя создать сотрудника без email, пока схема БД не разрешает NULL или не задаёт значение по умолчанию.',
+                ], 422);
+            }
+
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            if ($passwordHash === false) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Не удалось безопасно обработать пароль.',
+                ], 500);
+            }
+
+            try {
+                $db->beginTransaction();
+
+                if ($emailNullable) {
+                    $insert = $db->prepare(
+                        "INSERT INTO arbr_users
+                            (username, email, password_hash, display_name, role, status)
+                         VALUES
+                            (:username, NULL, :password_hash, :display_name, 'employee', 'active')"
+                    );
+                } else {
+                    $insert = $db->prepare(
+                        "INSERT INTO arbr_users
+                            (username, password_hash, display_name, role, status)
+                         VALUES
+                            (:username, :password_hash, :display_name, 'employee', 'active')"
+                    );
+                }
+
+                $insert->execute([
+                    ':username' => $username,
+                    ':password_hash' => $passwordHash,
+                    ':display_name' => $displayName,
+                ]);
+
+                $newUserId = (int)$db->lastInsertId();
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'message' => 'Учётная запись сотрудника создана.',
+                    'employee' => [
+                        'id' => $newUserId,
+                        'username' => $username,
+                        'display_name' => $displayName,
+                        'role' => 'employee',
+                        'status' => 'active',
+                    ],
+                ], 201);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+
+                if ($e instanceof PDOException && $e->getCode() === '23000') {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Логин уже существует или нарушено ограничение уникальности базы данных.',
+                    ], 409);
+                }
+
+                throw $e;
+            }
         }
 
         default:
