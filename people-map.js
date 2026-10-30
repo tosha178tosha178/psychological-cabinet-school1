@@ -831,11 +831,13 @@
     const ownBalance = isSelf && state.user?.balance && typeof state.user.balance === 'object'
       ? state.user.balance
       : null;
-    const balanceAmount = ownBalance
-      ? (Number.isFinite(Number(ownBalance.amount))
-          ? Number(ownBalance.amount).toLocaleString('ru-RU', { maximumFractionDigits: 6 })
-          : String(ownBalance.amount))
-      : 'Пока нет начислений';
+    const rawBalanceAmount = ownBalance?.amount;
+    const numericBalanceAmount = rawBalanceAmount === null || rawBalanceAmount === undefined || rawBalanceAmount === ''
+      ? 0
+      : Number(rawBalanceAmount);
+    const balanceAmount = Number.isFinite(numericBalanceAmount)
+      ? numericBalanceAmount.toLocaleString('ru-RU', { maximumFractionDigits: 6 })
+      : '0';
     const balanceCurrency = ownBalance?.currency || 'ARBR';
 
     const linkedAgents = links.map(link =>
