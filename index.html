@@ -1039,8 +1039,14 @@ function effectiveStatus(id){
     t.agent===id||
     (a.dbId&&Number(t.agentDbId)===Number(a.dbId))
   );
+
+  // Для встроенных агентов статус определяется только реальными задачами.
+  // Завершённая задача не должна оставлять агенту устаревший статус «В работе».
   if(own.some(t=>t.status==="work"))return"work";
   if(own.some(t=>t.status==="review"))return"review";
+  if(a.isBuiltin)return"idle";
+
+  // Пользовательские агенты сохраняют ручной статус, если нет активных задач.
   if(own.length&&own.every(t=>t.status==="done"))return"done";
   if(own.length&&own.every(t=>t.status==="new"))return"idle";
   return a.status||"idle";
