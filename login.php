@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (
                     !in_array(
                         $userRole,
-                        ['director', 'admin', 'employee'],
+                        ['director', 'admin', 'employee', 'tester', 'marketer', 'it', 'accountant'],
                         true
                     )
                 ) {
