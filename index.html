@@ -307,7 +307,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-demo-mode .tour-card{width:min(430px,calc(100vw - 32px));padding:19px 21px 16px;pointer-events:auto}
 .tour-overlay.tour-demo-mode .tour-card h2{font-size:25px}
 .tour-overlay.tour-demo-mode .tour-card p{font-size:16px}
-#mapNodes .node.tour-glow-demo{z-index:1000!important;transform:scale(1.18);outline:3px solid rgba(255,255,255,.9);outline-offset:9px;transition:transform .25s ease,outline-color .25s ease}
+#mapNodes .node.tour-glow-demo{position:relative!important;z-index:1000!important;transform:scale(1.18);outline:3px solid rgba(255,255,255,.9);outline-offset:9px;transition:transform .25s ease,outline-color .25s ease;filter:drop-shadow(0 0 14px rgba(255,255,255,.65))}
 #mapNodes .node.tour-glow-demo.has-new{outline-color:#ff526b}
 #mapNodes .node.tour-glow-demo.busy{outline-color:#55baff}
 .tour-overlay.tour-person-demo-mode{z-index:10060!important;align-items:flex-start!important;justify-content:flex-end!important;padding:78px 22px 20px;background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
@@ -1337,6 +1337,31 @@ function setProductTourGlowPhase(phase){
     $("tourTip").textContent="Синий = направление занято, все доступные задачи уже у сотрудников. Нажми «Далее», чтобы продолжить обучение.";
   }
 }
+function bringProductTourGlowNodeIntoView(node){
+  if(!node||!node.isConnected)return;
+  const viewport=$("mapViewport");
+  if(!viewport)return;
+  const viewportRect=viewport.getBoundingClientRect();
+  const nodeRect=node.getBoundingClientRect();
+  const card=$("productTour")?.querySelector(".tour-card");
+  const cardRect=card?.getBoundingClientRect();
+  const left=viewportRect.left+24;
+  const rightLimit=Math.min(
+    viewportRect.right-24,
+    cardRect&&cardRect.top<viewportRect.bottom&&cardRect.bottom>viewportRect.top
+      ?cardRect.left-28
+      :viewportRect.right-24
+  );
+  const availableWidth=Math.max(120,rightLimit-left);
+  const targetX=left+availableWidth*.52;
+  const targetY=viewportRect.top+Math.min(viewportRect.height*.52,Math.max(110,viewportRect.height*.5));
+  const nodeX=nodeRect.left+nodeRect.width/2;
+  const nodeY=nodeRect.top+nodeRect.height/2;
+  mapX+=targetX-nodeX;
+  mapY+=targetY-nodeY;
+  applyMapTransform();
+  node.style.zIndex="1000";
+}
 function startProductTourGlowDemo(){
   stopProductTourGlowDemo();
   const nodes=Array.from(document.querySelectorAll("#mapNodes .node[data-agent-id]"));
@@ -1355,6 +1380,7 @@ function startProductTourGlowDemo(){
   };
   node.classList.add("tour-glow-demo");
   $("productTour")?.classList.add("tour-demo-mode");
+  bringProductTourGlowNodeIntoView(node);
   setProductTourGlowPhase("red");
 }
 function productTourSteps(){
