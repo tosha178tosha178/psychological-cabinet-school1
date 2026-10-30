@@ -535,7 +535,8 @@
         z-index:10050;
         top:0;
         bottom:0;
-        left:0;
+        right:0;
+        left:auto;
         width:min(390px,92vw);
         box-sizing:border-box;
         padding:22px;
@@ -549,9 +550,10 @@
           radial-gradient(circle at 0% 0%,
             rgba(36,120,91,.22),transparent 48%),
           linear-gradient(155deg,#102a25,#071713 75%);
-        border-right:1px solid rgba(66,220,165,.38);
-        box-shadow:12px 0 45px rgba(0,0,0,.38);
-        transform:translateX(-105%);
+        border-left:1px solid rgba(66,220,165,.38);
+        border-right:0;
+        box-shadow:-12px 0 45px rgba(0,0,0,.38);
+        transform:translateX(105%);
         visibility:hidden;
         transition:transform .28s ease,visibility .28s ease;
       }
