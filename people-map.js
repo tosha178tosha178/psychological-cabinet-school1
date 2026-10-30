@@ -151,6 +151,13 @@
   }
 
   function activeTask(person) {
+    const currentTask = person.current_task &&
+      typeof person.current_task === 'object'
+      ? person.current_task
+      : null;
+
+    if (currentTask) return currentTask;
+
     if (
       person.active_task_title ||
       person.active_task_id
@@ -437,10 +444,40 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
+      /* В работе — синий индикатор статуса и синяя подсветка узла. */
       .node.busy {
-        box-shadow:
-          0 0 17px rgba(40,150,255,.38),
-          0 0 28px rgba(35,220,160,.22)!important;
+        border-color:rgba(83,177,255,.98)!important;
+        animation:arbrBusyBluePulse 2s ease-in-out infinite!important;
+        box-shadow:0 0 15px rgba(54,145,255,.42),0 0 27px rgba(35,220,200,.22),inset 0 0 16px rgba(65,160,255,.10)!important;
+      }
+
+      @keyframes arbrBusyBluePulse {
+        0%,100% { box-shadow:0 0 10px rgba(54,145,255,.28),0 0 18px rgba(35,220,200,.16); }
+        50% { box-shadow:0 0 21px rgba(54,145,255,.58),0 0 34px rgba(35,220,200,.32); }
+      }
+
+      .node.busy:after {
+        content:"";position:absolute;inset:-6px;
+        border:1px solid rgba(83,177,255,.72);border-radius:20px;
+        box-shadow:0 0 15px rgba(54,145,255,.38),0 0 24px rgba(35,220,200,.22);
+        pointer-events:none;animation:arbrBusyHalo 2s ease-in-out infinite;
+      }
+
+      /* Новые задачи получают отдельный красно-изумрудный ореол. */
+      .node.has-new {
+        border-color:rgba(255,75,96,.98)!important;
+        box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.3)!important;
+      }
+      .node.has-new:after {
+        content:"";position:absolute;inset:-7px;
+        border:1px solid rgba(255,75,96,.9);border-radius:21px;
+        box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.4);
+        pointer-events:none;animation:arbrBusyHalo 1.7s ease-in-out infinite;
+      }
+
+      @keyframes arbrBusyHalo {
+        0%,100% { opacity:.42;transform:scale(1); }
+        50% { opacity:1;transform:scale(1.035); }
       }
 
       @keyframes arbrNewPulse {
@@ -1106,29 +1143,16 @@
     const node = Array.from(
       document.querySelectorAll('.node[data-agent-id]')
     ).find(item =>
-      number(item.dataset.agentId) === number(agent.id)
+      number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
     );
 
-    if (node) {
-      return {
-        x: node.offsetLeft + node.offsetWidth / 2,
-        y: node.offsetTop + node.offsetHeight / 2
-      };
-    }
+    // Не создаём линию к виртуальной точке, если узел удалён.
+    if (!node || !node.isConnected) return null;
 
-    if (typeof window.getNodePosition === 'function') {
-      const index = state.agents.indexOf(agent);
-      const pos = window.getNodePosition(agent.id, index);
-
-      if (pos) {
-        return {
-          x: number(pos.x) + 80,
-          y: number(pos.y) + 43
-        };
-      }
-    }
-
-    return null;
+    return {
+      x: node.offsetLeft + node.offsetWidth / 2,
+      y: node.offsetTop + node.offsetHeight / 2
+    };
   }
 
   function personNodeCenter(person) {
@@ -1190,6 +1214,39 @@
 
       if (!person || !agent) return;
 
+      // Линия соответствует только тому агенту, по которому
+      // у участника есть активная задача work/review.
+      const activeAgentIds = new Set();
+
+      state.tasks.forEach(task => {
+        const assignedUserId = number(
+          task.assigned_user_id ??
+          task.user_id ??
+          task.executor_id ??
+          task.assigned_to
+        );
+        const status = String(task.status || '').toLowerCase();
+
+        if (
+          assignedUserId === number(person.id) &&
+          ['work', 'review'].includes(status) &&
+          number(task.assigned_agent_id) > 0
+        ) {
+          activeAgentIds.add(number(task.assigned_agent_id));
+        }
+      });
+
+      const currentTask = activeTask(person);
+      if (
+        currentTask &&
+        ['work', 'review'].includes(String(currentTask.status || 'work').toLowerCase()) &&
+        number(currentTask.assigned_agent_id) > 0
+      ) {
+        activeAgentIds.add(number(currentTask.assigned_agent_id));
+      }
+
+      if (!activeAgentIds.has(number(link.agent_id))) return;
+
       const a = personNodeCenter(person);
       const b = agentNodeCenter(agent);
 
@@ -1216,7 +1273,7 @@
       const node = Array.from(
         document.querySelectorAll('.node[data-agent-id]')
       ).find(item =>
-        number(item.dataset.agentId) === number(agent.id)
+        number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
       );
 
       if (!node) return;
@@ -1227,15 +1284,29 @@
         number(task.assigned_agent_id) === number(agent.id)
       );
 
+      const hasActivePersonTask = state.people.some(person => {
+        const task = activeTask(person);
+        return Boolean(
+          task &&
+          number(task.assigned_agent_id) === number(agent.id) &&
+          ['work', 'review'].includes(
+            String(task.status || 'work').toLowerCase()
+          )
+        );
+      });
+
       if (tasks.some(task =>
         String(task.status).toLowerCase() === 'new'
       )) {
         node.classList.add('has-new');
-      } else if (tasks.some(task =>
-        ['work', 'review'].includes(
-          String(task.status).toLowerCase()
-        )
-      )) {
+      }
+
+      if (
+        tasks.some(task =>
+          ['work', 'review'].includes(String(task.status).toLowerCase())
+        ) ||
+        hasActivePersonTask
+      ) {
         node.classList.add('busy');
       }
     });
