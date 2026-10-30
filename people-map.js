@@ -461,24 +461,24 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
-      /* В работе — насыщенный изумрудный ореол с мягким мерцанием. */
+      /* В работе — холодное алмазно-синее свечение с яркими бликами. */
       .node.busy {
-        border-color:rgba(91,255,174,.98)!important;
-        background:linear-gradient(145deg,rgba(16,91,55,.99),rgba(5,48,31,.99))!important;
-        animation:arbrBusyEmeraldPulse 2.4s ease-in-out infinite!important;
-        box-shadow:0 0 17px rgba(28,231,132,.52),0 0 32px rgba(19,190,105,.32),inset 0 0 18px rgba(83,255,168,.16)!important;
+        border-color:rgba(151,202,255,.99)!important;
+        background:linear-gradient(145deg,rgba(25,75,151,.99),rgba(5,26,72,.99))!important;
+        animation:arbrBusyDiamondPulse 1.65s ease-in-out infinite!important;
+        box-shadow:0 0 18px rgba(58,139,255,.68),0 0 35px rgba(30,103,255,.48),inset 0 0 19px rgba(160,205,255,.22)!important;
       }
 
-      @keyframes arbrBusyEmeraldPulse {
-        0%,100% { box-shadow:0 0 12px rgba(28,231,132,.38),0 0 22px rgba(19,190,105,.22),inset 0 0 12px rgba(83,255,168,.10); }
-        50% { box-shadow:0 0 25px rgba(48,255,153,.88),0 0 44px rgba(19,210,116,.58),inset 0 0 20px rgba(113,255,184,.22); }
+      @keyframes arbrBusyDiamondPulse {
+        0%,100% { box-shadow:0 0 13px rgba(55,130,255,.48),0 0 25px rgba(34,99,255,.32),inset 0 0 13px rgba(156,205,255,.14); filter:brightness(1); }
+        50% { box-shadow:0 0 29px rgba(91,163,255,1),0 0 54px rgba(35,105,255,.92),0 0 76px rgba(130,194,255,.48),inset 0 0 23px rgba(204,231,255,.38); filter:brightness(1.22); }
       }
 
       .node.busy:after {
-        content:"";position:absolute;inset:-7px;
-        border:1px solid rgba(91,255,174,.9);border-radius:21px;
-        box-shadow:0 0 16px rgba(34,235,137,.62),0 0 31px rgba(20,190,111,.42);
-        pointer-events:none;animation:arbrBusyHalo 2.4s ease-in-out infinite;
+        content:"";position:absolute;inset:-8px;
+        border:1px solid rgba(166,211,255,.98);border-radius:22px;
+        box-shadow:0 0 19px rgba(74,150,255,.92),0 0 39px rgba(35,105,255,.72),inset 0 0 15px rgba(194,226,255,.3);
+        pointer-events:none;animation:arbrBusyHalo 1.65s ease-in-out infinite;
       }
 
       /* Новые задачи получают отдельный красно-изумрудный ореол. */
@@ -494,10 +494,10 @@
       }
 
       /* Если у агента одновременно есть новые и активные задачи:
-         изумрудный цвет показывает работу, красный ореол — новую задачу. */
+         синий цвет показывает работу, красный ореол — новую задачу. */
       .node.busy.has-new {
-        border-color:rgba(91,255,174,.98)!important;
-        animation:arbrBusyEmeraldPulse 2.4s ease-in-out infinite!important;
+        border-color:rgba(151,202,255,.99)!important;
+        animation:arbrBusyDiamondPulse 1.65s ease-in-out infinite!important;
       }
       .node.busy.has-new:after {
         border-color:rgba(255,75,96,.9);
