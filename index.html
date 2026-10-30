@@ -324,7 +324,7 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
 .tour-overlay.tour-person-demo-mode .tour-card p{font-size:16px}
 #mapNodes .arbr-person-node.tour-person-target{z-index:1000!important;outline:3px solid #9dffbd!important;outline-offset:7px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
 @media(max-width:600px){.tour-overlay.tour-person-demo-mode{z-index:10060!important;padding:65px 10px 10px;justify-content:flex-end!important}.tour-overlay.tour-person-demo-mode .tour-card{width:min(310px,calc(100vw - 20px));padding:15px}.tour-overlay.tour-person-demo-mode .tour-card h2{font-size:20px}.tour-overlay.tour-person-demo-mode .tour-card p{font-size:13px}}
-@media(max-width:600px){.tour-overlay.tour-demo-mode{padding:65px 10px 10px;justify-content:center}.tour-overlay.tour-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
+@media(max-width:600px){.tour-overlay.tour-demo-mode{align-items:flex-end!important;justify-content:center!important;padding:65px 10px calc(78px + env(safe-area-inset-bottom))!important}.tour-overlay.tour-demo-mode .tour-card{width:calc(100vw - 20px);padding:15px}.tour-overlay.tour-demo-mode .tour-card h2{font-size:21px}.tour-overlay.tour-demo-mode .tour-card p{font-size:14px;line-height:1.4}}
 .tour-target{position:relative!important;z-index:145!important;outline:3px solid #9dffbd!important;outline-offset:5px!important;border-radius:12px!important;box-shadow:0 0 0 9px #47dc8050,0 0 28px #70ffa5b5!important;animation:tourPulse 1.5s ease-in-out infinite}
 .tour-raised{z-index:145!important;position:relative!important}
 @keyframes tourPulse{0%,100%{outline-color:#9dffbd;box-shadow:0 0 0 7px #47dc8038,0 0 18px #70ffa580}50%{outline-color:#fff;box-shadow:0 0 0 11px #47dc8060,0 0 34px #70ffa5d0}}
@@ -1354,16 +1354,29 @@ function bringProductTourGlowNodeIntoView(node){
   const nodeRect=node.getBoundingClientRect();
   const card=$("productTour")?.querySelector(".tour-card");
   const cardRect=card?.getBoundingClientRect();
-  const left=viewportRect.left+24;
-  const rightLimit=Math.min(
-    viewportRect.right-24,
-    cardRect&&cardRect.top<viewportRect.bottom&&cardRect.bottom>viewportRect.top
-      ?cardRect.left-28
-      :viewportRect.right-24
-  );
-  const availableWidth=Math.max(120,rightLimit-left);
-  const targetX=left+availableWidth*.52;
-  const targetY=viewportRect.top+Math.min(viewportRect.height*.52,Math.max(110,viewportRect.height*.5));
+  const isMobile=window.matchMedia("(max-width:600px)").matches;
+  let targetX,targetY;
+  if(isMobile){
+    // На телефоне карточка обучения находится снизу, поэтому демонстрационный
+    // узел центрируем в свободной области карты над карточкой.
+    const freeBottom=cardRect&&cardRect.top>viewportRect.top
+      ?Math.min(viewportRect.bottom,cardRect.top-22)
+      :viewportRect.bottom-18;
+    const freeTop=viewportRect.top+18;
+    targetX=viewportRect.left+viewportRect.width/2;
+    targetY=freeTop+Math.max(90,freeBottom-freeTop)*.5;
+  }else{
+    const left=viewportRect.left+24;
+    const rightLimit=Math.min(
+      viewportRect.right-24,
+      cardRect&&cardRect.top<viewportRect.bottom&&cardRect.bottom>viewportRect.top
+        ?cardRect.left-28
+        :viewportRect.right-24
+    );
+    const availableWidth=Math.max(120,rightLimit-left);
+    targetX=left+availableWidth*.52;
+    targetY=viewportRect.top+Math.min(viewportRect.height*.52,Math.max(110,viewportRect.height*.5));
+  }
   const nodeX=nodeRect.left+nodeRect.width/2;
   const nodeY=nodeRect.top+nodeRect.height/2;
   mapX+=targetX-nodeX;
