@@ -523,7 +523,9 @@
         box-sizing:border-box;
         padding:22px;
         overflow-y:auto;
-        scrollbar-width:none;
+        overflow-x:hidden;
+        scrollbar-width:none!important;
+        scrollbar-color:transparent transparent;
         -ms-overflow-style:none;
         color:#eafff5;
         background:
@@ -541,7 +543,12 @@
         transform:translateX(0);
         visibility:visible;
       }
-      .arbr-person-drawer::-webkit-scrollbar{display:none;width:0;height:0}
+      .arbr-person-drawer::-webkit-scrollbar,
+      .arbr-person-drawer::-webkit-scrollbar-track,
+      .arbr-person-drawer::-webkit-scrollbar-thumb{
+        display:none!important;width:0!important;height:0!important;
+        background:transparent!important;border:0!important
+      }
 
       .arbr-person-drawer-head {
         display:flex;
@@ -807,22 +814,6 @@
     document.body.append(backdrop, drawer);
 
     const cardContent = $('#arbrPersonCardContent');
-    cardContent.addEventListener('click', event => {
-      const action = event.target.closest('[data-profile-action]');
-      if (!action || !cardContent.contains(action)) return;
-      if (action.dataset.profileAction === 'toggle-emoji') {
-        const editor = $('#arbrProfileEmojiEditor', cardContent);
-        const avatar = $('#arbrOwnProfileAvatar', cardContent);
-        if (!editor || !avatar) return;
-        editor.hidden = !editor.hidden;
-        avatar.setAttribute('aria-expanded', editor.hidden ? 'false' : 'true');
-        return;
-      }
-      if (action.dataset.profileAction === 'select-emoji') {
-        const emoji = action.dataset.emoji || '';
-        chooseOwnProfileEmoji(emoji);
-      }
-    });
 
     backdrop.addEventListener('click', closePersonCard);
 
@@ -861,7 +852,12 @@
     const content = $('#arbrPersonCardContent');
     if (!content) return;
 
-    const isSelf = number(person.id) === currentUserId() || Boolean(person.is_current_user);
+    const isSelf =
+      number(person.id) === currentUserId() ||
+      String(person.id) === String(state.user?.id ?? '') ||
+      Boolean(person.is_current_user) ||
+      (Boolean(person.username) &&
+        String(person.username).toLowerCase() === String(state.user?.username || '').toLowerCase());
     const profileEmoji = person.profile_emoji || (String(person.role || '').toLowerCase() === 'director' ? '👑' : '👤');
     const director =
       String(person.role || '').toLowerCase() === 'director' ||
@@ -1006,13 +1002,33 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       ` : ''}
     `;
 
+    // Обработчики назначаются непосредственно реальным кнопкам карточки.
+    const avatarButton = content.querySelector('#arbrOwnProfileAvatar');
+    const emojiEditor = content.querySelector('#arbrProfileEmojiEditor');
+    if (avatarButton && emojiEditor) {
+      avatarButton.addEventListener('click', () => {
+        emojiEditor.hidden = !emojiEditor.hidden;
+        avatarButton.setAttribute('aria-expanded', emojiEditor.hidden ? 'false' : 'true');
+      });
+
+      content.querySelectorAll('.arbr-person-emoji-option').forEach(button => {
+        button.addEventListener('click', () => {
+          chooseOwnProfileEmoji(button.dataset.emoji || '');
+        });
+      });
+    }
   }
 
   async function chooseOwnProfileEmoji(emoji) {
     const allowed = PROFILE_EMOJIS;
     if (!allowed.includes(emoji)) return;
 
-    const person = state.people.find(item => number(item.id) === currentUserId());
+    const person = state.people.find(item =>
+      number(item.id) === currentUserId() ||
+      Boolean(item.is_current_user) ||
+      (Boolean(item.username) &&
+        String(item.username).toLowerCase() === String(state.user?.username || '').toLowerCase())
+    );
     if (!person) return;
 
     document.querySelectorAll('.arbr-person-emoji-option').forEach(button => { button.disabled = true; });
