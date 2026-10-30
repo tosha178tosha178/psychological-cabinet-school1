@@ -1754,7 +1754,7 @@ function closeProductTour(){
   document.querySelectorAll(".tour-raised").forEach(el=>el.classList.remove("tour-raised"));
   if(productTourPreviousFocus&&typeof productTourPreviousFocus.focus==="function")productTourPreviousFocus.focus({preventScroll:true});
 }
-$("productTour")?.addEventListener("click",event=>{if(event.target===$("productTour"))closeProductTour()});
+// Клик по затемнённому фону не закрывает обучение. Закрытие доступно через «Пропустить» или Escape.
 let treeMapPreviousFocus=null;
 function openTreeMapApp(){
   const app=$("treeMapApp");
