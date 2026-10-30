@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#173f2b">
   <script>
+    // Режим встраивания используется только внутри ARBR Agent Hub.
+    if (new URLSearchParams(window.location.search).get("embed") === "1") {
+      document.documentElement.classList.add("arbr-embed");
+    }
+  </script>
+  <script>
     // Запрещаем масштабирование самой страницы жестом/двойным касанием,
     // но оставляем MapLibre возможность приближать и вращать карту внутри #map.
     document.addEventListener("gesturestart", function (event) {
@@ -76,6 +82,12 @@
     @media(min-width:760px){.fit-all-trees-fab{left:calc(50% - 96px);bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 97px);width:52px;height:52px}.map-hint{font-size:13px}.maplibregl-ctrl-top-right{top:calc(var(--arbr-map-hint-top, 82px) + 58px);right:18px;z-index:8}.bottom-dock{padding:12px 24px 12px}.dock-inner{max-width:520px;gap:14px}.dock-button{min-height:62px}.add-tree-fab{bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 88px);width:70px;height:70px}.bottom-sheet{padding-bottom:18px}.sheet-card{max-width:680px;max-height:min(82dvh,850px)}.sheet-body{padding:20px 24px 24px}.sheet-header{padding:14px 24px}.sheet-title{font-size:24px}.sheet-panel>.muted{font-size:14px}.coords{gap:12px}}
     @media(max-width:380px){.fit-all-trees-fab{left:calc(50% - 84px);width:44px;height:44px;bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 87px)}.fit-all-trees-fab svg{width:26px;height:26px}.dock-inner{gap:7px}.dock-button{border-radius:16px;font-size:10px}.add-tree-fab{width:60px;height:60px;bottom:calc(var(--arbr-browser-bottom,0px) + env(safe-area-inset-bottom,0px) + 78px)}.add-tree-fab span{font-size:42px}.coords{grid-template-columns:1fr;gap:0}.sheet-title{font-size:19px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+    /* Встроенный режим Agent Hub: убираем шапку сайта и освобождаем всю высоту под карту. */
+    html.arbr-embed,:root.arbr-embed{--arbr-fixed-header-height:0px;--arbr-map-hint-top:calc(env(safe-area-inset-top,0px) + 8px)}
+    html.arbr-embed .topbar{display:none!important}
+    html.arbr-embed .map-status-chip{top:calc(env(safe-area-inset-top,0px) + 54px)}
+    html.arbr-embed .tree-drawer{top:calc(env(safe-area-inset-top,0px) + 8px)}
+    html.arbr-embed .maplibregl-ctrl-top-right{top:calc(env(safe-area-inset-top,0px) + 62px)}
 
     
 /* ARBR — обновлённое оформление карточек заданий */
