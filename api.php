@@ -1138,6 +1138,25 @@ try {
                 if ($e instanceof PDOException && $e->getCode() === '23000') {
                     apiResponse(['ok' => false, 'error' => 'Операция с таким ключом уже зарегистрирована. Обновите список балансов.'], 409);
                 }
+
+                /*
+                 * Временная безопасная диагностика начислений.
+                 * Возвращаем только класс ошибки и SQLSTATE,
+                 * без текста SQL-запросов, данных БД и конфигурации.
+                 */
+                if (apiIsDirector($user)) {
+                    $diagnosticCode = (string)$e->getCode();
+                    if ($e instanceof PDOException && isset($e->errorInfo[0])) {
+                        $diagnosticCode = (string)$e->errorInfo[0];
+                    }
+
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Ошибка начисления. Код диагностики: '
+                            . get_class($e) . ' / ' . $diagnosticCode,
+                    ], 500);
+                }
+
                 throw $e;
             }
         }
