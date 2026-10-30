@@ -475,6 +475,17 @@
         pointer-events:none;animation:arbrBusyHalo 1.7s ease-in-out infinite;
       }
 
+      /* Если у агента одновременно есть новые и активные задачи:
+         синий цвет показывает статус «В работе», красный ореол — новую задачу. */
+      .node.busy.has-new {
+        border-color:rgba(83,177,255,.98)!important;
+        animation:arbrBusyBluePulse 2s ease-in-out infinite!important;
+      }
+      .node.busy.has-new:after {
+        border-color:rgba(255,75,96,.9);
+        box-shadow:0 0 17px rgba(255,55,83,.55),0 0 29px rgba(35,220,160,.4);
+      }
+
       @keyframes arbrBusyHalo {
         0%,100% { opacity:.42;transform:scale(1); }
         50% { opacity:1;transform:scale(1.035); }

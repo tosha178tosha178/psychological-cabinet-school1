@@ -5,7 +5,10 @@ require_once __DIR__ . '/config.php';
 arbr_start_session();
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, no-cache, must-revalidate');
+// API responses contain session-specific data and must never be cached.
+header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 
 function apiResponse(array $data, int $status = 200): never
 {
