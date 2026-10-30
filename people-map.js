@@ -461,24 +461,27 @@
           0 0 30px rgba(35,220,160,.25)!important;
       }
 
-      /* В работе — холодное алмазно-синее свечение с яркими бликами. */
+      /* В работе — яркая алмазно-синяя линия по периметру; цвет самого агента не меняем. */
       .node.busy {
-        border-color:rgba(151,202,255,.99)!important;
-        background:linear-gradient(145deg,rgba(25,75,151,.99),rgba(5,26,72,.99))!important;
-        animation:arbrBusyDiamondPulse 1.65s ease-in-out infinite!important;
-        box-shadow:0 0 18px rgba(58,139,255,.68),0 0 35px rgba(30,103,255,.48),inset 0 0 19px rgba(160,205,255,.22)!important;
+        border:2px solid #8fc5ff!important;
+        animation:arbrBusyDiamondBorder 1.05s ease-in-out infinite!important;
       }
 
-      @keyframes arbrBusyDiamondPulse {
-        0%,100% { box-shadow:0 0 13px rgba(55,130,255,.48),0 0 25px rgba(34,99,255,.32),inset 0 0 13px rgba(156,205,255,.14); filter:brightness(1); }
-        50% { box-shadow:0 0 29px rgba(91,163,255,1),0 0 54px rgba(35,105,255,.92),0 0 76px rgba(130,194,255,.48),inset 0 0 23px rgba(204,231,255,.38); filter:brightness(1.22); }
+      @keyframes arbrBusyDiamondBorder {
+        0%,100% { border-color:#438fff; }
+        50% { border-color:#f0f8ff; }
       }
 
       .node.busy:after {
-        content:"";position:absolute;inset:-8px;
-        border:1px solid rgba(166,211,255,.98);border-radius:22px;
-        box-shadow:0 0 19px rgba(74,150,255,.92),0 0 39px rgba(35,105,255,.72),inset 0 0 15px rgba(194,226,255,.3);
-        pointer-events:none;animation:arbrBusyHalo 1.65s ease-in-out infinite;
+        content:"";position:absolute;inset:-9px;
+        border:2px solid rgba(137,195,255,.98);border-radius:23px;
+        box-shadow:0 0 10px rgba(105,180,255,1),0 0 25px rgba(58,139,255,1),0 0 48px rgba(30,103,255,.9),inset 0 0 13px rgba(194,226,255,.42);
+        pointer-events:none;animation:arbrBusyDiamondHalo 1.05s ease-in-out infinite;
+      }
+
+      @keyframes arbrBusyDiamondHalo {
+        0%,100% { opacity:.58;transform:scale(1); }
+        50% { opacity:1;transform:scale(1.045); }
       }
 
       /* Новые задачи получают отдельный красно-изумрудный ореол. */
@@ -496,8 +499,8 @@
       /* Если у агента одновременно есть новые и активные задачи:
          синий цвет показывает работу, красный ореол — новую задачу. */
       .node.busy.has-new {
-        border-color:rgba(151,202,255,.99)!important;
-        animation:arbrBusyDiamondPulse 1.65s ease-in-out infinite!important;
+        border:2px solid #8fc5ff!important;
+        animation:arbrBusyDiamondBorder 1.05s ease-in-out infinite!important;
       }
       .node.busy.has-new:after {
         border-color:rgba(255,75,96,.9);
@@ -522,30 +525,32 @@
         }
       }
 
-      /* Персональные связи: яркая изумрудно-синяя пульсация и плотный светящийся штрих. */
+      /* Связь участника с активным агентом: чистая алмазно-синяя светящаяся линия. */
       .arbr-person-edge {
-        stroke:#27e4ad;
-        stroke-width:3;
+        stroke:#70baff;
+        stroke-width:3.6;
         stroke-linecap:round;
         stroke-dasharray:9 5;
-        filter:drop-shadow(0 0 4px rgba(40,255,183,.92))
-               drop-shadow(0 0 10px rgba(35,150,255,.7));
+        filter:drop-shadow(0 0 5px rgba(105,185,255,1))
+               drop-shadow(0 0 13px rgba(45,125,255,.95))
+               drop-shadow(0 0 24px rgba(25,90,255,.72));
         pointer-events:none;
-        animation:arbrPersonEdgeShimmer 3s ease-in-out infinite,
-                  arbrPersonEdgeFlow 6s linear infinite;
+        animation:arbrPersonEdgeShimmer 1.05s ease-in-out infinite,
+                  arbrPersonEdgeFlow 5s linear infinite;
       }
       @keyframes arbrPersonEdgeShimmer {
         0%,100% {
-          opacity:.82;
-          stroke:#20d99d;
-          filter:drop-shadow(0 0 3px rgba(40,255,183,.75))
-                 drop-shadow(0 0 7px rgba(35,150,255,.5));
+          opacity:.72;
+          stroke:#438fff;
+          filter:drop-shadow(0 0 4px rgba(70,145,255,.9))
+                 drop-shadow(0 0 10px rgba(35,105,255,.8));
         }
         50% {
           opacity:1;
-          stroke:#54e9e2;
-          filter:drop-shadow(0 0 6px rgba(40,255,183,1))
-                 drop-shadow(0 0 14px rgba(35,150,255,.95));
+          stroke:#eff8ff;
+          filter:drop-shadow(0 0 7px rgba(190,225,255,1))
+                 drop-shadow(0 0 17px rgba(70,155,255,1))
+                 drop-shadow(0 0 30px rgba(25,90,255,.95));
         }
       }
       @keyframes arbrPersonEdgeFlow {
