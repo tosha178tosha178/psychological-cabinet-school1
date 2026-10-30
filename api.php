@@ -2536,6 +2536,81 @@ try {
             apiResponse(['ok' => true]);
         }
 
+        case 'delete_employee': {
+            apiRequireDirector($user);
+
+            $employeeId = apiId($input['user_id'] ?? $input['id'] ?? null);
+            if (!$employeeId) {
+                apiResponse(['ok' => false, 'error' => 'Не выбран сотрудник.'], 400);
+            }
+
+            if ($employeeId === (int)$user['id']) {
+                apiResponse(['ok' => false, 'error' => 'Нельзя удалить собственную учётную запись директора.'], 403);
+            }
+
+            $db->beginTransaction();
+            try {
+                $targetStmt = $db->prepare(
+                    'SELECT id, username, display_name, role, status
+                     FROM arbr_users
+                     WHERE id = :id
+                     LIMIT 1
+                     FOR UPDATE'
+                );
+                $targetStmt->execute([':id' => $employeeId]);
+                $target = $targetStmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$target) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Сотрудник не найден.'], 404);
+                }
+
+                if (!in_array(
+                    strtolower((string)$target['role']),
+                    ['employee', 'tester', 'marketer', 'it', 'accountant'],
+                    true
+                )) {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Удалять можно только учётные записи сотрудников команды.'], 403);
+                }
+
+                if ($target['status'] !== 'active') {
+                    $db->rollBack();
+                    apiResponse(['ok' => false, 'error' => 'Эта учётная запись уже отключена.'], 409);
+                }
+
+                // Деактивация сохраняет историю задач и результаты, но запрещает дальнейший вход.
+                $deactivate = $db->prepare(
+                    'UPDATE arbr_users SET status = "inactive" WHERE id = :id'
+                );
+                $deactivate->execute([':id' => $employeeId]);
+
+                $cancelRequests = $db->prepare(
+                    'UPDATE arbr_password_reset_requests
+                     SET status = "cancelled", resolved_by = :director_id,
+                         resolved_at = CURRENT_TIMESTAMP
+                     WHERE user_id = :user_id AND status = "pending"'
+                );
+                $cancelRequests->execute([
+                    ':director_id' => (int)$user['id'],
+                    ':user_id' => $employeeId,
+                ]);
+
+                $db->commit();
+
+                apiResponse([
+                    'ok' => true,
+                    'message' => 'Учётная запись сотрудника отключена. История задач и результаты сохранены.',
+                    'user_id' => $employeeId,
+                ]);
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
         case 'create_employee': {
             apiRequireDirector($user);
 
