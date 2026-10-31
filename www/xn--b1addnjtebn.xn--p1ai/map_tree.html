@@ -1050,7 +1050,7 @@
             "circle-stroke-opacity": 0.58
           }
         }, "arbr-tree-icons");
-        animateReportedTreeHalo();
+        // Анимация будет включена после загрузки, только если найдутся проблемные деревья.
       }
 
       map.on("click", "arbr-tree-icons", event => {
@@ -1081,13 +1081,36 @@
       });
       map.on("mouseenter", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
-      map.on("render", ensureVisibleClusterCountImages);
+      // Подсчитываем видимые кластеры после завершения кадра карты, а не на каждом render.
+      // Это сохраняет подписи кластеров, но не запускает queryRenderedFeatures постоянно.
+      map.on("idle", ensureVisibleClusterCountImages);
     }
 
     let reportPulseLastUpdate = 0;
+    let reportedTreeHaloAnimationFrame = null;
+
+    function hasReportedTrees() {
+      return allTreeFeatures.some(feature => {
+        const value = feature.properties && feature.properties.hasReport;
+        return value === true || value === 1 || value === "1";
+      });
+    }
+
+    function stopReportedTreeHaloAnimation() {
+      if (reportedTreeHaloAnimationFrame !== null) {
+        cancelAnimationFrame(reportedTreeHaloAnimationFrame);
+        reportedTreeHaloAnimationFrame = null;
+      }
+    }
+
     function animateReportedTreeHalo(timestamp) {
-      if (!map || (!map.getLayer("arbr-reported-halo") && !map.getLayer("arbr-cluster-reported-halo"))) return;
-      if (!timestamp || timestamp - reportPulseLastUpdate >= 70) {
+      reportedTreeHaloAnimationFrame = null;
+
+      // Не тратим ресурсы, если проблемных деревьев нет или вкладка скрыта.
+      if (!map || document.hidden || !hasReportedTrees()) return;
+      if (!map.getLayer("arbr-reported-halo") && !map.getLayer("arbr-cluster-reported-halo")) return;
+
+      if (!timestamp || timestamp - reportPulseLastUpdate >= 100) {
         reportPulseLastUpdate = timestamp || 0;
         const phase = ((timestamp || performance.now()) % 1500) / 1500;
         const wave = (Math.sin(phase * Math.PI * 2) + 1) / 2;
@@ -1105,7 +1128,20 @@
           }
         } catch (_) {}
       }
-      requestAnimationFrame(animateReportedTreeHalo);
+
+      reportedTreeHaloAnimationFrame = requestAnimationFrame(animateReportedTreeHalo);
+    }
+
+    function updateReportedTreeHaloAnimation() {
+      if (!map || document.hidden || !hasReportedTrees()
+          || (!map.getLayer("arbr-reported-halo") && !map.getLayer("arbr-cluster-reported-halo"))) {
+        stopReportedTreeHaloAnimation();
+        return;
+      }
+
+      if (reportedTreeHaloAnimationFrame === null) {
+        reportedTreeHaloAnimationFrame = requestAnimationFrame(animateReportedTreeHalo);
+      }
     }
     function refreshTreeSources() {
       // MapLibre автоматически объединяет близкие деревья в кластеры на малом масштабе.
@@ -1244,6 +1280,7 @@
             const note = document.createElement("div"); note.className = "reported-tree-note"; note.textContent = "🔴 Есть сообщение о проблеме"; card.append(note);
           }
           refreshTreeSources();
+          updateReportedTreeHaloAnimation();
         } catch (error) {
           status.textContent = "Не удалось отправить сообщение: " + (error.message || "ошибка сервера");
         } finally { submit.disabled = false; }
@@ -1512,6 +1549,7 @@
       });
 
       allTreeFeatures = features;
+      updateReportedTreeHaloAnimation();
       $("fit-all-trees").disabled = allTreeFeatures.length === 0;
       refreshTreeSources();
 
@@ -2092,7 +2130,12 @@ function startArbrTasksRefresh() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) loadArbrTasks();
+  if (document.hidden) {
+    stopReportedTreeHaloAnimation();
+  } else {
+    updateReportedTreeHaloAnimation();
+    loadArbrTasks();
+  }
 });
 
 startArbrTasksRefresh();
