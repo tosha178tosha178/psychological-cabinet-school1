@@ -2074,7 +2074,7 @@ function renderTasks(){
         :`<div class="result-note">Результат пока не добавлен.</div>`;
     const canClaim=canClaimTask(t);
     const isAssigned=t.assignedUserId===Number(currentUser?.id);
-    const canSubmit=!isDirector()&&isAssigned&&t.status==="work";
+    const canSubmit=isAssigned&&t.status==="work";
     const assignment=t.assignedDisplayName||t.assignedUsername;
     const managerButtons=isDirector()?`
       <div class="form-actions">
@@ -2091,7 +2091,7 @@ function renderTasks(){
       <div class="result-editor">
         <label for="result-${escapeHTML(t.id)}">Отправить результат выполнения</label>
         <textarea id="result-${escapeHTML(t.id)}" placeholder="Опиши выполненную работу и приложи ссылку на материалы, если необходимо"></textarea>
-        <div class="form-actions"><button class="btn" onclick="submitTaskResult('${escapeHTML(t.id)}')">Отправить директору на проверку</button></div>
+        <div class="form-actions"><button class="btn" onclick="submitTaskResult('${escapeHTML(t.id)}')">${isDirector()?"Завершить задачу":"Отправить директору на проверку"}</button></div>
       </div>`:"";
     return `<details class="task ${due.overdue?"overdue-task":""}" id="task-${escapeHTML(t.id)}" data-task-id="${escapeHTML(t.id)}" ${openIds.has(t.id)?"open":""}>
       <summary><div class="task-main"><div class="task-title">${escapeHTML(t.title)}</div><div class="task-meta">
@@ -2135,7 +2135,7 @@ async function submitTaskResult(id){
   try{
     await apiRequest("submit_task_result",{task_id:task.dbId,content,payload:{}});
     await refreshData(false);
-    showToast("Результат отправлен директору на проверку.");
+    showToast(isDirector()?"Результат сохранён. Задача завершена.":"Результат отправлен директору на проверку.");
   }catch(error){showToast(error.message||"Не удалось отправить результат.")}
 }
 async function reviewResult(taskId,resultId,decision){
