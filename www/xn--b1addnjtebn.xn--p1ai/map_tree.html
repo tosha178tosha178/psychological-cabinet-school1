@@ -907,47 +907,6 @@
       return imageName;
     }
 
-    function addClusterCountImage(count) {
-      const imageName = "arbr-cluster-count-" + String(count);
-      if (map.hasImage(imageName)) return imageName;
-      const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 64;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      ctx.clearRect(0, 0, 64, 64);
-      ctx.beginPath();
-      ctx.arc(32, 32, 29, 0, Math.PI * 2);
-      ctx.fillStyle = "#246b45";
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-      const label = String(count);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `bold ${label.length >= 4 ? 14 : label.length === 3 ? 18 : 24}px Arial, sans-serif`;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(label, 32, 33);
-      map.addImage(imageName, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
-      return imageName;
-    }
-
-    function ensureVisibleClusterCountImages() {
-      if (!map || !map.isStyleLoaded() || !map.getLayer("arbr-cluster-circles")) return;
-      let added = false;
-      let visibleClusters = [];
-      try {
-        visibleClusters = map.queryRenderedFeatures({ layers: ["arbr-cluster-circles"] });
-      } catch (_) { return; }
-      const counts = new Set(visibleClusters.map(feature => Number(feature.properties && feature.properties.point_count)).filter(count => Number.isFinite(count) && count >= 2));
-      counts.forEach(count => {
-        const name = "arbr-cluster-count-" + String(count);
-        if (!map.hasImage(name) && addClusterCountImage(count)) added = true;
-      });
-      if (added) map.triggerRepaint();
-    }
-
     function setupTreeLayer() {
       if (!map.getSource("arbr-trees")) {
         map.addSource("arbr-trees", {
@@ -1089,9 +1048,6 @@
       });
       map.on("mouseenter", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
-      // Подсчитываем видимые кластеры после завершения кадра карты, а не на каждом render.
-      // Это сохраняет подписи кластеров, но не запускает queryRenderedFeatures постоянно.
-      map.on("idle", ensureVisibleClusterCountImages);
     }
 
     let reportPulseLastUpdate = 0;
@@ -1590,7 +1546,6 @@
 
       // Источник уже обновлён выше. fitBounds меняет только камеру;
       // повторно отправлять тот же GeoJSON в worker не требуется.
-      }
 
       if (!data.length) {
         const p = document.createElement("p");
