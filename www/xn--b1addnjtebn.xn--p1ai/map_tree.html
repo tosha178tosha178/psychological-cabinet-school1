@@ -674,7 +674,7 @@
       sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); backdrop.classList.add("open");
       const body = sheet.querySelector(".sheet-body");
       if (body) body.scrollTop = 0;
-      if (which === "list" && (!approvedTreesLoaded || approvedTreesLoadFailed) && !approvedTreesRequestInProgress) loadApprovedTrees();
+      if (which === "list" && !approvedTreesLoaded && !approvedTreesRequestInProgress) loadApprovedTrees();
     }
     $("open-add-tree").addEventListener("click", () => openSheet("add"));
     $("fit-all-trees").addEventListener("click", fitAllTrees);
@@ -1477,11 +1477,34 @@
       });
       map.on("load", () => {
         setupTreeLayer();
-        loadApprovedTrees();
+        if (approvedTreesLoaded) applyApprovedTreesToMap();
+        else loadApprovedTrees();
       });
       map.on("error", event => {
         console.warn("MapLibre error:", event.error || event);
       });
+      // Список загружается независимо от тайлов и готовности стиля MapLibre.
+      loadApprovedTrees();
+    }
+
+    function applyApprovedTreesToMap() {
+      if (!map || !map.isStyleLoaded()) return false;
+      if (!map.getSource("arbr-trees")) setupTreeLayer();
+      allTreeFeatures.forEach(feature => {
+        const tree = treeById.get(String(feature.properties.treeId));
+        if (tree) addTreeIconImage(speciesIcon(getTreeSpecies(tree)));
+      });
+      refreshTreeSources();
+      updateReportedTreeHaloAnimation();
+      if (allTreeFeatures.length) {
+        const bounds = new maplibregl.LngLatBounds();
+        allTreeFeatures.forEach(feature => bounds.extend(feature.geometry.coordinates));
+        map.fitBounds(bounds, { padding: { top: 70, right: 55, bottom: 70, left: 55 }, maxZoom: 12, duration: 0 });
+      } else {
+        map.jumpTo({ center: [0, 20], zoom: 1.5 });
+      }
+      if (map.getCanvasContainer()) map.getCanvasContainer().style.visibility = "visible";
+      return true;
     }
 
     async function loadApprovedTrees() {
@@ -1528,7 +1551,7 @@
         if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) return;
         const species = getTreeSpecies(tree);
         const emoji = speciesIcon(species);
-        const imageName = addTreeIconImage(emoji);
+        const imageName = iconImageName(emoji);
         treeById.set(String(tree.id), tree);
         features.push({
           type: "Feature",
@@ -1580,27 +1603,29 @@
           if (popup && typeof popup.remove === "function") popup.remove();
           activeTreePopup = null;
           closeTreeDrawer();
-          // Мгновенно переносим карту к выбранному дереву вместо долгого полёта.
-          map.stop();
-          map.jumpTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16) });
-          // Не вызываем scrollIntoView: на iPhone это прокручивало весь документ
-          // и смещало верхнюю шапку и нижнюю панель после выбора результата поиска.
-          if (document.activeElement && typeof document.activeElement.blur === "function") {
-            document.activeElement.blur();
-          }
+          if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
 
-          // После закрытия списка и перемещения карты обновляем отдельные значки.
-          const refreshSelectedTreeMarker = () => {
+          const moveToTree = () => {
             if (!map || !map.isStyleLoaded()) return;
+            map.stop();
             map.resize();
+            map.jumpTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16) });
             refreshTreeSources();
             map.triggerRepaint();
           };
-          requestAnimationFrame(() => {
-            refreshSelectedTreeMarker();
-            requestAnimationFrame(refreshSelectedTreeMarker);
-          });
-          map.once("idle", refreshSelectedTreeMarker);
+
+          if (map && map.isStyleLoaded()) {
+            moveToTree();
+            requestAnimationFrame(() => {
+              if (map && map.isStyleLoaded()) {
+                map.resize();
+                refreshTreeSources();
+                map.triggerRepaint();
+              }
+            });
+          } else if (map) {
+            map.once("load", moveToTree);
+          }
         };
         card.addEventListener("click", focus);
         card.addEventListener("keydown", event => {
@@ -1620,32 +1645,8 @@
           : "Не удалось показать деревья: проверьте координаты опубликованных записей.";
       }
       approvedTreesRequestInProgress = false;
-      updateReportedTreeHaloAnimation();
       $("fit-all-trees").disabled = allTreeFeatures.length === 0;
-      refreshTreeSources();
-
-      // При первом открытии автоматически показываем все опубликованные деревья.
-      // Масштаб подбирается по координатам; при отдалении близкие деревья объединяются в кластеры.
-      if (map && allTreeFeatures.length) {
-        const allTreesBounds = new maplibregl.LngLatBounds();
-        allTreeFeatures.forEach(feature => allTreesBounds.extend(feature.geometry.coordinates));
-        map.fitBounds(allTreesBounds, {
-          padding: { top: 70, right: 55, bottom: 70, left: 55 },
-          maxZoom: 12,
-          duration: 0
-        });
-      } else if (map) {
-        // Если деревьев пока нет, оставляем нейтральный обзорный масштаб.
-        map.jumpTo({ center: [0, 20], zoom: 1.5 });
-      }
-
-      // Показываем карту только после установки правильного охвата всех деревьев.
-      if (map && map.getCanvasContainer()) {
-        map.getCanvasContainer().style.visibility = "visible";
-      }
-
-      // Источник уже обновлён выше. fitBounds меняет только камеру;
-      // повторно отправлять тот же GeoJSON в worker не требуется.
+      applyApprovedTreesToMap();
 
       if (!data.length) {
         const p = document.createElement("p");
