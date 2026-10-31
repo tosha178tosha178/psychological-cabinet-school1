@@ -892,6 +892,21 @@
         .arbr-person-drawer,
         .arbr-person-node { transition:none!important; }
       }
+
+      /* Персональные узлы и SVG-связи также учитывают системное уменьшение движения. */
+      @media (prefers-reduced-motion: reduce) {
+        .arbr-person-node,
+        .arbr-person-node::before,
+        .arbr-person-node::after,
+        .node.has-new,
+        .node.has-new::after,
+        .arbr-person-edge,
+        .arbr-person-edge.tour-demo,
+        .arbr-person-drawer {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
     `;
 
     document.head.appendChild(style);
