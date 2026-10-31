@@ -673,19 +673,25 @@ function apiBootstrap(PDO $db, array $user): never
     if ($isDirector) {
         $stmt = $db->query(
             'SELECT
-                id, task_id, agent_id, submitted_by,
-                content, status, payload, created_at, updated_at
-             FROM arbr_task_results
-             ORDER BY created_at DESC, id DESC'
+                r.id, r.task_id, r.agent_id, r.submitted_by,
+                r.content, r.status, r.payload, r.created_at, r.updated_at,
+                u.username AS submitted_username,
+                u.display_name AS submitted_display_name
+             FROM arbr_task_results r
+             LEFT JOIN arbr_users u ON u.id = r.submitted_by
+             ORDER BY r.created_at DESC, r.id DESC'
         );
     } else {
         $stmt = $db->prepare(
             'SELECT
-                id, task_id, agent_id, submitted_by,
-                content, status, payload, created_at, updated_at
-             FROM arbr_task_results
-             WHERE submitted_by = :user_id
-             ORDER BY created_at DESC, id DESC'
+                r.id, r.task_id, r.agent_id, r.submitted_by,
+                r.content, r.status, r.payload, r.created_at, r.updated_at,
+                u.username AS submitted_username,
+                u.display_name AS submitted_display_name
+             FROM arbr_task_results r
+             LEFT JOIN arbr_users u ON u.id = r.submitted_by
+             WHERE r.submitted_by = :user_id
+             ORDER BY r.created_at DESC, r.id DESC'
         );
 
         $stmt->execute([':user_id' => $user['id']]);
