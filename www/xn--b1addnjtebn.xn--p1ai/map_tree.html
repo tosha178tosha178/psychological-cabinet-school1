@@ -959,7 +959,7 @@
       // MapLibre сообщает об отсутствующей иконке до отрисовки symbol-слоя.
       // Создаём нужное изображение синхронно по точному ID, который запросила карта.
       map.on("styleimagemissing", event => {
-        const match = /^arbr-cluster-count-(\\d+)$/.exec(String(event && event.id || ""));
+        const match = /^arbr-cluster-count-(\d+)$/.exec(String(event && event.id || ""));
         if (!match) return;
         const count = Number(match[1]);
         if (Number.isFinite(count) && count >= 2) addClusterCountImage(count);
