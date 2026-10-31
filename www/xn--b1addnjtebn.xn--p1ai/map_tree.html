@@ -1523,6 +1523,7 @@
         approvedTreesLoadFailed = false;
       } catch (error) {
         console.error("Loading trees failed:", error);
+        approvedTreesLoaded = false;
         approvedTreesLoadFailed = true;
         $("map-status").textContent = "Не удалось загрузить деревья. Проверьте подключение и повторите попытку.";
         list.replaceChildren();
