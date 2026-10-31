@@ -931,7 +931,10 @@ function resultRecordToUi(r){
   if(typeof payload==="string"){try{payload=JSON.parse(payload)}catch(e){payload={}}}
   return{
     id:Number(r.id),taskId:Number(r.task_id),agentId:Number(r.agent_id),
-    submittedBy:Number(r.submitted_by),content:String(r.content||""),
+    submittedBy:Number(r.submitted_by),
+    submittedUsername:String(r.submitted_username||""),
+    submittedDisplayName:String(r.submitted_display_name||""),
+    content:String(r.content||""),
     status:String(r.status||"submitted"),payload:payload||{},
     createdAt:r.created_at||"",updatedAt:r.updated_at||""
   };
@@ -2143,6 +2146,9 @@ function renderTasks(){
     const isAssigned=t.assignedUserId===Number(currentUser?.id);
     const canSubmit=isAssigned&&t.status==="work";
     const assignment=t.assignedDisplayName||t.assignedUsername;
+    const completedBy=t.status==="done"&&latest?.status==="approved"
+      ?(latest.submittedDisplayName||latest.submittedUsername||"")
+      :"";
     const managerButtons=isDirector()?`
       <div class="form-actions">
         <button class="btn secondary" onclick="editTask('${escapeHTML(t.id)}')">Редактировать задачу</button>
@@ -2170,7 +2176,7 @@ function renderTasks(){
         <div><strong>Описание задачи</strong></div><p>${escapeHTML(t.description||"Описание отсутствует")}</p>
         <small>Ответственный агент: ${escapeHTML(agents[t.agent]?.name||"Не назначен")}<br>
         Создана: ${t.created?new Date(t.created).toLocaleDateString("ru-RU"):"—"}<br>
-        ${assignment?`Исполнитель: ${escapeHTML(assignment)}`:"Исполнитель пока не назначен"}</small>
+        ${completedBy?`Выполнил сотрудник: ${escapeHTML(completedBy)}`:assignment?`Исполнитель: ${escapeHTML(assignment)}`:"Исполнитель пока не назначен"}</small>
         ${canClaim?`<div class="form-actions"><button class="btn" onclick="claimTask('${escapeHTML(t.id)}')">Взять задачу</button></div>`:""}
         ${isAssigned&&t.status==="review"?'<div class="result-note">Результат отправлен директору и ожидает проверки.</div>':""}
         ${resultBlock}
