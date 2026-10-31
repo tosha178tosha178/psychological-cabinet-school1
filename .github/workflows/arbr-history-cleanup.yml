@@ -31,7 +31,7 @@ jobs:
           set +x
 
           BRANCH="feature/agent-hub-roles-tasks-balance-20261030"
-          EXPECTED_PARENT="33ee50cd34ebcaa839ba36bc04b1c5ebb6f477ce"
+          EXPECTED_PARENT="13770687cd03893d03563250d727733baeeb2fed"
           EXPECTED_BACKUP="0d82b723b209f13ff720e2e824960309e7bfc83c"
           EXPECTED_ADMIN_BLOB="f8573f34d40b9c381eea545d8da320b00f7e3a2a"
           EXPECTED_DB_BLOB="ae73a16f0b9e1af8ea94736d1ff6584c498acce7"
@@ -139,7 +139,7 @@ jobs:
           echo "PASS: current config files are byte-for-byte unchanged."
 
           echo "=== VERIFY TARGET FILE NAMES ARE ABSENT FROM REWRITTEN BRANCH HISTORY ==="
-          if git rev-list --objects "refs/heads/$BRANCH" | awk '
+          if git rev-list --objects HEAD^ | awk '
             $2 ~ /(^|\/)admin-config\.php$/ ||
             $2 ~ /(^|\/)db-config\.php$/ ||
             $2 ~ /(^|\/)maintenance-state\.json$/ { found=1; print }
@@ -148,7 +148,7 @@ jobs:
             echo "ERROR: target filenames remain in rewritten branch history."
             exit 1
           else
-            echo "PASS: no target filename objects remain reachable from the rewritten working branch."
+            echo "PASS: no target filename objects remain in the rewritten pre-restoration history."
           fi
 
           echo "=== PUSH ONLY THE APPROVED BRANCH WITH LEASE ==="
