@@ -558,6 +558,16 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
   #mapNodes .node.tour-task-agent-target{transform:scale(1.32)!important;transform-origin:center center}
   .tour-overlay.tour-task-focus-mode .tour-card{width:min(370px,calc(100vw - 36px));padding:15px 17px}
 }
+
+/* Системный режим уменьшения движения: сохраняем внешний вид, отключаем анимации и переходы,
+   которые на некоторых Android-устройствах вызывают мерцание графических слоёв. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -2738,7 +2748,7 @@ async function initializeHub(){
 }
 </script>
 
-<script src="people-map.js?v=20261031-01"></script>
+<script src="people-map.js?v=20261031-02"></script>
 <script>
 initializeHub();
 </script>
