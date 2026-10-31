@@ -1028,11 +1028,19 @@
           source: "arbr-trees",
           filter: ["has", "point_count"],
           layout: {
-            "icon-image": ["concat", "arbr-cluster-count-", ["to-string", ["get", "point_count"]]],
-            "icon-size": 1,
-            "icon-anchor": "center",
-            "icon-allow-overlap": true,
-            "icon-ignore-placement": true
+            // Число кластера — нативный текстовый слой MapLibre.
+            // Не ждём генерации canvas-иконок и события idle: цифра видна сразу.
+            "text-field": ["to-string", ["get", "point_count"]],
+            "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
+            "text-size": 14,
+            "text-anchor": "center",
+            "text-allow-overlap": true,
+            "text-ignore-placement": true
+          },
+          paint: {
+            "text-color": "#ffffff",
+            "text-halo-color": "#246b45",
+            "text-halo-width": 1
           }
         });
       }
@@ -1374,8 +1382,10 @@
     function initMap() {
       map = new maplibregl.Map({
         container: "map",
-        center: [29.085, 59.90],
-        zoom: 12,
+        // До получения деревьев показываем нейтральный обзорный масштаб,
+        // а не стартуем с конкретного города.
+        center: [0, 20],
+        zoom: 1.5,
         attributionControl: true,
         style: {
           version: 8,
@@ -1394,6 +1404,9 @@
           layers: [{ id: "osm", type: "raster", source: "osm" }]
         }
       });
+      // Не показываем промежуточный вид карты до получения координат деревьев.
+      // Это исключает кратковременное открытие карты на Сосновом Бору.
+      map.getCanvasContainer().style.visibility = "hidden";
       map.addControl(new maplibregl.NavigationControl({ showZoom: false, showCompass: true }), "top-right");
       map.on("click", event => {
         // Если нажали на опубликованное дерево, обработчик слоя откроет popup.
@@ -1451,6 +1464,7 @@
         console.error("Loading trees failed:", error);
         $("map-status").textContent = "Не удалось загрузить деревья. Обновите страницу позже.";
         list.textContent = "Список деревьев временно недоступен.";
+        if (map && map.getCanvasContainer()) map.getCanvasContainer().style.visibility = "visible";
         return;
       }
 
@@ -1564,9 +1578,18 @@
           maxZoom: 12,
           duration: 0
         });
+      } else {
+        // Если деревьев пока нет, оставляем нейтральный обзорный масштаб.
+        map.jumpTo({ center: [0, 20], zoom: 1.5 });
+      }
 
-        // Источник уже обновлён выше. fitBounds меняет только камеру;
-        // повторно отправлять тот же GeoJSON в worker не требуется.
+      // Показываем карту только после установки правильного охвата всех деревьев.
+      if (map && map.getCanvasContainer()) {
+        map.getCanvasContainer().style.visibility = "visible";
+      }
+
+      // Источник уже обновлён выше. fitBounds меняет только камеру;
+      // повторно отправлять тот же GeoJSON в worker не требуется.
       }
 
       if (!data.length) {
