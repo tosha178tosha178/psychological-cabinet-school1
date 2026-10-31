@@ -217,8 +217,7 @@
       done: 'Завершена'
     };
 
-    return labels[String(status || '').toLowerCase()] ||
-      'Не определён';
+    return labels[String(status || '').toLowerCase()] ||      'Не определён';
   }
 
   function taskAgentName(task) {
@@ -402,11 +401,71 @@
 
       .arbr-person-node:active { cursor:grabbing; }
 
+      /* Собственный блок каждого вошедшего участника всегда заметен на карте. */
       .arbr-person-node.current {
-        border-color:rgba(90,255,190,.95);
+        z-index:14;
+        border:2px solid rgba(112,255,198,1);
+        background:
+          radial-gradient(circle at 50% 0%,rgba(55,255,177,.34),transparent 74%),
+          rgba(5,31,26,.98);
         box-shadow:
-          0 0 23px rgba(40,240,165,.35),
-          inset 0 0 15px rgba(40,240,165,.12);
+          0 0 0 3px rgba(65,255,181,.16),
+          0 0 20px rgba(40,255,174,.72),
+          0 0 42px rgba(40,255,174,.48),
+          0 0 68px rgba(40,255,174,.24),
+          inset 0 0 22px rgba(40,255,174,.2);
+        animation:arbrCurrentPersonPulse 2.2s ease-in-out infinite;
+      }
+
+      .arbr-person-node.current::before {
+        content:"ЭТО ВЫ";
+        position:absolute;
+        top:-13px;
+        right:-9px;
+        z-index:2;
+        padding:4px 8px;
+        border:1px solid rgba(185,255,224,.95);
+        border-radius:999px;
+        color:#06271b;
+        background:linear-gradient(135deg,#c5ffe4,#54f5ad);
+        box-shadow:0 0 12px rgba(73,255,177,.75),0 0 25px rgba(73,255,177,.38);
+        font-size:9px;
+        line-height:1;
+        font-weight:900;
+        letter-spacing:.7px;
+        white-space:nowrap;
+        pointer-events:none;
+      }
+
+      .arbr-person-node.current::after {
+        content:"";
+        position:absolute;
+        inset:-9px;
+        z-index:-1;
+        border:1px solid rgba(105,255,195,.8);
+        border-radius:21px;
+        box-shadow:0 0 18px rgba(45,255,174,.58),0 0 38px rgba(45,255,174,.3);
+        pointer-events:none;
+        animation:arbrCurrentPersonHalo 2.2s ease-in-out infinite;
+      }
+
+      @keyframes arbrCurrentPersonPulse {
+        0%,100% {
+          box-shadow:0 0 0 3px rgba(65,255,181,.13),0 0 18px rgba(40,255,174,.58),0 0 36px rgba(40,255,174,.34),inset 0 0 18px rgba(40,255,174,.16);
+        }
+        50% {
+          box-shadow:0 0 0 5px rgba(65,255,181,.24),0 0 29px rgba(40,255,174,.92),0 0 58px rgba(40,255,174,.58),inset 0 0 25px rgba(40,255,174,.25);
+        }
+      }
+
+      @keyframes arbrCurrentPersonHalo {
+        0%,100% { opacity:.38;transform:scale(1); }
+        50% { opacity:1;transform:scale(1.045); }
+      }
+
+      @media (prefers-reduced-motion:reduce) {
+        .arbr-person-node.current,
+        .arbr-person-node.current::after { animation:none!important; }
       }
 
       .arbr-person-node.director {
@@ -438,7 +497,6 @@
         font-size:10px;
         color:#83cbb2;
       }
-
       .arbr-person-node.director .person-role {
         color:#f4d38e;
       }
@@ -657,8 +715,7 @@
       .arbr-person-profile-editor select {
         width:100%;box-sizing:border-box;padding:10px 11px;
         border:1px solid rgba(91,180,139,.35);border-radius:9px;
-        color:#effff5;background:#071a14;font:13px/1.45 Arial,sans-serif;
-      }
+        color:#effff5;background:#071a14;font:13px/1.45 Arial,sans-serif;      }
       .arbr-person-profile-editor textarea {resize:vertical;min-height:85px}
       .arbr-person-profile-editor-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
       .arbr-person-profile-note {color:#8fb9a3;font-size:10px;line-height:1.4}
@@ -878,7 +935,6 @@
           aria-label="Закрыть карточку">×</button>
       </div>
     `;
-
     document.body.append(backdrop, drawer);
 
     const cardContent = $('#arbrPersonCardContent');
@@ -1097,8 +1153,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
         <div class="arbr-person-section">
           <h4>Ваш профиль</h4>
           <p>
-            Это ваш персональный узел командной сети.
-            Перемещать его можете только вы.
+            Это ваш персональный узел командной сети.            Перемещать его можете только вы.
             Собственные данные можете редактировать вы. Чужие профили и роли участников может менять только директор ARBR.
           </p>
           <a class="arbr-person-logout" href="logout.php">Выйти из аккаунта</a>
@@ -1317,8 +1372,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
 
     return {
       x: (clientX - rect.left - mapX) / scale,
-      y: (clientY - rect.top - mapY) / scale
-    };
+      y: (clientY - rect.top - mapY) / scale    };
   }
 
   function startPersonDrag(event, node, person) {
@@ -1538,7 +1592,6 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       // Линия соответствует только тому агенту, по которому
       // у участника есть активная задача work/review.
       const activeAgentIds = new Set();
-
       state.tasks.forEach(task => {
         const assignedUserId = number(
           task.assigned_user_id ??
@@ -1757,8 +1810,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener(
-      'DOMContentLoaded',
+    document.addEventListener(      'DOMContentLoaded',
       initialize,
       { once: true }
     );
