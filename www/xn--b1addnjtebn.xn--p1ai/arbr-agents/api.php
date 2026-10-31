@@ -667,8 +667,10 @@ function apiBootstrap(PDO $db, array $user): never
     unset($task);
 
     /*
-     * Директор видит все результаты.
-     * Сотрудник видит только результаты, отправленные им самим.
+     * Директор видит все результаты, включая ожидающие проверки.
+     * Сотрудники видят общие результаты только завершённых задач,
+     * по которым результат принят. Личные черновики и результаты,
+     * ожидающие проверки или возвращённые на доработку, не раскрываются.
      */
     if ($isDirector) {
         $stmt = $db->query(
@@ -689,12 +691,14 @@ function apiBootstrap(PDO $db, array $user): never
                 u.username AS submitted_username,
                 u.display_name AS submitted_display_name
              FROM arbr_task_results r
+             INNER JOIN arbr_tasks t ON t.id = r.task_id
              LEFT JOIN arbr_users u ON u.id = r.submitted_by
-             WHERE r.submitted_by = :user_id
+             WHERE r.status = "approved"
+               AND t.status = "done"
              ORDER BY r.created_at DESC, r.id DESC'
         );
 
-        $stmt->execute([':user_id' => $user['id']]);
+        $stmt->execute();
     }
 
     $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
