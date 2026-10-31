@@ -568,7 +568,54 @@ main { position:fixed;inset:var(--top-h) 0 var(--bottom-h);overflow:hidden; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Android GPU fallback: упрощаем только графические эффекты, которые могут
+   вызывать мерцание слоёв в Chromium на некоторых устройствах. */
+html.arbr-android-rendering *,
+html.arbr-android-rendering *::before,
+html.arbr-android-rendering *::after {
+  animation: none !important;
+  transition: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mix-blend-mode: normal !important;
+  will-change: auto !important;
+}
+html.arbr-android-rendering .nebula {
+  inset: 0 !important;
+  isolation: auto !important;
+  background: linear-gradient(145deg,#010805 0%,#031b11 52%,#020a07 100%) !important;
+}
+html.arbr-android-rendering .nebula::before,
+html.arbr-android-rendering .nebula::after,
+html.arbr-android-rendering .nebula-galaxy,
+html.arbr-android-rendering .nebula-starway {
+  display: none !important;
+}
+html.arbr-android-rendering .map-viewport,
+html.arbr-android-rendering #networkSvg,
+html.arbr-android-rendering #networkWorld,
+html.arbr-android-rendering #mapNodes {
+  filter: none !important;
+  will-change: auto !important;
+}
+html.arbr-android-rendering .arbr-person-edge,
+html.arbr-android-rendering .edge,
+html.arbr-android-rendering .node,
+html.arbr-android-rendering .arbr-person-node {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 </style>
+<script>
+/* Определяем Android до первой отрисовки, чтобы сразу включить стабильный CSS-режим. */
+if (/Android/i.test(navigator.userAgent || "")) {
+  document.documentElement.classList.add("arbr-android-rendering");
+}
+</script>
 </head>
 <body>
 <header>
@@ -2748,7 +2795,7 @@ async function initializeHub(){
 }
 </script>
 
-<script src="people-map.js?v=20261031-02"></script>
+<script src="people-map.js?v=20261031-03"></script>
 <script>
 initializeHub();
 </script>
