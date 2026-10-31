@@ -1,1 +1,58 @@
 
+name: ARBR history audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Inspect repository history
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout complete history
+        uses: actions/checkout@v4
+        with:
+          ref: feature/agent-hub-roles-tasks-balance-20261030
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Audit current branch and target files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "=== CURRENT COMMIT ==="
+          git rev-parse HEAD
+
+          echo "=== CURRENT BRANCH ==="
+          git branch --show-current
+
+          echo "=== TARGET FILES IN CURRENT TREE ==="
+          for file in \
+            "arbr-private/admin-config.php" \
+            "arbr-private/db-config.php" \
+            "arbr-private/maintenance-state.json"
+          do
+            if git cat-file -e "HEAD:$file" 2>/dev/null; then
+              echo "PRESENT: $file"
+            else
+              echo "MISSING: $file"
+            fi
+          done
+
+          echo "=== NUMBER OF COMMITS IN HISTORY ==="
+          git rev-list --count HEAD
+
+          echo "=== COMMITS THAT TOUCHED TARGET FILES ==="
+          git log --all --oneline --name-status -- \
+            "arbr-private/admin-config.php" \
+            "arbr-private/db-config.php" \
+            "arbr-private/maintenance-state.json"
+
+          echo "=== REMOTE BRANCH REFERENCES ==="
+          git branch -r
+
