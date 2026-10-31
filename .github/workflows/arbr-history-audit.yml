@@ -1,5 +1,5 @@
 
-name: ARBR history audit
+name: ARBR extended history audit
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   audit:
-    name: Inspect repository history
+    name: Inspect all branches and historical file paths
     runs-on: ubuntu-latest
 
     steps:
@@ -18,9 +18,15 @@ jobs:
         with:
           ref: feature/agent-hub-roles-tasks-balance-20261030
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
 
-      - name: Audit current branch and target files
+      - name: Fetch all remote branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Audit all historical paths
         shell: bash
         run: |
           set -euo pipefail
@@ -30,6 +36,12 @@ jobs:
 
           echo "=== CURRENT BRANCH ==="
           git branch --show-current
+
+          echo "=== ALL REMOTE BRANCHES ==="
+          git branch -r
+
+          echo "=== TOTAL COMMITS REACHABLE FROM ALL BRANCHES ==="
+          git rev-list --count --all
 
           echo "=== TARGET FILES IN CURRENT TREE ==="
           for file in \
@@ -44,15 +56,24 @@ jobs:
             fi
           done
 
-          echo "=== NUMBER OF COMMITS IN HISTORY ==="
-          git rev-list --count HEAD
+          echo "=== ALL HISTORICAL PATHS WITH TARGET FILENAMES ==="
+          git rev-list --objects --all | awk '
+            $2 ~ /(^|\/)admin-config\.php$/ ||
+            $2 ~ /(^|\/)db-config\.php$/ ||
+            $2 ~ /(^|\/)maintenance-state\.json$/ {
+              print
+            }
+          '
 
-          echo "=== COMMITS THAT TOUCHED TARGET FILES ==="
-          git log --all --oneline --name-status -- \
-            "arbr-private/admin-config.php" \
-            "arbr-private/db-config.php" \
-            "arbr-private/maintenance-state.json"
+          echo "=== ALL COMMITS THAT TOUCHED TARGET FILENAMES ==="
+          git log --all --full-history --name-status --find-renames \
+            --format='COMMIT %H%nDATE %cs%nSUBJECT %s' -- \
+            ':(glob)**/admin-config.php' \
+            ':(glob)**/db-config.php' \
+            ':(glob)**/maintenance-state.json'
 
-          echo "=== REMOTE BRANCH REFERENCES ==="
-          git branch -r
+          echo "=== CHECK ORIGINAL UPLOAD COMMIT ==="
+          git show --format=fuller --no-patch \
+            d4f5531d7735d45a854e38fd4fd704f6cb9efa0e
 
+          echo "=== END OF EXTENDED AUDIT ==="
