@@ -1957,12 +1957,15 @@ try {
                 $agentId = $task['assigned_agent_id'] !== null
                     ? (int)$task['assigned_agent_id']
                     : null;
+                $isDirectorSubmit = apiIsDirector($user);
+                $resultStatus = $isDirectorSubmit ? 'approved' : 'submitted';
+                $taskStatus = $isDirectorSubmit ? 'done' : 'review';
 
                 $stmt = $db->prepare(
                     'INSERT INTO arbr_task_results
                         (task_id, agent_id, submitted_by, content, status, payload)
                      VALUES
-                        (:task_id, :agent_id, :submitted_by, :content, "submitted", :payload)'
+                        (:task_id, :agent_id, :submitted_by, :content, :status, :payload)'
                 );
 
                 $stmt->execute([
@@ -1970,6 +1973,7 @@ try {
                     ':agent_id' => $agentId,
                     ':submitted_by' => $user['id'],
                     ':content' => $content,
+                    ':status' => $resultStatus,
                     ':payload' => apiJsonValue(
                         $input['payload'] ?? null
                     ),
@@ -1979,19 +1983,34 @@ try {
 
                 $stmt = $db->prepare(
                     'UPDATE arbr_tasks
-                     SET status = "review",
+                     SET status = :status,
                          result_summary = :summary
                      WHERE id = :id AND status = "work"'
                 );
 
                 $stmt->execute([
+                    ':status' => $taskStatus,
                     ':summary' => $content,
                     ':id' => $taskId,
                 ]);
 
                 if ($stmt->rowCount() !== 1) {
                     throw new RuntimeException(
-                        'Не удалось отправить задачу на проверку.'
+                        'Не удалось сохранить результат задачи.'
+                    );
+                }
+
+                if ($isDirectorSubmit) {
+                    $stmt = $db->prepare(
+                        'DELETE FROM arbr_task_assignments
+                         WHERE task_id = :task_id'
+                    );
+                    $stmt->execute([':task_id' => $taskId]);
+
+                    apiReleaseUserAgentLink(
+                        $db,
+                        (int)$user['id'],
+                        $agentId
                     );
                 }
 
@@ -1999,12 +2018,21 @@ try {
                     $db,
                     $taskId,
                     $user['id'],
-                    'submit_task_result',
+                    $isDirectorSubmit
+                        ? 'submit_task_result_director'
+                        : 'submit_task_result',
                     ['status' => 'work'],
                     [
-                        'status' => 'review',
+                        'status' => $taskStatus,
                         'result_id' => $resultId,
                         'submitted_by' => $user['id'],
+                        'auto_approved' => $isDirectorSubmit,
+                        'released_user_id' => $isDirectorSubmit
+                            ? (int)$user['id']
+                            : null,
+                        'released_agent_id' => $isDirectorSubmit
+                            ? $agentId
+                            : null,
                     ]
                 );
 
@@ -2014,8 +2042,10 @@ try {
                     'ok' => true,
                     'id' => $resultId,
                     'task_id' => $taskId,
-                    'status' => 'review',
-                    'message' => 'Результат отправлен директору на проверку.',
+                    'status' => $taskStatus,
+                    'message' => $isDirectorSubmit
+                        ? 'Результат сохранён и одобрен директором. Задача завершена.'
+                        : 'Результат отправлен директору на проверку.',
                 ]);
             } catch (Throwable $e) {
                 if ($db->inTransaction()) {
