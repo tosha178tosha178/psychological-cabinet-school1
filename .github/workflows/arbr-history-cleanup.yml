@@ -31,7 +31,7 @@ jobs:
           set +x
 
           BRANCH="feature/agent-hub-roles-tasks-balance-20261030"
-          EXPECTED_PARENT="13770687cd03893d03563250d727733baeeb2fed"
+          EXPECTED_PARENT="bba931e469e6894620819c9e25c510d08430dbe2"
           EXPECTED_BACKUP="0d82b723b209f13ff720e2e824960309e7bfc83c"
           EXPECTED_ADMIN_BLOB="f8573f34d40b9c381eea545d8da320b00f7e3a2a"
           EXPECTED_DB_BLOB="ae73a16f0b9e1af8ea94736d1ff6584c498acce7"
@@ -72,7 +72,11 @@ jobs:
           cp --parents arbr-private/admin-config.php "$SAVE_DIR"
           cp --parents arbr-private/db-config.php "$SAVE_DIR"
           cp --parents arbr-private/maintenance-state.json "$SAVE_DIR"
-          sha256sum             "$SAVE_DIR/arbr-private/admin-config.php"             "$SAVE_DIR/arbr-private/db-config.php"             "$SAVE_DIR/arbr-private/maintenance-state.json"             > "$RUNNER_TEMP/arbr-config-sha256-before.txt"
+          sha256sum \
+            "$SAVE_DIR/arbr-private/admin-config.php" \
+            "$SAVE_DIR/arbr-private/db-config.php" \
+            "$SAVE_DIR/arbr-private/maintenance-state.json" |
+            awk '{print $1}' > "$RUNNER_TEMP/arbr-config-sha256-before.txt"
           cat "$RUNNER_TEMP/arbr-config-sha256-before.txt"
 
           echo "=== RECORD ALL NON-TARGET TREE ENTRIES ==="
@@ -134,7 +138,11 @@ jobs:
           test "$(git rev-parse "HEAD:arbr-private/db-config.php")" = "$EXPECTED_DB_BLOB"
           test "$(git rev-parse "HEAD:arbr-private/maintenance-state.json")" = "$EXPECTED_MAINT_BLOB"
           test "$(git rev-parse "HEAD:www/xn--b1addnjtebn.xn--p1ai/arbr-agents/config.php")" = "$EXPECTED_PROTECTED_BLOB"
-          sha256sum             arbr-private/admin-config.php             arbr-private/db-config.php             arbr-private/maintenance-state.json             > "$RUNNER_TEMP/arbr-config-sha256-after.txt"
+          sha256sum \
+            arbr-private/admin-config.php \
+            arbr-private/db-config.php \
+            arbr-private/maintenance-state.json |
+            awk '{print $1}' > "$RUNNER_TEMP/arbr-config-sha256-after.txt"
           diff -u "$RUNNER_TEMP/arbr-config-sha256-before.txt" "$RUNNER_TEMP/arbr-config-sha256-after.txt"
           echo "PASS: current config files are byte-for-byte unchanged."
 
