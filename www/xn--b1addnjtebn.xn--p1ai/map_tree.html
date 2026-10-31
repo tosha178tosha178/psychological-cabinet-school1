@@ -1160,7 +1160,8 @@
           ))
         });
       }
-      map.triggerRepaint();
+      // setData() сам планирует обновление карты; дополнительный triggerRepaint()
+      // здесь создавал ещё один ненужный цикл перерисовки.
     }
 
     function closeTreeDrawer() {
@@ -1564,20 +1565,8 @@
           duration: 0
         });
 
-        // После первичного fitBounds обновляем источник, чтобы кластеры сразу отобразились.
-        const refreshInitialTreeMarkers = () => {
-          if (!map || !map.isStyleLoaded()) return;
-          map.resize();
-          refreshTreeSources();
-          map.triggerRepaint();
-          requestAnimationFrame(() => {
-            if (!map || !map.isStyleLoaded()) return;
-            refreshTreeSources();
-            map.triggerRepaint();
-          });
-        };
-        requestAnimationFrame(refreshInitialTreeMarkers);
-        map.once("idle", refreshInitialTreeMarkers);
+        // Источник уже обновлён выше. fitBounds меняет только камеру;
+        // повторно отправлять тот же GeoJSON в worker не требуется.
       }
 
       if (!data.length) {
