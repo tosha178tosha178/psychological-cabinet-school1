@@ -160,7 +160,7 @@ jobs:
           fi
 
           echo "=== PUSH ONLY THE APPROVED BRANCH WITH LEASE ==="
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
           NEW_HEAD="$(git rev-parse HEAD)"
           git push --force-with-lease="refs/heads/$BRANCH:$PRE_FILTER_HEAD" origin "HEAD:refs/heads/$BRANCH"
 
