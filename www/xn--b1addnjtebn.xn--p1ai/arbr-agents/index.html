@@ -890,7 +890,7 @@ async function apiRequest(action,data={},method="POST"){
     options.headers["X-CSRF-TOKEN"]=csrfToken;
     options.body=JSON.stringify({...data,action,csrf:csrfToken});
   }
-  const response=await fetch(url,options);
+  const response=await fetch(url,{...options,cache:"no-store"});
   let payload;
   try{payload=await response.json()}
   catch(e){throw new Error("Сервер вернул некорректный JSON-ответ.")}
@@ -979,6 +979,11 @@ async function loadBootstrap(silent=false){
 }
 async function refreshData(showMessage=false){
   try{
+    // Не используем снимок bootstrap, который мог начаться до изменения на сервере.
+    // Сначала дожидаемся уже выполняющегося запроса, затем обязательно читаем данные заново.
+    if(bootstrapPromise){
+      try{await bootstrapPromise}catch(error){}
+    }
     await loadBootstrap();
     if(showMessage)showToast("Данные обновлены с сервера.");
     return true;
@@ -2689,14 +2694,31 @@ window.addEventListener("resize",()=>{
 });
 
 let liveRefreshTimer=null;
+let liveRefreshVisibilityHandler=null;
+function hasActiveTextEditor(){
+  const active=document.activeElement;
+  return !!(active&&(
+    active.matches("input,textarea")||
+    active.isContentEditable
+  ));
+}
+function requestLiveRefresh(){
+  if(document.hidden||drag||activePointers.size>0||hasActiveTextEditor())return;
+  const peopleMap=window.ARBRPeopleMap;
+  if(peopleMap&&typeof peopleMap.isInteracting==="function"&&peopleMap.isInteracting())return;
+  loadBootstrap(true).catch(()=>{});
+}
 function startLiveRefresh(){
   if(liveRefreshTimer!==null)clearInterval(liveRefreshTimer);
-  liveRefreshTimer=setInterval(()=>{
-    if(document.hidden||drag||activePointers.size>0)return;
-    const peopleMap=window.ARBRPeopleMap;
-    if(peopleMap&&typeof peopleMap.isInteracting==="function"&&peopleMap.isInteracting())return;
-    loadBootstrap(true).catch(()=>{});
-  },5000);
+  if(!liveRefreshVisibilityHandler){
+    liveRefreshVisibilityHandler=()=>{
+      if(!document.hidden)requestLiveRefresh();
+    };
+    document.addEventListener("visibilitychange",liveRefreshVisibilityHandler);
+    window.addEventListener("focus",requestLiveRefresh);
+  }
+  // Короткий интервал синхронизации для всех одновременно открытых панелей.
+  liveRefreshTimer=setInterval(requestLiveRefresh,1500);
 }
 async function initializeHub(){
   try{
