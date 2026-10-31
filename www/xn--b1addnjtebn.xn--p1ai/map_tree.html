@@ -907,6 +907,51 @@
       return imageName;
     }
 
+    // Создаём изображения с цифрами кластеров на canvas: это не зависит
+    // от glyphs/font-stack внешнего стиля карты.
+    function addClusterCountImage(count) {
+      const imageName = "arbr-cluster-count-" + String(count);
+      if (map.hasImage(imageName)) return true;
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return false;
+      ctx.beginPath();
+      ctx.arc(32, 32, 29, 0, Math.PI * 2);
+      ctx.fillStyle = "#246b45";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      const label = String(count);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `bold ${label.length >= 4 ? 14 : label.length === 3 ? 18 : 24}px Arial, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(label, 32, 33);
+      map.addImage(imageName, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+      return true;
+    }
+
+    function ensureVisibleClusterCountImages() {
+      if (!map || !map.isStyleLoaded() || !map.getLayer("arbr-cluster-circles")) return;
+      let clusters = [];
+      try {
+        clusters = map.queryRenderedFeatures({ layers: ["arbr-cluster-circles"] });
+      } catch (_) {
+        return;
+      }
+      let added = false;
+      const counts = new Set(clusters
+        .map(feature => Number(feature.properties && feature.properties.point_count))
+        .filter(count => Number.isFinite(count) && count >= 2));
+      counts.forEach(count => {
+        if (addClusterCountImage(count)) added = true;
+      });
+      if (added) map.triggerRepaint();
+    }
+
     function setupTreeLayer() {
       if (!map.getSource("arbr-trees")) {
         map.addSource("arbr-trees", {
@@ -987,19 +1032,11 @@
           source: "arbr-trees",
           filter: ["has", "point_count"],
           layout: {
-            // Число кластера — нативный текстовый слой MapLibre.
-            // Не ждём генерации canvas-иконок и события idle: цифра видна сразу.
-            "text-field": ["to-string", ["get", "point_count"]],
-            "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
-            "text-size": 14,
-            "text-anchor": "center",
-            "text-allow-overlap": true,
-            "text-ignore-placement": true
-          },
-          paint: {
-            "text-color": "#ffffff",
-            "text-halo-color": "#246b45",
-            "text-halo-width": 1
+            "icon-image": ["concat", "arbr-cluster-count-", ["to-string", ["get", "point_count"]]],
+            "icon-size": 1,
+            "icon-anchor": "center",
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true
           }
         });
       }
@@ -1047,6 +1084,10 @@
         });
       });
       map.on("mouseenter", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = "pointer"; });
+      // После отрисовки кадра регистрируем изображения только для реально видимых кластеров.
+      map.on("idle", ensureVisibleClusterCountImages);
+      map.on("moveend", ensureVisibleClusterCountImages);
+      map.on("zoomend", ensureVisibleClusterCountImages);
       map.on("mouseleave", "arbr-cluster-circles", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
     }
 
