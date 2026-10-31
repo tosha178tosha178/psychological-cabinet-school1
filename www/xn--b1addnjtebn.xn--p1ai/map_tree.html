@@ -952,7 +952,23 @@
       if (added) map.triggerRepaint();
     }
 
+    let clusterCountImageHandlerRegistered = false;
+
+    function registerClusterCountImageHandler() {
+      if (!map || clusterCountImageHandlerRegistered) return;
+      // MapLibre сообщает об отсутствующей иконке до отрисовки symbol-слоя.
+      // Создаём нужное изображение синхронно по точному ID, который запросила карта.
+      map.on("styleimagemissing", event => {
+        const match = /^arbr-cluster-count-(\\d+)$/.exec(String(event && event.id || ""));
+        if (!match) return;
+        const count = Number(match[1]);
+        if (Number.isFinite(count) && count >= 2) addClusterCountImage(count);
+      });
+      clusterCountImageHandlerRegistered = true;
+    }
+
     function setupTreeLayer() {
+      registerClusterCountImageHandler();
       if (!map.getSource("arbr-trees")) {
         map.addSource("arbr-trees", {
           type: "geojson",
