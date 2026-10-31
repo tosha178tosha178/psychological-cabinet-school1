@@ -68,26 +68,17 @@
     .bottom-sheet{position:fixed;z-index:35;left:0;right:0;bottom:calc(var(--arbr-browser-bottom, 0px) + env(safe-area-inset-bottom,0px));max-height:min(88dvh,900px);padding:0 12px calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.75,.2,1),visibility .28s;pointer-events:none}
     .bottom-sheet.open{transform:translateY(0);visibility:visible;pointer-events:auto}.sheet-card{max-width:760px;max-height:calc(88dvh - env(safe-area-inset-bottom,0px) - 12px);margin:0 auto;overflow:hidden;border:1px solid #ffffffb8;border-radius:26px;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column}
     .sheet-grab{width:42px;height:5px;border-radius:999px;background:#cbd6ca;margin:9px auto 4px;flex:0 0 auto}.sheet-header{display:flex;align-items:center;gap:12px;padding:12px 17px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}.sheet-heading{min-width:0;flex:1}.sheet-eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:var(--forest-2)}.sheet-title{font-size:21px;line-height:1.2;margin:3px 0 0;font-weight:850;letter-spacing:-.03em}.sheet-close{width:auto;min-width:76px;height:40px;padding:0 14px;border:1px solid #2b7748;border-radius:13px;background:linear-gradient(135deg,#3a9258,#1b633b);color:#fff;font-size:13px;font-weight:850;letter-spacing:.01em;white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 12px #123c2a26;display:inline-flex;align-items:center;justify-content:center}.sheet-body{padding:16px 17px 20px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-    /* Android: сохраняем анимации интерфейса, но не перемещаем большие
-       фиксированные панели поверх canvas карты. Вместо slide используем плавное fade. */
-    html.arbr-android #list-sheet{
-      transform:none;
-      opacity:0;
-      transition:opacity .22s ease, visibility .22s ease;
-    }
-    html.arbr-android #list-sheet.open{
-      transform:none;
-      opacity:1;
-    }
-    html.arbr-android .tree-drawer{
-      transform:none;
-      opacity:0;
-      transition:opacity .24s ease, visibility .24s ease;
-      will-change:auto;
-    }
+    /* Android diagnostic: убираем анимацию самих панелей, чтобы проверить,
+       вызывает ли мерцание их opacity/transform-переход.
+       Остальные анимации интерфейса и карты не затрагиваются. */
+    html.arbr-android #list-sheet,
+    html.arbr-android #list-sheet.open,
+    html.arbr-android .tree-drawer,
     html.arbr-android .tree-drawer.open{
-      transform:none;
-      opacity:1;
+      transform:none !important;
+      opacity:1 !important;
+      transition:none !important;
+      will-change:auto !important;
     }
     /* Размытие фона отключаем только у затемняющих слоёв Android:
        прозрачность и её плавное появление остаются. */
