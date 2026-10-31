@@ -2117,8 +2117,13 @@ function canClaimTask(task){
   if(!task||task.status!=="new")return false;
   // Директор может брать новые задачи любого агента.
   if(isDirector())return true;
-  return String(currentUser?.role||"").toLowerCase()==="employee"
-    &&["technical","community","finance"].includes(String(task.agent||"").toLowerCase());
+  // Список ролей синхронизирован с apiIsTeamMember() в api.php.
+  const teamRoles=["employee","tester","marketer","it","accountant"];
+  const role=String(currentUser?.role||"").trim().toLowerCase();
+  // Сотрудники берут задачи только трёх направлений, разрешённых сервером.
+  const allowedAgents=["technical","community","finance"];
+  return teamRoles.includes(role)
+    &&allowedAgents.includes(String(task.agent||"").toLowerCase());
 }
 function renderTasks(){
   const root=$("tasks"),filter=$("filter").value,agentFilter=$("agentFilter").value;
