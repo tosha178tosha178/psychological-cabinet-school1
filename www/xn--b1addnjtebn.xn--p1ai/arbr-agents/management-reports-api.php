@@ -233,7 +233,7 @@ function arbrManagementPlanSaveDirector(PDO $db, array $user, array $input): nev
         );
         $current->execute();
         $parentId = $current->fetchColumn();
-        $db->exec('UPDATE arbr_strategic_plans SET status = "superseded" WHERE status = "active"');
+        $db->exec('UPDATE arbr_strategic_plans SET status = "superseded" WHERE status IN ("active", "pending_approval")');
 
         $insert = $db->prepare(
             'INSERT INTO arbr_strategic_plans
@@ -1058,7 +1058,7 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
                 $supersede = $db->prepare(
                     'UPDATE arbr_strategic_plans
                      SET status = "superseded"
-                     WHERE status = "active" AND id <> :id'
+                     WHERE status IN ("active", "pending_approval") AND id <> :id'
                 );
                 $supersede->execute([':id' => (int)$planId]);
             }
