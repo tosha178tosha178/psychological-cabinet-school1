@@ -452,7 +452,7 @@ function arbrManagementReportList(PDO $db, array $user, bool $adminQueue = false
 
 function arbrManagementReportDetail(PDO $db, array $user, array $input): never
 {
-    $reportId = apiId($input['report_id'] ?? null);
+    $reportId = apiId($input['report_id'] ?? $_GET['report_id'] ?? null);
     if (!$reportId) {
         apiResponse(['ok' => false, 'error' => 'Не указан отчёт.'], 400);
     }
