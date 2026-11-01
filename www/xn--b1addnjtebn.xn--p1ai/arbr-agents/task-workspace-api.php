@@ -384,3 +384,33 @@ function arbrWorkspaceHandle(
 
     apiResponse(['ok' => false, 'error' => 'Метод не поддерживается.'], 405);
 }
+
+
+function arbrWorkspaceDeleteTaskData(PDO $db, int $taskId): void
+{
+    $check = $db->prepare(
+        'SELECT COUNT(*)
+         FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME IN (
+                "arbr_task_chat_messages",
+                "arbr_task_chat_threads"
+           )'
+    );
+    $check->execute();
+
+    // До установки миграции сохраняем прежнее поведение удаления задач.
+    if ((int)$check->fetchColumn() !== 2) {
+        return;
+    }
+
+    $messages = $db->prepare(
+        'DELETE FROM arbr_task_chat_messages WHERE task_id = :task_id'
+    );
+    $messages->execute([':task_id' => $taskId]);
+
+    $threads = $db->prepare(
+        'DELETE FROM arbr_task_chat_threads WHERE task_id = :task_id'
+    );
+    $threads->execute([':task_id' => $taskId]);
+}
