@@ -1215,7 +1215,7 @@ function addOverlayActions(section){
       const adminPanel=document.createElement("div");
       adminPanel.className="panel";
       adminPanel.id="adminManagementReportsPanel";
-      adminPanel.innerHTML='<div class="section-heading" style="margin-top:0"><div><h2>Отчёты координатора и постановка задач</h2><div class="form-note">Здесь отображаются только отчёты, одобренные директором. По ним администратор формирует новые задачи агентам.</div></div><span class="pill green">Администратор</span></div><div class="form-actions"><button class="btn secondary" id="adminReportsReload" type="button">Обновить список</button><span class="form-note" id="adminReportsMessage" role="status" aria-live="polite"></span></div><div id="adminReportsItems" style="display:grid;gap:10px;margin-top:12px"></div><div id="adminReportDetails" class="hidden" style="margin-top:14px"><div class="section-heading"><h3 id="adminReportHeading"></h3><button class="btn secondary small" id="adminReportHide" type="button">Закрыть</button></div><div class="form-note" id="adminReportInfo"></div><div id="adminReportSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-weight:700"></div><div id="adminReportBody" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.6"></div><div class="form-actions"><button class="btn" id="adminTaskFormToggle" type="button">＋ Создать задачу по отчёту</button></div><div id="adminTaskForm" class="hidden"><label for="adminTaskAgent">Агент</label><select id="adminTaskAgent"></select><label for="adminTaskTitle">Название задачи</label><input id="adminTaskTitle" maxlength="255"><label for="adminTaskDescription">Описание и ожидаемый результат</label><textarea id="adminTaskDescription" rows="5" maxlength="20000"></textarea><label for="adminTaskPriority">Приоритет</label><select id="adminTaskPriority"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select><div class="form-actions"><button class="btn" id="adminTaskSave" type="button">Создать задачу</button><button class="btn secondary" id="adminTaskCancel" type="button">Отмена</button></div><div class="form-note">Задача создаётся со статусом «Новая», связывается с одобренным отчётом и появляется в общей очереди Agent Hub. Сотрудник сможет взять её в работу по действующим правилам назначения.</div></div></div>';
+      adminPanel.innerHTML='<div class="section-heading" style="margin-top:0"><div><h2>Отчёты координатора и постановка задач</h2><div class="form-note">Здесь отображаются только отчёты, одобренные директором. По ним администратор формирует новые задачи агентам.</div></div><span class="pill green">Администратор</span></div><div class="form-actions"><button class="btn secondary" id="adminReportsReload" type="button">Обновить список</button><span class="form-note" id="adminReportsMessage" role="status" aria-live="polite"></span></div><div id="adminReportsItems" style="display:grid;gap:10px;margin-top:12px"></div><div id="adminReportDetails" class="hidden" style="margin-top:14px"><div class="section-heading"><h3 id="adminReportHeading"></h3><button class="btn secondary small" id="adminReportHide" type="button">Закрыть</button></div><div class="form-note" id="adminReportInfo"></div><div id="adminReportSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-weight:700"></div><div id="adminStrategicPlan" class="panel hidden" style="margin:12px 0;background:#0b2118"><strong>Утверждённая стратегия и следующие поручения</strong><div id="adminStrategicPlanBody" style="white-space:pre-wrap;line-height:1.5;margin-top:8px"></div><div id="adminStrategicActions" style="display:grid;gap:8px;margin-top:10px"></div></div><div id="adminReportBody" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.6"></div><div class="form-actions"><button class="btn" id="adminTaskFormToggle" type="button">＋ Создать задачу по отчёту</button></div><div id="adminTaskForm" class="hidden"><label for="adminTaskAgent">Агент</label><select id="adminTaskAgent"></select><label for="adminTaskTitle">Название задачи</label><input id="adminTaskTitle" maxlength="255"><label for="adminTaskDescription">Описание и ожидаемый результат</label><textarea id="adminTaskDescription" rows="5" maxlength="20000"></textarea><label for="adminTaskPriority">Приоритет</label><select id="adminTaskPriority"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select><div class="form-actions"><button class="btn" id="adminTaskSave" type="button">Создать задачу</button><button class="btn secondary" id="adminTaskCancel" type="button">Отмена</button></div><div class="form-note">Задача создаётся со статусом «Новая», связывается с одобренным отчётом и появляется в общей очереди Agent Hub. Сотрудник сможет взять её в работу по действующим правилам назначения.</div></div></div>';
       overlayBody.appendChild(adminPanel);
 
       const adminMessage=adminPanel.querySelector("#adminReportsMessage");
@@ -1268,6 +1268,41 @@ function addOverlayActions(section){
           adminPanel.querySelector("#adminReportInfo").textContent="Одобрен директором · "+String(report.created_at||"");
           adminPanel.querySelector("#adminReportSummary").textContent=String(report.analysis_summary||"");
           adminPanel.querySelector("#adminReportBody").textContent=String(report.report_content||"");
+          const approvedPlan=response.strategic_plan||null;
+          const planBox=adminPanel.querySelector("#adminStrategicPlan");
+          const planBody=adminPanel.querySelector("#adminStrategicPlanBody");
+          const planActions=adminPanel.querySelector("#adminStrategicActions");
+          planActions.replaceChildren();
+          if(approvedPlan){
+            planBox.classList.remove("hidden");
+            planBody.textContent=String(approvedPlan.main_goal||"")
+              +(approvedPlan.current_stage?"
+
+Текущий этап: "+approvedPlan.current_stage:"")
+              +(Array.isArray(approvedPlan.directions)&&approvedPlan.directions.length?"
+
+Направления:
+"+approvedPlan.directions.map(item=>"• "+String(item?.title||item)).join("
+"):"");
+            (Array.isArray(approvedPlan.next_actions)?approvedPlan.next_actions:[]).forEach((action,index)=>{
+              const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#091b13";
+              const title=document.createElement("strong");title.textContent=String(action.title||"Следующее поручение");
+              const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=String(action.description||"");
+              const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат: "+String(action.expected_result||"не указан");
+              const create=document.createElement("button");create.type="button";create.className="btn secondary small";create.textContent="Подготовить задачу";
+              create.addEventListener("click",()=>{
+                adminPanel.querySelector("#adminTaskTitle").value=String(action.title||"");
+                adminPanel.querySelector("#adminTaskDescription").value=String(action.description||"")+(action.expected_result?"
+
+Ожидаемый результат: "+String(action.expected_result):"");
+                if(action.recommended_agent_id)adminPanel.querySelector("#adminTaskAgent").value=String(action.recommended_agent_id);
+                adminPanel.querySelector("#adminTaskPriority").value=String(action.priority||"Средний");
+                adminPanel.querySelector("#adminTaskForm").classList.remove("hidden");
+                adminPanel.querySelector("#adminTaskForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+              });
+              card.append(title,description,expected,create);planActions.appendChild(card);
+            });
+          }else{planBox.classList.add("hidden");}
           const agentSelect=adminPanel.querySelector("#adminTaskAgent");
           agentSelect.replaceChildren();
           Object.entries(agents).filter(([key,agent])=>Number(agent.dbId)>0).forEach(([key,agent])=>{
@@ -1410,6 +1445,102 @@ function addOverlayActions(section){
     }
 
     if(isDirector()){
+      const strategyPanel=document.createElement("div");
+      strategyPanel.className="panel";
+      strategyPanel.id="arbrStrategicPlanPanel";
+      strategyPanel.innerHTML=\`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>Стратегическая цель ARBR</h2><div class="form-note">Действующая цель проекта. Директор может в любой момент изменить её; координатор будет учитывать утверждённую стратегию при следующем анализе.</div></div>
+          <span class="pill green">Решение директора</span>
+        </div>
+        <div id="directorStrategyCurrent" class="form-note" style="white-space:pre-wrap;margin:8px 0 12px">Загрузка действующей стратегии…</div>
+        <div class="form-actions"><button class="btn secondary" id="directorStrategyEdit" type="button">Изменить стратегическую цель</button></div>
+        <div id="directorStrategyEditor" class="hidden">
+          <label for="directorStrategyTitle">Название плана</label>
+          <input id="directorStrategyTitle" maxlength="255" placeholder="Стратегия развития ARBR">
+          <label for="directorStrategyGoal">Главная цель ARBR</label>
+          <textarea id="directorStrategyGoal" rows="3" maxlength="5000" placeholder="Какого главного результата должен достичь проект?"></textarea>
+          <label for="directorStrategyStage">Текущий этап развития</label>
+          <textarea id="directorStrategyStage" rows="2" maxlength="2500" placeholder="На каком этапе сейчас находится проект?"></textarea>
+          <label for="directorStrategyDirections">Стратегические направления (каждое с новой строки)</label>
+          <textarea id="directorStrategyDirections" rows="5" maxlength="5000" placeholder="Продвижение и рост активной аудитории&#10;Привлечение финансирования и партнёров&#10;Развитие удобной платформы и карты деревьев"></textarea>
+          <div class="form-actions">
+            <button class="btn" id="directorStrategySave" type="button">Сохранить и сделать действующей</button>
+            <button class="btn secondary" id="directorStrategyCancel" type="button">Отмена</button>
+          </div>
+          <div class="form-note" id="directorStrategyMessage" role="status" aria-live="polite"></div>
+        </div>
+      \`;
+      overlayBody.appendChild(strategyPanel);
+
+      const directorStrategyCurrent=strategyPanel.querySelector("#directorStrategyCurrent");
+      const directorStrategyEditor=strategyPanel.querySelector("#directorStrategyEditor");
+      const directorStrategyMessage=strategyPanel.querySelector("#directorStrategyMessage");
+      let currentDirectorStrategy=null;
+
+      function fillDirectorStrategyEditor(plan){
+        currentDirectorStrategy=plan||null;
+        strategyPanel.querySelector("#directorStrategyTitle").value=String(plan?.title||"Стратегия развития ARBR");
+        strategyPanel.querySelector("#directorStrategyGoal").value=String(plan?.main_goal||"");
+        strategyPanel.querySelector("#directorStrategyStage").value=String(plan?.current_stage||"");
+        strategyPanel.querySelector("#directorStrategyDirections").value=(Array.isArray(plan?.directions)?plan.directions:[])
+          .map(item=>typeof item==="string"?item:String(item?.title||""))
+          .filter(Boolean).join("\n");
+      }
+
+      async function loadDirectorStrategy(){
+        directorStrategyCurrent.textContent="Загрузка действующей стратегии…";
+        try{
+          const response=await apiRequest("management_strategy_current",{},"GET");
+          const plan=response.current_plan||null;
+          currentDirectorStrategy=plan;
+          if(!plan){
+            directorStrategyCurrent.textContent="Действующая стратегическая цель пока не установлена. Координатор предложит исходную стратегию в первом новом управленческом отчёте.";
+          }else{
+            directorStrategyCurrent.textContent=String(plan.main_goal||"")
+              +(plan.current_stage?"\n\nТекущий этап: "+plan.current_stage:"")
+              +(Array.isArray(plan.directions)&&plan.directions.length?"\n\nНаправления:\n"+plan.directions.map(item=>"• "+String(item?.title||item)).join("\n"):"");
+          }
+          fillDirectorStrategyEditor(plan);
+        }catch(error){
+          directorStrategyCurrent.textContent=error?.message||"Не удалось загрузить стратегию.";
+        }
+      }
+
+      strategyPanel.querySelector("#directorStrategyEdit").addEventListener("click",()=>{
+        fillDirectorStrategyEditor(currentDirectorStrategy);
+        directorStrategyEditor.classList.remove("hidden");
+        directorStrategyMessage.textContent="";
+      });
+      strategyPanel.querySelector("#directorStrategyCancel").addEventListener("click",()=>directorStrategyEditor.classList.add("hidden"));
+      strategyPanel.querySelector("#directorStrategySave").addEventListener("click",async()=>{
+        const title=strategyPanel.querySelector("#directorStrategyTitle").value.trim();
+        const main_goal=strategyPanel.querySelector("#directorStrategyGoal").value.trim();
+        const current_stage=strategyPanel.querySelector("#directorStrategyStage").value.trim();
+        const directions=strategyPanel.querySelector("#directorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map(value=>({title:value,objective:"",success_metric:""}));
+        if(!main_goal||!directions.length){
+          directorStrategyMessage.textContent="Укажите главную цель и хотя бы одно стратегическое направление.";
+          return;
+        }
+        const button=strategyPanel.querySelector("#directorStrategySave");
+        button.disabled=true;
+        directorStrategyMessage.textContent="Сохраняю новую стратегическую версию…";
+        try{
+          await apiRequest("management_strategy_save",{
+            strategic_plan:{title,main_goal,current_stage,directions,next_actions:[]}
+          });
+          directorStrategyEditor.classList.add("hidden");
+          directorStrategyMessage.textContent="Новая цель директора сохранена.";
+          showToast("Стратегическая цель ARBR обновлена.");
+          await loadDirectorStrategy();
+        }catch(error){
+          directorStrategyMessage.textContent=error?.message||"Не удалось сохранить стратегию.";
+        }finally{button.disabled=false}
+      });
+      loadDirectorStrategy();
+    }
+
+    if(isDirector()){
       const reportsPanel=document.createElement("div");
       reportsPanel.className="panel";
       reportsPanel.id="coordinatorReportsPanel";
@@ -1431,6 +1562,24 @@ function addOverlayActions(section){
           <div class="form-note" id="coordinatorReportDetailMeta"></div>
           <div id="coordinatorReportDetailSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;font-weight:700"></div>
           <div id="coordinatorReportDetailContent" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;line-height:1.6"></div>
+          <div id="coordinatorStrategicPlanEditor" class="panel hidden" style="margin:14px 0 0;background:#0b2118">
+            <div class="section-heading" style="margin-top:0"><h3 style="margin:0">Стратегический план и следующие поручения</h3><span class="pill green">Предложение координатора</span></div>
+            <label for="coordinatorStrategyTitle">Название плана</label>
+            <input id="coordinatorStrategyTitle" maxlength="255">
+            <label for="coordinatorStrategyGoal">Главная цель ARBR</label>
+            <textarea id="coordinatorStrategyGoal" rows="3" maxlength="5000"></textarea>
+            <label for="coordinatorStrategyStage">Текущий этап</label>
+            <textarea id="coordinatorStrategyStage" rows="2" maxlength="2500"></textarea>
+            <label for="coordinatorStrategyDirections">Стратегические направления (каждое с новой строки)</label>
+            <textarea id="coordinatorStrategyDirections" rows="4" maxlength="5000"></textarea>
+            <div class="form-note" style="margin-top:14px">Следующие поручения. Можно изменить формулировки, ожидаемые результаты, приоритеты, сроки и рекомендуемых агентов.</div>
+            <div id="coordinatorStrategyActions" style="display:grid;gap:10px;margin-top:8px"></div>
+            <div class="form-actions">
+              <button class="btn secondary small" id="coordinatorStrategyAddAction" type="button">＋ Добавить поручение</button>
+              <button class="btn" id="coordinatorStrategySave" type="button">Сохранить правки стратегии</button>
+            </div>
+            <div class="form-note" id="coordinatorStrategyMessage" role="status" aria-live="polite"></div>
+          </div>
           <div class="form-note" style="margin-top:14px">Задачи, вошедшие в отчёт</div>
           <div id="coordinatorReportDetailTasks" style="display:grid;gap:6px;margin-top:8px"></div>
         </div>
@@ -1483,12 +1632,117 @@ function addOverlayActions(section){
         }
       }
 
+      function createCoordinatorStrategyAction(action={}){
+        const card=document.createElement("article");
+        card.className="panel";
+        card.style.cssText="margin:0;background:#091b13;border:1px solid #2b4e3c";
+        const field=(label,type,value,key,placeholder="")=>{
+          const wrap=document.createElement("div");
+          const caption=document.createElement("label");
+          caption.textContent=label;
+          const control=document.createElement(type==="textarea"?"textarea":"input");
+          if(type!=="textarea")control.type=type;
+          control.value=String(value??"");
+          control.placeholder=placeholder;
+          control.dataset.field=key;
+          if(type==="textarea")control.rows=key==="description"?3:2;
+          wrap.append(caption,control);
+          return wrap;
+        };
+        const heading=document.createElement("div");
+        heading.className="section-heading";
+        heading.style.marginTop="0";
+        const name=document.createElement("strong");
+        name.textContent="Поручение координатора";
+        const remove=document.createElement("button");
+        remove.type="button";remove.className="btn danger small";remove.textContent="Удалить";
+        remove.addEventListener("click",()=>card.remove());
+        heading.append(name,remove);
+        card.appendChild(heading);
+        card.appendChild(field("Название задачи","text",action.title,"title","Конкретное поручение"));
+        card.appendChild(field("Описание задачи","textarea",action.description,"description","Что именно должен сделать агент"));
+        card.appendChild(field("Ожидаемый проверяемый результат","textarea",action.expected_result,"expected_result","Как понять, что поручение выполнено"));
+        const grid=document.createElement("div");grid.className="form-grid";
+        const priorityWrap=document.createElement("div");
+        const priorityLabel=document.createElement("label");priorityLabel.textContent="Приоритет";
+        const priority=document.createElement("select");priority.dataset.field="priority";
+        [["Высокий","Высокий"],["Средний","Средний"],["Низкий","Низкий"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;priority.appendChild(option)});
+        priority.value=String(action.priority||"Средний");priorityWrap.append(priorityLabel,priority);
+        const agentWrap=document.createElement("div");
+        const agentLabel=document.createElement("label");agentLabel.textContent="Рекомендуемый агент";
+        const agent=document.createElement("select");agent.dataset.field="recommended_agent_id";
+        const none=document.createElement("option");none.value="";none.textContent="Не назначен";agent.appendChild(none);
+        Object.entries(agents).filter(([key,item])=>Number(item.dbId)>0).forEach(([key,item])=>{const option=document.createElement("option");option.value=String(item.dbId);option.textContent=String(item.name||key);agent.appendChild(option)});
+        agent.value=action.recommended_agent_id?String(action.recommended_agent_id):"";
+        agentWrap.append(agentLabel,agent);grid.append(priorityWrap,agentWrap);card.appendChild(grid);
+        card.appendChild(field("Срок (дней от утверждения)","number",action.due_in_days??7,"due_in_days","7"));
+        card.appendChild(field("Почему это следующий шаг","textarea",action.rationale,"rationale","Связь с целью проекта"));
+        return card;
+      }
+
+      function renderCoordinatorStrategyActions(actions){
+        const root=reportsPanel.querySelector("#coordinatorStrategyActions");
+        root.replaceChildren();
+        (Array.isArray(actions)?actions:[]).forEach(action=>root.appendChild(createCoordinatorStrategyAction(action)));
+      }
+
+      function collectCoordinatorStrategy(reportId){
+        const root=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
+        const directions=root.querySelector("#coordinatorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map(value=>({title:value,objective:"",success_metric:""}));
+        const next_actions=Array.from(root.querySelectorAll("#coordinatorStrategyActions article")).map(card=>({
+          title:card.querySelector('[data-field="title"]').value.trim(),
+          description:card.querySelector('[data-field="description"]').value.trim(),
+          expected_result:card.querySelector('[data-field="expected_result"]').value.trim(),
+          priority:card.querySelector('[data-field="priority"]').value,
+          recommended_agent_id:card.querySelector('[data-field="recommended_agent_id"]').value||null,
+          due_in_days:Number(card.querySelector('[data-field="due_in_days"]').value)||0,
+          rationale:card.querySelector('[data-field="rationale"]').value.trim()
+        })).filter(action=>action.title&&action.description);
+        return {
+          report_id:reportId,
+          strategic_plan:{
+            title:root.querySelector("#coordinatorStrategyTitle").value.trim(),
+            main_goal:root.querySelector("#coordinatorStrategyGoal").value.trim(),
+            current_stage:root.querySelector("#coordinatorStrategyStage").value.trim(),
+            directions,next_actions
+          }
+        };
+      }
+
+      async function saveCoordinatorStrategyProposal(reportId){
+        const editor=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
+        if(editor.classList.contains("hidden"))return;
+        const data=collectCoordinatorStrategy(reportId);
+        if(!data.strategic_plan.main_goal||!data.strategic_plan.directions.length||!data.strategic_plan.next_actions.length){
+          throw new Error("Для утверждения стратегии укажите главную цель, хотя бы одно направление и одно конкретное поручение.");
+        }
+        const status=reportsPanel.querySelector("#coordinatorStrategyMessage");
+        status.textContent="Сохраняю правки директора…";
+        await apiRequest("management_report_strategy_save",data);
+        status.textContent="Правки сохранены.";
+      }
+
       async function openCoordinatorReport(reportId){
         reportStatus.textContent="Загружаю полный отчёт…";
         try{
           const response=await apiRequest("management_report_detail",{report_id:reportId});
           const report=response.report||{};
           const tasks=Array.isArray(response.tasks)?response.tasks:[];
+          const plan=response.strategic_plan||null;
+          const planEditor=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
+          if(plan){
+            planEditor.querySelector("#coordinatorStrategyTitle").value=String(plan.title||"Стратегический план ARBR");
+            planEditor.querySelector("#coordinatorStrategyGoal").value=String(plan.main_goal||"");
+            planEditor.querySelector("#coordinatorStrategyStage").value=String(plan.current_stage||"");
+            planEditor.querySelector("#coordinatorStrategyDirections").value=(Array.isArray(plan.directions)?plan.directions:[]).map(item=>String(item?.title||item)).join("
+");
+            renderCoordinatorStrategyActions(plan.next_actions||[]);
+            planEditor.classList.remove("hidden");
+          }else{
+            planEditor.classList.add("hidden");
+            renderCoordinatorStrategyActions([]);
+          }
+          reportsPanel.querySelector("#coordinatorReportDetailTitle").dataset.reportId=String(reportId);
           reportsPanel.querySelector("#coordinatorReportDetailTitle").textContent=String(report.title||("Отчёт №"+reportId));
           reportsPanel.querySelector("#coordinatorReportDetailMeta").textContent=[
             "Статус: "+reportStatusLabel(report.status),
@@ -1517,8 +1771,9 @@ function addOverlayActions(section){
         }else if(!confirm("Одобрить управленческий отчёт? После одобрения он станет доступен Администратору.")){
           return;
         }
-        reportStatus.textContent=decision==="approved"?"Одобряю отчёт…":"Отклоняю отчёт…";
+        reportStatus.textContent=decision==="approved"?"Сохраняю стратегию и одобряю отчёт…":"Отклоняю отчёт…";
         try{
+          if(decision==="approved")await saveCoordinatorStrategyProposal(reportId);
           await apiRequest("management_report_review",{report_id:reportId,decision,comment});
           reportStatus.textContent=decision==="approved"?"Отчёт одобрен.":"Отчёт отклонён.";
           reportDetail.classList.add("hidden");
@@ -1527,6 +1782,16 @@ function addOverlayActions(section){
           reportStatus.textContent=error?.message||"Не удалось обработать отчёт.";
         }
       }
+
+      reportsPanel.querySelector("#coordinatorStrategyAddAction").addEventListener("click",()=>{
+        reportsPanel.querySelector("#coordinatorStrategyActions").appendChild(createCoordinatorStrategyAction({priority:"Средний",due_in_days:7}));
+      });
+      reportsPanel.querySelector("#coordinatorStrategySave").addEventListener("click",async()=>{
+        const reportId=Number(reportsPanel.querySelector("#coordinatorReportDetailTitle").dataset.reportId||0);
+        if(!reportId){reportStatus.textContent="Сначала откройте отчёт.";return}
+        try{await saveCoordinatorStrategyProposal(reportId);reportStatus.textContent="Правки стратегии сохранены."}
+        catch(error){reportsPanel.querySelector("#coordinatorStrategyMessage").textContent=error?.message||"Не удалось сохранить стратегию."}
+      });
 
       reportList.addEventListener("click",event=>{
         const openButton=event.target.closest("[data-report-open]");
