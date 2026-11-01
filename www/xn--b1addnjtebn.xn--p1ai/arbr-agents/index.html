@@ -609,6 +609,48 @@ html.arbr-android-rendering .arbr-person-node {
   -webkit-backdrop-filter: none !important;
 }
 
+
+@media (min-width:761px) {
+  header{top:18px;left:90px;right:22px;height:62px;padding:0 14px;border:1px solid rgba(147,219,165,.18);border-radius:18px;background:rgba(8,30,18,.9);box-shadow:0 18px 55px rgba(0,0,0,.28)}
+  .header-inner{height:100%}
+  main{inset:0}
+  .bottom-nav{display:none!important}
+  .map-toolbar{top:92px;left:90px;right:22px}
+  .map-hint{left:90px;bottom:18px;max-width:calc(100% - 110px)}
+  .section-overlay{z-index:45;inset:92px 0 18px 0;padding:0 0 0 90px;align-items:stretch;justify-content:flex-start;background:transparent;backdrop-filter:none;pointer-events:none}
+  .section-overlay .overlay-card{width:min(430px,calc(100vw - 115px));height:100%;border:1px solid rgba(147,219,165,.2);border-radius:20px;background:rgba(8,30,18,.96);box-shadow:0 18px 55px rgba(0,0,0,.38);transform:translateX(-112%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:auto}
+  .section-overlay:not(.hidden) .overlay-card{transform:translateX(0);opacity:1}
+  .section-overlay .overlay-head{background:linear-gradient(110deg,rgba(16,61,40,.98),rgba(8,30,18,.98));border-bottom:1px solid rgba(147,219,165,.18)}
+  .section-overlay .overlay-body{padding:17px}
+  .agent-detail-overlay{inset:0}
+  .toast{bottom:18px}
+}
+.desktop-sidebar{position:fixed;z-index:70;left:18px;top:18px;bottom:18px;width:58px;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:visible;background:transparent;border:0;box-shadow:none;transition:width .24s ease}
+.desktop-sidebar:hover,.desktop-sidebar.expanded,.desktop-sidebar:focus-within{width:238px;align-items:stretch}
+.desktop-sidebar .side-brand{width:58px;height:48px;min-height:48px;flex:0 0 48px;display:flex;align-items:center;gap:11px;padding:0 10px;overflow:hidden;white-space:nowrap;color:#dff5e5;font-weight:850;border:1px solid rgba(147,219,165,.18);border-radius:15px;background:rgba(8,30,18,.94);box-shadow:0 8px 24px rgba(0,0,0,.22);backdrop-filter:blur(18px);transition:width .24s ease}
+.desktop-sidebar:hover .side-brand,.desktop-sidebar.expanded .side-brand,.desktop-sidebar:focus-within .side-brand{width:100%}
+.desktop-sidebar .side-brand .brand-mark{width:36px;height:36px;flex:0 0 36px}
+.desktop-sidebar .side-brand span:last-child{display:inline;opacity:0;max-width:0;overflow:hidden;transition:opacity .18s ease,max-width .24s ease}
+.desktop-sidebar:hover .side-brand span:last-child,.desktop-sidebar.expanded .side-brand span:last-child,.desktop-sidebar:focus-within .side-brand span:last-child{opacity:1;max-width:150px}
+.desktop-sidebar .side-divider{width:100%;height:5px;min-height:5px;margin:0;background:transparent}
+.desktop-sidebar .nav-btn{position:relative;width:58px;min-width:58px;height:45px;min-height:45px;flex:0 0 45px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:13px;padding:0 11px;overflow:hidden;border:1px solid rgba(147,219,165,.14);border-radius:14px;background:rgba(8,30,18,.92);color:#9ab7a3;box-shadow:0 7px 20px rgba(0,0,0,.19);backdrop-filter:blur(15px);text-align:left;white-space:nowrap;transition:width .24s ease,background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s}
+.desktop-sidebar:hover .nav-btn,.desktop-sidebar.expanded .nav-btn,.desktop-sidebar:focus-within .nav-btn{width:100%}
+.desktop-sidebar .nav-btn:hover{background:rgba(25,112,68,.96);border-color:rgba(91,221,145,.38);color:#e5ffed;transform:translateX(2px);box-shadow:0 8px 23px rgba(0,0,0,.24),0 0 15px rgba(43,190,111,.09)}
+.desktop-sidebar .nav-btn.active{background:linear-gradient(120deg,rgba(27,145,87,.96),rgba(15,91,56,.96));border-color:rgba(91,221,145,.38);color:#a5f5c1;font-weight:800;box-shadow:0 7px 22px rgba(0,0,0,.2),inset 0 0 0 1px rgba(71,210,130,.1)}
+.desktop-sidebar .nav-btn .nav-icon{width:23px;min-width:23px;flex:0 0 23px;font-size:17px;line-height:1;text-align:center}
+.desktop-sidebar .nav-btn .nav-label{display:inline;opacity:0;max-width:0;min-width:0;overflow:hidden;font-size:12px;white-space:nowrap;transition:opacity .18s ease,max-width .24s ease}
+.desktop-sidebar:hover .nav-btn .nav-label,.desktop-sidebar.expanded .nav-btn .nav-label,.desktop-sidebar:focus-within .nav-btn .nav-label{opacity:1;max-width:180px}
+.desktop-sidebar .nav-btn.map-app-launch{transform:none;color:#eafff1;border-color:#3b9b67;background:linear-gradient(145deg,#1c6843 0%,#10452e 55%,#0b3021 100%);box-shadow:0 0 0 1px #6ce59a30 inset,0 0 18px #38d87935,0 5px 18px #0005;font-weight:800}
+.desktop-sidebar .nav-btn.map-app-launch:before{content:"";position:absolute;inset:-3px;border:1px solid #65e99a70;border-radius:15px;box-shadow:0 0 15px #37dc7950;pointer-events:none}
+.desktop-sidebar .nav-btn.map-app-launch .nav-icon{font-size:20px;filter:drop-shadow(0 0 5px #83ffb4)}
+.desktop-sidebar .nav-btn.map-app-launch .nav-label{font-size:12px;color:#eafff1;font-weight:900;letter-spacing:.2px}
+.desktop-sidebar .menu-spacer{flex:1;min-height:8px}
+.desktop-sidebar .side-foot{display:flex;justify-content:center;width:100%}
+.desktop-sidebar.expanded .side-foot,.desktop-sidebar:hover .side-foot,.desktop-sidebar:focus-within .side-foot{justify-content:flex-start}
+.desktop-sidebar .side-foot button{width:44px;height:44px;border:1px solid rgba(147,219,165,.18);border-radius:14px;background:rgba(8,30,18,.94);color:#9bc7a8;box-shadow:0 7px 20px rgba(0,0,0,.2);backdrop-filter:blur(15px)}
+.desktop-sidebar .side-foot button:hover{background:rgba(25,112,68,.96);color:#e5ffed;border-color:rgba(91,221,145,.38)}
+@media(max-width:760px){.desktop-sidebar{display:none!important}.bottom-nav{display:grid}}
+
 </style>
 <script>
 /* Определяем Android до первой отрисовки, чтобы сразу включить стабильный CSS-режим. */
@@ -619,6 +661,21 @@ if (/Android/i.test(navigator.userAgent || "")) {
   <link rel="stylesheet" href="task-workspace.css?v=1.0">
 </head>
 <body>
+
+<aside class="desktop-sidebar" id="desktopSidebar" aria-label="Основная навигация">
+  <div class="side-brand"><div class="brand-mark">🌳</div><span>ARBR HUB</span></div>
+  <div class="side-divider" aria-hidden="true"></div>
+  <button class="nav-btn active" data-section="map" onclick="openSection('map')" title="Карта сети"><span class="nav-icon">⌖</span><span class="nav-label">Карта сети</span></button>
+  <button class="nav-btn map-app-launch" type="button" onclick="openTreeMapApp()" aria-label="Открыть карту деревьев ARBR" title="Карта деревьев ARBR"><span class="nav-icon">🌳</span><span class="nav-label">Карта деревьев ARBR</span></button>
+  <div class="side-divider" aria-hidden="true"></div>
+  <button class="nav-btn" data-section="overview" onclick="openSection('overview')" title="Обзор"><span class="nav-icon">▦</span><span class="nav-label">Обзор</span></button>
+  <button class="nav-btn" data-section="agents" onclick="openSection('agents')" title="Агенты"><span class="nav-icon">♧</span><span class="nav-label">Агенты</span></button>
+  <button class="nav-btn" data-section="tasks" onclick="openSection('tasks')" title="Задачи"><span class="nav-icon">✓</span><span class="nav-label">Задачи</span></button>
+  <button class="nav-btn" data-section="more" onclick="openSection('more')" title="Инструменты"><span class="nav-icon">⚙</span><span class="nav-label">Инструменты</span></button>
+  <div class="menu-spacer"></div>
+  <div class="side-foot"><button type="button" onclick="toggleDesktopSidebar()" title="Закрепить или свернуть меню" aria-label="Закрепить или свернуть меню">☰</button></div>
+</aside>
+
 <header>
   <div class="header-inner">
     <div class="brand">
@@ -828,6 +885,16 @@ let agentEdgesLayer=null;
 let positionSaveTimers={};
 
 const $=id=>document.getElementById(id);
+
+const desktopSidebar=$("desktopSidebar");
+let desktopSidebarPinned=false;
+function toggleDesktopSidebar(){
+  desktopSidebarPinned=!desktopSidebarPinned;
+  desktopSidebar.classList.toggle("expanded",desktopSidebarPinned);
+  const pinButton=desktopSidebar.querySelector(".side-foot button");
+  if(pinButton)pinButton.setAttribute("aria-pressed",desktopSidebarPinned?"true":"false");
+}
+
 const safeId=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const makeId=(prefix="")=>prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
