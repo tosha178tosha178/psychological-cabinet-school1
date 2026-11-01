@@ -79,8 +79,8 @@ function arbrManagementReportSourceRows(PDO $db): array
             r.task_id,
             r.agent_id AS result_agent_id,
             r.submitted_by,
-            r.content AS result_content,
-            r.payload AS result_payload,
+            LEFT(r.content, 5000) AS result_content,
+            LEFT(CAST(r.payload AS CHAR), 5000) AS result_payload,
             r.created_at AS result_created_at,
             t.task_key,
             t.title AS task_title,
@@ -114,10 +114,14 @@ function arbrManagementReportSourceRows(PDO $db): array
 
         $payload = $row['result_payload'] ?? null;
         if (is_string($payload) && $payload !== '') {
-            $decoded = json_decode($payload, true);
-            $row['result_payload'] = json_last_error() === JSON_ERROR_NONE
-                ? $decoded
-                : arbrManagementReportText($payload, 3500);
+            if (arbrManagementReportLength($payload) > 4000) {
+                $row['result_payload'] = arbrManagementReportText($payload, 3500) . '… [payload сокращён]';
+            } else {
+                $decoded = json_decode($payload, true);
+                $row['result_payload'] = json_last_error() === JSON_ERROR_NONE
+                    ? $decoded
+                    : arbrManagementReportText($payload, 3500);
+            }
         }
         if (is_array($row['result_payload'] ?? null)) {
             $payloadJson = json_encode(
