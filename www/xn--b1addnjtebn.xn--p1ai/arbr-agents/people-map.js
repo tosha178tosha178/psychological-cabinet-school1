@@ -67,6 +67,10 @@
   }
 
   function personRole(person) {
+    if (String(person.panel_admin_role || '').toLowerCase() === 'admin') {
+      return 'Администратор панели';
+    }
+
     if (
       String(person.role || '').toLowerCase() === 'director' ||
       Boolean(person.is_director)
@@ -473,6 +477,19 @@
         box-shadow:
           0 0 20px rgba(255,196,95,.2),
           0 0 30px rgba(35,220,160,.12);
+      }
+
+      .arbr-person-node.panel-admin {
+        border-color:rgba(102,190,255,.82);
+        background:
+          radial-gradient(circle at 50% 0%,rgba(65,145,225,.24),transparent 72%),
+          rgba(7,24,37,.96);
+        box-shadow:
+          0 0 18px rgba(75,160,255,.22),
+          inset 0 0 16px rgba(75,160,255,.08);
+      }
+      .arbr-person-node.panel-admin .person-role {
+        color:#9acbff;
       }
 
       .arbr-person-node .person-icon {
@@ -997,7 +1014,8 @@
       Boolean(person.is_current_user) ||
       (Boolean(person.username) &&
         String(person.username).toLowerCase() === String(state.user?.username || '').toLowerCase());
-    const profileEmoji = person.profile_emoji || (String(person.role || '').toLowerCase() === 'director' ? '👑' : '👤');
+    const isPanelAdmin = String(person.panel_admin_role || '').toLowerCase() === 'admin';
+    const profileEmoji = person.profile_emoji || (isPanelAdmin ? '🛠️' : String(person.role || '').toLowerCase() === 'director' ? '👑' : '👤');
     const canEditProfile = isSelf || isDirector();
     const isEditingProfile = number(state.profileEditingPersonId) === number(person.id);
     const profileBio = person.profile_bio || person.bio || person.about || '';
@@ -1093,7 +1111,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
           <input id="arbrProfileDisplayName" type="text" maxlength="120" value="${escapeHtml(person.display_name || person.full_name || person.username || '')}">
           <label for="arbrProfileBio">О себе</label>
           <textarea id="arbrProfileBio" maxlength="2000" rows="4" placeholder="Расскажите о себе, своих интересах и опыте">${escapeHtml(profileBio)}</textarea>
-          ${isDirector() ? `
+          ${isDirector() && !isPanelAdmin ? `
             <label for="arbrProfileRole">Роль участника</label>
             <select id="arbrProfileRole">
               <option value="employee" ${String(person.role || '').toLowerCase() === 'employee' ? 'selected' : ''}>Участник команды</option>
@@ -1334,6 +1352,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       const director =
         String(person.role || '').toLowerCase() === 'director' ||
         Boolean(person.is_director);
+      const panelAdmin = String(person.panel_admin_role || '').toLowerCase() === 'admin';
       const isSelf = number(person.id) === currentUserId();
 
       if (!node) {
@@ -1357,11 +1376,12 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
 
       node.classList.toggle('current', isSelf);
       node.classList.toggle('director', director);
+      node.classList.toggle('panel-admin', panelAdmin);
       node.classList.toggle('selected', number(state.selectedPersonId) === number(person.id));
       node.style.left = `${position.x}px`;
       node.style.top = `${position.y}px`;
       node.innerHTML = `
-        <span class="person-icon">${escapeHtml(person.profile_emoji || (director ? '👑' : '👤'))}</span>
+        <span class="person-icon">${escapeHtml(person.profile_emoji || (panelAdmin ? '🛠️' : director ? '👑' : '👤'))}</span>
         <span class="person-name">${escapeHtml(personName(person))}</span>
         <span class="person-role">${escapeHtml(personRole(person))}</span>
       `;
