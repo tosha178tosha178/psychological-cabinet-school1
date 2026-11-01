@@ -614,7 +614,7 @@ function arbrManagementReportBuildSource(
                 'initiative_key' => $initiativeKey,
                 'initiative_title' => (string)($payload['initiative_title'] ?? $initiativeKey),
                 'initiative_goal' => (string)($payload['initiative_goal'] ?? ''),
-                'source_report_id' => isset($payload['report_id']) ? (int)$payload['report_id'] : null,
+                'source_report_ids' => [],
                 'task_ids' => [],
                 'task_status_counts' => [],
                 'open_task_ids' => [],
@@ -622,6 +622,10 @@ function arbrManagementReportBuildSource(
             ];
         }
         $taskId = (int)$task['task_id'];
+        $reportId = isset($payload['report_id']) ? (int)$payload['report_id'] : 0;
+        if ($reportId > 0) {
+            $initiativeInventory[$initiativeKey]['source_report_ids'][] = $reportId;
+        }
         $status = strtolower(trim((string)($task['task_status'] ?? 'unknown')));
         $initiativeInventory[$initiativeKey]['task_ids'][] = $taskId;
         $initiativeInventory[$initiativeKey]['task_status_counts'][$status] =
@@ -641,7 +645,7 @@ function arbrManagementReportBuildSource(
         }
     }
     foreach ($initiativeInventory as &$initiative) {
-        foreach (['task_ids', 'open_task_ids', 'approved_result_task_ids'] as $field) {
+        foreach (['source_report_ids', 'task_ids', 'open_task_ids', 'approved_result_task_ids'] as $field) {
             $initiative[$field] = array_values(array_unique($initiative[$field]));
         }
     }
@@ -871,7 +875,7 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
         'Используй initiative_inventory и task_inventory, чтобы увидеть уже начатые межагентные инициативы, открытые задачи и одобренные результаты. Не создавай дубликаты активных задач. Если инициатива уже выполняется, предложи только недостающие или логически следующие действия.',
         'Если передан active_strategic_plan, считай его действующим решением директора. Сопоставляй linked_task_ids, инициативы, задачи и одобренные результаты; оценивай прогресс относительно цели. Не меняй стратегическую цель без доказательной причины. Если действующего плана нет, предложи исходную стратегическую цель ARBR на основе фактов.',
         'Рассматривай ARBR как единую систему. Для каждой существенной проблемы или возможности оцени последствия для технологий и карты, партнёрств и аудитории, стратегии и финансирования. Подключай несколько направлений, когда проблема действительно междисциплинарная; не создавай искусственные задачи для всех агентов.',
-        'Формируй 1–3 межагентные инициативы за цикл, если для них есть основания. Одна инициатива может включать несколько отдельных поручений разным агентам. Для каждой отдельной задачи создай отдельный next_action, но повторяй у связанных задач одинаковые initiative_key и initiative_title. Для узкой проблемы допустима одна задача без искусственного расширения.',
+        'Формируй 1–3 межагентные инициативы за цикл, если для них есть основания. Одна инициатива может включать несколько отдельных поручений разным агентам. Для каждой отдельной задачи создай отдельный next_action, но повторяй у связанных задач одинаковые initiative_key и initiative_title. Если продолжаешь инициативу из initiative_inventory, используй её прежний initiative_key; для новой инициативы создай новый уникальный ключ. Для узкой проблемы допустима одна задача без искусственного расширения.',
         'Каждое поручение должно быть посильным и проверяемым: исследование, аудит, проверка, сбор подтверждений, анализ, концепция, план, рекомендация или подготовка черновика. Не назначай разработку кода, изменение базы, публикацию, отправку внешних сообщений, платежи, обещания партнёрам, выдачу токенов или иные внешние действия без отдельного прямого решения директора.',
         'Распределяй поручения только между встроенными агентами, способными получать задачи: agent_key technical, community или finance. Учитывай name, role, description, specialization_instructions и status. Не назначай координатора или ИИ-администратора исполнителями обычных задач. Если подходящего агента нет, recommended_agent_id=null и объясни потребность.',
         'Для каждой инициативы укажи проблему, цель, ожидаемый общий результат и подтверждающие source_result_ids/source_task_ids. Для каждой задачи укажи initiative_key, initiative_title, work_type, название, описание, ожидаемый проверяемый результат, приоритет, рекомендуемый agent_id, срок в днях, обоснование и dependency_action_indexes. Индексы зависимостей — нумерация поручений next_actions с нуля.',
@@ -1462,14 +1466,17 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
     }
 
     $agents = $db->query(
-        'SELECT id, agent_key, name, role, description, status, metadata
+        'SELECT id, agent_key, name, role, description, status, is_builtin, metadata
          FROM arbr_agents ORDER BY id'
     )->fetchAll(PDO::FETCH_ASSOC);
     $eligibleAgents = [];
     foreach ($agents as $agent) {
         $agentKey = strtolower(trim((string)($agent['agent_key'] ?? '')));
         // Only these built-in agents can currently be claimed by team members in Agent Hub.
-        if (!in_array($agentKey, ['technical', 'community', 'finance'], true)) {
+        if (
+            (int)($agent['is_builtin'] ?? 0) !== 1
+            || !in_array($agentKey, ['technical', 'community', 'finance'], true)
+        ) {
             continue;
         }
         if ((int)$agent['id'] === (int)$dispatch['admin_agent_id']) {
@@ -1836,6 +1843,7 @@ function arbrManagementAdminDispatchReview(PDO $db, array $user, array $input): 
                 'dependency_action_indexes' => is_array($item['dependency_action_indexes'] ?? null) ? $item['dependency_action_indexes'] : [],
                 'work_type' => apiText($item['work_type'] ?? 'analysis', 40),
                 'recommended_agent_id' => apiId($item['recommended_agent_id'] ?? null),
+                'coordinator_rationale' => apiText($item['coordinator_rationale'] ?? '', 1200),
                 'expected_result' => apiText($item['expected_result'] ?? '', 1500),
                 'rationale' => apiText($item['rationale'] ?? '', 1200),
             ];
