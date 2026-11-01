@@ -64,6 +64,7 @@ final class CloudRuProvider implements AIProvider
         $handle = curl_init($baseUrl . '/chat/completions');
 
         if ($handle === false) {
+            error_log('[ARBR AI provider] cURL initialization failed.');
             throw new RuntimeException('Не удалось инициализировать соединение с моделью.');
         }
 
@@ -82,12 +83,23 @@ final class CloudRuProvider implements AIProvider
             CURLOPT_SSL_VERIFYHOST => 2,
         ]);
 
+        $requestStartedAt = microtime(true);
         $responseBody = curl_exec($handle);
         $curlError = curl_errno($handle);
+        $curlErrorMessage = curl_error($handle);
         $httpStatus = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        $requestDurationMs = (int) round((microtime(true) - $requestStartedAt) * 1000);
         curl_close($handle);
 
         if ($responseBody === false || $curlError !== 0) {
+            // Do not log API keys, request headers, prompts, or response bodies.
+            error_log(sprintf(
+                '[ARBR AI provider] cURL request failed: errno=%d; error=%s; http_status=%d; duration_ms=%d',
+                $curlError,
+                $curlErrorMessage !== '' ? $curlErrorMessage : 'No cURL error details',
+                $httpStatus,
+                $requestDurationMs
+            ));
             throw new RuntimeException('Не удалось связаться с AI-провайдером. Попробуйте позже.');
         }
 
