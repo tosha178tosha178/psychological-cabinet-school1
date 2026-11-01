@@ -1261,13 +1261,12 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
     )->fetchAll(PDO::FETCH_ASSOC);
     $eligibleAgents = [];
     foreach ($agents as $agent) {
-        if ((int)$agent['id'] === (int)$dispatch['admin_agent_id']) {
+        $agentKey = strtolower(trim((string)($agent['agent_key'] ?? '')));
+        // Only these built-in agents can currently be claimed by team members in Agent Hub.
+        if (!in_array($agentKey, ['technical', 'community', 'finance'], true)) {
             continue;
         }
-        $identity = strtolower(
-            (string)$agent['agent_key'] . ' ' . (string)$agent['name'] . ' ' . (string)$agent['role']
-        );
-        if (strpos($identity, 'координатор') !== false || strpos($identity, 'coordinator') !== false) {
+        if ((int)$agent['id'] === (int)$dispatch['admin_agent_id']) {
             continue;
         }
         $eligibleAgents[] = [
