@@ -258,6 +258,18 @@ function arbrManagementPlanSaveDirector(PDO $db, array $user, array $input): nev
             ':reviewed_by_user_id' => (int)$user['id'],
         ]);
         $planId = (int)$db->lastInsertId();
+        if ($parentId) {
+            $inheritTasks = $db->prepare(
+                'INSERT IGNORE INTO arbr_strategic_plan_tasks (plan_id, task_id)
+                 SELECT :new_plan_id, task_id
+                 FROM arbr_strategic_plan_tasks
+                 WHERE plan_id = :parent_plan_id'
+            );
+            $inheritTasks->execute([
+                ':new_plan_id' => $planId,
+                ':parent_plan_id' => (int)$parentId,
+            ]);
+        }
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
@@ -1059,7 +1071,15 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
         $planStmt->execute([':report_id' => $reportId]);
         $planId = $planStmt->fetchColumn();
         if ($planId) {
+            $oldActivePlanId = null;
             if ($decision === 'approved') {
+                $oldActiveStmt = $db->query(
+                    'SELECT id FROM arbr_strategic_plans
+                     WHERE status = "active"
+                     ORDER BY updated_at DESC, id DESC
+                     LIMIT 1 FOR UPDATE'
+                );
+                $oldActivePlanId = $oldActiveStmt->fetchColumn();
                 $supersede = $db->prepare(
                     'UPDATE arbr_strategic_plans
                      SET status = "superseded"
@@ -1079,6 +1099,18 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
                 ':comment' => $comment !== '' ? $comment : null,
                 ':id' => (int)$planId,
             ]);
+            if ($decision === 'approved' && $oldActivePlanId) {
+                $inheritTasks = $db->prepare(
+                    'INSERT IGNORE INTO arbr_strategic_plan_tasks (plan_id, task_id)
+                     SELECT :new_plan_id, task_id
+                     FROM arbr_strategic_plan_tasks
+                     WHERE plan_id = :old_plan_id'
+                );
+                $inheritTasks->execute([
+                    ':new_plan_id' => (int)$planId,
+                    ':old_plan_id' => (int)$oldActivePlanId,
+                ]);
+            }
         }
         $db->commit();
     } catch (Throwable $e) {
