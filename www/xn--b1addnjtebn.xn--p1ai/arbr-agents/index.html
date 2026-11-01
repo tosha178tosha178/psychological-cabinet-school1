@@ -1275,9 +1275,10 @@ function addOverlayActions(section){
           planActions.replaceChildren();
           if(approvedPlan){
             planBox.classList.remove("hidden");
-            planBody.textContent=String(approvedPlan.main_goal||"")
+            planBody.textContent=(approvedPlan.status==="active"?"Действующий план директора\n\n":"План заменён более новой стратегией директора; не создавайте по нему новые поручения.\n\n")+String(approvedPlan.main_goal||"")
               +(approvedPlan.current_stage?"\n\nТекущий этап: "+approvedPlan.current_stage:"")
               +(Array.isArray(approvedPlan.directions)&&approvedPlan.directions.length?"\n\nНаправления:\n"+approvedPlan.directions.map(item=>"• "+String(item?.title||item)).join("\n"):"");
+            if(approvedPlan.status==="active"){
             (Array.isArray(approvedPlan.next_actions)?approvedPlan.next_actions:[]).forEach((action,index)=>{
               const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#091b13";
               const title=document.createElement("strong");title.textContent=String(action.title||"Следующее поручение");
@@ -1296,6 +1297,9 @@ function addOverlayActions(section){
               });
               card.append(title,description,expected,create);planActions.appendChild(card);
             });
+            }else{
+              const note=document.createElement("div");note.className="form-note";note.textContent="Используйте действующую стратегию директора. Этот отчёт можно изучить, но его старые поручения больше не предлагаются к созданию.";planActions.appendChild(note);
+            }
           }else{planBox.classList.add("hidden");}
           const agentSelect=adminPanel.querySelector("#adminTaskAgent");
           agentSelect.replaceChildren();
@@ -1306,6 +1310,10 @@ function addOverlayActions(section){
             agentSelect.appendChild(option);
           });
           adminPanel.querySelector("#adminTaskSave").disabled=!agentSelect.options.length;
+          const taskToggle=adminPanel.querySelector("#adminTaskFormToggle");
+          taskToggle.disabled=!!approvedPlan&&approvedPlan.status!=="active";
+          if(taskToggle.disabled)taskToggle.textContent="Стратегия заменена директором";
+          else taskToggle.textContent="＋ Создать задачу по отчёту";
           adminDetails.classList.remove("hidden");
           adminPanel.querySelector("#adminTaskForm").classList.add("hidden");
           adminMessage.textContent=agentSelect.options.length?"":"Нет доступных агентов для назначения.";
@@ -1633,6 +1641,7 @@ function addOverlayActions(section){
       }
 
       let coordinatorReportDirectionsMetadata=[];
+      let coordinatorReportPlanStatus="";
       function createCoordinatorStrategyAction(action={}){
         const card=document.createElement("article");
         card.className="panel";
@@ -1715,7 +1724,7 @@ function addOverlayActions(section){
 
       async function saveCoordinatorStrategyProposal(reportId){
         const editor=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
-        if(editor.classList.contains("hidden"))return;
+        if(editor.classList.contains("hidden")||coordinatorReportPlanStatus!=="pending_approval")return;
         const data=collectCoordinatorStrategy(reportId);
         if(!data.strategic_plan.main_goal||!data.strategic_plan.directions.length||!data.strategic_plan.next_actions.length){
           throw new Error("Для утверждения стратегии укажите главную цель, хотя бы одно направление и одно конкретное поручение.");
@@ -1736,6 +1745,8 @@ function addOverlayActions(section){
           const plan=response.strategic_plan||null;
           const planEditor=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
           if(plan){
+            coordinatorReportPlanStatus=String(plan.status||"pending_approval");
+            planEditor.querySelectorAll("input,textarea,select,button").forEach(control=>{control.disabled=coordinatorReportPlanStatus!=="pending_approval"});
             planEditor.querySelector("#coordinatorStrategyTitle").value=String(plan.title||"Стратегический план ARBR");
             planEditor.querySelector("#coordinatorStrategyGoal").value=String(plan.main_goal||"");
             planEditor.querySelector("#coordinatorStrategyStage").value=String(plan.current_stage||"");
@@ -1744,6 +1755,7 @@ function addOverlayActions(section){
             renderCoordinatorStrategyActions(plan.next_actions||[]);
             planEditor.classList.remove("hidden");
           }else{
+            coordinatorReportPlanStatus="";
             planEditor.classList.add("hidden");
             renderCoordinatorStrategyActions([]);
           }
