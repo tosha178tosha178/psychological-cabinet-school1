@@ -48,6 +48,11 @@ final class CloudRuProvider implements AIProvider
                 ['role' => 'system', 'content' => $systemPrompt],
                 ['role' => 'user', 'content' => $userPrompt],
             ],
+            // Ask the endpoint/model to constrain the answer to syntactically valid JSON.
+            // The prompt still defines the required ARBR report structure.
+            'response_format' => [
+                'type' => 'json_object',
+            ],
             'max_completion_tokens' => $maxTokens,
             'n' => 1,
             'stream' => false,
@@ -116,6 +121,17 @@ final class CloudRuProvider implements AIProvider
             }
             if ($httpStatus === 429) {
                 throw new RuntimeException('Достигнут лимит запросов AI-провайдера. Попробуйте позже.');
+            }
+            if ($httpStatus === 400 || $httpStatus === 422) {
+                error_log(sprintf(
+                    '[ARBR AI provider] Request rejected: http_status=%d; model=%s; response_format=json_object',
+                    $httpStatus,
+                    $model
+                ));
+                throw new RuntimeException(
+                    'AI-провайдер отклонил запрос в JSON-режиме (HTTP ' . $httpStatus . '). '
+                    . 'Возможно, выбранная модель не поддерживает этот формат. Отчёт не создан; проверьте журнал PHP.'
+                );
             }
             throw new RuntimeException('AI-провайдер временно недоступен (HTTP ' . $httpStatus . ').');
         }
