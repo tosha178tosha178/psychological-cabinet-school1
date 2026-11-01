@@ -1551,6 +1551,13 @@ function arbrManagementAdminDispatchReview(PDO $db, array $user, array $input): 
             ]);
             $taskId = (int)$db->lastInsertId();
             $createdIds[] = $taskId;
+            apiHistory($db, $taskId, (int)$user['id'], 'ai_admin_dispatch_approved', null, [
+                'dispatch_id' => $dispatchId,
+                'report_id' => (int)$dispatch['report_id'],
+                'plan_id' => (int)$dispatch['plan_id'],
+                'assigned_agent_id' => $agentId,
+                'title' => $title,
+            ]);
             $reportTask->execute([':report_id' => (int)$dispatch['report_id'], ':task_id' => $taskId]);
             $planTask->execute([':plan_id' => (int)$dispatch['plan_id'], ':task_id' => $taskId]);
         }
@@ -1578,6 +1585,12 @@ function arbrManagementAdminDispatchReview(PDO $db, array $user, array $input): 
                 ':summary' => 'Директор одобрил распределение. Создано задач: ' . count($createdIds) . '. ID: ' . implode(', ', $createdIds),
                 ':id' => (int)$dispatch['admin_task_id'],
                 ':agent_id' => (int)$dispatch['admin_agent_id'],
+            ]);
+            apiHistory($db, (int)$dispatch['admin_task_id'], (int)$user['id'], 'ai_admin_dispatch_completed', [
+                'status' => 'work',
+            ], [
+                'status' => 'done',
+                'created_task_ids' => $createdIds,
             ]);
         }
         $db->commit();
