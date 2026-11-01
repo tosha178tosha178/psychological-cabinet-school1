@@ -598,6 +598,56 @@ function arbrManagementReportParseAiResult(array $answer): array
     ];
 }
 
+function arbrManagementReportPlanDiagnostics(array $answer, array $parsedPlan, array $normalizedPlan): string
+{
+    $raw = trim((string)($answer['text'] ?? ''));
+    $candidate = $raw;
+    if (preg_match('/^\x60\x60\x60(?:json)?\s*(.*?)\s*\x60\x60\x60$/is', $candidate, $matches)) {
+        $candidate = trim($matches[1]);
+    }
+
+    $decoded = json_decode($candidate, true);
+    if (!is_array($decoded)) {
+        $jsonStart = strpos($candidate, '{');
+        $jsonEnd = strrpos($candidate, '}');
+        if ($jsonStart !== false && $jsonEnd !== false && $jsonEnd > $jsonStart) {
+            $decoded = json_decode(substr($candidate, $jsonStart, $jsonEnd - $jsonStart + 1), true);
+        }
+    }
+
+    $rootKeys = is_array($decoded) ? array_slice(array_keys($decoded), 0, 20) : [];
+    $rawPlan = is_array($decoded) && is_array($decoded['strategic_plan'] ?? null)
+        ? $decoded['strategic_plan']
+        : [];
+    $rawDirections = is_array($rawPlan['directions'] ?? null) ? $rawPlan['directions'] : [];
+    $rawActions = is_array($rawPlan['next_actions'] ?? null) ? $rawPlan['next_actions'] : [];
+    $validActions = 0;
+    foreach ($rawActions as $action) {
+        if (!is_array($action)) {
+            continue;
+        }
+        if (trim((string)($action['title'] ?? '')) !== '' && trim((string)($action['description'] ?? '')) !== '') {
+            $validActions++;
+        }
+    }
+
+    $length = function_exists('mb_strlen') ? mb_strlen($raw, 'UTF-8') : strlen($raw);
+    $jsonError = json_last_error_msg();
+    $finishReason = trim((string)($answer['finish_reason'] ?? '')) ?: 'не передан';
+    $planKeys = $rawPlan ? array_slice(array_keys($rawPlan), 0, 20) : [];
+
+    return 'Диагностика без текста ответа: finish_reason=' . $finishReason
+        . '; длина=' . $length
+        . '; JSON=' . (is_array($decoded) ? 'объект распознан' : 'не распознан (' . $jsonError . ')')
+        . '; root_keys=' . ($rootKeys ? implode(',', $rootKeys) : 'нет')
+        . '; strategic_plan_keys=' . ($planKeys ? implode(',', $planKeys) : 'нет')
+        . '; directions=' . count($rawDirections)
+        . '; next_actions=' . count($rawActions)
+        . '; корректных поручений=' . $validActions
+        . '; после нормализации: directions=' . count($normalizedPlan['directions'] ?? [])
+        . ', next_actions=' . count($normalizedPlan['next_actions'] ?? []);
+}
+
 function arbrManagementReportGenerate(PDO $db, array $user): never
 {
     apiRequireDirector($user);
@@ -688,7 +738,10 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
             if ($finishReason === 'length') {
                 throw new RuntimeException('Ответ координатора был обрезан из-за лимита генерации. Повышен лимит ответа; повторите запуск через минуту.');
             }
-            throw new RuntimeException('Координатор вернул неполный стратегический план: отсутствует главная цель, направления или следующие поручения. Отчёт не сохранён.');
+            $diagnostics = arbrManagementReportPlanDiagnostics($answer, $report, $strategicPlan);
+            throw new RuntimeException(
+                'Координатор вернул неполный стратегический план. Отчёт не сохранён. ' . $diagnostics
+            );
         }
 
         // Числа для директора рассчитываются сервером, а не языковой моделью.
