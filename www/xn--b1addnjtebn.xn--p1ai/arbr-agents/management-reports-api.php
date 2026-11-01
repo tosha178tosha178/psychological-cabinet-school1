@@ -1196,6 +1196,50 @@ function arbrManagementAdminDispatchCreate(PDO $db, int $reportId, int $director
     }
 }
 
+function arbrManagementAdminParseAiResult(array $answer): array
+{
+    $raw = trim((string)($answer['text'] ?? ''));
+    if ($raw === '') {
+        throw new RuntimeException('ИИ-администратор вернул пустой ответ.');
+    }
+
+    $candidate = $raw;
+    if (preg_match('/^\x60\x60\x60(?:json)?\s*(.*?)\s*\x60\x60\x60$/is', $candidate, $matches)) {
+        $candidate = trim($matches[1]);
+    }
+
+    $decoded = json_decode($candidate, true);
+    if (!is_array($decoded)) {
+        $jsonStart = strpos($candidate, '{');
+        $jsonEnd = strrpos($candidate, '}');
+        if ($jsonStart !== false && $jsonEnd !== false && $jsonEnd > $jsonStart) {
+            $decoded = json_decode(substr($candidate, $jsonStart, $jsonEnd - $jsonStart + 1), true);
+        }
+    }
+
+    if (!is_array($decoded)) {
+        throw new RuntimeException(
+            'Не удалось разобрать JSON ответа ИИ-администратора. '
+            . 'finish_reason=' . apiText($answer['finish_reason'] ?? '', 40)
+            . '; длина ответа=' . strlen($raw) . ' символов.'
+        );
+    }
+
+    if (!is_array($decoded['tasks'] ?? null)) {
+        throw new RuntimeException(
+            'В JSON ответа ИИ-администратора отсутствует массив tasks. '
+            . 'Полученные поля: ' . implode(', ', array_slice(array_map('strval', array_keys($decoded)), 0, 20))
+            . '; finish_reason=' . apiText($answer['finish_reason'] ?? '', 40)
+            . '; длина ответа=' . strlen($raw) . ' символов.'
+        );
+    }
+
+    return [
+        'tasks' => $decoded['tasks'],
+        'summary' => apiText($decoded['summary'] ?? '', 3000),
+    ];
+}
+
 function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $directorComment = ''): array
 {
     $lock = $db->prepare(
@@ -1336,7 +1380,7 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
 
     $provider = new \ARBR\AI\Providers\CloudRuProvider();
         $answer = $provider->complete($systemPrompt, $userPrompt);
-        $parsed = arbrManagementReportParseAiResult($answer);
+        $parsed = arbrManagementAdminParseAiResult($answer);
         $rawTasks = is_array($parsed['tasks'] ?? null) ? $parsed['tasks'] : [];
         $agentMap = [];
         foreach ($eligibleAgents as $agent) {
