@@ -117,7 +117,17 @@ function arbrManagementPlanCurrent(PDO $db): ?array
          LIMIT 1'
     );
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $row ? arbrManagementPlanDecodeRow($row) : null;
+    if (!$row) {
+        return null;
+    }
+    $plan = arbrManagementPlanDecodeRow($row);
+    $taskStmt = $db->prepare(
+        'SELECT task_id FROM arbr_strategic_plan_tasks
+         WHERE plan_id = :plan_id ORDER BY task_id ASC'
+    );
+    $taskStmt->execute([':plan_id' => (int)$plan['id']]);
+    $plan['linked_task_ids'] = array_map('intval', $taskStmt->fetchAll(PDO::FETCH_COLUMN));
+    return $plan;
 }
 
 function arbrManagementPlanForReport(PDO $db, int $reportId): ?array
