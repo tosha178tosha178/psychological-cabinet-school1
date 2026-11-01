@@ -2691,6 +2691,110 @@ try {
             apiResponse(['ok' => true]);
         }
 
+        case 'sync_agent_links': {
+            apiRequireDirector($user);
+
+            $agentId = apiId($input['agent_id'] ?? null);
+            $targetValues = $input['target_ids'] ?? null;
+
+            if (!$agentId || !is_array($targetValues)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Укажите агента и список связанных агентов.',
+                ], 400);
+            }
+
+            if (!apiGetAgent($db, $agentId)) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Агент не найден.',
+                ], 404);
+            }
+
+            if (count($targetValues) > 100) {
+                apiResponse([
+                    'ok' => false,
+                    'error' => 'Слишком много связей.',
+                ], 400);
+            }
+
+            $targetIds = [];
+            foreach ($targetValues as $value) {
+                $targetId = apiId($value);
+                if (!$targetId || $targetId === $agentId) {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'В списке связей обнаружен недопустимый агент.',
+                    ], 400);
+                }
+                $targetIds[$targetId] = $targetId;
+            }
+            $targetIds = array_values($targetIds);
+
+            if ($targetIds) {
+                $checkAgent = $db->prepare(
+                    'SELECT id FROM arbr_agents WHERE id = :id LIMIT 1'
+                );
+                foreach ($targetIds as $targetId) {
+                    $checkAgent->execute([':id' => $targetId]);
+                    if (!$checkAgent->fetchColumn()) {
+                        apiResponse([
+                            'ok' => false,
+                            'error' => 'Один из выбранных агентов не найден.',
+                        ], 404);
+                    }
+                }
+            }
+
+            $db->beginTransaction();
+            try {
+                // Меняем только связи выбранного агента. Связи остальных узлов сохраняются.
+                $deleteLinks = $db->prepare(
+                    'DELETE FROM arbr_agent_links
+                     WHERE source_agent_id = :source_id
+                        OR target_agent_id = :target_id'
+                );
+                $deleteLinks->execute([
+                    ':source_id' => $agentId,
+                    ':target_id' => $agentId,
+                ]);
+
+                if ($targetIds) {
+                    $insertLink = $db->prepare(
+                        'INSERT INTO arbr_agent_links
+                            (source_agent_id, target_agent_id, link_type, metadata)
+                         VALUES
+                            (:source_id, :target_id, "related", JSON_OBJECT())'
+                    );
+
+                    foreach ($targetIds as $targetId) {
+                        // Сохраняем двустороннюю связь, как в существующей сети ARBR.
+                        $insertLink->execute([
+                            ':source_id' => $agentId,
+                            ':target_id' => $targetId,
+                        ]);
+                        $insertLink->execute([
+                            ':source_id' => $targetId,
+                            ':target_id' => $agentId,
+                        ]);
+                    }
+                }
+
+                $db->commit();
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $e;
+            }
+
+            apiResponse([
+                'ok' => true,
+                'agent_id' => $agentId,
+                'linked_count' => count($targetIds),
+            ]);
+        }
+
         case 'save_task': {
             apiRequireDirector($user);
 
