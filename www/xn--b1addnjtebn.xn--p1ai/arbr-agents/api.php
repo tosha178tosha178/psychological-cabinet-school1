@@ -562,6 +562,7 @@ function apiBootstrap(PDO $db, array $user): never
 {
     apiEnsureUserPreferencesTable($db);
     $isDirector = apiIsDirector($user);
+    $isManager = apiIsAdmin($user);
     $passwordResetRequests = [];
 
     if ($isDirector) {
@@ -646,9 +647,9 @@ function apiBootstrap(PDO $db, array $user): never
 
     $stmt = $db->prepare($taskSql);
     $stmt->execute([
-        ':is_director' => $isDirector ? 1 : 0,
+        ':is_director' => $isManager ? 1 : 0,
         ':current_user' => $user['id'],
-        ':is_director_summary' => $isDirector ? 1 : 0,
+        ':is_director_summary' => $isManager ? 1 : 0,
         ':current_user_summary' => $user['id'],
     ]);
 
@@ -676,7 +677,7 @@ function apiBootstrap(PDO $db, array $user): never
      * по которым результат принят. Личные черновики и результаты,
      * ожидающие проверки или возвращённые на доработку, не раскрываются.
      */
-    if ($isDirector) {
+    if ($isManager) {
         $stmt = $db->query(
             'SELECT
                 r.id, r.task_id, r.agent_id, r.submitted_by,
@@ -2805,11 +2806,42 @@ try {
         }
 
         case 'save_task': {
-            apiRequireDirector($user);
+            $isDirector = apiIsDirector($user);
+            $isAdmin = apiIsAdmin($user);
+            if (!$isAdmin) {
+                apiRequireDirector($user);
+            }
 
             $id = apiId($input['id'] ?? null);
             $title = apiText($input['title'] ?? '', 255);
             $status = apiText($input['status'] ?? 'new', 40);
+            $managementReportId = apiId($input['management_report_id'] ?? null);
+
+            // Администратор создаёт только новые задачи на основании одобренного отчёта.
+            // Редактирование, переназначение и изменение статусов остаются полномочием директора.
+            if (!$isDirector) {
+                if ($id || $status !== 'new' || !$managementReportId) {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Администратор может создавать только новые задачи по одобренному управленческому отчёту.',
+                    ], 403);
+                }
+            }
+
+            if ($managementReportId) {
+                $reportCheck = $db->prepare(
+                    'SELECT id FROM arbr_management_reports
+                     WHERE id = :id AND status = "approved"
+                     LIMIT 1'
+                );
+                $reportCheck->execute([':id' => $managementReportId]);
+                if (!$reportCheck->fetchColumn()) {
+                    apiResponse([
+                        'ok' => false,
+                        'error' => 'Задачу можно связать только с одобренным управленческим отчётом.',
+                    ], 409);
+                }
+            }
 
             if ($title === '') {
                 apiResponse([
@@ -2978,6 +3010,19 @@ try {
                     ]);
 
                     $id = (int)$db->lastInsertId();
+
+                    if ($managementReportId) {
+                        $reportTask = $db->prepare(
+                            'INSERT IGNORE INTO arbr_management_report_tasks
+                                (report_id, task_id)
+                             VALUES
+                                (:report_id, :task_id)'
+                        );
+                        $reportTask->execute([
+                            ':report_id' => $managementReportId,
+                            ':task_id' => $id,
+                        ]);
+                    }
 
                     apiHistory(
                         $db,
