@@ -1,0 +1,125 @@
+<?php
+declare(strict_types=1);
+
+namespace ARBR\AI\Providers;
+
+use ARBR\AI\AIProvider;
+use RuntimeException;
+
+final class CloudRuProvider implements AIProvider
+{
+    public function complete(string $systemPrompt, string $userPrompt): array
+    {
+        foreach ([
+            'ARBR_GIGACHAT_BASE_URL',
+            'ARBR_GIGACHAT_MODEL',
+            'ARBR_GIGACHAT_API_KEY',
+        ] as $constant) {
+            if (!defined($constant) || trim((string) constant($constant)) === '') {
+                throw new RuntimeException('Конфигурация ARBR AI не заполнена.');
+            }
+        }
+
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('На сервере недоступен PHP cURL.');
+        }
+
+        $baseUrl = rtrim((string) ARBR_GIGACHAT_BASE_URL, '/');
+        $model = (string) ARBR_GIGACHAT_MODEL;
+        $apiKey = (string) ARBR_GIGACHAT_API_KEY;
+
+        $timeout = defined('ARBR_GIGACHAT_TIMEOUT')
+            ? max(10, (int) ARBR_GIGACHAT_TIMEOUT)
+            : 90;
+        $connectTimeout = defined('ARBR_GIGACHAT_CONNECT_TIMEOUT')
+            ? max(5, (int) ARBR_GIGACHAT_CONNECT_TIMEOUT)
+            : 15;
+        $maxTokens = defined('ARBR_GIGACHAT_MAX_TOKENS')
+            ? max(128, min(4096, (int) ARBR_GIGACHAT_MAX_TOKENS))
+            : 1200;
+
+        $payload = [
+            'model' => $model,
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userPrompt],
+            ],
+            'max_completion_tokens' => $maxTokens,
+            'n' => 1,
+            'stream' => false,
+        ];
+
+        $json = json_encode(
+            $payload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+        if ($json === false) {
+            throw new RuntimeException('Не удалось подготовить запрос к модели.');
+        }
+
+        $handle = curl_init($baseUrl . '/chat/completions');
+
+        if ($handle === false) {
+            throw new RuntimeException('Не удалось инициализировать соединение с моделью.');
+        }
+
+        curl_setopt_array($handle, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $apiKey,
+                'Content-Type: application/json',
+                'Accept: application/json',
+            ],
+            CURLOPT_POSTFIELDS => $json,
+            CURLOPT_CONNECTTIMEOUT => $connectTimeout,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+
+        $responseBody = curl_exec($handle);
+        $curlError = curl_errno($handle);
+        $httpStatus = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        curl_close($handle);
+
+        if ($responseBody === false || $curlError !== 0) {
+            throw new RuntimeException('Не удалось связаться с AI-провайдером. Попробуйте позже.');
+        }
+
+        $decoded = json_decode((string) $responseBody, true);
+
+        if (!is_array($decoded)) {
+            throw new RuntimeException('AI-провайдер вернул некорректный ответ.');
+        }
+
+        if ($httpStatus < 200 || $httpStatus >= 300) {
+            if ($httpStatus === 401 || $httpStatus === 403) {
+                throw new RuntimeException('AI-провайдер отклонил авторизацию. Проверьте серверную конфигурацию.');
+            }
+            if ($httpStatus === 429) {
+                throw new RuntimeException('Достигнут лимит запросов AI-провайдера. Попробуйте позже.');
+            }
+            throw new RuntimeException('AI-провайдер временно недоступен (HTTP ' . $httpStatus . ').');
+        }
+
+        $text = $decoded['choices'][0]['message']['content'] ?? null;
+
+        if (!is_string($text) || trim($text) === '') {
+            throw new RuntimeException('Модель вернула пустой аналитический ответ.');
+        }
+
+        $usage = is_array($decoded['usage'] ?? null) ? $decoded['usage'] : [];
+
+        return [
+            'text' => trim($text),
+            'model' => (string) ($decoded['model'] ?? $model),
+            'usage' => [
+                'prompt_tokens' => (int) ($usage['prompt_tokens'] ?? 0),
+                'completion_tokens' => (int) ($usage['completion_tokens'] ?? 0),
+                'total_tokens' => (int) ($usage['total_tokens'] ?? 0),
+            ],
+        ];
+    }
+}
