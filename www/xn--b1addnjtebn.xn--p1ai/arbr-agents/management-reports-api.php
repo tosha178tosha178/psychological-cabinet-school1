@@ -393,6 +393,77 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
         $answer = $provider->complete($systemPrompt, $userPrompt);
         $report = arbrManagementReportParseAiResult($answer);
 
+        // Числа для директора рассчитываются сервером, а не языковой моделью.
+        $taskStatusCounts = [];
+        $agentStatusCounts = [];
+        $unassignedTaskIds = [];
+        $overdueTaskIds = [];
+        $doneTaskCount = 0;
+
+        foreach ($taskInventory as $task) {
+            $taskStatus = strtolower(trim((string)($task['task_status'] ?? 'unknown')));
+            $taskStatusCounts[$taskStatus] = ($taskStatusCounts[$taskStatus] ?? 0) + 1;
+            if ($taskStatus === 'done') {
+                $doneTaskCount++;
+            }
+            if (empty($task['assigned_agent_id'])) {
+                $unassignedTaskIds[] = (int)$task['task_id'];
+            }
+            if ((int)($task['is_overdue'] ?? 0) === 1) {
+                $overdueTaskIds[] = (int)$task['task_id'];
+            }
+        }
+
+        foreach ($agentInventory as $agent) {
+            $agentStatus = strtolower(trim((string)($agent['status'] ?? 'unknown')));
+            $agentStatusCounts[$agentStatus] = ($agentStatusCounts[$agentStatus] ?? 0) + 1;
+        }
+
+        $approvedTaskIds = array_values(array_unique(array_map(
+            static fn(array $row): int => (int)$row['task_id'],
+            $rows
+        )));
+        $deterministicMetrics = [
+            'agents_total' => count($agentInventory),
+            'agents_by_status' => $agentStatusCounts,
+            'tasks_total' => count($taskInventory),
+            'tasks_by_status' => $taskStatusCounts,
+            'tasks_with_status_done' => $doneTaskCount,
+            'approved_results_count' => count($rows),
+            'unique_tasks_with_approved_results' => count($approvedTaskIds),
+            'unassigned_task_ids' => $unassignedTaskIds,
+            'overdue_open_task_ids' => $overdueTaskIds,
+        ];
+
+        $taskStatusText = [];
+        foreach ($taskStatusCounts as $status => $count) {
+            $taskStatusText[] = $status . ': ' . $count;
+        }
+        $agentStatusText = [];
+        foreach ($agentStatusCounts as $status => $count) {
+            $agentStatusText[] = $status . ': ' . $count;
+        }
+        $report['analysis_summary'] = 'Агентов всего: ' . count($agentInventory)
+            . ' (по статусам: ' . ($agentStatusText ? implode(', ', $agentStatusText) : 'нет данных') . '). '
+            . 'Всего задач: ' . count($taskInventory)
+            . ' (по статусам: ' . ($taskStatusText ? implode(', ', $taskStatusText) : 'нет задач') . '). '
+            . 'Задач со статусом done: ' . $doneTaskCount . '. '
+            . 'Одобренных директором результатов: ' . count($rows) . '. '
+            . 'Уникальных задач с одобренными результатами: ' . count($approvedTaskIds) . '.';
+
+        $verifiedBlock = "## Проверяемые показатели (рассчитаны Agent Hub)\\n"
+            . "- Всего агентов: " . count($agentInventory)
+            . " (по статусам: " . ($agentStatusText ? implode(', ', $agentStatusText) : 'нет данных') . ")\\n"
+            . "- Всего задач: " . count($taskInventory)
+            . " (по статусам: " . ($taskStatusText ? implode(', ', $taskStatusText) : 'нет задач') . ")\\n"
+            . "- Задач со статусом done: " . $doneTaskCount . "\\n"
+            . "- Одобренных директором результатов: " . count($rows) . "\\n"
+            . "- Уникальных задач с одобренными результатами: " . count($approvedTaskIds) . "\\n"
+            . "- Задачи без назначенного агента: " . ($unassignedTaskIds ? implode(', ', $unassignedTaskIds) : 'нет') . "\\n"
+            . "- Просроченные незакрытые задачи: " . ($overdueTaskIds ? implode(', ', $overdueTaskIds) : 'нет') . "\\n\\n"
+            . "> Статус done сам по себе не означает, что результат задачи одобрен директором. При расхождении чисел в аналитическом тексте ориентируйтесь на этот блок.\\n\\n---\\n\\n";
+        $report['report_content'] = $verifiedBlock . $report['report_content'];
+
         $resultIds = array_values(array_unique(array_map(
             static fn(array $row): int => (int)$row['result_id'],
             $rows
@@ -418,6 +489,7 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
             'source_all_tasks_count' => count($taskInventory),
             'source_completed_tasks_count' => count($completedTaskIds),
             'source_agents_count' => count($agentInventory),
+            'deterministic_metrics' => $deterministicMetrics,
             'generated_at' => gmdate('c'),
         ];
 
