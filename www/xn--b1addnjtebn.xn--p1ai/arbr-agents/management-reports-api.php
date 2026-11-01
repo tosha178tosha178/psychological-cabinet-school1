@@ -83,11 +83,15 @@ function arbrManagementPlanNormalize(array $plan, array $agents = []): array
         if (!$agentId || !isset($agentMap[$agentId])) {
             $agentId = null;
         }
+        $priority = apiText($action['priority'] ?? 'Средний', 30);
+        if (!in_array($priority, ['Высокий', 'Средний', 'Низкий'], true)) {
+            $priority = 'Средний';
+        }
         $actions[] = [
             'title' => $title,
             'description' => $description,
             'expected_result' => apiText($action['expected_result'] ?? '', 1200),
-            'priority' => apiText($action['priority'] ?? 'Средний', 30),
+            'priority' => $priority,
             'recommended_agent_id' => $agentId,
             'recommended_agent_name' => $agentId ? $agentMap[$agentId] : '',
             'due_in_days' => max(0, min(90, (int)($action['due_in_days'] ?? 0))),
@@ -1029,15 +1033,15 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
 
         if ($stmt->rowCount() !== 1) {
             $db->rollBack();
-        $exists = $db->prepare(
-            'SELECT status FROM arbr_management_reports WHERE id = :id LIMIT 1'
-        );
-        $exists->execute([':id' => $reportId]);
-        $currentStatus = $exists->fetchColumn();
+            $exists = $db->prepare(
+                'SELECT status FROM arbr_management_reports WHERE id = :id LIMIT 1'
+            );
+            $exists->execute([':id' => $reportId]);
+            $currentStatus = $exists->fetchColumn();
 
-        if ($currentStatus === false) {
-            apiResponse(['ok' => false, 'error' => 'Отчёт не найден.'], 404);
-        }
+            if ($currentStatus === false) {
+                apiResponse(['ok' => false, 'error' => 'Отчёт не найден.'], 404);
+            }
 
             apiResponse([
                 'ok' => false,
