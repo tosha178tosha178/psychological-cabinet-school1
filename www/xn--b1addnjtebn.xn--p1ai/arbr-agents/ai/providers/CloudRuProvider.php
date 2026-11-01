@@ -35,7 +35,7 @@ final class CloudRuProvider implements AIProvider
             ? max(5, (int) ARBR_GIGACHAT_CONNECT_TIMEOUT)
             : 15;
         $maxTokens = defined('ARBR_GIGACHAT_MAX_TOKENS')
-            ? max(128, min(4096, (int) ARBR_GIGACHAT_MAX_TOKENS))
+            ? max(64, min(4096, (int) ARBR_GIGACHAT_MAX_TOKENS))
             : 1200;
 
         $payload = [
