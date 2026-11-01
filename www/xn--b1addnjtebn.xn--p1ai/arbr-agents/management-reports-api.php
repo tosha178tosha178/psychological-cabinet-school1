@@ -208,7 +208,10 @@ function arbrManagementReportBuildSource(array $rows, array $tasks, array $agent
         if ($status === 'done') {
             $doneTaskCount++;
         }
-        if (empty($task['assigned_agent_id'])) {
+        if (
+            empty($task['assigned_agent_id'])
+            && !in_array($status, ['done', 'cancelled', 'canceled'], true)
+        ) {
             $unassignedTaskIds[] = (int)$task['task_id'];
         }
         if ((int)($task['is_overdue'] ?? 0) === 1) {
@@ -406,7 +409,10 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
             if ($taskStatus === 'done') {
                 $doneTaskCount++;
             }
-            if (empty($task['assigned_agent_id'])) {
+            if (
+                empty($task['assigned_agent_id'])
+                && !in_array($taskStatus, ['done', 'cancelled', 'canceled'], true)
+            ) {
                 $unassignedTaskIds[] = (int)$task['task_id'];
             }
             if ((int)($task['is_overdue'] ?? 0) === 1) {
