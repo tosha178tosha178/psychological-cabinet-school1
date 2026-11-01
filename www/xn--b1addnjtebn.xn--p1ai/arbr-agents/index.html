@@ -1292,7 +1292,7 @@ function addOverlayActions(section){
       let activeDispatch=null;
 
       function dispatchStatusText(status){
-        return ({queued:"Ожидает обработки",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[status]||"Администратор ещё не запускался";
+        return ({queued:"Ожидает обработки",processing:"В работе",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[status]||"Администратор ещё не запускался";
       }
 
       async function reloadAiAdminDispatches(){
@@ -2699,6 +2699,7 @@ function effectiveStatus(id){
   // Завершённая задача не должна оставлять агенту устаревший статус «В работе».
   if(own.some(t=>t.status==="work"))return"work";
   if(own.some(t=>t.status==="review"))return"review";
+  if(isNetworkAdminAgent(a,id)&&own.length&&own.every(t=>t.status==="done"))return"done";
   if(a.isBuiltin)return"idle";
 
   // Пользовательские агенты сохраняют ручной статус, если нет активных задач.
