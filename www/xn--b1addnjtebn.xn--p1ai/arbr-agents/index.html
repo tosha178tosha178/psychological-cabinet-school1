@@ -1211,6 +1211,113 @@ function addOverlayActions(section){
     account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
     overlayBody.appendChild(account);
 
+    if(isAdmin()&&!isDirector()){
+      const adminPanel=document.createElement("div");
+      adminPanel.className="panel";
+      adminPanel.id="adminManagementReportsPanel";
+      adminPanel.innerHTML='<div class="section-heading" style="margin-top:0"><div><h2>Отчёты координатора и постановка задач</h2><div class="form-note">Здесь отображаются только отчёты, одобренные директором. По ним администратор формирует новые задачи агентам.</div></div><span class="pill green">Администратор</span></div><div class="form-actions"><button class="btn secondary" id="adminReportsReload" type="button">Обновить список</button><span class="form-note" id="adminReportsMessage" role="status" aria-live="polite"></span></div><div id="adminReportsItems" style="display:grid;gap:10px;margin-top:12px"></div><div id="adminReportDetails" class="hidden" style="margin-top:14px"><div class="section-heading"><h3 id="adminReportHeading"></h3><button class="btn secondary small" id="adminReportHide" type="button">Закрыть</button></div><div class="form-note" id="adminReportInfo"></div><div id="adminReportSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-weight:700"></div><div id="adminReportBody" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.6"></div><div class="form-actions"><button class="btn" id="adminTaskFormToggle" type="button">＋ Создать задачу по отчёту</button></div><div id="adminTaskForm" class="hidden"><label for="adminTaskAgent">Агент</label><select id="adminTaskAgent"></select><label for="adminTaskTitle">Название задачи</label><input id="adminTaskTitle" maxlength="255"><label for="adminTaskDescription">Описание и ожидаемый результат</label><textarea id="adminTaskDescription" rows="5" maxlength="20000"></textarea><label for="adminTaskPriority">Приоритет</label><select id="adminTaskPriority"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select><div class="form-actions"><button class="btn" id="adminTaskSave" type="button">Создать задачу</button><button class="btn secondary" id="adminTaskCancel" type="button">Отмена</button></div><div class="form-note">Задача создаётся со статусом «Новая», связывается с одобренным отчётом и появляется в общей очереди Agent Hub. Сотрудник сможет взять её в работу по действующим правилам назначения.</div></div></div>';
+      overlayBody.appendChild(adminPanel);
+
+      const adminMessage=adminPanel.querySelector("#adminReportsMessage");
+      const adminItems=adminPanel.querySelector("#adminReportsItems");
+      const adminDetails=adminPanel.querySelector("#adminReportDetails");
+      let activeApprovedReportId=0;
+
+      async function reloadAdminReports(){
+        adminItems.textContent="Загрузка одобренных отчётов…";
+        adminMessage.textContent="";
+        try{
+          const response=await apiRequest("management_reports_admin",{},"GET");
+          const reports=Array.isArray(response.reports)?response.reports:[];
+          adminItems.replaceChildren();
+          if(!reports.length){adminItems.textContent="Одобренных отчётов пока нет.";return}
+          reports.forEach(report=>{
+            const card=document.createElement("article");
+            card.className="panel";
+            card.style.margin="0";
+            const heading=document.createElement("strong");
+            heading.textContent=String(report.title||("Отчёт №"+report.id));
+            const meta=document.createElement("div");
+            meta.className="form-note";
+            meta.textContent=(report.created_at||"")+" · связанных задач: "+Number(report.linked_tasks_count||0);
+            const summary=document.createElement("p");
+            summary.style.whiteSpace="pre-wrap";
+            summary.textContent=String(report.analysis_summary||"");
+            const open=document.createElement("button");
+            open.className="btn secondary small";
+            open.type="button";
+            open.textContent="Открыть отчёт";
+            open.addEventListener("click",()=>openAdminReport(Number(report.id)));
+            card.append(heading,meta,summary,open);
+            adminItems.appendChild(card);
+          });
+        }catch(error){
+          adminItems.textContent="Не удалось загрузить одобренные отчёты.";
+          adminMessage.textContent=error?.message||"Ошибка API.";
+        }
+      }
+
+      async function openAdminReport(reportId){
+        adminMessage.textContent="Загружаю отчёт…";
+        try{
+          const response=await apiRequest("management_report_detail",{report_id:reportId});
+          const report=response.report||{};
+          if(report.status!=="approved")throw new Error("Можно работать только с одобренным отчётом.");
+          activeApprovedReportId=Number(report.id)||0;
+          adminPanel.querySelector("#adminReportHeading").textContent=String(report.title||"Управленческий отчёт");
+          adminPanel.querySelector("#adminReportInfo").textContent="Одобрен директором · "+String(report.created_at||"");
+          adminPanel.querySelector("#adminReportSummary").textContent=String(report.analysis_summary||"");
+          adminPanel.querySelector("#adminReportBody").textContent=String(report.report_content||"");
+          const agentSelect=adminPanel.querySelector("#adminTaskAgent");
+          agentSelect.replaceChildren();
+          Object.entries(agents).filter(([key,agent])=>Number(agent.dbId)>0).forEach(([key,agent])=>{
+            const option=document.createElement("option");
+            option.value=String(agent.dbId);
+            option.textContent=String(agent.name||key);
+            agentSelect.appendChild(option);
+          });
+          adminPanel.querySelector("#adminTaskSave").disabled=!agentSelect.options.length;
+          adminDetails.classList.remove("hidden");
+          adminPanel.querySelector("#adminTaskForm").classList.add("hidden");
+          adminMessage.textContent=agentSelect.options.length?"":"Нет доступных агентов для назначения.";
+          adminDetails.scrollIntoView({behavior:"smooth",block:"nearest"});
+        }catch(error){adminMessage.textContent=error?.message||"Не удалось открыть отчёт."}
+      }
+
+      adminPanel.querySelector("#adminReportsReload").addEventListener("click",reloadAdminReports);
+      adminPanel.querySelector("#adminReportHide").addEventListener("click",()=>adminDetails.classList.add("hidden"));
+      adminPanel.querySelector("#adminTaskFormToggle").addEventListener("click",()=>adminPanel.querySelector("#adminTaskForm").classList.toggle("hidden"));
+      adminPanel.querySelector("#adminTaskCancel").addEventListener("click",()=>adminPanel.querySelector("#adminTaskForm").classList.add("hidden"));
+      adminPanel.querySelector("#adminTaskSave").addEventListener("click",async()=>{
+        const title=adminPanel.querySelector("#adminTaskTitle").value.trim();
+        const description=adminPanel.querySelector("#adminTaskDescription").value.trim();
+        const assignedAgentId=Number(adminPanel.querySelector("#adminTaskAgent").value);
+        const priority=adminPanel.querySelector("#adminTaskPriority").value;
+        if(!activeApprovedReportId||!assignedAgentId||!title||!description){
+          adminMessage.textContent="Заполните название, описание и выберите агента.";
+          return;
+        }
+        const button=adminPanel.querySelector("#adminTaskSave");
+        button.disabled=true;
+        try{
+          await apiRequest("save_task",{
+            title,description,status:"new",priority,
+            assigned_agent_id:assignedAgentId,
+            management_report_id:activeApprovedReportId
+          });
+          adminPanel.querySelector("#adminTaskTitle").value="";
+          adminPanel.querySelector("#adminTaskDescription").value="";
+          adminPanel.querySelector("#adminTaskForm").classList.add("hidden");
+          await refreshData(false);
+          adminMessage.textContent="Задача создана и связана с одобренным отчётом.";
+          showToast("Задача добавлена в Agent Hub.");
+          await reloadAdminReports();
+        }catch(error){adminMessage.textContent=error?.message||"Не удалось создать задачу."}
+        finally{button.disabled=false}
+      });
+      reloadAdminReports();
+    }
+
     if(isDirector()){
       const aiPanel=document.createElement("div");
       aiPanel.className="panel";
