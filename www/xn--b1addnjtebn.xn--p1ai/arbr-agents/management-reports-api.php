@@ -1456,7 +1456,21 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
         }
         $sourceIndexes = array_values(array_unique(array_column($normalized, 'source_action_index')));
         if (count($normalized) !== count($plan['next_actions']) || count($sourceIndexes) !== count($plan['next_actions'])) {
-            throw new RuntimeException('ИИ-администратор распределил не все поручения стратегического плана. Предложение не передано директору; повторите обработку.');
+            $diagnostics = [
+                'expected_actions' => count($plan['next_actions']),
+                'raw_tasks' => count($rawTasks),
+                'normalized_tasks' => count($normalized),
+                'unique_source_action_indexes' => $sourceIndexes,
+                'rejected' => $rejected,
+                'received_assigned_agent_ids' => array_slice(array_values(array_unique($receivedAgentIds)), 0, 15),
+                'eligible_agent_ids' => array_values(array_map('intval', array_keys($agentMap))),
+                'finish_reason' => apiText($answer['finish_reason'] ?? '', 40),
+            ];
+            throw new RuntimeException(
+                'ИИ-администратор распределил не все поручения стратегического плана. '
+                . 'Предложение не передано директору. Диагностика: '
+                . json_encode($diagnostics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            );
         }
 
         $proposal = [
