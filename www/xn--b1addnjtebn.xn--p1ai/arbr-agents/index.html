@@ -1303,6 +1303,155 @@ function addOverlayActions(section){
     }
 
     if(isDirector()){
+      const reportsPanel=document.createElement("div");
+      reportsPanel.className="panel";
+      reportsPanel.id="coordinatorReportsPanel";
+      reportsPanel.innerHTML=`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>Управленческие отчёты координатора</h2><div class="form-note">Координатор анализирует только одобренные директором результаты завершённых задач. Каждый новый отчёт сначала поступает директору на рассмотрение.</div></div>
+          <span class="pill green">GigaChat</span>
+        </div>
+        <div class="form-actions" style="margin-top:8px">
+          <button class="btn" id="coordinatorReportGenerate" type="button">Сформировать отчёт</button>
+          <button class="btn secondary" id="coordinatorReportRefresh" type="button">Обновить список</button>
+          <span class="form-note" id="coordinatorReportStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div id="coordinatorReportsList" style="display:grid;gap:10px;margin-top:14px">
+          <div class="muted">Загрузка отчётов…</div>
+        </div>
+        <div id="coordinatorReportDetail" class="panel hidden" style="margin:14px 0 0;background:#091b13">
+          <div class="section-heading" style="margin-top:0"><h3 id="coordinatorReportDetailTitle" style="margin:0;font-size:16px"></h3><button class="btn secondary small" id="coordinatorReportDetailClose" type="button">Закрыть</button></div>
+          <div class="form-note" id="coordinatorReportDetailMeta"></div>
+          <div id="coordinatorReportDetailSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;font-weight:700"></div>
+          <div id="coordinatorReportDetailContent" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;line-height:1.6"></div>
+          <div class="form-note" style="margin-top:14px">Задачи, вошедшие в отчёт</div>
+          <div id="coordinatorReportDetailTasks" style="display:grid;gap:6px;margin-top:8px"></div>
+        </div>
+      `;
+      overlayBody.appendChild(reportsPanel);
+
+      const reportStatus=reportsPanel.querySelector("#coordinatorReportStatus");
+      const reportList=reportsPanel.querySelector("#coordinatorReportsList");
+      const reportGenerate=reportsPanel.querySelector("#coordinatorReportGenerate");
+      const reportDetail=reportsPanel.querySelector("#coordinatorReportDetail");
+
+      const reportStatusLabel=status=>({
+        pending_approval:"На одобрении",
+        approved:"Одобрен",
+        rejected:"Отклонён",
+        in_progress:"В работе",
+        completed:"Отработано"
+      }[status]||status||"Неизвестно");
+
+      async function loadCoordinatorReports(){
+        reportList.innerHTML='<div class="muted">Загрузка отчётов…</div>';
+        try{
+          const response=await apiRequest("management_reports_list",{}, "GET");
+          const reports=Array.isArray(response.reports)?response.reports:[];
+          if(!reports.length){
+            reportList.innerHTML='<div class="muted">Отчётов пока нет. Можно сформировать первый отчёт после появления одобренных результатов задач.</div>';
+            return;
+          }
+          reportList.innerHTML=reports.map(report=>{
+            const id=Number(report.id)||0;
+            const status=String(report.status||"");
+            const created=report.created_at?new Date(String(report.created_at).replace(" ","T")).toLocaleString("ru-RU"):"";
+            return `
+              <article style="border:1px solid #234838;border-radius:12px;padding:12px;background:#0a1d15">
+                <div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">
+                  <strong style="min-width:0;flex:1">${escapeHTML(report.title||("Отчёт №"+id))}</strong>
+                  <span class="pill ${status==="approved"?"green":""}">${escapeHTML(reportStatusLabel(status))}</span>
+                </div>
+                <div class="form-note">${escapeHTML(created)} · задач: ${Number(report.linked_tasks_count||0)}</div>
+                <div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;color:#c4d9ca">${escapeHTML(report.analysis_summary||"Краткое резюме отсутствует.")}</div>
+                <div class="form-actions">
+                  <button class="btn secondary small" type="button" data-report-open="${id}">Открыть отчёт</button>
+                  ${status==="pending_approval"?`<button class="btn small" type="button" data-report-approve="${id}">Одобрить</button><button class="btn danger small" type="button" data-report-reject="${id}">Отклонить</button>`:""}
+                </div>
+              </article>`;
+          }).join("");
+        }catch(error){
+          reportList.innerHTML='<div class="muted">Не удалось загрузить отчёты.</div>';
+          reportStatus.textContent=error?.message||"Ошибка загрузки отчётов.";
+        }
+      }
+
+      async function openCoordinatorReport(reportId){
+        reportStatus.textContent="Загружаю полный отчёт…";
+        try{
+          const response=await apiRequest("management_report_detail",{report_id:reportId});
+          const report=response.report||{};
+          const tasks=Array.isArray(response.tasks)?response.tasks:[];
+          reportsPanel.querySelector("#coordinatorReportDetailTitle").textContent=String(report.title||("Отчёт №"+reportId));
+          reportsPanel.querySelector("#coordinatorReportDetailMeta").textContent=[
+            "Статус: "+reportStatusLabel(report.status),
+            report.created_at?"Создан: "+new Date(String(report.created_at).replace(" ","T")).toLocaleString("ru-RU"):"",
+            report.created_by_agent_name?"Агент: "+report.created_by_agent_name:""
+          ].filter(Boolean).join(" · ");
+          reportsPanel.querySelector("#coordinatorReportDetailSummary").textContent=String(report.analysis_summary||"");
+          reportsPanel.querySelector("#coordinatorReportDetailContent").textContent=String(report.report_content||"");
+          reportsPanel.querySelector("#coordinatorReportDetailTasks").innerHTML=tasks.length
+            ?tasks.map(task=>'<div class="form-note">№'+Number(task.id)+' · '+escapeHTML(task.title||"Задача")+' · '+escapeHTML(task.status||"")+'</div>').join("")
+            :'<div class="muted">Связанные задачи не найдены.</div>';
+          reportDetail.classList.remove("hidden");
+          reportStatus.textContent="";
+          reportDetail.scrollIntoView({behavior:"smooth",block:"nearest"});
+        }catch(error){
+          reportStatus.textContent=error?.message||"Не удалось открыть отчёт.";
+        }
+      }
+
+      async function reviewCoordinatorReport(reportId,decision){
+        let comment="";
+        if(decision==="rejected"){
+          const value=prompt("Причина отклонения (необязательно):","");
+          if(value===null)return;
+          comment=value.trim();
+        }else if(!confirm("Одобрить управленческий отчёт? После одобрения он станет доступен Администратору.")){
+          return;
+        }
+        reportStatus.textContent=decision==="approved"?"Одобряю отчёт…":"Отклоняю отчёт…";
+        try{
+          await apiRequest("management_report_review",{report_id:reportId,decision,comment});
+          reportStatus.textContent=decision==="approved"?"Отчёт одобрен.":"Отчёт отклонён.";
+          reportDetail.classList.add("hidden");
+          await loadCoordinatorReports();
+        }catch(error){
+          reportStatus.textContent=error?.message||"Не удалось обработать отчёт.";
+        }
+      }
+
+      reportList.addEventListener("click",event=>{
+        const openButton=event.target.closest("[data-report-open]");
+        const approveButton=event.target.closest("[data-report-approve]");
+        const rejectButton=event.target.closest("[data-report-reject]");
+        if(openButton)openCoordinatorReport(Number(openButton.dataset.reportOpen));
+        if(approveButton)reviewCoordinatorReport(Number(approveButton.dataset.reportApprove),"approved");
+        if(rejectButton)reviewCoordinatorReport(Number(rejectButton.dataset.reportReject),"rejected");
+      });
+
+      reportGenerate.addEventListener("click",async()=>{
+        if(!confirm("Координатор проанализирует одобренные результаты завершённых задач. Сформировать отчёт?"))return;
+        reportGenerate.disabled=true;
+        reportStatus.textContent="Координатор анализирует результаты. Это может занять некоторое время…";
+        try{
+          const response=await apiRequest("management_report_generate",{});
+          reportStatus.textContent=response.message||"Отчёт создан и отправлен директору.";
+          await loadCoordinatorReports();
+          if(response.report?.id)await openCoordinatorReport(Number(response.report.id));
+        }catch(error){
+          reportStatus.textContent=error?.message||"Не удалось сформировать отчёт.";
+        }finally{
+          reportGenerate.disabled=false;
+        }
+      });
+
+      reportsPanel.querySelector("#coordinatorReportRefresh").addEventListener("click",loadCoordinatorReports);
+      reportsPanel.querySelector("#coordinatorReportDetailClose").addEventListener("click",()=>reportDetail.classList.add("hidden"));
+      loadCoordinatorReports();
+    }
+
+    if(isDirector()){
       const requests=document.createElement("div");
       requests.className="panel";
       requests.id="passwordResetRequestsPanel";
