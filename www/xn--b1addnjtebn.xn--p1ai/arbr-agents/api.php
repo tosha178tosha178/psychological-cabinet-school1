@@ -96,6 +96,7 @@ function apiDecodeRows(array $rows, array $fields = []): array
     return $rows;
 }
 
+define('ARBR_AGENT_HUB_API', true);
 require_once __DIR__ . '/task-workspace-api.php';
 
 function apiUser(PDO $db): array
