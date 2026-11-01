@@ -1866,9 +1866,11 @@ function addOverlayActions(section){
           reportStatus.textContent=decision==="approved"
             ?(reviewResult.admin_dispatch_status==="no_actions"
               ?"Отчёт одобрен. Новых поручений нет — искусственные задачи не создаются."
-              :(reviewResult.admin_dispatch_status==="proposed"
-                ?"Отчёт одобрен. ИИ-администратор подготовил распределение. Проверь его в разделе «Инструменты ARBR»."
-                :"Отчёт одобрен. Поручение передано ИИ-администратору; если обработка не завершилась, запусти её в разделе «Инструменты ARBR»."))
+              :(reviewResult.admin_dispatch_status==="queued"
+                ?"Отчёт одобрен. Поручение ИИ-администратору создано. Теперь запусти ИИ-распределитель отдельно в разделе «Инструменты ARBR»."
+                :(reviewResult.admin_dispatch_status==="proposed"
+                  ?"ИИ-администратор уже подготовил распределение. Проверь его в разделе «Инструменты ARBR»."
+                  :"Отчёт одобрен, но поручение администратору не удалось создать. Проверь журнал ошибок.")))
             :"Отчёт отклонён.";
           reportDetail.classList.add("hidden");
           await loadCoordinatorReports();
