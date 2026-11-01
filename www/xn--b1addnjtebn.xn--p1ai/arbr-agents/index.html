@@ -2780,6 +2780,7 @@ function openAgentDetail(id){
       <div class="detail-copy">Всего: ${agentTaskCount(id)} · В работе: ${agentWorkCount(id)} · Завершено: ${agentDoneCount(id)}</div>
       ${tasks.filter(t=>t.agent===id).map(t=>`<div class="agent-task-row"><span class="task-title-mini">${escapeHTML(t.title)}</span><span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span><button class="btn secondary small" onclick="closeAgentDetail();openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button>${canClaimTask(t)?`<button class="btn small" onclick="claimTask('${escapeHTML(t.id)}')">Взять в работу</button>`:""}</div>`).join("")||'<p class="muted">Назначенных задач пока нет.</p>'}
     </div>
+    ${isNetworkAdminAgent(a,id)?'<div class="detail-section" id="adminAgentDispatchWork"><h3>Поручения ИИ-администратора</h3><div class="detail-copy" id="adminAgentDispatchWorkContent">Загрузка входящих поручений…</div></div>':""}
     <div class="detail-section"><h3>Связи</h3>
       <div class="detail-copy">${related}</div>
       ${isDirector()?"<button class=\"btn secondary small\" style=\"margin-top:10px\" onclick=\"toggleAgentLinksEditor()\">Настроить связи</button><div id=\"agentLinksEditor\" class=\"hidden\" style=\"margin-top:12px\"><label for=\"detailAgentLinks\" style=\"display:block;margin-bottom:7px\">Выберите связанных агентов</label><select id=\"detailAgentLinks\" multiple size=\"5\" style=\"width:100%;min-height:125px;padding:9px;border:1px solid #347d59;border-radius:10px;background:#071710;color:#eafff5\">"+Object.entries(agents).filter(([key])=>key!==id).map(([key,agent])=>"<option value=\""+escapeHTML(key)+"\" "+(linked.includes(key)?"selected":"")+">"+escapeHTML(agent.name)+"</option>").join("")+"</select><div class=\"form-note\" style=\"margin:7px 0 10px\">Можно выбрать несколько агентов. Существующие связи других агентов не изменятся.</div><div class=\"form-actions\"><button class=\"btn small\" onclick=\"saveAgentConnections('"+escapeHTML(id)+"')\">Сохранить связи</button><button class=\"btn secondary small\" onclick=\"toggleAgentLinksEditor()\">Отмена</button></div></div>":""}
@@ -2790,6 +2791,44 @@ function openAgentDetail(id){
       <button class="btn secondary" onclick="closeAgentDetail();focusAgent('${escapeHTML(id)}')">Центрировать на карте</button>
     </div>`;
   $("agentDetailOverlay").classList.remove("hidden");
+  if(isNetworkAdminAgent(a,id)&&isDirector())loadAdminAgentDispatchWork();
+}
+async function loadAdminAgentDispatchWork(){
+  const target=$("adminAgentDispatchWorkContent");
+  if(!target)return;
+  target.textContent="Загружаю входящие поручения…";
+  try{
+    const list=await apiRequest("management_admin_dispatch_list",{},"GET");
+    const items=Array.isArray(list.items)?list.items:[];
+    if(!items.length){target.textContent="Одобренных отчётов с поручениями пока нет.";return}
+    const active=items.find(item=>item.dispatch_status!=="approved")||items[0];
+    const detail=await apiRequest("management_report_detail",{report_id:Number(active.report_id)});
+    const dispatch=detail.admin_dispatch||null;
+    const report=detail.report||{};
+    target.replaceChildren();
+    const heading=document.createElement("strong");
+    heading.textContent=String(report.title||("Отчёт №"+active.report_id));
+    const state=document.createElement("div");state.className="form-note";
+    state.textContent="Статус: "+({queued:"Ожидает обработки",processing:"В работе",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[dispatch?.status]||"Не запущено";
+    const summary=document.createElement("p");summary.style.whiteSpace="pre-wrap";summary.textContent=String(dispatch?.proposal?.summary||dispatch?.error_message||report.analysis_summary||"");
+    target.append(heading,state,summary);
+    const proposedTasks=Array.isArray(dispatch?.proposal?.tasks)?dispatch.proposal.tasks:[];
+    proposedTasks.forEach((task,index)=>{
+      const row=document.createElement("div");row.className="agent-task-row";
+      row.style.display="block";row.style.padding="10px 0";
+      const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
+      const owner=document.createElement("div");owner.className="form-note";owner.textContent="Предлагаемый исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · "+String(task.priority||"Средний");
+      const desc=document.createElement("div");desc.className="detail-copy";desc.style.whiteSpace="pre-wrap";desc.textContent=String(task.description||"");
+      row.append(title,owner,desc);target.appendChild(row);
+    });
+    if(dispatch?.status==="approved"&&Array.isArray(dispatch.created_task_ids)&&dispatch.created_task_ids.length){
+      const done=document.createElement("div");done.className="form-note";done.textContent="Директор одобрил распределение. Созданы задачи № "+dispatch.created_task_ids.join(", ")+".";
+      target.appendChild(done);
+    }
+    const open=document.createElement("button");open.type="button";open.className="btn secondary small";open.style.marginTop="10px";open.textContent="Открыть проверку директора";
+    open.addEventListener("click",()=>{closeAgentDetail();openSection("more")});
+    target.appendChild(open);
+  }catch(error){target.textContent=error?.message||"Не удалось загрузить поручения администратора."}
 }
 function toggleAgentLinksEditor(){
   const editor=$("agentLinksEditor");
