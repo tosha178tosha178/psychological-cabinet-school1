@@ -1270,12 +1270,16 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
         if ((int)$agent['id'] === (int)$dispatch['admin_agent_id']) {
             continue;
         }
+        $agentMetadata = is_string($agent['metadata'] ?? null)
+            ? (json_decode((string)$agent['metadata'], true) ?: [])
+            : (is_array($agent['metadata'] ?? null) ? $agent['metadata'] : []);
         $eligibleAgents[] = [
             'id' => (int)$agent['id'],
             'agent_key' => (string)$agent['agent_key'],
             'name' => (string)$agent['name'],
             'role' => (string)$agent['role'],
             'description' => (string)$agent['description'],
+            'specialization_instructions' => apiText($agentMetadata['prompt'] ?? '', 2500),
             'status' => (string)$agent['status'],
         ];
     }
