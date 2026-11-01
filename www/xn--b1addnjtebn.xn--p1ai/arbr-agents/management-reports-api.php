@@ -1053,6 +1053,7 @@ function arbrManagementReportDetail(PDO $db, array $user, array $input): never
     $tasksStmt->execute([':report_id' => $reportId]);
     $tasks = $tasksStmt->fetchAll(PDO::FETCH_ASSOC);
     $strategicPlan = arbrManagementPlanForReport($db, $reportId);
+    $adminDispatch = arbrManagementAdminDispatchDetail($db, $reportId);
 
     if (is_string($report['metadata'] ?? null)) {
         $decoded = json_decode($report['metadata'], true);
@@ -1075,6 +1076,7 @@ function arbrManagementReportDetail(PDO $db, array $user, array $input): never
         'report' => $report,
         'tasks' => $tasks,
         'strategic_plan' => $strategicPlan,
+        'admin_dispatch' => $adminDispatch,
     ]);
 }
 
@@ -1665,13 +1667,31 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
         throw $e;
     }
 
+    $adminDispatchStatus = null;
+    $adminDispatchError = null;
+    if ($decision === 'approved') {
+        try {
+            $dispatchId = arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
+            $dispatchResult = arbrManagementAdminDispatchRun($db, $dispatchId);
+            $adminDispatchStatus = (string)($dispatchResult['status'] ?? 'proposed');
+        } catch (Throwable $dispatchError) {
+            $adminDispatchError = apiText($dispatchError->getMessage(), 1000);
+            error_log('[ARBR AI administrator dispatch] ' . get_class($dispatchError) . ': ' . $dispatchError->getMessage());
+            $adminDispatchStatus = 'failed';
+        }
+    }
+
     apiResponse([
         'ok' => true,
         'report_id' => $reportId,
         'status' => $decision,
         'reviewed_by_user_id' => (int)$user['id'],
+        'admin_dispatch_status' => $adminDispatchStatus,
+        'admin_dispatch_error' => $adminDispatchError,
         'message' => $decision === 'approved'
-            ? 'Отчёт одобрен директором.'
+            ? ($adminDispatchStatus === 'proposed'
+                ? 'Отчёт одобрен. ИИ-администратор подготовил распределение для проверки директором.'
+                : 'Отчёт одобрен. Поручение передано ИИ-администратору, но подготовка распределения требует повторного запуска.')
             : 'Отчёт отклонён директором.',
     ]);
 }
@@ -1687,6 +1707,28 @@ function arbrManagementReportsHandle(
     ?array $input = null
 ): bool {
     if ($method === 'GET') {
+        if ($action === 'management_admin_dispatch_list') {
+            apiRequireDirector($user);
+            $stmt = $db->query(
+                'SELECT r.id AS report_id, r.title, r.analysis_summary, r.created_at,
+                        d.id AS dispatch_id, d.status AS dispatch_status,
+                        d.error_message, d.generated_at, d.review_comment,
+                        a.name AS admin_agent_name
+                 FROM arbr_management_reports r
+                 LEFT JOIN arbr_admin_dispatches d ON d.report_id = r.id
+                 LEFT JOIN arbr_agents a ON a.id = d.admin_agent_id
+                 WHERE r.status = "approved"
+                 ORDER BY r.reviewed_at DESC, r.id DESC
+                 LIMIT 50'
+            );
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as &$row) {
+                $row['report_id'] = (int)$row['report_id'];
+                $row['dispatch_id'] = $row['dispatch_id'] !== null ? (int)$row['dispatch_id'] : null;
+            }
+            unset($row);
+            apiResponse(['ok' => true, 'items' => $rows]);
+        }
         if ($action === 'management_reports_list') {
             arbrManagementReportList($db, $user, false);
         }
@@ -1707,6 +1749,33 @@ function arbrManagementReportsHandle(
     }
 
     $input = is_array($input) ? $input : [];
+
+    if ($action === 'management_admin_dispatch_run') {
+        apiRequireDirector($user);
+        $reportId = apiId($input['report_id'] ?? null);
+        if (!$reportId) {
+            apiResponse(['ok' => false, 'error' => 'Не указан управленческий отчёт.'], 400);
+        }
+        try {
+            $dispatch = arbrManagementAdminDispatchDetail($db, $reportId);
+            $dispatchId = $dispatch
+                ? (int)$dispatch['id']
+                : arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
+            if ($dispatch && $dispatch['status'] === 'approved') {
+                apiResponse(['ok' => true, 'status' => 'approved', 'message' => 'Распределение уже одобрено.']);
+            }
+            $feedback = $dispatch ? (string)($dispatch['review_comment'] ?? '') : '';
+            $result = arbrManagementAdminDispatchRun($db, $dispatchId, $feedback);
+            apiResponse(['ok' => true, ...$result, 'message' => 'ИИ-администратор подготовил распределение.']);
+        } catch (Throwable $e) {
+            error_log('[ARBR AI administrator dispatch] ' . get_class($e) . ': ' . $e->getMessage());
+            apiResponse(['ok' => false, 'error' => $e->getMessage()], 503);
+        }
+    }
+
+    if ($action === 'management_admin_dispatch_review') {
+        arbrManagementAdminDispatchReview($db, $user, $input);
+    }
 
     if ($action === 'management_report_generate') {
         arbrManagementReportGenerate($db, $user);
