@@ -96,6 +96,8 @@ function apiDecodeRows(array $rows, array $fields = []): array
     return $rows;
 }
 
+require_once __DIR__ . '/task-workspace-api.php';
+
 function apiUser(PDO $db): array
 {
     if (empty($_SESSION['user_id'])) {
@@ -1025,6 +1027,10 @@ try {
         $input['action'] ?? $_GET['action'] ?? '',
         80
     );
+
+    if (arbrWorkspaceHandle($db, $user, $method, $action, $input)) {
+        exit;
+    }
 
     switch ($action) {
         case 'claim_tutorial_reward': {
