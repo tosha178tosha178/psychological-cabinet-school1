@@ -1753,6 +1753,7 @@ function addOverlayActions(section){
             coordinatorReportDirectionsMetadata=Array.isArray(plan.directions)?plan.directions:[];
             planEditor.querySelector("#coordinatorStrategyDirections").value=coordinatorReportDirectionsMetadata.map(item=>String(item?.title||item)).join("\n");
             renderCoordinatorStrategyActions(plan.next_actions||[]);
+            planEditor.querySelectorAll("input,textarea,select,button").forEach(control=>{control.disabled=coordinatorReportPlanStatus!=="pending_approval"});
             planEditor.classList.remove("hidden");
           }else{
             coordinatorReportPlanStatus="";
