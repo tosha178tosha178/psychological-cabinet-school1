@@ -2809,7 +2809,7 @@ async function loadAdminAgentDispatchWork(){
     const heading=document.createElement("strong");
     heading.textContent=String(report.title||("Отчёт №"+active.report_id));
     const state=document.createElement("div");state.className="form-note";
-    state.textContent="Статус: "+({queued:"Ожидает обработки",processing:"В работе",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[dispatch?.status]||"Не запущено";
+    state.textContent="Статус: "+(({queued:"Ожидает обработки",processing:"В работе",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[dispatch?.status]||"Не запущено");
     const summary=document.createElement("p");summary.style.whiteSpace="pre-wrap";summary.textContent=String(dispatch?.proposal?.summary||dispatch?.error_message||report.analysis_summary||"");
     target.append(heading,state,summary);
     const proposedTasks=Array.isArray(dispatch?.proposal?.tasks)?dispatch.proposal.tasks:[];
