@@ -703,6 +703,112 @@ function arbrManagementReportBuildSource(
     return $json;
 }
 
+function arbrManagementReportDecodeJsonObject(string $raw): array
+{
+    $candidate = trim($raw);
+    if (strncmp($candidate, "\xEF\xBB\xBF", 3) === 0) {
+        $candidate = substr($candidate, 3);
+    }
+    $candidate = trim($candidate);
+
+    if (preg_match('/^\x60{3}(?:json)?[ \t]*\R?(.*?)\R?\x60{3}$/is', $candidate, $matches)) {
+        $candidate = trim($matches[1]);
+    }
+
+    $decoded = json_decode($candidate, true);
+    $lastError = json_last_error();
+    $lastErrorMessage = json_last_error_msg();
+
+    if ($lastError === JSON_ERROR_NONE && is_array($decoded) && str_starts_with(ltrim($candidate), '{')) {
+        return [
+            'decoded' => $decoded,
+            'error_code' => JSON_ERROR_NONE,
+            'error_message' => 'No error',
+            'extraction' => 'full_response',
+        ];
+    }
+
+    // Find complete object candidates when the model adds prose around JSON.
+    // This scanner respects quoted strings and escaped quotes.
+    $length = strlen($candidate);
+    $candidates = [];
+    for ($start = 0; $start < $length; $start++) {
+        if ($candidate[$start] !== '{') {
+            continue;
+        }
+
+        $depth = 0;
+        $inString = false;
+        $escaped = false;
+        for ($i = $start; $i < $length; $i++) {
+            $char = $candidate[$i];
+
+            if ($inString) {
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($char === '\\') {
+                    $escaped = true;
+                } elseif ($char === '"') {
+                    $inString = false;
+                }
+                continue;
+            }
+
+            if ($char === '"') {
+                $inString = true;
+            } elseif ($char === '{') {
+                $depth++;
+            } elseif ($char === '}') {
+                $depth--;
+                if ($depth === 0) {
+                    $candidates[] = substr($candidate, $start, $i - $start + 1);
+                    break;
+                }
+                if ($depth < 0) {
+                    break;
+                }
+            }
+        }
+        if (count($candidates) >= 12) {
+            break;
+        }
+    }
+
+    foreach ($candidates as $jsonCandidate) {
+        $item = json_decode($jsonCandidate, true);
+        $itemError = json_last_error();
+        $itemErrorMessage = json_last_error_msg();
+
+        if ($itemError === JSON_ERROR_NONE && is_array($item)) {
+            // Do not mistake an embedded nested object for the report root.
+            $hasReportFields = array_key_exists('strategic_plan', $item)
+                && (
+                    array_key_exists('title', $item)
+                    || array_key_exists('analysis_summary', $item)
+                    || array_key_exists('report_content', $item)
+                );
+            if ($hasReportFields) {
+                return [
+                    'decoded' => $item,
+                    'error_code' => JSON_ERROR_NONE,
+                    'error_message' => 'No error',
+                    'extraction' => 'embedded_report_object',
+                ];
+            }
+        }
+
+        $lastError = $itemError;
+        $lastErrorMessage = $itemErrorMessage;
+    }
+
+    return [
+        'decoded' => null,
+        'error_code' => $lastError,
+        'error_message' => $lastErrorMessage,
+        'extraction' => $candidates ? 'balanced_object_candidates_invalid' : 'no_complete_object_found',
+    ];
+}
+
 function arbrManagementReportParseAiResult(array $answer): array
 {
     $raw = trim((string)($answer['text'] ?? ''));
@@ -710,21 +816,9 @@ function arbrManagementReportParseAiResult(array $answer): array
         throw new RuntimeException('Координатор вернул пустой отчёт.');
     }
 
-    $candidate = $raw;
-    if (preg_match('/^\x60\x60\x60(?:json)?\s*(.*?)\s*\x60\x60\x60$/is', $candidate, $matches)) {
-        $candidate = trim($matches[1]);
-    }
+    $jsonResult = arbrManagementReportDecodeJsonObject($raw);
+    $decoded = $jsonResult['decoded'];
 
-    $decoded = json_decode($candidate, true);
-    if (!is_array($decoded)) {
-        // Некоторые модели добавляют короткую вводную строку вокруг JSON.
-        // Извлекаем объект, если он целиком присутствует в ответе.
-        $jsonStart = strpos($candidate, '{');
-        $jsonEnd = strrpos($candidate, '}');
-        if ($jsonStart !== false && $jsonEnd !== false && $jsonEnd > $jsonStart) {
-            $decoded = json_decode(substr($candidate, $jsonStart, $jsonEnd - $jsonStart + 1), true);
-        }
-    }
     if (is_array($decoded)) {
         $title = trim((string)($decoded['title'] ?? ''));
         $summary = trim((string)($decoded['analysis_summary'] ?? ''));
@@ -740,7 +834,8 @@ function arbrManagementReportParseAiResult(array $answer): array
         }
     }
 
-    // A valid plain-text answer is still retained rather than discarded.
+    // Keep the existing fallback for diagnostic display; generation still
+    // rejects the result when the required strategic plan is missing.
     $firstLine = preg_split('/\R/u', $raw, 2)[0] ?? '';
     $title = trim((string)preg_replace('/^\s*#+\s*/u', '', $firstLine));
     if ($title === '') {
@@ -758,19 +853,8 @@ function arbrManagementReportParseAiResult(array $answer): array
 function arbrManagementReportPlanDiagnostics(array $answer, array $parsedPlan, array $normalizedPlan): string
 {
     $raw = trim((string)($answer['text'] ?? ''));
-    $candidate = $raw;
-    if (preg_match('/^\x60\x60\x60(?:json)?\s*(.*?)\s*\x60\x60\x60$/is', $candidate, $matches)) {
-        $candidate = trim($matches[1]);
-    }
-
-    $decoded = json_decode($candidate, true);
-    if (!is_array($decoded)) {
-        $jsonStart = strpos($candidate, '{');
-        $jsonEnd = strrpos($candidate, '}');
-        if ($jsonStart !== false && $jsonEnd !== false && $jsonEnd > $jsonStart) {
-            $decoded = json_decode(substr($candidate, $jsonStart, $jsonEnd - $jsonStart + 1), true);
-        }
-    }
+    $jsonResult = arbrManagementReportDecodeJsonObject($raw);
+    $decoded = is_array($jsonResult['decoded'] ?? null) ? $jsonResult['decoded'] : null;
 
     $rootKeys = is_array($decoded) ? array_slice(array_keys($decoded), 0, 20) : [];
     $rawPlan = is_array($decoded) && is_array($decoded['strategic_plan'] ?? null)
@@ -789,13 +873,16 @@ function arbrManagementReportPlanDiagnostics(array $answer, array $parsedPlan, a
     }
 
     $length = function_exists('mb_strlen') ? mb_strlen($raw, 'UTF-8') : strlen($raw);
-    $jsonError = json_last_error_msg();
     $finishReason = trim((string)($answer['finish_reason'] ?? '')) ?: 'не передан';
     $planKeys = $rawPlan ? array_slice(array_keys($rawPlan), 0, 20) : [];
+    $jsonStatus = ($jsonResult['error_code'] ?? JSON_ERROR_NONE) === JSON_ERROR_NONE && is_array($decoded)
+        ? 'объект распознан'
+        : 'не распознан (' . (string)($jsonResult['error_message'] ?? 'неизвестная ошибка') . ')';
 
     return 'Диагностика без текста ответа: finish_reason=' . $finishReason
         . '; длина=' . $length
-        . '; JSON=' . (is_array($decoded) ? 'объект распознан' : 'не распознан (' . $jsonError . ')')
+        . '; JSON=' . $jsonStatus
+        . '; способ разбора=' . (string)($jsonResult['extraction'] ?? 'неизвестно')
         . '; root_keys=' . ($rootKeys ? implode(',', $rootKeys) : 'нет')
         . '; strategic_plan_keys=' . ($planKeys ? implode(',', $planKeys) : 'нет')
         . '; directions=' . count($rawDirections)
