@@ -32,11 +32,5 @@ CREATE TABLE IF NOT EXISTS arbr_strategic_plan_tasks (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_arbr_strategic_plan_task (plan_id, task_id),
-    KEY idx_arbr_strategic_plan_tasks_task (task_id),
-    CONSTRAINT fk_arbr_strategic_plan_tasks_plan
-        FOREIGN KEY (plan_id) REFERENCES arbr_strategic_plans(id)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_arbr_strategic_plan_tasks_task
-        FOREIGN KEY (task_id) REFERENCES arbr_tasks(id)
-        ON DELETE CASCADE
+    KEY idx_arbr_strategic_plan_tasks_task (task_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
