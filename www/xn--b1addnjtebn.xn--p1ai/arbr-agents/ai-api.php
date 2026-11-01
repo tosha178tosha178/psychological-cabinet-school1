@@ -150,10 +150,11 @@ try {
     require_once __DIR__ . '/ai/providers/CloudRuProvider.php';
     require_once __DIR__ . '/ai/AIAnalyst.php';
 
-    $analyst = new ARBR\AI\AIAnalyst();
-    $result = $analyst->analyze($topic, $report);
-
     $_SESSION['arbr_ai_last_request_at'] = time();
+    session_write_close();
+
+    $analyst = new ARBR\\AI\\AIAnalyst();
+    $result = $analyst->analyze($topic, $report);
 
     arbrAiResponse([
         'ok' => true,
