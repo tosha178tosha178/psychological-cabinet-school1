@@ -734,15 +734,25 @@ function apiBootstrap(PDO $db, array $user): never
             u.status,
             u.created_at,
             u.last_login_at,
+            pa.admin_role AS panel_admin_role,
             COALESCE(n.position_x, 0) AS position_x,
             COALESCE(n.position_y, 0) AS position_y
          FROM arbr_users u
+         LEFT JOIN arbr_admins pa
+            ON pa.user_id = u.id
          LEFT JOIN arbr_user_map_nodes n
             ON n.user_id = u.id
          WHERE u.status = "active"
-           AND LOWER(u.role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
+           AND (
+                LOWER(u.role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
+                OR LOWER(COALESCE(pa.admin_role, "")) = "admin"
+           )
          ORDER BY
-            CASE WHEN LOWER(u.role) = "director" THEN 0 ELSE 1 END,
+            CASE
+                WHEN LOWER(u.role) = "director" THEN 0
+                WHEN LOWER(COALESCE(pa.admin_role, "")) = "admin" THEN 1
+                ELSE 2
+            END,
             u.id'
     )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -1637,7 +1647,15 @@ try {
                  FROM arbr_users
                  WHERE id = :id
                    AND status = "active"
-                   AND LOWER(role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
+                   AND (
+                        LOWER(role) IN ("director", "employee", "tester", "marketer", "it", "accountant")
+                        OR EXISTS (
+                            SELECT 1
+                            FROM arbr_admins panel_admin
+                            WHERE panel_admin.user_id = arbr_users.id
+                              AND LOWER(panel_admin.admin_role) = "admin"
+                        )
+                   )
                  LIMIT 1'
             );
 
