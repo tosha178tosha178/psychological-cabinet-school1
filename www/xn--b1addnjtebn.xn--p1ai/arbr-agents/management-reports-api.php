@@ -1492,7 +1492,7 @@ function arbrManagementAdminDispatchReview(PDO $db, array $user, array $input): 
             throw new RuntimeException('В предложении нет задач для публикации.');
         }
 
-        $agentCheck = $db->prepare('SELECT id FROM arbr_agents WHERE id = :id LIMIT 1');
+        $agentCheck = $db->prepare('SELECT id, agent_key, is_builtin FROM arbr_agents WHERE id = :id LIMIT 1');
         $insertTask = $db->prepare(
             'INSERT INTO arbr_tasks
                 (task_key, title, description, status, priority, assigned_agent_id,
@@ -1518,8 +1518,13 @@ function arbrManagementAdminDispatchReview(PDO $db, array $user, array $input): 
                 throw new RuntimeException('Предложение содержит задачу без корректного названия, описания или агента.');
             }
             $agentCheck->execute([':id' => $agentId]);
-            if (!$agentCheck->fetchColumn()) {
-                throw new RuntimeException('Один из выбранных агентов больше не существует. Запросите новое распределение.');
+            $targetAgent = $agentCheck->fetch(PDO::FETCH_ASSOC);
+            if (
+                !$targetAgent
+                || (int)$targetAgent['is_builtin'] !== 1
+                || !in_array(strtolower((string)$targetAgent['agent_key']), ['technical', 'community', 'finance'], true)
+            ) {
+                throw new RuntimeException('Один из выбранных агентов больше не доступен для назначения сотрудникам. Запросите новое распределение.');
             }
             $dueDays = max(1, min(90, (int)($item['due_in_days'] ?? 7)));
             $dueAt = (new DateTimeImmutable('today'))->modify('+' . $dueDays . ' days')->format('Y-m-d') . ' 23:59:59';
