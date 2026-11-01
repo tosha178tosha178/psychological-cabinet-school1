@@ -2172,6 +2172,9 @@ async function deleteAgent(id){
 function isCoordinatorAgent(agent,id){
   return /координатор|coordinator/i.test([id,agent?.id,agent?.name,agent?.role].filter(Boolean).join(" "));
 }
+function isNetworkAdminAgent(agent,id){
+  return /администратор мультиагентной сети/i.test([id,agent?.id,agent?.name,agent?.role].filter(Boolean).join(" "));
+}
 
 function openAgentDetail(id){
   const a=agents[id];if(!a)return;
@@ -2181,7 +2184,7 @@ function openAgentDetail(id){
   $("agentDetailCard").innerHTML=`
     <div class="detail-top"><div class="detail-icon">${escapeHTML(a.icon)}</div>
       <div style="min-width:0;flex:1"><div class="detail-title" id="detailName">${escapeHTML(a.name)}</div>
-        ${isCoordinatorAgent(a,id)?"":'<div class="detail-reward">🎁 За выполнение задания — 50 ARBR</div>'}
+        ${isCoordinatorAgent(a,id)||isNetworkAdminAgent(a,id)?"":'<div class="detail-reward">🎁 За выполнение задания — 50 ARBR</div>'}
         <div class="detail-role">${escapeHTML(a.role||"Роль не указана")}</div>
         <div class="detail-status pill ${status==="work"?"green":""}">${statusLabel(status)}</div>
       </div>
@@ -2192,13 +2195,38 @@ function openAgentDetail(id){
       <div class="detail-copy">Всего: ${agentTaskCount(id)} · В работе: ${agentWorkCount(id)} · Завершено: ${agentDoneCount(id)}</div>
       ${tasks.filter(t=>t.agent===id).map(t=>`<div class="agent-task-row"><span class="task-title-mini">${escapeHTML(t.title)}</span><span class="status-badge ${t.status==="done"?"status-done":t.status==="work"||t.status==="review"?"status-work":"status-new"}">${taskStatusLabel(t.status)}</span><button class="btn secondary small" onclick="closeAgentDetail();openTaskFromAgent('${escapeHTML(t.id)}')">Открыть</button>${canClaimTask(t)?`<button class="btn small" onclick="claimTask('${escapeHTML(t.id)}')">Взять в работу</button>`:""}</div>`).join("")||'<p class="muted">Назначенных задач пока нет.</p>'}
     </div>
-    <div class="detail-section"><h3>Связи</h3><div class="detail-copy">${related}</div></div>
+    <div class="detail-section"><h3>Связи</h3>
+      <div class="detail-copy">${related}</div>
+      ${isDirector()?"<button class=\"btn secondary small\" style=\"margin-top:10px\" onclick=\"toggleAgentLinksEditor()\">Настроить связи</button><div id=\"agentLinksEditor\" class=\"hidden\" style=\"margin-top:12px\"><label for=\"detailAgentLinks\" style=\"display:block;margin-bottom:7px\">Выберите связанных агентов</label><select id=\"detailAgentLinks\" multiple size=\"5\" style=\"width:100%;min-height:125px;padding:9px;border:1px solid #347d59;border-radius:10px;background:#071710;color:#eafff5\">"+Object.entries(agents).filter(([key])=>key!==id).map(([key,agent])=>"<option value=\""+escapeHTML(key)+"\" "+(linked.includes(key)?"selected":"")+">"+escapeHTML(agent.name)+"</option>").join("")+"</select><div class=\"form-note\" style=\"margin:7px 0 10px\">Можно выбрать несколько агентов. Существующие связи других агентов не изменятся.</div><div class=\"form-actions\"><button class=\"btn small\" onclick=\"saveAgentConnections('"+escapeHTML(id)+"')\">Сохранить связи</button><button class=\"btn secondary small\" onclick=\"toggleAgentLinksEditor()\">Отмена</button></div></div>":""}
+    </div>
     <div class="detail-actions">
       ${isDirector()?`<button class="btn" onclick="detailNewTask('${escapeHTML(id)}')">＋ Поставить задачу</button>`:""}
       <button class="btn secondary" onclick="copyPrompt('${escapeHTML(id)}')">Скопировать инструкцию</button>
       <button class="btn secondary" onclick="closeAgentDetail();focusAgent('${escapeHTML(id)}')">Центрировать на карте</button>
     </div>`;
   $("agentDetailOverlay").classList.remove("hidden");
+}
+function toggleAgentLinksEditor(){
+  const editor=$("agentLinksEditor");
+  if(editor)editor.classList.toggle("hidden");
+}
+async function saveAgentConnections(id){
+  if(!isDirector()){showToast("Настраивать связи может только директор.");return}
+  const agent=agents[id],select=$("detailAgentLinks");
+  if(!agent?.dbId||!select){showToast("Не удалось определить агента или список связей.");return}
+  const targetIds=Array.from(select.selectedOptions)
+    .map(option=>agents[option.value]?.dbId)
+    .filter(value=>Number.isInteger(Number(value))&&Number(value)>0)
+    .map(Number);
+  try{
+    await apiRequest("sync_agent_links",{agent_id:agent.dbId,target_ids:targetIds});
+    const refreshed=await refreshData(false);
+    if(!refreshed)throw new Error("Связи сохранены, но не удалось обновить карту. Перезагрузи страницу.");
+    openAgentDetail(id);
+    showToast("Связи агента обновлены.");
+  }catch(error){
+    showToast(error.message||"Не удалось сохранить связи.");
+  }
 }
 function closeAgentDetail(){$("agentDetailOverlay").classList.add("hidden");if(selectedNode)renderMap()}
 function detailNewTask(id){closeAgentDetail();newFor(id)}
