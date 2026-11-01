@@ -1832,8 +1832,13 @@ function addOverlayActions(section){
         reportStatus.textContent=decision==="approved"?"Сохраняю стратегию и одобряю отчёт…":"Отклоняю отчёт…";
         try{
           if(decision==="approved")await saveCoordinatorStrategyProposal(reportId);
-          await apiRequest("management_report_review",{report_id:reportId,decision,comment});
-          reportStatus.textContent=decision==="approved"?"Отчёт одобрен.":"Отчёт отклонён.";
+          const reviewResult=await apiRequest("management_report_review",{report_id:reportId,decision,comment});
+          if(decision==="approved")await refreshData(false);
+          reportStatus.textContent=decision==="approved"
+            ?(reviewResult.admin_dispatch_status==="proposed"
+              ?"Отчёт одобрен. ИИ-администратор подготовил распределение. Проверь его в разделе «Инструменты ARBR»."
+              :"Отчёт одобрен. Поручение передано ИИ-администратору; если обработка не завершилась, запусти её в разделе «Инструменты ARBR».")
+            :"Отчёт отклонён.";
           reportDetail.classList.add("hidden");
           await loadCoordinatorReports();
         }catch(error){
