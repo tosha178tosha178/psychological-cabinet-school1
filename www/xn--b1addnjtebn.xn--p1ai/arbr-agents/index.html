@@ -1339,10 +1339,11 @@ function addOverlayActions(section){
             const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#10251b";
             const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
             const agent=document.createElement("div");agent.className="form-note";agent.textContent="Исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · Приоритет: "+String(task.priority||"Средний")+" · Срок: "+String(task.due_in_days||7)+" дн.";
+            const initiative=document.createElement("div");initiative.className="form-note";initiative.textContent="Инициатива: "+String(task.initiative_title||"Без группы")+" · Тип работы: "+String(task.work_type||"analysis");
             const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=String(task.description||"");
             const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат: "+String(task.expected_result||"не указан");
             const rationale=document.createElement("div");rationale.className="form-note";rationale.textContent="Почему выбран агент: "+String(task.rationale||"не указано");
-            card.append(title,agent,description,expected,rationale);tasksBox.appendChild(card);
+            card.append(title,initiative,agent,description,expected,rationale);tasksBox.appendChild(card);
           });
           const actions=dispatchPanel.querySelector("#aiAdminDispatchActions");actions.replaceChildren();
           const feedback=dispatchPanel.querySelector("#aiAdminDispatchFeedback");feedback.textContent=String(activeDispatch?.review_comment||activeDispatch?.error_message||"");
@@ -1709,6 +1710,21 @@ function addOverlayActions(section){
         remove.addEventListener("click",()=>card.remove());
         heading.append(name,remove);
         card.appendChild(heading);
+        card.dataset.actionMeta=JSON.stringify({
+          initiative_key:action.initiative_key||"",
+          initiative_problem:action.initiative_problem||"",
+          initiative_goal:action.initiative_goal||"",
+          initiative_expected_outcome:action.initiative_expected_outcome||"",
+          source_result_ids:Array.isArray(action.source_result_ids)?action.source_result_ids:[],
+          source_task_ids:Array.isArray(action.source_task_ids)?action.source_task_ids:[],
+          dependency_action_indexes:Array.isArray(action.dependency_action_indexes)?action.dependency_action_indexes:[]
+        });
+        card.appendChild(field("Общая межагентная инициатива","text",action.initiative_title||"","initiative_title","Одинаковое название у связанных поручений"));
+        const workTypeWrap=document.createElement("div");
+        const workTypeLabel=document.createElement("label");workTypeLabel.textContent="Тип работы";
+        const workType=document.createElement("select");workType.dataset.field="work_type";
+        [["research","Исследование"],["analysis","Анализ"],["verification","Проверка"],["concept","Концепция"],["draft","Подготовка черновика"],["planning","Планирование"],["technical_review","Технический аудит"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;workType.appendChild(option)});
+        workType.value=String(action.work_type||"analysis");workTypeWrap.append(workTypeLabel,workType);card.appendChild(workTypeWrap);
         card.appendChild(field("Название задачи","text",action.title,"title","Конкретное поручение"));
         card.appendChild(field("Описание задачи","textarea",action.description,"description","Что именно должен сделать агент"));
         card.appendChild(field("Ожидаемый проверяемый результат","textarea",action.expected_result,"expected_result","Как понять, что поручение выполнено"));
@@ -1742,15 +1758,22 @@ function addOverlayActions(section){
           const previous=coordinatorReportDirectionsMetadata.find(item=>String(item?.title||"")===value)||coordinatorReportDirectionsMetadata[index]||{};
           return {title:value,objective:String(previous.objective||""),success_metric:String(previous.success_metric||"")};
         });
-        const next_actions=Array.from(root.querySelectorAll("#coordinatorStrategyActions article")).map(card=>({
-          title:card.querySelector('[data-field="title"]').value.trim(),
-          description:card.querySelector('[data-field="description"]').value.trim(),
-          expected_result:card.querySelector('[data-field="expected_result"]').value.trim(),
-          priority:card.querySelector('[data-field="priority"]').value,
-          recommended_agent_id:card.querySelector('[data-field="recommended_agent_id"]').value||null,
-          due_in_days:Number(card.querySelector('[data-field="due_in_days"]').value)||0,
-          rationale:card.querySelector('[data-field="rationale"]').value.trim()
-        })).filter(action=>action.title&&action.description);
+        const next_actions=Array.from(root.querySelectorAll("#coordinatorStrategyActions article")).map(card=>{
+          let meta={};
+          try{meta=JSON.parse(card.dataset.actionMeta||"{}")}catch(_error){}
+          return {
+            ...meta,
+            initiative_title:card.querySelector('[data-field="initiative_title"]').value.trim(),
+            work_type:card.querySelector('[data-field="work_type"]').value,
+            title:card.querySelector('[data-field="title"]').value.trim(),
+            description:card.querySelector('[data-field="description"]').value.trim(),
+            expected_result:card.querySelector('[data-field="expected_result"]').value.trim(),
+            priority:card.querySelector('[data-field="priority"]').value,
+            recommended_agent_id:card.querySelector('[data-field="recommended_agent_id"]').value||null,
+            due_in_days:Number(card.querySelector('[data-field="due_in_days"]').value)||0,
+            rationale:card.querySelector('[data-field="rationale"]').value.trim()
+          };
+        }).filter(action=>action.title&&action.description);
         return {
           report_id:reportId,
           strategic_plan:{
@@ -2817,9 +2840,10 @@ async function loadAdminAgentDispatchWork(){
       const row=document.createElement("div");row.className="agent-task-row";
       row.style.display="block";row.style.padding="10px 0";
       const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
+      const initiative=document.createElement("div");initiative.className="form-note";initiative.textContent="Инициатива: "+String(task.initiative_title||"Без группы")+" · Тип работы: "+String(task.work_type||"analysis");
       const owner=document.createElement("div");owner.className="form-note";owner.textContent="Предлагаемый исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · "+String(task.priority||"Средний");
       const desc=document.createElement("div");desc.className="detail-copy";desc.style.whiteSpace="pre-wrap";desc.textContent=String(task.description||"");
-      row.append(title,owner,desc);target.appendChild(row);
+      row.append(title,initiative,owner,desc);target.appendChild(row);
     });
     if(dispatch?.status==="approved"&&Array.isArray(dispatch.created_task_ids)&&dispatch.created_task_ids.length){
       const done=document.createElement("div");done.className="form-note";done.textContent="Директор одобрил распределение. Созданы задачи № "+dispatch.created_task_ids.join(", ")+".";
