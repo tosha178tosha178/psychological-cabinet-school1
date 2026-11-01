@@ -1217,6 +1217,30 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
     if ($dispatch['status'] === 'approved') {
         return ['status' => 'approved', 'dispatch_id' => $dispatchId, 'message' => 'Распределение уже одобрено; повторное создание задач не требуется.'];
     }
+    if ($dispatch['status'] === 'proposed') {
+        $existingProposal = json_decode((string)($dispatch['proposal_json'] ?? ''), true);
+        return ['status' => 'proposed', 'dispatch_id' => $dispatchId, 'proposal' => is_array($existingProposal) ? $existingProposal : null];
+    }
+    $claim = $db->prepare(
+        'UPDATE arbr_admin_dispatches
+         SET status = "processing", error_message = NULL
+         WHERE id = :id AND status IN ("queued", "failed", "rejected")'
+    );
+    $claim->execute([':id' => $dispatchId]);
+    if ($claim->rowCount() !== 1) {
+        $stateStmt = $db->prepare('SELECT status, proposal_json FROM arbr_admin_dispatches WHERE id = :id LIMIT 1');
+        $stateStmt->execute([':id' => $dispatchId]);
+        $state = $stateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $stateName = (string)($state['status'] ?? 'unknown');
+        return [
+            'status' => $stateName,
+            'dispatch_id' => $dispatchId,
+            'proposal' => $stateName === 'proposed' ? (json_decode((string)($state['proposal_json'] ?? ''), true) ?: null) : null,
+            'message' => $stateName === 'processing'
+                ? 'ИИ-администратор уже обрабатывает это поручение.'
+                : 'Состояние поручения изменилось; обновите карточку.',
+        ];
+    }
 
     $plan = [
         'title' => (string)$dispatch['plan_title'],
@@ -1354,7 +1378,7 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
             'UPDATE arbr_admin_dispatches
              SET status = "proposed", proposal_json = :proposal,
                  generated_at = CURRENT_TIMESTAMP, error_message = NULL
-             WHERE id = :id AND status <> "approved"'
+             WHERE id = :id AND status = "processing"'
         );
         $save->execute([
             ':proposal' => json_encode($proposal, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -1365,7 +1389,7 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
         $fail = $db->prepare(
             'UPDATE arbr_admin_dispatches
              SET status = "failed", error_message = :error
-             WHERE id = :id AND status <> "approved"'
+             WHERE id = :id AND status = "processing"'
         );
         $fail->execute([
             ':error' => apiText($e->getMessage(), 1000),
