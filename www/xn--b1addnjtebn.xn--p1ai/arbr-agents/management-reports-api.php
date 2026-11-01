@@ -1052,7 +1052,9 @@ function arbrManagementReportDetail(PDO $db, array $user, array $input): never
     $tasksStmt->execute([':report_id' => $reportId]);
     $tasks = $tasksStmt->fetchAll(PDO::FETCH_ASSOC);
     $strategicPlan = arbrManagementPlanForReport($db, $reportId);
-    $adminDispatch = arbrManagementAdminDispatchDetail($db, $reportId);
+    $adminDispatch = apiIsDirector($user)
+        ? arbrManagementAdminDispatchDetail($db, $reportId)
+        : null;
 
     if (is_string($report['metadata'] ?? null)) {
         $decoded = json_decode($report['metadata'], true);
@@ -1404,7 +1406,7 @@ function arbrManagementAdminDispatchDetail(PDO $db, int $reportId): ?array
     $stmt = $db->prepare(
         'SELECT d.id, d.report_id, d.plan_id, d.admin_agent_id, d.admin_task_id,
                 d.status, d.proposal_json, d.review_comment, d.error_message,
-                d.generated_at, d.reviewed_at, d.created_at, d.updated_at,
+                d.created_task_ids_json, d.generated_at, d.reviewed_at, d.created_at, d.updated_at,
                 a.name AS admin_agent_name
          FROM arbr_admin_dispatches d
          LEFT JOIN arbr_agents a ON a.id = d.admin_agent_id
@@ -1422,7 +1424,9 @@ function arbrManagementAdminDispatchDetail(PDO $db, int $reportId): ?array
     $row['admin_task_id'] = $row['admin_task_id'] !== null ? (int)$row['admin_task_id'] : null;
     $row['proposal'] = is_string($row['proposal_json'] ?? null)
         ? (json_decode($row['proposal_json'], true) ?: null) : null;
-    unset($row['proposal_json']);
+    $row['created_task_ids'] = is_string($row['created_task_ids_json'] ?? null)
+        ? (json_decode($row['created_task_ids_json'], true) ?: []) : [];
+    unset($row['proposal_json'], $row['created_task_ids_json']);
     return $row;
 }
 
