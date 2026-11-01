@@ -1276,14 +1276,8 @@ function addOverlayActions(section){
           if(approvedPlan){
             planBox.classList.remove("hidden");
             planBody.textContent=String(approvedPlan.main_goal||"")
-              +(approvedPlan.current_stage?"
-
-Текущий этап: "+approvedPlan.current_stage:"")
-              +(Array.isArray(approvedPlan.directions)&&approvedPlan.directions.length?"
-
-Направления:
-"+approvedPlan.directions.map(item=>"• "+String(item?.title||item)).join("
-"):"");
+              +(approvedPlan.current_stage?"\n\nТекущий этап: "+approvedPlan.current_stage:"")
+              +(Array.isArray(approvedPlan.directions)&&approvedPlan.directions.length?"\n\nНаправления:\n"+approvedPlan.directions.map(item=>"• "+String(item?.title||item)).join("\n"):"");
             (Array.isArray(approvedPlan.next_actions)?approvedPlan.next_actions:[]).forEach((action,index)=>{
               const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#091b13";
               const title=document.createElement("strong");title.textContent=String(action.title||"Следующее поручение");
@@ -1292,9 +1286,7 @@ function addOverlayActions(section){
               const create=document.createElement("button");create.type="button";create.className="btn secondary small";create.textContent="Подготовить задачу";
               create.addEventListener("click",()=>{
                 adminPanel.querySelector("#adminTaskTitle").value=String(action.title||"");
-                adminPanel.querySelector("#adminTaskDescription").value=String(action.description||"")+(action.expected_result?"
-
-Ожидаемый результат: "+String(action.expected_result):"");
+                adminPanel.querySelector("#adminTaskDescription").value=String(action.description||"")+(action.expected_result?"\n\nОжидаемый результат: "+String(action.expected_result):"");
                 if(action.recommended_agent_id)adminPanel.querySelector("#adminTaskAgent").value=String(action.recommended_agent_id);
                 adminPanel.querySelector("#adminTaskPriority").value=String(action.priority||"Средний");
                 adminPanel.querySelector("#adminTaskForm").classList.remove("hidden");
@@ -1448,7 +1440,7 @@ function addOverlayActions(section){
       const strategyPanel=document.createElement("div");
       strategyPanel.className="panel";
       strategyPanel.id="arbrStrategicPlanPanel";
-      strategyPanel.innerHTML=\`
+      strategyPanel.innerHTML=`
         <div class="section-heading" style="margin-top:0">
           <div><h2>Стратегическая цель ARBR</h2><div class="form-note">Действующая цель проекта. Директор может в любой момент изменить её; координатор будет учитывать утверждённую стратегию при следующем анализе.</div></div>
           <span class="pill green">Решение директора</span>
@@ -1470,7 +1462,7 @@ function addOverlayActions(section){
           </div>
           <div class="form-note" id="directorStrategyMessage" role="status" aria-live="polite"></div>
         </div>
-      \`;
+      `;
       overlayBody.appendChild(strategyPanel);
 
       const directorStrategyCurrent=strategyPanel.querySelector("#directorStrategyCurrent");
@@ -1734,8 +1726,7 @@ function addOverlayActions(section){
             planEditor.querySelector("#coordinatorStrategyTitle").value=String(plan.title||"Стратегический план ARBR");
             planEditor.querySelector("#coordinatorStrategyGoal").value=String(plan.main_goal||"");
             planEditor.querySelector("#coordinatorStrategyStage").value=String(plan.current_stage||"");
-            planEditor.querySelector("#coordinatorStrategyDirections").value=(Array.isArray(plan.directions)?plan.directions:[]).map(item=>String(item?.title||item)).join("
-");
+            planEditor.querySelector("#coordinatorStrategyDirections").value=(Array.isArray(plan.directions)?plan.directions:[]).map(item=>String(item?.title||item)).join("\n");
             renderCoordinatorStrategyActions(plan.next_actions||[]);
             planEditor.classList.remove("hidden");
           }else{
