@@ -2271,6 +2271,7 @@ function renderTasks(){
         ${canClaim?`<div class="form-actions"><button class="btn" onclick="claimTask('${escapeHTML(t.id)}')">Взять задачу</button></div>`:""}
         ${isAssigned&&t.status==="review"?'<div class="result-note">Результат отправлен директору и ожидает проверки.</div>':""}
         ${resultBlock}
+        ${(isAssigned||isDirector())&&t.status!=="new"?`<div class="form-actions task-workspace-button"><button class="btn secondary small" type="button" onclick="openTaskWorkspace(${Number(t.dbId)})">Рабочая среда</button></div>`:""}
         ${resultActions}
         ${submitEditor}
         ${managerButtons}
