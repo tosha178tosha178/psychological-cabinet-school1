@@ -810,10 +810,10 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
             $planInsert = $db->prepare(
                 'INSERT INTO arbr_strategic_plans
                     (title, main_goal, current_stage, directions_json, next_actions_json,
-                     status, source_report_id, created_by_agent_id)
+                     status, source_report_id, parent_plan_id, created_by_agent_id)
                  VALUES
                     (:title, :main_goal, :current_stage, :directions, :actions,
-                     "pending_approval", :report_id, :agent_id)'
+                     "pending_approval", :report_id, :parent_id, :agent_id)'
             );
             $planInsert->execute([
                 ':title' => $strategicPlan['title'],
@@ -822,6 +822,7 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
                 ':directions' => $directionsJson,
                 ':actions' => $actionsJson,
                 ':report_id' => $reportId,
+                ':parent_id' => !empty($activePlan['id']) ? (int)$activePlan['id'] : null,
                 ':agent_id' => (int)$coordinator['id'],
             ]);
             $strategicPlanId = (int)$db->lastInsertId();
