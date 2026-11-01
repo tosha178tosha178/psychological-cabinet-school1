@@ -98,6 +98,7 @@ function apiDecodeRows(array $rows, array $fields = []): array
 
 define('ARBR_AGENT_HUB_API', true);
 require_once __DIR__ . '/task-workspace-api.php';
+require_once __DIR__ . '/management-reports-api.php';
 
 function apiUser(PDO $db): array
 {
@@ -989,6 +990,10 @@ try {
 
     $user = apiUser($db);
 
+    if (arbrManagementReportsHandle($db, $user, $method, $action, null)) {
+        exit;
+    }
+
     if ($method === 'GET' && $action === 'tutorial_reward_status') {
         apiEnsureBalanceTransactionsTable($db);
         $role = strtolower((string)($user['role'] ?? ''));
@@ -1038,6 +1043,10 @@ try {
         $input['action'] ?? $_GET['action'] ?? '',
         80
     );
+
+    if (arbrManagementReportsHandle($db, $user, $method, $action, $input)) {
+        exit;
+    }
 
     if (arbrWorkspaceHandle($db, $user, $method, $action, $input)) {
         exit;
