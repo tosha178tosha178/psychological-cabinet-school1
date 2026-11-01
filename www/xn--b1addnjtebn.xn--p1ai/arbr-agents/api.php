@@ -3117,6 +3117,7 @@ try {
                     'arbr_task_assignments',
                     'arbr_task_results',
                     'arbr_task_history',
+                    'arbr_strategic_plan_tasks',
                 ] as $table) {
                     $stmt = $db->prepare(
                         "DELETE FROM {$table} WHERE task_id = :id"
