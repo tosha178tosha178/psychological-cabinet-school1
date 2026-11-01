@@ -1347,7 +1347,10 @@ function addOverlayActions(section){
           });
           const actions=dispatchPanel.querySelector("#aiAdminDispatchActions");actions.replaceChildren();
           const feedback=dispatchPanel.querySelector("#aiAdminDispatchFeedback");feedback.textContent=String(activeDispatch?.review_comment||activeDispatch?.error_message||"");
-          if(!activeDispatch||["failed","rejected","queued"].includes(activeDispatch.status)){
+          if(!Array.isArray(plan.next_actions)||!plan.next_actions.length){
+            const note=document.createElement("div");note.className="form-note";note.textContent="Координатор не предложил новых поручений в этом цикле. Новые карточки задач не создаются.";
+            actions.appendChild(note);
+          }else if(!activeDispatch||["failed","rejected","queued"].includes(activeDispatch.status)){
             const run=document.createElement("button");run.type="button";run.className="btn";run.textContent=activeDispatch?.status==="rejected"?"Запросить доработку у ИИ-администратора":"Запустить ИИ-администратора";
             run.addEventListener("click",async()=>{
               run.disabled=true;dispatchMessage.textContent="ИИ-администратор анализирует поручения…";
@@ -1621,7 +1624,7 @@ function addOverlayActions(section){
             <textarea id="coordinatorStrategyStage" rows="2" maxlength="2500"></textarea>
             <label for="coordinatorStrategyDirections">Стратегические направления (каждое с новой строки)</label>
             <textarea id="coordinatorStrategyDirections" rows="4" maxlength="5000"></textarea>
-            <div class="form-note" style="margin-top:14px">Следующие поручения. Можно изменить формулировки, ожидаемые результаты, приоритеты, сроки и рекомендуемых агентов.</div>
+            <div class="form-note" style="margin-top:14px">Следующие поручения координатора. Связанные задачи объединены общей межагентной инициативой. Если новых поручений не требуется, список можно оставить пустым.</div>
             <div id="coordinatorStrategyActions" style="display:grid;gap:10px;margin-top:8px"></div>
             <div class="form-actions">
               <button class="btn secondary small" id="coordinatorStrategyAddAction" type="button">＋ Добавить поручение</button>
@@ -1738,7 +1741,7 @@ function addOverlayActions(section){
         const agentLabel=document.createElement("label");agentLabel.textContent="Рекомендуемый агент";
         const agent=document.createElement("select");agent.dataset.field="recommended_agent_id";
         const none=document.createElement("option");none.value="";none.textContent="Не назначен";agent.appendChild(none);
-        Object.entries(agents).filter(([key,item])=>Number(item.dbId)>0).forEach(([key,item])=>{const option=document.createElement("option");option.value=String(item.dbId);option.textContent=String(item.name||key);agent.appendChild(option)});
+        Object.entries(agents).filter(([key,item])=>Number(item.dbId)>0&&["technical","community","finance"].includes(String(key).toLowerCase())).forEach(([key,item])=>{const option=document.createElement("option");option.value=String(item.dbId);option.textContent=String(item.name||key);agent.appendChild(option)});
         agent.value=action.recommended_agent_id?String(action.recommended_agent_id):"";
         agentWrap.append(agentLabel,agent);grid.append(priorityWrap,agentWrap);card.appendChild(grid);
         card.appendChild(field("Срок (дней от утверждения)","number",action.due_in_days??7,"due_in_days","7"));
@@ -1789,8 +1792,8 @@ function addOverlayActions(section){
         const editor=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
         if(editor.classList.contains("hidden")||coordinatorReportPlanStatus!=="pending_approval")return;
         const data=collectCoordinatorStrategy(reportId);
-        if(!data.strategic_plan.main_goal||!data.strategic_plan.directions.length||!data.strategic_plan.next_actions.length){
-          throw new Error("Для утверждения стратегии укажите главную цель, хотя бы одно направление и одно конкретное поручение.");
+        if(!data.strategic_plan.main_goal||!data.strategic_plan.directions.length){
+          throw new Error("Для утверждения стратегии укажите главную цель и хотя бы одно направление.");
         }
         const status=reportsPanel.querySelector("#coordinatorStrategyMessage");
         status.textContent="Сохраняю правки директора…";
@@ -1858,9 +1861,11 @@ function addOverlayActions(section){
           const reviewResult=await apiRequest("management_report_review",{report_id:reportId,decision,comment});
           if(decision==="approved")await refreshData(false);
           reportStatus.textContent=decision==="approved"
-            ?(reviewResult.admin_dispatch_status==="proposed"
-              ?"Отчёт одобрен. ИИ-администратор подготовил распределение. Проверь его в разделе «Инструменты ARBR»."
-              :"Отчёт одобрен. Поручение передано ИИ-администратору; если обработка не завершилась, запусти её в разделе «Инструменты ARBR».")
+            ?(reviewResult.admin_dispatch_status==="no_actions"
+              ?"Отчёт одобрен. Новых поручений нет — искусственные задачи не создаются."
+              :(reviewResult.admin_dispatch_status==="proposed"
+                ?"Отчёт одобрен. ИИ-администратор подготовил распределение. Проверь его в разделе «Инструменты ARBR»."
+                :"Отчёт одобрен. Поручение передано ИИ-администратору; если обработка не завершилась, запусти её в разделе «Инструменты ARBR»."))
             :"Отчёт отклонён.";
           reportDetail.classList.add("hidden");
           await loadCoordinatorReports();
