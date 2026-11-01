@@ -98,8 +98,7 @@ function arbrManagementReportSourceRows(PDO $db): array
          LEFT JOIN arbr_users u ON u.id = r.submitted_by
          WHERE r.status = "approved"
            AND t.status = "done"
-         ORDER BY r.created_at DESC, r.id DESC
-         LIMIT 30'
+         ORDER BY r.created_at DESC, r.id DESC'
     );
 
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -168,28 +167,9 @@ function arbrManagementReportBuildSource(array $rows): string
     }
 
     if (arbrManagementReportLength($json) > 48000) {
-        // Keep the newest approved results first and reduce the source window safely.
-        $reduced = [];
-        foreach ($rows as $row) {
-            $reduced[] = $row;
-            $candidate = json_encode(
-                ['source_policy' => $source['source_policy'], 'results' => $reduced],
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            );
-            if (!is_string($candidate) || arbrManagementReportLength($candidate) > 48000) {
-                array_pop($reduced);
-                break;
-            }
-        }
-
-        $json = json_encode(
-            ['source_policy' => $source['source_policy'], 'results' => $reduced],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        throw new RuntimeException(
+            'Все одобренные результаты найдены, но их общий объём превышает лимит одного запроса. Нужна пакетная обработка; отчёт не будет создан по неполному набору данных.'
         );
-
-        if (!is_string($json) || !$reduced) {
-            throw new RuntimeException('Материалы для отчёта превышают допустимый объём.');
-        }
     }
 
     return $json;
