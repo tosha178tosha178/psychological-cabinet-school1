@@ -3022,6 +3022,26 @@ try {
                             ':report_id' => $managementReportId,
                             ':task_id' => $id,
                         ]);
+
+                        $activePlanStmt = $db->prepare(
+                            'SELECT id FROM arbr_strategic_plans
+                             WHERE source_report_id = :report_id AND status = "active"
+                             ORDER BY id DESC LIMIT 1'
+                        );
+                        $activePlanStmt->execute([':report_id' => $managementReportId]);
+                        $activePlanId = $activePlanStmt->fetchColumn();
+                        if ($activePlanId) {
+                            $planTask = $db->prepare(
+                                'INSERT IGNORE INTO arbr_strategic_plan_tasks
+                                    (plan_id, task_id)
+                                 VALUES
+                                    (:plan_id, :task_id)'
+                            );
+                            $planTask->execute([
+                                ':plan_id' => (int)$activePlanId,
+                                ':task_id' => $id,
+                            ]);
+                        }
                     }
 
                     apiHistory(
