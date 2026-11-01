@@ -245,7 +245,7 @@ function arbrManagementPlanSaveDirector(PDO $db, array $user, array $input): nev
                  status, parent_plan_id, created_by_user_id, reviewed_by_user_id, reviewed_at)
              VALUES
                 (:title, :main_goal, :current_stage, :directions, :actions,
-                 "active", :parent_id, :user_id, :user_id, CURRENT_TIMESTAMP)'
+                 "active", :parent_id, :created_by_user_id, :reviewed_by_user_id, CURRENT_TIMESTAMP)'
         );
         $insert->execute([
             ':title' => $plan['title'],
@@ -254,7 +254,8 @@ function arbrManagementPlanSaveDirector(PDO $db, array $user, array $input): nev
             ':directions' => $directionsJson,
             ':actions' => $actionsJson,
             ':parent_id' => $parentId ? (int)$parentId : null,
-            ':user_id' => (int)$user['id'],
+            ':created_by_user_id' => (int)$user['id'],
+            ':reviewed_by_user_id' => (int)$user['id'],
         ]);
         $planId = (int)$db->lastInsertId();
         $db->commit();
