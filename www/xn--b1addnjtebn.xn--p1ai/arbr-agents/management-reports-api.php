@@ -119,6 +119,15 @@ function arbrManagementReportSourceRows(PDO $db): array
                 ? $decoded
                 : arbrManagementReportText($payload, 3500);
         }
+        if (is_array($row['result_payload'] ?? null)) {
+            $payloadJson = json_encode(
+                $row['result_payload'],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+            if (is_string($payloadJson) && arbrManagementReportLength($payloadJson) > 3500) {
+                $row['result_payload'] = arbrManagementReportText($payloadJson, 3500) . '… [payload сокращён]';
+            }
+        }
 
         $row['result_content'] = arbrManagementReportText(
             (string)($row['result_content'] ?? ''),
@@ -174,7 +183,7 @@ function arbrManagementReportBuildSource(array $rows): string
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
 
-        if (!is_string($json) || $json === '{"source_policy":[],"results":[]}') {
+        if (!is_string($json) || !$reduced) {
             throw new RuntimeException('Материалы для отчёта превышают допустимый объём.');
         }
     }
@@ -402,7 +411,7 @@ function arbrManagementReportList(PDO $db, array $user, bool $adminQueue = false
 
     $sql = '
         SELECT
-            r.id, r.title, r.analysis_summary, r.report_content, r.status,
+            r.id, r.title, r.analysis_summary, r.status,
             r.created_by_agent_id, r.reviewed_by_user_id, r.review_comment,
             r.reviewed_at, r.delivered_at, r.completed_at,
             r.metadata, r.created_at, r.updated_at,
@@ -438,6 +447,73 @@ function arbrManagementReportList(PDO $db, array $user, bool $adminQueue = false
         'ok' => true,
         'reports' => $reports,
         'count' => count($reports),
+    ]);
+}
+
+function arbrManagementReportDetail(PDO $db, array $user, array $input): never
+{
+    $reportId = apiId($input['report_id'] ?? null);
+    if (!$reportId) {
+        apiResponse(['ok' => false, 'error' => 'Не указан отчёт.'], 400);
+    }
+
+    $stmt = $db->prepare(
+        'SELECT
+            r.id, r.title, r.analysis_summary, r.report_content, r.status,
+            r.created_by_agent_id, r.reviewed_by_user_id, r.review_comment,
+            r.reviewed_at, r.delivered_at, r.completed_at,
+            r.metadata, r.created_at, r.updated_at,
+            a.name AS created_by_agent_name,
+            reviewer.display_name AS reviewer_display_name
+         FROM arbr_management_reports r
+         LEFT JOIN arbr_agents a ON a.id = r.created_by_agent_id
+         LEFT JOIN arbr_users reviewer ON reviewer.id = r.reviewed_by_user_id
+         WHERE r.id = :id
+         LIMIT 1'
+    );
+    $stmt->execute([':id' => $reportId]);
+    $report = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$report) {
+        apiResponse(['ok' => false, 'error' => 'Отчёт не найден.'], 404);
+    }
+
+    if (!apiIsDirector($user) && (
+        !apiIsAdmin($user) || (string)$report['status'] !== 'approved'
+    )) {
+        apiResponse(['ok' => false, 'error' => 'Недостаточно прав для просмотра этого отчёта.'], 403);
+    }
+
+    $tasksStmt = $db->prepare(
+        'SELECT t.id, t.task_key, t.title, t.status, t.priority, t.due_at
+         FROM arbr_management_report_tasks rt
+         INNER JOIN arbr_tasks t ON t.id = rt.task_id
+         WHERE rt.report_id = :report_id
+         ORDER BY t.id ASC'
+    );
+    $tasksStmt->execute([':report_id' => $reportId]);
+    $tasks = $tasksStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    if (is_string($report['metadata'] ?? null)) {
+        $decoded = json_decode($report['metadata'], true);
+        $report['metadata'] = is_array($decoded) ? $decoded : null;
+    }
+
+    $report['id'] = (int)$report['id'];
+    $report['created_by_agent_id'] = $report['created_by_agent_id'] !== null
+        ? (int)$report['created_by_agent_id'] : null;
+    $report['reviewed_by_user_id'] = $report['reviewed_by_user_id'] !== null
+        ? (int)$report['reviewed_by_user_id'] : null;
+
+    foreach ($tasks as &$task) {
+        $task['id'] = (int)$task['id'];
+    }
+    unset($task);
+
+    apiResponse([
+        'ok' => true,
+        'report' => $report,
+        'tasks' => $tasks,
     ]);
 }
 
@@ -518,6 +594,9 @@ function arbrManagementReportsHandle(
         if ($action === 'management_reports_admin') {
             arbrManagementReportList($db, $user, true);
         }
+        if ($action === 'management_report_detail') {
+            arbrManagementReportDetail($db, $user, []);
+        }
         return false;
     }
 
@@ -533,6 +612,10 @@ function arbrManagementReportsHandle(
 
     if ($action === 'management_report_review') {
         arbrManagementReportReview($db, $user, $input);
+    }
+
+    if ($action === 'management_report_detail') {
+        arbrManagementReportDetail($db, $user, $input);
     }
 
     return false;
