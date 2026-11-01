@@ -2915,6 +2915,8 @@ try {
                     ], 409);
                 }
 
+                arbrWorkspaceDeleteTaskData($db, $id);
+
                 foreach ([
                     'arbr_task_assignments',
                     'arbr_task_results',
