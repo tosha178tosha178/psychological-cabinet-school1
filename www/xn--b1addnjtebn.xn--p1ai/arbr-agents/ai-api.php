@@ -153,7 +153,7 @@ try {
     $_SESSION['arbr_ai_last_request_at'] = time();
     session_write_close();
 
-    $analyst = new ARBR\\AI\\AIAnalyst();
+    $analyst = new ARBR\AI\AIAnalyst();
     $result = $analyst->analyze($topic, $report);
 
     arbrAiResponse([
