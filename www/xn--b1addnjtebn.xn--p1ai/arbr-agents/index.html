@@ -1278,150 +1278,123 @@ function addOverlayActions(section){
     account.innerHTML=`<div class="section-heading" style="margin-top:0"><h2>Аккаунт</h2></div><p>${escapeHTML(currentUser?.display_name||currentUser?.username||"Пользователь")}</p><p class="muted">${isDirector()?"Директор":"Сотрудник"} · ${escapeHTML(currentUser?.username||"")}</p><div class="form-actions"><a class="btn secondary" href="logout.php" style="text-decoration:none;display:inline-flex;align-items:center">Выйти</a></div>`;
     overlayBody.appendChild(account);
 
-    if(isAdmin()&&!isDirector()){
-      const adminPanel=document.createElement("div");
-      adminPanel.className="panel";
-      adminPanel.id="adminManagementReportsPanel";
-      adminPanel.innerHTML='<div class="section-heading" style="margin-top:0"><div><h2>Отчёты координатора и постановка задач</h2><div class="form-note">Здесь отображаются только отчёты, одобренные директором. По ним администратор формирует новые задачи агентам.</div></div><span class="pill green">Администратор</span></div><div class="form-actions"><button class="btn secondary" id="adminReportsReload" type="button">Обновить список</button><span class="form-note" id="adminReportsMessage" role="status" aria-live="polite"></span></div><div id="adminReportsItems" style="display:grid;gap:10px;margin-top:12px"></div><div id="adminReportDetails" class="hidden" style="margin-top:14px"><div class="section-heading"><h3 id="adminReportHeading"></h3><button class="btn secondary small" id="adminReportHide" type="button">Закрыть</button></div><div class="form-note" id="adminReportInfo"></div><div id="adminReportSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-weight:700"></div><div id="adminStrategicPlan" class="panel hidden" style="margin:12px 0;background:#0b2118"><strong>Утверждённая стратегия и следующие поручения</strong><div id="adminStrategicPlanBody" style="white-space:pre-wrap;line-height:1.5;margin-top:8px"></div><div id="adminStrategicActions" style="display:grid;gap:8px;margin-top:10px"></div></div><div id="adminReportBody" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.6"></div><div class="form-actions"><button class="btn" id="adminTaskFormToggle" type="button">＋ Создать задачу по отчёту</button></div><div id="adminTaskForm" class="hidden"><label for="adminTaskAgent">Агент</label><select id="adminTaskAgent"></select><label for="adminTaskTitle">Название задачи</label><input id="adminTaskTitle" maxlength="255"><label for="adminTaskDescription">Описание и ожидаемый результат</label><textarea id="adminTaskDescription" rows="5" maxlength="20000"></textarea><label for="adminTaskPriority">Приоритет</label><select id="adminTaskPriority"><option value="Высокий">Высокий</option><option value="Средний" selected>Средний</option><option value="Низкий">Низкий</option></select><label for="adminTaskDueAt">Срок выполнения</label><input id="adminTaskDueAt" type="date"><div class="form-actions"><button class="btn" id="adminTaskSave" type="button">Создать задачу</button><button class="btn secondary" id="adminTaskCancel" type="button">Отмена</button></div><div class="form-note">Задача создаётся со статусом «Новая», связывается с одобренным отчётом и появляется в общей очереди Agent Hub. Сотрудник сможет взять её в работу по действующим правилам назначения.</div></div></div>';
-      overlayBody.appendChild(adminPanel);
+    if(isDirector()){
+      const dispatchPanel=document.createElement("div");
+      dispatchPanel.className="panel";
+      dispatchPanel.id="aiAdminDispatchPanel";
+      dispatchPanel.innerHTML='<div class="section-heading" style="margin-top:0"><div><h2>ИИ-администратор · распределение поручений</h2><div class="form-note">После одобрения отчёта администратор анализирует поручения и готовит проект распределения. Реальные задачи появятся у агентов только после твоего отдельного одобрения.</div></div><span class="pill green">Контроль директора</span></div><div class="form-actions"><button class="btn secondary" id="aiAdminDispatchReload" type="button">Обновить</button><span class="form-note" id="aiAdminDispatchMessage" role="status" aria-live="polite"></span></div><div id="aiAdminDispatchItems" style="display:grid;gap:10px;margin-top:12px"></div><div id="aiAdminDispatchDetail" class="hidden" style="margin-top:14px"><div class="section-heading"><h3 id="aiAdminDispatchTitle"></h3><button class="btn secondary small" id="aiAdminDispatchHide" type="button">Закрыть</button></div><div class="form-note" id="aiAdminDispatchMeta"></div><div id="aiAdminDispatchSummary" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-weight:700"></div><div class="panel" style="margin:12px 0;background:#0b2118"><strong>Утверждённый стратегический план</strong><div id="aiAdminDispatchPlan" style="white-space:pre-wrap;line-height:1.5;margin-top:8px"></div></div><div class="panel" style="margin:12px 0;background:#091b13"><strong>Предложение ИИ-администратора</strong><div id="aiAdminDispatchProposalSummary" style="white-space:pre-wrap;margin-top:8px"></div><div id="aiAdminDispatchTasks" style="display:grid;gap:8px;margin-top:10px"></div></div><div class="form-actions" id="aiAdminDispatchActions"></div><div class="form-note" id="aiAdminDispatchFeedback"></div></div>';
+      overlayBody.appendChild(dispatchPanel);
 
-      const adminMessage=adminPanel.querySelector("#adminReportsMessage");
-      const adminItems=adminPanel.querySelector("#adminReportsItems");
-      const adminDetails=adminPanel.querySelector("#adminReportDetails");
-      let activeApprovedReportId=0;
+      const dispatchMessage=dispatchPanel.querySelector("#aiAdminDispatchMessage");
+      const dispatchItems=dispatchPanel.querySelector("#aiAdminDispatchItems");
+      const dispatchDetail=dispatchPanel.querySelector("#aiAdminDispatchDetail");
+      let activeDispatchReportId=0;
+      let activeDispatch=null;
 
-      async function reloadAdminReports(){
-        adminItems.textContent="Загрузка одобренных отчётов…";
-        adminMessage.textContent="";
+      function dispatchStatusText(status){
+        return ({queued:"Ожидает обработки",proposed:"Ожидает одобрения директора",approved:"Распределение одобрено",rejected:"Возвращено на доработку",failed:"Ошибка обработки"})[status]||"Администратор ещё не запускался";
+      }
+
+      async function reloadAiAdminDispatches(){
+        dispatchItems.textContent="Загрузка одобренных отчётов…";
+        dispatchMessage.textContent="";
         try{
-          const response=await apiRequest("management_reports_admin",{},"GET");
-          const reports=Array.isArray(response.reports)?response.reports:[];
-          adminItems.replaceChildren();
-          if(!reports.length){adminItems.textContent="Одобренных отчётов пока нет.";return}
-          reports.forEach(report=>{
-            const card=document.createElement("article");
-            card.className="panel";
-            card.style.margin="0";
-            const heading=document.createElement("strong");
-            heading.textContent=String(report.title||("Отчёт №"+report.id));
-            const meta=document.createElement("div");
-            meta.className="form-note";
-            meta.textContent=(report.created_at||"")+" · связанных задач: "+Number(report.linked_tasks_count||0);
-            const summary=document.createElement("p");
-            summary.style.whiteSpace="pre-wrap";
-            summary.textContent=String(report.analysis_summary||"");
-            const open=document.createElement("button");
-            open.className="btn secondary small";
-            open.type="button";
-            open.textContent="Открыть отчёт";
-            open.addEventListener("click",()=>openAdminReport(Number(report.id)));
-            card.append(heading,meta,summary,open);
-            adminItems.appendChild(card);
+          const response=await apiRequest("management_admin_dispatch_list",{},"GET");
+          const items=Array.isArray(response.items)?response.items:[];
+          dispatchItems.replaceChildren();
+          if(!items.length){dispatchItems.textContent="Одобренных отчётов пока нет.";return}
+          items.forEach(item=>{
+            const card=document.createElement("article");card.className="panel";card.style.margin="0";
+            const title=document.createElement("strong");title.textContent=String(item.title||("Отчёт №"+item.report_id));
+            const meta=document.createElement("div");meta.className="form-note";
+            meta.textContent=String(item.created_at||"")+" · "+dispatchStatusText(item.dispatch_status);
+            const summary=document.createElement("p");summary.style.whiteSpace="pre-wrap";summary.textContent=String(item.analysis_summary||"");
+            const open=document.createElement("button");open.type="button";open.className="btn secondary small";open.textContent="Открыть распределение";
+            open.addEventListener("click",()=>openAiAdminDispatch(Number(item.report_id)));
+            card.append(title,meta,summary,open);dispatchItems.appendChild(card);
           });
         }catch(error){
-          adminItems.textContent="Не удалось загрузить одобренные отчёты.";
-          adminMessage.textContent=error?.message||"Ошибка API.";
+          dispatchItems.textContent="Не удалось загрузить отчёты.";
+          dispatchMessage.textContent=error?.message||"Ошибка API.";
         }
       }
 
-      async function openAdminReport(reportId){
-        adminMessage.textContent="Загружаю отчёт…";
+      async function openAiAdminDispatch(reportId){
+        dispatchMessage.textContent="Загружаю отчёт и предложение администратора…";
+        activeDispatchReportId=reportId;
         try{
           const response=await apiRequest("management_report_detail",{report_id:reportId});
           const report=response.report||{};
-          if(report.status!=="approved")throw new Error("Можно работать только с одобренным отчётом.");
-          activeApprovedReportId=Number(report.id)||0;
-          adminPanel.querySelector("#adminReportHeading").textContent=String(report.title||"Управленческий отчёт");
-          adminPanel.querySelector("#adminReportInfo").textContent="Одобрен директором · "+String(report.created_at||"");
-          adminPanel.querySelector("#adminReportSummary").textContent=String(report.analysis_summary||"");
-          adminPanel.querySelector("#adminReportBody").textContent=String(report.report_content||"");
-          const approvedPlan=response.strategic_plan||null;
-          const planBox=adminPanel.querySelector("#adminStrategicPlan");
-          const planBody=adminPanel.querySelector("#adminStrategicPlanBody");
-          const planActions=adminPanel.querySelector("#adminStrategicActions");
-          planActions.replaceChildren();
-          if(approvedPlan){
-            planBox.classList.remove("hidden");
-            planBody.textContent=(approvedPlan.status==="active"?"Действующий план директора\n\n":"План заменён более новой стратегией директора; не создавайте по нему новые поручения.\n\n")+String(approvedPlan.main_goal||"")
-              +(approvedPlan.current_stage?"\n\nТекущий этап: "+approvedPlan.current_stage:"")
-              +(Array.isArray(approvedPlan.directions)&&approvedPlan.directions.length?"\n\nНаправления:\n"+approvedPlan.directions.map(item=>"• "+String(item?.title||item)).join("\n"):"");
-            if(approvedPlan.status==="active"){
-            (Array.isArray(approvedPlan.next_actions)?approvedPlan.next_actions:[]).forEach((action,index)=>{
-              const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#091b13";
-              const title=document.createElement("strong");title.textContent=String(action.title||"Следующее поручение");
-              const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=String(action.description||"");
-              const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат: "+String(action.expected_result||"не указан");
-              const create=document.createElement("button");create.type="button";create.className="btn secondary small";create.textContent="Подготовить задачу";
-              create.addEventListener("click",()=>{
-                adminPanel.querySelector("#adminTaskTitle").value=String(action.title||"");
-                adminPanel.querySelector("#adminTaskDescription").value=String(action.description||"")+(action.expected_result?"\n\nОжидаемый результат: "+String(action.expected_result):"");
-                if(action.recommended_agent_id)adminPanel.querySelector("#adminTaskAgent").value=String(action.recommended_agent_id);
-                adminPanel.querySelector("#adminTaskPriority").value=String(action.priority||"Средний");
-                const dueDate=new Date();dueDate.setDate(dueDate.getDate()+Math.max(0,Number(action.due_in_days)||7));
-                adminPanel.querySelector("#adminTaskDueAt").value=dueDate.getFullYear()+"-"+String(dueDate.getMonth()+1).padStart(2,"0")+"-"+String(dueDate.getDate()).padStart(2,"0");
-                adminPanel.querySelector("#adminTaskForm").classList.remove("hidden");
-                adminPanel.querySelector("#adminTaskForm").scrollIntoView({behavior:"smooth",block:"nearest"});
-              });
-              card.append(title,description,expected,create);planActions.appendChild(card);
-            });
-            }else{
-              const note=document.createElement("div");note.className="form-note";note.textContent="Используйте действующую стратегию директора. Этот отчёт можно изучить, но его старые поручения больше не предлагаются к созданию.";planActions.appendChild(note);
-            }
-          }else{planBox.classList.add("hidden");}
-          const agentSelect=adminPanel.querySelector("#adminTaskAgent");
-          agentSelect.replaceChildren();
-          Object.entries(agents).filter(([key,agent])=>Number(agent.dbId)>0).forEach(([key,agent])=>{
-            const option=document.createElement("option");
-            option.value=String(agent.dbId);
-            option.textContent=String(agent.name||key);
-            agentSelect.appendChild(option);
+          if(report.status!=="approved")throw new Error("Можно рассматривать только одобренный отчёт.");
+          activeDispatch=response.admin_dispatch||null;
+          dispatchPanel.querySelector("#aiAdminDispatchTitle").textContent=String(report.title||("Отчёт №"+reportId));
+          dispatchPanel.querySelector("#aiAdminDispatchMeta").textContent="Отчёт одобрен директором · "+String(report.created_at||"")+" · "+dispatchStatusText(activeDispatch?.status);
+          dispatchPanel.querySelector("#aiAdminDispatchSummary").textContent=String(report.analysis_summary||"");
+          const plan=response.strategic_plan||{};
+          dispatchPanel.querySelector("#aiAdminDispatchPlan").textContent=String(plan.main_goal||"")+ (plan.current_stage?"\n\nТекущий этап: "+plan.current_stage:"") + (Array.isArray(plan.directions)&&plan.directions.length?"\n\nНаправления:\n"+plan.directions.map(x=>"• "+String(x?.title||x)).join("\n"):"");
+          const proposal=activeDispatch?.proposal||{};
+          dispatchPanel.querySelector("#aiAdminDispatchProposalSummary").textContent=String(proposal.summary||activeDispatch?.error_message||"ИИ-администратор ещё не подготовил предложение.");
+          const tasksBox=dispatchPanel.querySelector("#aiAdminDispatchTasks");tasksBox.replaceChildren();
+          (Array.isArray(proposal.tasks)?proposal.tasks:[]).forEach((task,index)=>{
+            const card=document.createElement("article");card.className="panel";card.style.margin="0";card.style.background="#10251b";
+            const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
+            const agent=document.createElement("div");agent.className="form-note";agent.textContent="Исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · Приоритет: "+String(task.priority||"Средний")+" · Срок: "+String(task.due_in_days||7)+" дн.";
+            const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=String(task.description||"");
+            const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат: "+String(task.expected_result||"не указан");
+            const rationale=document.createElement("div");rationale.className="form-note";rationale.textContent="Почему выбран агент: "+String(task.rationale||"не указано");
+            card.append(title,agent,description,expected,rationale);tasksBox.appendChild(card);
           });
-          adminPanel.querySelector("#adminTaskSave").disabled=!agentSelect.options.length;
-          const taskToggle=adminPanel.querySelector("#adminTaskFormToggle");
-          taskToggle.disabled=!!approvedPlan&&approvedPlan.status!=="active";
-          if(taskToggle.disabled)taskToggle.textContent="Стратегия заменена директором";
-          else taskToggle.textContent="＋ Создать задачу по отчёту";
-          adminDetails.classList.remove("hidden");
-          adminPanel.querySelector("#adminTaskForm").classList.add("hidden");
-          adminMessage.textContent=agentSelect.options.length?"":"Нет доступных агентов для назначения.";
-          adminDetails.scrollIntoView({behavior:"smooth",block:"nearest"});
-        }catch(error){adminMessage.textContent=error?.message||"Не удалось открыть отчёт."}
+          const actions=dispatchPanel.querySelector("#aiAdminDispatchActions");actions.replaceChildren();
+          const feedback=dispatchPanel.querySelector("#aiAdminDispatchFeedback");feedback.textContent=String(activeDispatch?.review_comment||activeDispatch?.error_message||"");
+          if(!activeDispatch||["failed","rejected","queued"].includes(activeDispatch.status)){
+            const run=document.createElement("button");run.type="button";run.className="btn";run.textContent=activeDispatch?.status==="rejected"?"Запросить доработку у ИИ-администратора":"Запустить ИИ-администратора";
+            run.addEventListener("click",async()=>{
+              run.disabled=true;dispatchMessage.textContent="ИИ-администратор анализирует поручения…";
+              try{
+                await apiRequest("management_admin_dispatch_run",{report_id:activeDispatchReportId});
+                await refreshData(false);await openAiAdminDispatch(activeDispatchReportId);await reloadAiAdminDispatches();
+                dispatchMessage.textContent="Предложение ИИ-администратора подготовлено.";
+              }catch(error){dispatchMessage.textContent=error?.message||"Не удалось запустить администратора."}
+              finally{run.disabled=false}
+            });
+            actions.appendChild(run);
+          }else if(activeDispatch.status==="proposed"){
+            const approve=document.createElement("button");approve.type="button";approve.className="btn";approve.textContent="Одобрить распределение и создать задачи";
+            approve.addEventListener("click",async()=>{
+              if(!confirm("Одобрить распределение? После подтверждения задачи появятся в карточках выбранных агентов."))return;
+              approve.disabled=true;dispatchMessage.textContent="Публикую задачи…";
+              try{
+                const result=await apiRequest("management_admin_dispatch_review",{dispatch_id:activeDispatch.id,decision:"approved"});
+                await refreshData(false);await openAiAdminDispatch(activeDispatchReportId);await reloadAiAdminDispatches();
+                dispatchMessage.textContent=result.message||"Задачи опубликованы.";
+              }catch(error){dispatchMessage.textContent=error?.message||"Не удалось одобрить распределение."}
+              finally{approve.disabled=false}
+            });
+            const reject=document.createElement("button");reject.type="button";reject.className="btn secondary";reject.textContent="Вернуть на доработку";
+            reject.addEventListener("click",async()=>{
+              const comment=prompt("Что нужно исправить в распределении?")||"";
+              reject.disabled=true;
+              try{
+                await apiRequest("management_admin_dispatch_review",{dispatch_id:activeDispatch.id,decision:"rejected",comment});
+                await openAiAdminDispatch(activeDispatchReportId);await reloadAiAdminDispatches();
+                dispatchMessage.textContent="Распределение возвращено ИИ-администратору.";
+              }catch(error){dispatchMessage.textContent=error?.message||"Не удалось вернуть распределение."}
+              finally{reject.disabled=false}
+            });
+            actions.append(approve,reject);
+          }else if(activeDispatch.status==="approved"){
+            const note=document.createElement("div");note.className="form-note";note.textContent="Директор уже одобрил это распределение. Повторное создание задач заблокировано.";
+            actions.appendChild(note);
+          }
+          dispatchDetail.classList.remove("hidden");
+          dispatchMessage.textContent="";
+          dispatchDetail.scrollIntoView({behavior:"smooth",block:"nearest"});
+        }catch(error){dispatchMessage.textContent=error?.message||"Не удалось открыть распределение."}
       }
 
-      adminPanel.querySelector("#adminReportsReload").addEventListener("click",reloadAdminReports);
-      adminPanel.querySelector("#adminReportHide").addEventListener("click",()=>adminDetails.classList.add("hidden"));
-      adminPanel.querySelector("#adminTaskFormToggle").addEventListener("click",()=>adminPanel.querySelector("#adminTaskForm").classList.toggle("hidden"));
-      adminPanel.querySelector("#adminTaskCancel").addEventListener("click",()=>adminPanel.querySelector("#adminTaskForm").classList.add("hidden"));
-      adminPanel.querySelector("#adminTaskSave").addEventListener("click",async()=>{
-        const title=adminPanel.querySelector("#adminTaskTitle").value.trim();
-        const description=adminPanel.querySelector("#adminTaskDescription").value.trim();
-        const assignedAgentId=Number(adminPanel.querySelector("#adminTaskAgent").value);
-        const priority=adminPanel.querySelector("#adminTaskPriority").value;
-        const dueDate=adminPanel.querySelector("#adminTaskDueAt").value;
-        if(!activeApprovedReportId||!assignedAgentId||!title||!description){
-          adminMessage.textContent="Заполните название, описание и выберите агента.";
-          return;
-        }
-        const button=adminPanel.querySelector("#adminTaskSave");
-        button.disabled=true;
-        try{
-          await apiRequest("save_task",{
-            title,description,status:"new",priority,
-            assigned_agent_id:assignedAgentId,
-            due_at:dueDate?dueDate+" 23:59:59":null,
-            management_report_id:activeApprovedReportId
-          });
-          adminPanel.querySelector("#adminTaskTitle").value="";
-          adminPanel.querySelector("#adminTaskDescription").value="";
-          adminPanel.querySelector("#adminTaskForm").classList.add("hidden");
-          await refreshData(false);
-          adminMessage.textContent="Задача создана и связана с одобренным отчётом.";
-          showToast("Задача добавлена в Agent Hub.");
-          await reloadAdminReports();
-        }catch(error){adminMessage.textContent=error?.message||"Не удалось создать задачу."}
-        finally{button.disabled=false}
-      });
-      reloadAdminReports();
+      dispatchPanel.querySelector("#aiAdminDispatchReload").addEventListener("click",reloadAiAdminDispatches);
+      dispatchPanel.querySelector("#aiAdminDispatchHide").addEventListener("click",()=>dispatchDetail.classList.add("hidden"));
+      reloadAiAdminDispatches();
     }
 
     if(isDirector()){
