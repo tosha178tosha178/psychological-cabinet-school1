@@ -1415,7 +1415,7 @@ function addOverlayActions(section){
       reportsPanel.id="coordinatorReportsPanel";
       reportsPanel.innerHTML=`
         <div class="section-heading" style="margin-top:0">
-          <div><h2>Управленческие отчёты координатора</h2><div class="form-note">Координатор анализирует только одобренные директором результаты завершённых задач. Каждый новый отчёт сначала поступает директору на рассмотрение.</div></div>
+          <div><h2>Управленческие отчёты координатора</h2><div class="form-note">Координатор анализирует всех агентов и все задачи сети. Выполненной работой считаются только результаты завершённых задач, одобренные директором. Каждый новый отчёт сначала поступает директору на рассмотрение.</div></div>
           <span class="pill green">GigaChat</span>
         </div>
         <div class="form-actions" style="margin-top:8px">
@@ -1538,7 +1538,7 @@ function addOverlayActions(section){
       });
 
       reportGenerate.addEventListener("click",async()=>{
-        if(!confirm("Координатор проанализирует одобренные результаты завершённых задач. Сформировать отчёт?"))return;
+        if(!confirm("Координатор проанализирует всех агентов, все задачи и отдельно одобренные директором результаты завершённых задач. Сформировать общий отчёт?"))return;
         reportGenerate.disabled=true;
         reportStatus.textContent="Координатор анализирует результаты. Это может занять некоторое время…";
         try{
