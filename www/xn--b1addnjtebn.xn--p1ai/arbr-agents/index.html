@@ -1513,7 +1513,11 @@ function addOverlayActions(section){
         const title=strategyPanel.querySelector("#directorStrategyTitle").value.trim();
         const main_goal=strategyPanel.querySelector("#directorStrategyGoal").value.trim();
         const current_stage=strategyPanel.querySelector("#directorStrategyStage").value.trim();
-        const directions=strategyPanel.querySelector("#directorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map(value=>({title:value,objective:"",success_metric:""}));
+        const previousDirections=Array.isArray(currentDirectorStrategy?.directions)?currentDirectorStrategy.directions:[];
+        const directions=strategyPanel.querySelector("#directorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map((value,index)=>{
+          const previous=previousDirections.find(item=>String(item?.title||"")===value)||previousDirections[index]||{};
+          return {title:value,objective:String(previous.objective||""),success_metric:String(previous.success_metric||"")};
+        });
         if(!main_goal||!directions.length){
           directorStrategyMessage.textContent="Укажите главную цель и хотя бы одно стратегическое направление.";
           return;
@@ -1523,7 +1527,7 @@ function addOverlayActions(section){
         directorStrategyMessage.textContent="Сохраняю новую стратегическую версию…";
         try{
           await apiRequest("management_strategy_save",{
-            strategic_plan:{title,main_goal,current_stage,directions,next_actions:[]}
+            strategic_plan:{title,main_goal,current_stage,directions,next_actions:Array.isArray(currentDirectorStrategy?.next_actions)?currentDirectorStrategy.next_actions:[]}
           });
           directorStrategyEditor.classList.add("hidden");
           directorStrategyMessage.textContent="Новая цель директора сохранена.";
@@ -1628,6 +1632,7 @@ function addOverlayActions(section){
         }
       }
 
+      let coordinatorReportDirectionsMetadata=[];
       function createCoordinatorStrategyAction(action={}){
         const card=document.createElement("article");
         card.className="panel";
@@ -1684,7 +1689,10 @@ function addOverlayActions(section){
 
       function collectCoordinatorStrategy(reportId){
         const root=reportsPanel.querySelector("#coordinatorStrategicPlanEditor");
-        const directions=root.querySelector("#coordinatorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map(value=>({title:value,objective:"",success_metric:""}));
+        const directions=root.querySelector("#coordinatorStrategyDirections").value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).map((value,index)=>{
+          const previous=coordinatorReportDirectionsMetadata.find(item=>String(item?.title||"")===value)||coordinatorReportDirectionsMetadata[index]||{};
+          return {title:value,objective:String(previous.objective||""),success_metric:String(previous.success_metric||"")};
+        });
         const next_actions=Array.from(root.querySelectorAll("#coordinatorStrategyActions article")).map(card=>({
           title:card.querySelector('[data-field="title"]').value.trim(),
           description:card.querySelector('[data-field="description"]').value.trim(),
@@ -1715,6 +1723,7 @@ function addOverlayActions(section){
         const status=reportsPanel.querySelector("#coordinatorStrategyMessage");
         status.textContent="Сохраняю правки директора…";
         await apiRequest("management_report_strategy_save",data);
+        coordinatorReportDirectionsMetadata=data.strategic_plan.directions;
         status.textContent="Правки сохранены.";
       }
 
@@ -1730,7 +1739,8 @@ function addOverlayActions(section){
             planEditor.querySelector("#coordinatorStrategyTitle").value=String(plan.title||"Стратегический план ARBR");
             planEditor.querySelector("#coordinatorStrategyGoal").value=String(plan.main_goal||"");
             planEditor.querySelector("#coordinatorStrategyStage").value=String(plan.current_stage||"");
-            planEditor.querySelector("#coordinatorStrategyDirections").value=(Array.isArray(plan.directions)?plan.directions:[]).map(item=>String(item?.title||item)).join("\n");
+            coordinatorReportDirectionsMetadata=Array.isArray(plan.directions)?plan.directions:[];
+            planEditor.querySelector("#coordinatorStrategyDirections").value=coordinatorReportDirectionsMetadata.map(item=>String(item?.title||item)).join("\n");
             renderCoordinatorStrategyActions(plan.next_actions||[]);
             planEditor.classList.remove("hidden");
           }else{
