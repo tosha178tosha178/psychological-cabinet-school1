@@ -34,9 +34,12 @@ final class CloudRuProvider implements AIProvider
         $connectTimeout = defined('ARBR_GIGACHAT_CONNECT_TIMEOUT')
             ? max(5, (int) ARBR_GIGACHAT_CONNECT_TIMEOUT)
             : 15;
+        // Управленческий отчёт содержит JSON-план и подробный аналитический текст.
+        // Малый лимит обрезает ответ до стратегического плана, поэтому держим
+        // достаточный объём генерации даже при старом низком значении в конфигурации.
         $maxTokens = defined('ARBR_GIGACHAT_MAX_TOKENS')
-            ? max(64, min(4096, (int) ARBR_GIGACHAT_MAX_TOKENS))
-            : 1200;
+            ? max(3072, min(4096, (int) ARBR_GIGACHAT_MAX_TOKENS))
+            : 4096;
 
         $payload = [
             'model' => $model,
@@ -120,6 +123,7 @@ final class CloudRuProvider implements AIProvider
                 'completion_tokens' => (int) ($usage['completion_tokens'] ?? 0),
                 'total_tokens' => (int) ($usage['total_tokens'] ?? 0),
             ],
+            'finish_reason' => (string) ($decoded['choices'][0]['finish_reason'] ?? ''),
         ];
     }
 }
