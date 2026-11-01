@@ -1387,14 +1387,37 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
             $agentMap[(int)$agent['id']] = $agent;
         }
         $normalized = [];
+        $rejected = [
+            'non_object' => 0,
+            'missing_title' => 0,
+            'missing_description' => 0,
+            'missing_or_invalid_agent' => 0,
+        ];
+        $receivedAgentIds = [];
+        $receivedTaskKeys = [];
         foreach (array_slice($rawTasks, 0, 15) as $index => $item) {
             if (!is_array($item)) {
+                $rejected['non_object']++;
                 continue;
             }
+            $receivedTaskKeys[] = implode(',', array_slice(array_map('strval', array_keys($item)), 0, 12));
             $title = apiText($item['title'] ?? '', 255);
             $description = apiText($item['description'] ?? '', 5000);
             $expected = apiText($item['expected_result'] ?? '', 1500);
-            $agentId = apiId($item['assigned_agent_id'] ?? null);
+            $agentValue = $item['assigned_agent_id'] ?? null;
+            $agentId = apiId($agentValue);
+            if ($agentValue !== null) {
+                $receivedAgentIds[] = is_scalar($agentValue) ? (string)$agentValue : gettype($agentValue);
+            }
+            if ($title === '') {
+                $rejected['missing_title']++;
+            }
+            if ($description === '') {
+                $rejected['missing_description']++;
+            }
+            if (!$agentId || !isset($agentMap[$agentId])) {
+                $rejected['missing_or_invalid_agent']++;
+            }
             if ($title === '' || $description === '' || !$agentId || !isset($agentMap[$agentId])) {
                 continue;
             }
@@ -1415,7 +1438,21 @@ function arbrManagementAdminDispatchRun(PDO $db, int $dispatchId, string $direct
             ];
         }
         if (!$normalized) {
-            throw new RuntimeException('ИИ-администратор не вернул ни одного корректного поручения с существующим агентом-исполнителем.');
+            $eligibleIds = array_values(array_map('intval', array_keys($agentMap)));
+            $diagnostics = [
+                'expected_actions' => count($plan['next_actions']),
+                'raw_tasks' => count($rawTasks),
+                'normalized_tasks' => 0,
+                'rejected' => $rejected,
+                'received_assigned_agent_ids' => array_slice(array_values(array_unique($receivedAgentIds)), 0, 15),
+                'eligible_agent_ids' => $eligibleIds,
+                'task_object_keys' => array_slice(array_values(array_unique($receivedTaskKeys)), 0, 5),
+                'finish_reason' => apiText($answer['finish_reason'] ?? '', 40),
+            ];
+            throw new RuntimeException(
+                'ИИ-администратор не вернул корректных поручений. Диагностика: '
+                . json_encode($diagnostics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            );
         }
         $sourceIndexes = array_values(array_unique(array_column($normalized, 'source_action_index')));
         if (count($normalized) !== count($plan['next_actions']) || count($sourceIndexes) !== count($plan['next_actions'])) {
