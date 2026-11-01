@@ -1340,10 +1340,13 @@ function addOverlayActions(section){
             const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
             const agent=document.createElement("div");agent.className="form-note";agent.textContent="Исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · Приоритет: "+String(task.priority||"Средний")+" · Срок: "+String(task.due_in_days||7)+" дн.";
             const initiative=document.createElement("div");initiative.className="form-note";initiative.textContent="Инициатива: "+String(task.initiative_title||"Без группы")+" · Тип работы: "+String(task.work_type||"analysis");
+            const initiativeGoal=document.createElement("div");initiativeGoal.className="form-note";initiativeGoal.textContent="Цель инициативы: "+String(task.initiative_goal||"не указана");
+            const initiativeOutcome=document.createElement("div");initiativeOutcome.className="form-note";initiativeOutcome.textContent="Общий результат инициативы: "+String(task.initiative_expected_outcome||"не указан");
+            const initiativeProblem=document.createElement("div");initiativeProblem.className="form-note";initiativeProblem.textContent="Основание: "+String(task.initiative_problem||"не указано");
             const description=document.createElement("p");description.style.whiteSpace="pre-wrap";description.textContent=String(task.description||"");
-            const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат: "+String(task.expected_result||"не указан");
+            const expected=document.createElement("div");expected.className="form-note";expected.textContent="Ожидаемый результат задачи: "+String(task.expected_result||"не указан");
             const rationale=document.createElement("div");rationale.className="form-note";rationale.textContent="Почему выбран агент: "+String(task.rationale||"не указано");
-            card.append(title,initiative,agent,description,expected,rationale);tasksBox.appendChild(card);
+            card.append(title,initiative,initiativeGoal,initiativeOutcome,initiativeProblem,agent,description,expected,rationale);tasksBox.appendChild(card);
           });
           const actions=dispatchPanel.querySelector("#aiAdminDispatchActions");actions.replaceChildren();
           const feedback=dispatchPanel.querySelector("#aiAdminDispatchFeedback");feedback.textContent=String(activeDispatch?.review_comment||activeDispatch?.error_message||"");
@@ -2846,9 +2849,11 @@ async function loadAdminAgentDispatchWork(){
       row.style.display="block";row.style.padding="10px 0";
       const title=document.createElement("strong");title.textContent=(index+1)+". "+String(task.title||"Поручение");
       const initiative=document.createElement("div");initiative.className="form-note";initiative.textContent="Инициатива: "+String(task.initiative_title||"Без группы")+" · Тип работы: "+String(task.work_type||"analysis");
+      const initiativeGoal=document.createElement("div");initiativeGoal.className="form-note";initiativeGoal.textContent="Цель инициативы: "+String(task.initiative_goal||"не указана");
+      const initiativeOutcome=document.createElement("div");initiativeOutcome.className="form-note";initiativeOutcome.textContent="Общий результат: "+String(task.initiative_expected_outcome||"не указан");
       const owner=document.createElement("div");owner.className="form-note";owner.textContent="Предлагаемый исполнитель: "+String(task.assigned_agent_name||("ID "+task.assigned_agent_id))+" · "+String(task.priority||"Средний");
       const desc=document.createElement("div");desc.className="detail-copy";desc.style.whiteSpace="pre-wrap";desc.textContent=String(task.description||"");
-      row.append(title,initiative,owner,desc);target.appendChild(row);
+      row.append(title,initiative,initiativeGoal,initiativeOutcome,owner,desc);target.appendChild(row);
     });
     if(dispatch?.status==="approved"&&Array.isArray(dispatch.created_task_ids)&&dispatch.created_task_ids.length){
       const done=document.createElement("div");done.className="form-note";done.textContent="Директор одобрил распределение. Созданы задачи № "+dispatch.created_task_ids.join(", ")+".";
