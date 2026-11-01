@@ -96,8 +96,16 @@ try {
         arbrAiResponse(['ok' => false, 'error' => 'Подождите несколько секунд перед следующим анализом.'], 429);
     }
 
-    $topic = trim((string) ($input['topic'] ?? ''));
-    $report = trim((string) ($input['report'] ?? ''));
+    if (
+        (isset($input['topic']) && !is_string($input['topic']))
+        || !isset($input['report'])
+        || !is_string($input['report'])
+    ) {
+        arbrAiResponse(['ok' => false, 'error' => 'Тема и материалы должны быть обычным текстом.'], 400);
+    }
+
+    $topic = trim($input['topic'] ?? '');
+    $report = trim($input['report']);
 
     if (function_exists('mb_strlen')) {
         $reportLength = mb_strlen($report, 'UTF-8');
