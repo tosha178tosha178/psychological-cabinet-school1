@@ -2043,9 +2043,10 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
             $adminDispatchStatus = 'no_actions';
         } else {
             try {
-                $dispatchId = arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
-                $dispatchResult = arbrManagementAdminDispatchRun($db, $dispatchId);
-                $adminDispatchStatus = (string)($dispatchResult['status'] ?? 'proposed');
+                // Director approval queues the administrator's assignment only.
+                // The AI administrator is launched separately by an explicit director action.
+                arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
+                $adminDispatchStatus = 'queued';
             } catch (Throwable $dispatchError) {
                 $adminDispatchError = apiText($dispatchError->getMessage(), 1000);
                 error_log('[ARBR AI administrator dispatch] ' . get_class($dispatchError) . ': ' . $dispatchError->getMessage());
@@ -2064,9 +2065,11 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
         'message' => $decision === 'approved'
             ? ($adminDispatchStatus === 'no_actions'
                 ? 'Отчёт одобрен. Координатор не выявил новых поручений; текущая работа продолжается без создания искусственных задач.'
-                : ($adminDispatchStatus === 'proposed'
-                    ? 'Отчёт одобрен. ИИ-администратор подготовил распределение для проверки директором.'
-                    : 'Отчёт одобрен. Поручение передано ИИ-администратору, но подготовка распределения требует повторного запуска.'))
+                : ($adminDispatchStatus === 'queued'
+                    ? 'Отчёт одобрен. ИИ-администратору создано поручение. Запустите ИИ-распределитель отдельно в разделе «Инструменты ARBR».'
+                    : ($adminDispatchStatus === 'proposed'
+                        ? 'ИИ-администратор уже подготовил распределение для проверки директором.'
+                        : 'Отчёт одобрен, но поручение администратору не удалось создать. Проверьте журнал ошибок.')))
             : 'Отчёт отклонён директором.',
     ]);
 }
