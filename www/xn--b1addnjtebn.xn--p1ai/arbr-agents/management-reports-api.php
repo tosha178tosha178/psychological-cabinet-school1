@@ -719,6 +719,11 @@ function arbrManagementReportDecodeJsonObject(string $raw): array
     $lastError = json_last_error();
     $lastErrorMessage = json_last_error_msg();
 
+    if ($lastError === JSON_ERROR_NONE && !str_starts_with(ltrim($candidate), '{')) {
+        $lastError = JSON_ERROR_SYNTAX;
+        $lastErrorMessage = 'Root JSON value is not an object';
+    }
+
     if ($lastError === JSON_ERROR_NONE && is_array($decoded) && str_starts_with(ltrim($candidate), '{')) {
         return [
             'decoded' => $decoded,
@@ -797,8 +802,10 @@ function arbrManagementReportDecodeJsonObject(string $raw): array
             }
         }
 
-        $lastError = $itemError;
-        $lastErrorMessage = $itemErrorMessage;
+        if ($itemError !== JSON_ERROR_NONE) {
+            $lastError = $itemError;
+            $lastErrorMessage = $itemErrorMessage;
+        }
     }
 
     return [
