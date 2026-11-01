@@ -1210,6 +1210,97 @@ function addOverlayActions(section){
     overlayBody.appendChild(account);
 
     if(isDirector()){
+      const aiPanel=document.createElement("div");
+      aiPanel.className="panel";
+      aiPanel.id="arbrAiPanel";
+      aiPanel.innerHTML=`
+        <div class="section-heading" style="margin-top:0">
+          <div><h2>ARBR AI · Независимый аналитик</h2><div class="form-note">Первый запуск: передайте отчёт или материалы для независимого анализа. Исходные данные Agent Hub не изменяются, ответ пока не сохраняется в истории.</div></div>
+          <span class="pill green">GigaChat</span>
+        </div>
+        <label for="arbrAiTopic">Тема анализа (необязательно)</label>
+        <input id="arbrAiTopic" maxlength="300" placeholder="Например: оценка работы мультиагентной сети за неделю">
+        <label for="arbrAiReport">Отчёт или материалы</label>
+        <textarea id="arbrAiReport" rows="9" maxlength="30000" placeholder="Вставьте сюда отчёт одного или нескольких агентов. Не вставляйте пароли, API-ключи и другие секреты."></textarea>
+        <div class="form-note">Лимит: 30 000 символов. Запрос запускается вручную и расходует токены Cloud.ru.</div>
+        <div class="form-actions">
+          <button class="btn" id="arbrAiRun" type="button">Запустить анализ</button>
+          <span class="form-note" id="arbrAiStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div id="arbrAiOutput" class="panel hidden" style="margin:14px 0 0;background:#091b13">
+          <div class="section-heading" style="margin-top:0"><h3 style="margin:0;font-size:16px">Аналитическое заключение</h3></div>
+          <div class="form-note" id="arbrAiMeta"></div>
+          <div id="arbrAiAnalysis" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;line-height:1.6"></div>
+        </div>
+      `;
+      overlayBody.appendChild(aiPanel);
+
+      const aiRunButton=aiPanel.querySelector("#arbrAiRun");
+      const aiStatus=aiPanel.querySelector("#arbrAiStatus");
+      const aiOutput=aiPanel.querySelector("#arbrAiOutput");
+      const aiAnalysis=aiPanel.querySelector("#arbrAiAnalysis");
+      const aiMeta=aiPanel.querySelector("#arbrAiMeta");
+
+      aiRunButton.addEventListener("click",async()=>{
+        const topic=aiPanel.querySelector("#arbrAiTopic").value.trim();
+        const report=aiPanel.querySelector("#arbrAiReport").value.trim();
+
+        if(!report){
+          aiStatus.textContent="Сначала вставьте материалы для анализа.";
+          return;
+        }
+        if(!csrfToken){
+          aiStatus.textContent="Не найден CSRF-токен. Обновите страницу.";
+          return;
+        }
+
+        aiRunButton.disabled=true;
+        aiStatus.textContent="ARBR AI анализирует материалы…";
+        aiOutput.classList.add("hidden");
+
+        try{
+          const response=await fetch("ai-api.php",{
+            method:"POST",
+            credentials:"same-origin",
+            cache:"no-store",
+            headers:{
+              "Accept":"application/json",
+              "Content-Type":"application/json;charset=UTF-8",
+              "X-CSRF-TOKEN":csrfToken
+            },
+            body:JSON.stringify({
+              action:"analyze",
+              topic,
+              report,
+              csrf:csrfToken
+            })
+          });
+          let payload;
+          try{payload=await response.json()}
+          catch(error){throw new Error("Сервер вернул некорректный ответ.")}
+          if(!response.ok||payload?.ok!==true){
+            throw new Error(payload?.error||`Ошибка сервера HTTP ${response.status}.`);
+          }
+
+          aiAnalysis.textContent=String(payload.analysis||"Модель не вернула текст заключения.");
+          const usage=payload.usage||{};
+          aiMeta.textContent=[
+            String(payload.model||"Модель не указана"),
+            `Токены: ${Number(usage.total_tokens||0).toLocaleString("ru-RU")}`,
+            `Инструкция: ${String(payload.instruction_version||"—")}`,
+            "Ответ не сохранён"
+          ].join(" · ");
+          aiOutput.classList.remove("hidden");
+          aiStatus.textContent="Анализ завершён.";
+        }catch(error){
+          aiStatus.textContent=error?.message||"Не удалось выполнить анализ.";
+        }finally{
+          aiRunButton.disabled=false;
+        }
+      });
+    }
+
+    if(isDirector()){
       const requests=document.createElement("div");
       requests.className="panel";
       requests.id="passwordResetRequestsPanel";
