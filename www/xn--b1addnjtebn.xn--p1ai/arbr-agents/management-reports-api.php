@@ -47,6 +47,10 @@ function arbrManagementPlanNormalize(array $plan, array $agents = []): array
 {
     $agentMap = [];
     foreach ($agents as $agent) {
+        $agentKey = strtolower((string)($agent['agent_key'] ?? ''));
+        if (!in_array($agentKey, ['technical', 'community', 'finance'], true)) {
+            continue;
+        }
         $agentMap[(int)($agent['id'] ?? 0)] = (string)($agent['name'] ?? '');
     }
 
@@ -890,7 +894,7 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
         $answer = $provider->complete($systemPrompt, $userPrompt);
         $report = arbrManagementReportParseAiResult($answer);
         $strategicPlan = arbrManagementPlanNormalize((array)($report['strategic_plan'] ?? []), $agentInventory);
-        if ($strategicPlan['main_goal'] === '' || !$strategicPlan['directions'] || !$strategicPlan['next_actions']) {
+        if ($strategicPlan['main_goal'] === '' || !$strategicPlan['directions']) {
             $finishReason = (string)($answer['finish_reason'] ?? '');
             if ($finishReason === 'length') {
                 throw new RuntimeException('Ответ координатора был обрезан из-за лимита генерации. Повышен лимит ответа; повторите запуск через минуту.');
@@ -2019,14 +2023,26 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
     $adminDispatchStatus = null;
     $adminDispatchError = null;
     if ($decision === 'approved') {
-        try {
-            $dispatchId = arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
-            $dispatchResult = arbrManagementAdminDispatchRun($db, $dispatchId);
-            $adminDispatchStatus = (string)($dispatchResult['status'] ?? 'proposed');
-        } catch (Throwable $dispatchError) {
-            $adminDispatchError = apiText($dispatchError->getMessage(), 1000);
-            error_log('[ARBR AI administrator dispatch] ' . get_class($dispatchError) . ': ' . $dispatchError->getMessage());
-            $adminDispatchStatus = 'failed';
+        $actionsStmt = $db->prepare(
+            'SELECT next_actions_json
+             FROM arbr_strategic_plans
+             WHERE source_report_id = :report_id AND status = "active"
+             ORDER BY id DESC LIMIT 1'
+        );
+        $actionsStmt->execute([':report_id' => $reportId]);
+        $approvedActions = json_decode((string)$actionsStmt->fetchColumn(), true);
+        if (!is_array($approvedActions) || !$approvedActions) {
+            $adminDispatchStatus = 'no_actions';
+        } else {
+            try {
+                $dispatchId = arbrManagementAdminDispatchCreate($db, $reportId, (int)$user['id']);
+                $dispatchResult = arbrManagementAdminDispatchRun($db, $dispatchId);
+                $adminDispatchStatus = (string)($dispatchResult['status'] ?? 'proposed');
+            } catch (Throwable $dispatchError) {
+                $adminDispatchError = apiText($dispatchError->getMessage(), 1000);
+                error_log('[ARBR AI administrator dispatch] ' . get_class($dispatchError) . ': ' . $dispatchError->getMessage());
+                $adminDispatchStatus = 'failed';
+            }
         }
     }
 
@@ -2038,9 +2054,11 @@ function arbrManagementReportReview(PDO $db, array $user, array $input): never
         'admin_dispatch_status' => $adminDispatchStatus,
         'admin_dispatch_error' => $adminDispatchError,
         'message' => $decision === 'approved'
-            ? ($adminDispatchStatus === 'proposed'
-                ? 'Отчёт одобрен. ИИ-администратор подготовил распределение для проверки директором.'
-                : 'Отчёт одобрен. Поручение передано ИИ-администратору, но подготовка распределения требует повторного запуска.')
+            ? ($adminDispatchStatus === 'no_actions'
+                ? 'Отчёт одобрен. Координатор не выявил новых поручений; текущая работа продолжается без создания искусственных задач.'
+                : ($adminDispatchStatus === 'proposed'
+                    ? 'Отчёт одобрен. ИИ-администратор подготовил распределение для проверки директором.'
+                    : 'Отчёт одобрен. Поручение передано ИИ-администратору, но подготовка распределения требует повторного запуска.'))
             : 'Отчёт отклонён директором.',
     ]);
 }
