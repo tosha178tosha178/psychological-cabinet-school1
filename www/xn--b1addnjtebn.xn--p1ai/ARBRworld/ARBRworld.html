@@ -602,9 +602,12 @@ textarea.field{min-height:90px;resize:vertical}
 .arbr-realm-popup-container .maplibregl-popup-content{padding:12px 14px;background:#10251b;border:1px solid rgba(215,189,121,.72);border-radius:10px;box-shadow:0 0 24px rgba(0,0,0,.55),0 0 18px rgba(93,151,91,.16);}
 .arbr-realm-popup-container .maplibregl-popup-tip{border-top-color:#10251b;border-bottom-color:#10251b;}
 .arbr-realm-popup-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#a9c59a;margin-bottom:5px;}
-.arbr-realm-popup-title{font-family:Georgia,serif;font-size:19px;line-height:1.2;color:#f0d99b;margin-bottom:5px;}
-.arbr-realm-popup-real{font-size:12px;color:#c6d0bf;margin-bottom:8px;}
-.arbr-realm-popup-capital{font-size:12px;color:#e6d19a;border-top:1px solid rgba(215,189,121,.35);padding-top:7px;}
+.arbr-realm-popup-title{font-family:Georgia,serif;font-size:22px;font-weight:bold;line-height:1.2;letter-spacing:.025em;color:#f0d99b;margin-bottom:4px;text-shadow:0 0 12px rgba(224,190,112,.2);}
+.arbr-realm-popup-epithet{font-size:13px;line-height:1.4;color:#a9d39c;margin-bottom:12px;}
+.arbr-realm-popup-real-label{font:10px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#91a58e;margin-bottom:3px;}
+.arbr-realm-popup-real{font-size:13px;font-weight:bold;color:#e8e2cf;margin-bottom:10px;}
+.arbr-realm-popup-legend{font-size:12px;line-height:1.55;color:#c6d0bf;margin-bottom:10px;}
+.arbr-realm-popup-capital{font-size:12px;color:#e6d19a;border-top:1px solid rgba(215,189,121,.35);padding-top:8px;}
 </style>
 </head>
 
@@ -1972,31 +1975,31 @@ function addCharacter(character){
 ===================================================== */
 
 const ARBR_REALMS = [
-    {file:'Murmanskaya.geojson',id:'murmansk',name:'Северный Предел',real:'Мурманская область',capital:'Мурманск',coords:[33.1,68.9],rank:'Княжество',color:0},
-    {file:'Arkhangel_skaya.geojson',id:'arkhangelsk',name:'Беломорское Княжество',real:'Архангельская область',capital:'Архангельск',coords:[40.5,63.0],rank:'Княжество',color:1},
-    {file:'Kareliya.geojson',id:'karelia',name:'Карелор',real:'Республика Карелия',capital:'Петрозаводск',coords:[33.8,62.0],rank:'Королевство',color:2},
-    {file:'Komi.geojson',id:'komi',name:'Комирен',real:'Республика Коми',capital:'Сыктывкар',coords:[54.0,63.5],rank:'Королевство',color:3},
-    {file:'Nenetskiy.geojson',id:'nenets',name:'Земли Полярной Звезды',real:'Ненецкий автономный округ',capital:'Нарьян-Мар',coords:[53.0,67.6],rank:'Пограничное владение',color:4},
-    {file:'Yamalo-Nenetskiy.geojson',id:'yamalo',name:'Ямалор',real:'Ямало-Ненецкий автономный округ',capital:'Салехард',coords:[67.5,66.5],rank:'Пограничное владение',color:5},
-    {file:'Khanty-Mansiyskiy.geojson',id:'yugra',name:'Югорье',real:'Ханты-Мансийский автономный округ',capital:'Ханты-Мансийск',coords:[69.0,61.0],rank:'Пограничное владение',color:0},
-    {file:'Vologodskaya.geojson',id:'vologda',name:'Белолесье',real:'Вологодская область',capital:'Вологда',coords:[40.2,59.2],rank:'Княжество',color:1},
-    {file:'Leningradskaya.geojson',id:'ladoga',name:'Ладожское Княжество',real:'Ленинградская область',capital:'Гатчина',coords:[33.0,59.5],rank:'Княжество',color:2},
-    {file:'Novgorodskaya.geojson',id:'novgorod',name:'Новгородское Княжество',real:'Новгородская область',capital:'Великий Новгород',coords:[32.8,58.5],rank:'Княжество',color:3},
-    {file:'Pskovskaya.geojson',id:'pskov',name:'Псковский Рубеж',real:'Псковская область',capital:'Псков',coords:[29.5,57.5],rank:'Княжество',color:4},
-    {file:'Tverskaya.geojson',id:'tver',name:'Тверское Княжество',real:'Тверская область',capital:'Тверь',coords:[35.8,57.2],rank:'Княжество',color:5},
-    {file:'Yaroslavskaya.geojson',id:'yaroslavl',name:'Ярославское Княжество',real:'Ярославская область',capital:'Ярославль',coords:[39.0,57.8],rank:'Княжество',color:0},
-    {file:'Kostromskaya.geojson',id:'kostroma',name:'Костромское Княжество',real:'Костромская область',capital:'Кострома',coords:[43.0,58.3],rank:'Княжество',color:1},
-    {file:'Ivanovskaya.geojson',id:'ivanovo',name:'Ивановское Княжество',real:'Ивановская область',capital:'Иваново',coords:[40.9,57.0],rank:'Княжество',color:2},
-    {file:'Vladimirskaya.geojson',id:'vladimir',name:'Владимирское Княжество',real:'Владимирская область',capital:'Владимир',coords:[40.4,56.1],rank:'Княжество',color:3},
-    {file:'Moskovskaya.geojson',id:'moscow-oblast',name:'Московское Княжество',real:'Московская область',capital:'Москва',coords:[37.3,55.5],rank:'Княжество',color:4},
-    {file:'Kaluzhskaya.geojson',id:'kaluga',name:'Калужское Княжество',real:'Калужская область',capital:'Калуга',coords:[35.8,54.4],rank:'Княжество',color:5},
-    {file:'Tul-skaya.geojson',id:'tula',name:'Тульское Княжество',real:'Тульская область',capital:'Тула',coords:[37.6,53.9],rank:'Княжество',color:0},
-    {file:'Ryazanskaya.geojson',id:'ryazan',name:'Рязанское Княжество',real:'Рязанская область',capital:'Рязань',coords:[40.0,54.5],rank:'Княжество',color:1},
-    {file:'Smolenskaya.geojson',id:'smolensk',name:'Смоленское Княжество',real:'Смоленская область',capital:'Смоленск',coords:[33.0,54.8],rank:'Княжество',color:2},
-    {file:'Bryanskaya.geojson',id:'bryansk',name:'Брянское Княжество',real:'Брянская область',capital:'Брянск',coords:[34.4,53.2],rank:'Княжество',color:3},
-    {file:'Orlovskaya.geojson',id:'orel',name:'Орловское Княжество',real:'Орловская область',capital:'Орёл',coords:[36.1,52.8],rank:'Княжество',color:4},
-    {file:'Nizhegorodskaya.geojson',id:'nizhny-novgorod',name:'Нижегородское Княжество',real:'Нижегородская область',capital:'Нижний Новгород',coords:[44.0,56.3],rank:'Княжество',color:5},
-    {file:'Kirovskaya.geojson',id:'vyatka',name:'Вятское Княжество',real:'Кировская область',capital:'Киров',coords:[49.7,58.6],rank:'Княжество',color:0}
+    {file:'Murmanskaya.geojson',id:'murmansk',name:'Ледокрай',epithet:'Княжество Северного Сияния',legend:'Край ледяных морей и древних северных стражей, охраняющих врата Полярного мира.',real:'Мурманская область',capital:'Мурманск',coords:[33.1,68.9],rank:'Княжество',color:0},
+    {file:'Arkhangel_skaya.geojson',id:'arkhangelsk',name:'Земли Полярной Звезды',epithet:'Княжество Беломорских Стражей',legend:'Северная твердыня у Белого моря, где хранители следят за древними лесами и полярным небом.',real:'Архангельская область',capital:'Архангельск',coords:[40.5,63.0],rank:'Княжество',color:1},
+    {file:'Kareliya.geojson',id:'karelia',name:'Карелор',epithet:'Королевство Белолесья',legend:'Земля тысяч озёр, древних сосен и хранителей Полярной звезды.',real:'Республика Карелия',capital:'Петрозаводск',coords:[33.8,62.0],rank:'Королевство',color:2},
+    {file:'Komi.geojson',id:'komi',name:'Комирен',epithet:'Королевство Вековой Тайги',legend:'Бескрайние таёжные владения, где древние корни помнят имена первых стражей.',real:'Республика Коми',capital:'Сыктывкар',coords:[54.0,63.5],rank:'Королевство',color:3},
+    {file:'Nenetskiy.geojson',id:'nenets',name:'Ненецкий Звёздный Предел',epithet:'Пограничное владение Полярных Стражей',legend:'Суровый северный рубеж, где хранители оберегают тундру и пути под сиянием звёзд.',real:'Ненецкий автономный округ',capital:'Нарьян-Мар',coords:[53.0,67.6],rank:'Пограничное владение',color:4},
+    {file:'Yamalo-Nenetskiy.geojson',id:'yamalo',name:'Ямалор',epithet:'Пограничное владение Ледяных Врат',legend:'Земля вечной мерзлоты, могучих рек и несгибаемых стражей северных рубежей.',real:'Ямало-Ненецкий автономный округ',capital:'Салехард',coords:[67.5,66.5],rank:'Пограничное владение',color:5},
+    {file:'Khanty-Mansiyskiy.geojson',id:'yugra',name:'Югорье',epithet:'Пограничное владение Семи Рек',legend:'Таёжная земля великих рек, где хранители берегут священные рощи и водные пути.',real:'Ханты-Мансийский автономный округ',capital:'Ханты-Мансийск',coords:[69.0,61.0],rank:'Пограничное владение',color:0},
+    {file:'Vologodskaya.geojson',id:'vologda',name:'Белолесье',epithet:'Княжество Белых Дубрав',legend:'Край светлых лесов и старинных обителей, где каждый родник находится под защитой стражей.',real:'Вологодская область',capital:'Вологда',coords:[40.2,59.2],rank:'Княжество',color:1},
+    {file:'Leningradskaya.geojson',id:'ladoga',name:'Ладогор',epithet:'Княжество Серебряных Вод',legend:'Владение великих озёр, каменных берегов и дозорных башен на водных рубежах.',real:'Ленинградская область',capital:'Гатчина',coords:[33.0,59.5],rank:'Княжество',color:2},
+    {file:'Novgorodskaya.geojson',id:'novgorod',name:'Новгородор',epithet:'Княжество Древних Врат',legend:'Земля древних путей и вечевых дубрав, где хранители чтут мудрость старых корней.',real:'Новгородская область',capital:'Великий Новгород',coords:[32.8,58.5],rank:'Княжество',color:3},
+    {file:'Pskovskaya.geojson',id:'pskov',name:'Псковгард',epithet:'Княжество Западного Щита',legend:'Западная стража Царства — земля крепостей, сосновых рубежей и дозорных огней.',real:'Псковская область',capital:'Псков',coords:[29.5,57.5],rank:'Княжество',color:4},
+    {file:'Tverskaya.geojson',id:'tver',name:'Твердор',epithet:'Княжество Древнего Дуба',legend:'Сердце лесных дорог и речных истоков, оплот воинов, защищающих старые дубравы.',real:'Тверская область',capital:'Тверь',coords:[35.8,57.2],rank:'Княжество',color:5},
+    {file:'Yaroslavskaya.geojson',id:'yaroslavl',name:'Ярославор',epithet:'Княжество Золотых Ветвей',legend:'Земля волжских берегов и золотых крон, где стражи поддерживают союз городов и лесов.',real:'Ярославская область',capital:'Ярославль',coords:[39.0,57.8],rank:'Княжество',color:0},
+    {file:'Kostromskaya.geojson',id:'kostroma',name:'Костромир',epithet:'Княжество Семи Источников',legend:'Тихие лесные земли, где хранят чистоту родников и древние обеты защитников природы.',real:'Костромская область',capital:'Кострома',coords:[43.0,58.3],rank:'Княжество',color:1},
+    {file:'Ivanovskaya.geojson',id:'ivanovo',name:'Иванолесье',epithet:'Княжество Зелёных Мастеров',legend:'Земля искусных мастеров и живых ремёсел, где каждый труд служит возрождению лесов.',real:'Ивановская область',capital:'Иваново',coords:[40.9,57.0],rank:'Княжество',color:2},
+    {file:'Vladimirskaya.geojson',id:'vladimir',name:'Владимирон',epithet:'Княжество Золотых Врат',legend:'Древняя земля каменных храмов, дубовых рощ и хранителей старинных дорог.',real:'Владимирская область',capital:'Владимир',coords:[40.4,56.1],rank:'Княжество',color:3},
+    {file:'Moskovskaya.geojson',id:'moscow-oblast',name:'Московард',epithet:'Княжество Изумрудного Кольца',legend:'Зелёный пояс вокруг Эвергарда, где лесные дозоры соединяют города и заповедные рощи.',real:'Московская область',capital:'Москва',coords:[37.3,55.5],rank:'Княжество',color:4},
+    {file:'Kaluzhskaya.geojson',id:'kaluga',name:'Каладор',epithet:'Княжество Зелёного Пламени',legend:'Земля возрождения и новых побегов, где друиды возвращают жизнь повреждённым лесам.',real:'Калужская область',capital:'Калуга',coords:[35.8,54.4],rank:'Княжество',color:5},
+    {file:'Tul-skaya.geojson',id:'tula',name:'Тулгард',epithet:'Княжество Стального Дуба',legend:'Крепкая земля мастеров и защитников, где стражи стоят несокрушимой стеной за живую природу.',real:'Тульская область',capital:'Тула',coords:[37.6,53.9],rank:'Княжество',color:0},
+    {file:'Ryazanskaya.geojson',id:'ryazan',name:'Рязанор',epithet:'Княжество Сосновых Стражей',legend:'Просторные лесостепные земли, где сосновые дозоры охраняют границу полей и дубрав.',real:'Рязанская область',capital:'Рязань',coords:[40.0,54.5],rank:'Княжество',color:1},
+    {file:'Smolenskaya.geojson',id:'smolensk',name:'Смолегард',epithet:'Княжество Западных Врат',legend:'Древний западный рубеж с крепкими лесами и дозорными дорогами к соседним землям.',real:'Смоленская область',capital:'Смоленск',coords:[33.0,54.8],rank:'Княжество',color:2},
+    {file:'Bryanskaya.geojson',id:'bryansk',name:'Брянолесье',epithet:'Княжество Дремучих Дубрав',legend:'Старинные чащи и могучие дубы — владение лесных следопытов и хранителей корней.',real:'Брянская область',capital:'Брянск',coords:[34.4,53.2],rank:'Княжество',color:3},
+    {file:'Orlovskaya.geojson',id:'orel',name:'Орлегард',epithet:'Княжество Золотого Крыла',legend:'Открытые просторы и дубовые рощи, над которыми парят знамёна стражей Зелёного Царства.',real:'Орловская область',capital:'Орёл',coords:[36.1,52.8],rank:'Княжество',color:4},
+    {file:'Nizhegorodskaya.geojson',id:'nizhny-novgorod',name:'Нижеград',epithet:'Княжество Великого Слияния',legend:'Земля великой встречи рек, речных дозоров и лесных дорог, соединяющих восток и запад.',real:'Нижегородская область',capital:'Нижний Новгород',coords:[44.0,56.3],rank:'Княжество',color:5},
+    {file:'Kirovskaya.geojson',id:'vyatka',name:'Вяткор',epithet:'Княжество Вековых Сосен',legend:'Таёжные рубежи и глубокие леса, где стражи берегут древние сосновые чащи.',real:'Кировская область',capital:'Киров',coords:[49.7,58.6],rank:'Княжество',color:0}
 ];
 
 async function addFantasyRealms(){
@@ -2011,6 +2014,8 @@ async function addFantasyRealms(){
             arbr_id:realm.id,
             arbr_name:realm.name,
             arbr_real:realm.real,
+            arbr_epithet:realm.epithet||realm.rank,
+            arbr_legend:realm.legend||'',
             arbr_capital:realm.capital,
             arbr_rank:realm.rank,
             arbr_color:realm.color
@@ -2124,7 +2129,10 @@ async function addFantasyRealms(){
         const html='<div class="arbr-realm-popup">'+
             '<div class="arbr-realm-popup-kicker">'+(p.arbr_rank||'Владение')+'</div>'+
             '<div class="arbr-realm-popup-title">'+(p.arbr_name||'Неизвестное владение')+'</div>'+
+            '<div class="arbr-realm-popup-epithet">'+(p.arbr_epithet||p.arbr_rank||'Владение Зелёного Царства')+'</div>'+
+            '<div class="arbr-realm-popup-real-label">Реальная территория</div>'+
             '<div class="arbr-realm-popup-real">'+(p.arbr_real||'')+'</div>'+
+            '<div class="arbr-realm-popup-legend">'+(p.arbr_legend||'Земля под защитой хранителей Зелёного Царства.')+'</div>'+
             '<div class="arbr-realm-popup-capital">Столица: '+(p.arbr_capital||'не определена')+'</div>'+
             '</div>';
         new maplibregl.Popup({className:'arbr-realm-popup-container',closeButton:true,closeOnClick:true,maxWidth:'280px'})
