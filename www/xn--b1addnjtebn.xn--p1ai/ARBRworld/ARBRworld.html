@@ -321,9 +321,9 @@ button{cursor:pointer}
     transition:transform .18s ease;
 }
 
-.drawer.left{left:0;border-width:0 1px 0 0;transform:translateX(-105%)}
-.drawer.right{right:0;border-width:0 0 0 1px;transform:translateX(105%)}
-.drawer.open{transform:translateX(0)}
+.drawer.left{left:0;border-width:0 1px 0 0;transform:translateX(-105%);visibility:hidden;pointer-events:none}
+.drawer.right{right:0;border-width:0 0 0 1px;transform:translateX(105%);visibility:hidden;pointer-events:none}
+.drawer.open{transform:translateX(0);visibility:visible;pointer-events:auto}
 
 .drawer-header{
     min-height:76px;
@@ -709,12 +709,31 @@ textarea.field{min-height:90px;resize:vertical}
 </aside>
 
 
-<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" onerror="document.getElementById('mapErrorMessage').textContent='Не удалось загрузить библиотеку MapLibre с unpkg.com. Проверьте подключение к интернету или доступность CDN.';document.getElementById('mapErrorPanel').classList.add('visible')"></script>
 
 <script>
 /* =====================================================
    ARBR WORLD — КАРТОГРАФИЧЕСКОЕ ЯДРО
 ===================================================== */
+window.addEventListener('error',event=>{
+    const panel=document.getElementById('mapErrorPanel');
+    const message=document.getElementById('mapErrorMessage');
+    if(panel&&message){
+        message.textContent='Ошибка JavaScript: '+(event.message||'неизвестная ошибка')+
+            (event.filename?'\\nФайл: '+event.filename.split('/').pop():'')+
+            (event.lineno?'\\nСтрока: '+event.lineno:'');
+        panel.classList.add('visible');
+    }
+});
+window.addEventListener('unhandledrejection',event=>{
+    const panel=document.getElementById('mapErrorPanel');
+    const message=document.getElementById('mapErrorMessage');
+    if(panel&&message){
+        const reason=event.reason;
+        message.textContent='Ошибка асинхронной операции: '+(reason&&reason.message?reason.message:String(reason||'неизвестная ошибка'));
+        panel.classList.add('visible');
+    }
+});
 
 const map = new maplibregl.Map({
     container:'map',
@@ -1729,7 +1748,6 @@ async function addWorldBoundary(){
         });
 
         map.addLayer({
-        map.addLayer({
             id:'arbr-outer-seas-decoration',
             type:'fill',
             source:'arbr-outer-seas',
@@ -1739,6 +1757,7 @@ async function addWorldBoundary(){
             }
         });
 
+        map.addLayer({
             id:'arbr-outer-land-decoration',
             type:'fill',
             source:'arbr-outer-lands',
