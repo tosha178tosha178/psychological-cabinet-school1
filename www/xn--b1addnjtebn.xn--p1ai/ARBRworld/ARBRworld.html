@@ -1871,7 +1871,7 @@ async function addWorldBoundary(){
                     ctx.beginPath(); ctx.moveTo(x,y-2.2); ctx.lineTo(x+2.2,y);
                     ctx.lineTo(x,y+2.2); ctx.lineTo(x-2.2,y); ctx.closePath(); ctx.fill();
                 });
-                map.addImage('arbr-frontier-pattern',patternCanvas,{pixelRatio:2});
+                map.addImage('arbr-frontier-pattern',ctx.getImageData(0,0,patternCanvas.width,patternCanvas.height),{pixelRatio:2});
             }
         }
 
