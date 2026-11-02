@@ -1917,6 +1917,31 @@ async function addWorldBoundary(){
             }
         });
 
+
+        makeTerrainTexture('arbr-sea-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,128,128);
+            g.addColorStop(0,'#164b58');g.addColorStop(.5,'#236c75');g.addColorStop(1,'#103947');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let y=7;y<128;y+=14){
+                ctx.beginPath();
+                for(let x=-8;x<=136;x+=3){
+                    const yy=y+Math.sin((x+y)*.11)*1.8+Math.sin(x*.035)*1.2;
+                    if(x===-8)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+                }
+                ctx.strokeStyle='rgba(173,224,211,.38)';ctx.lineWidth=1.3;ctx.stroke();
+                ctx.beginPath();
+                for(let x=-8;x<=136;x+=4){
+                    const yy=y+4+Math.sin((x+y)*.105)*2;
+                    if(x===-8)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+                }
+                ctx.strokeStyle='rgba(4,27,38,.38)';ctx.lineWidth=1.7;ctx.stroke();
+            }
+            for(let i=0;i<24;i++){
+                ctx.beginPath();ctx.ellipse((i*41)%128,(i*67)%128,5+(i%4)*2,1.3,-.12,0,Math.PI*2);
+                ctx.fillStyle='rgba(204,238,220,.22)';ctx.fill();
+            }
+        });
+
         makeTerrainTexture('arbr-forest-texture',ctx=>{
             const g=ctx.createLinearGradient(0,0,128,128);
             g.addColorStop(0,'#183c2b');g.addColorStop(.55,'#244d32');g.addColorStop(1,'#102d22');
@@ -2047,6 +2072,34 @@ async function addWorldBoundary(){
             }]}
         });
 
+
+        // Внутренние моря отличаются более светлой, мелковолновой текстурой.
+        // Контуры намеренно обобщены; реальные полигоны суши перекрывают их ниже.
+        const seaRegions=[
+            {name:'Баренцево море',coordinates:[[18,68],[55,68],[58,80],[25,82],[18,68]]},
+            {name:'Карское море',coordinates:[[55,68],[95,68],[100,82],[58,82],[55,68]]},
+            {name:'Море Лаптевых',coordinates:[[95,68],[135,68],[140,82],[100,82],[95,68]]},
+            {name:'Восточно-Сибирское море',coordinates:[[135,68],[180,68],[180,82],[140,82],[135,68]]},
+            {name:'Чукотское море',coordinates:[[-180,64],[-160,64],[-155,72],[-180,74],[-180,64]]},
+            {name:'Берингово море',coordinates:[[160,50],[180,50],[180,64],[165,64],[160,50]]},
+            {name:'Охотское море',coordinates:[[138,43],[160,43],[162,59],[145,61],[138,43]]},
+            {name:'Японское море',coordinates:[[128,35],[142,35],[143,48],[130,49],[128,35]]},
+            {name:'Балтийское море',coordinates:[[9,53],[31,53],[31,66],[9,66],[9,53]]},
+            {name:'Норвежское море',coordinates:[[-2,60],[18,60],[20,70],[-2,70],[-2,60]]},
+            {name:'Чёрное море',coordinates:[[27,40],[42,40],[42,47],[27,47],[27,40]]},
+            {name:'Средиземное море',coordinates:[[-6,30],[36,30],[37,42],[-6,42],[-6,30]]},
+            {name:'Каспийское море',coordinates:[[46,35],[55,35],[55,48],[46,48],[46,35]]},
+            {name:'Жёлтое море',coordinates:[[117,32],[127,32],[127,40],[117,40],[117,32]]},
+            {name:'Восточно-Китайское море',coordinates:[[120,24],[132,24],[132,33],[120,33],[120,24]]}
+        ];
+        map.addSource('arbr-outer-seas',{
+            type:'geojson',
+            data:{type:'FeatureCollection',features:seaRegions.map(sea=>({
+                type:'Feature',properties:{name:sea.name},
+                geometry:{type:'Polygon',coordinates:[sea.coordinates]}
+            }))}
+        });
+
         map.addSource('arbr-outer-lands',{
             type:'geojson',
             data:{type:'FeatureCollection',features:outerLandFeatures}
@@ -2063,6 +2116,16 @@ async function addWorldBoundary(){
         });
 
         map.addLayer({
+        map.addLayer({
+            id:'arbr-outer-seas-decoration',
+            type:'fill',
+            source:'arbr-outer-seas',
+            paint:{
+                'fill-pattern':'arbr-sea-texture',
+                'fill-opacity':['interpolate',['linear'],['zoom'],2,.9,5,1,9,1]
+            }
+        });
+
             id:'arbr-outer-land-decoration',
             type:'fill',
             source:'arbr-outer-lands',
