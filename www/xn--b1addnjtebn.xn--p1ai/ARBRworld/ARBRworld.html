@@ -29,7 +29,7 @@
 
 html,body{
     width:100%;
-    height:var(--arbr-viewport-height,100dvh);
+    height:100dvh;
     min-height:0;
     margin:0;
     overflow:hidden;
@@ -45,12 +45,9 @@ button{cursor:pointer}
 #map{
     touch-action:none;
     position:fixed;
-    top:var(--arbr-viewport-top, 0px);
-    left:0;
-    right:0;
-    bottom:auto;
+    inset:0;
     width:100%;
-    height:var(--arbr-viewport-height,100dvh);
+    height:100dvh;
     background:#102419;
 }
 
@@ -110,7 +107,7 @@ button{cursor:pointer}
  .topbar{
     position:fixed;
     z-index:20;
-    top:calc(var(--arbr-viewport-top, 0px) + 14px);
+    top:calc(env(safe-area-inset-top, 0px) + 14px);
     left:16px;
     right:16px;
     min-height:68px;
@@ -265,7 +262,7 @@ button{cursor:pointer}
  .nav-toggle{
     position:fixed;
     z-index:21;
-    top:calc(var(--arbr-viewport-top, 0px) + 99px);
+    top:calc(env(safe-area-inset-top, 0px) + 99px);
     left:17px;
     width:48px;
     height:48px;
@@ -283,7 +280,7 @@ button{cursor:pointer}
     position:fixed;
     z-index:10;
     right:18px;
-    bottom:calc(100vh - var(--arbr-viewport-top, 0px) - var(--arbr-viewport-height, 100dvh) + 22px);
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 22px);
     display:flex;
     flex-direction:column;
     gap:10px;
@@ -312,11 +309,11 @@ button{cursor:pointer}
  .drawer{
     position:fixed;
     z-index:40;
-    top:var(--arbr-viewport-top, 0px);
-    height:var(--arbr-viewport-height, 100dvh);
+    top:0;
+    height:100dvh;
     bottom:auto;
-    width:345px;
-    max-width:calc(100vw - 35px);
+    width:min(345px, calc(100vw - 16px));
+    max-width:calc(100dvw - 16px);
     overflow-y:auto;
     border-color:var(--border);
     border-style:solid;
@@ -476,10 +473,7 @@ textarea.field{min-height:90px;resize:vertical}
  .overlay{
     position:fixed;
     z-index:30;
-    top:var(--arbr-viewport-top, 0px);
-    left:0;
-    right:0;
-    height:var(--arbr-viewport-height, 100dvh);
+    inset:0;
     background:rgba(0,0,0,.38);
     opacity:0;
     visibility:hidden;
@@ -488,19 +482,19 @@ textarea.field{min-height:90px;resize:vertical}
 .overlay.show{opacity:1;visibility:visible}
 
 @media(max-width:760px){
-     .topbar{top:calc(var(--arbr-viewport-top, 0px) + 8px);left:8px;right:8px;min-height:58px;padding:0 8px;border-radius:12px}
-    .brand{gap:7px}
+     .topbar{top:calc(env(safe-area-inset-top, 0px) + 8px);left:8px;right:8px;min-height:58px;padding:0 8px;border-radius:12px;min-width:0;max-width:calc(100vw - 16px);overflow:hidden}
+    .brand{gap:7px;flex:1 1 auto;min-width:0;overflow:hidden}
     .brand-emblem{width:35px;height:35px;font-size:21px}
     .brand-name{font-size:13px;letter-spacing:1px}
     .brand-subtitle{font-size:7px;letter-spacing:1px}
-    .top-actions{gap:5px}
+    .top-actions{gap:5px;flex:0 1 auto;min-width:0}
     .token-balance{gap:4px;padding:8px 7px;font-size:10px}
     .top-button{padding:9px 7px;font-size:11px}
     .top-button .long-label{display:none}
     .profile-button{width:35px;height:35px}
-    .nav-toggle{top:calc(var(--arbr-viewport-top, 0px) + 76px);left:9px;width:43px;height:43px}
+    .nav-toggle{top:calc(env(safe-area-inset-top, 0px) + 76px);left:9px;width:43px;height:43px}
     .drawer{width:315px}
-     .legend{right:9px;bottom:calc(100vh - var(--arbr-viewport-top, 0px) - var(--arbr-viewport-height, 100dvh) + 12px + env(safe-area-inset-bottom, 0px));padding:9px 10px;gap:7px}
+     .legend{right:9px;bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);max-width:calc(100vw - 18px);padding:9px 10px;gap:7px}
     .legend-item{font-size:10px}
 }
 @media(max-width:420px){
@@ -1193,19 +1187,17 @@ async function saveSettlementAtlas(features){
     }
 }
 
+let arbrLastViewportWidth=0;
 let arbrLastViewportHeight=0;
 
 function updateARBRViewport(){
-    const viewport=window.visualViewport;
-    const height=viewport && viewport.height ? Math.max(1,Math.round(viewport.height)) : Math.max(1,Math.round(window.innerHeight));
-    const top=viewport && Number.isFinite(viewport.offsetTop) ? Math.round(viewport.offsetTop) : 0;
+    // Карта подстраивается под размер окна, но интерфейс не получает
+    // координаты visualViewport и остаётся привязанным к экрану.
+    const width=Math.max(1,Math.round(document.documentElement.clientWidth||window.innerWidth));
+    const height=Math.max(1,Math.round(document.documentElement.clientHeight||window.innerHeight));
 
-    // Update panel position on visual viewport movement, but resize MapLibre only
-    // when the visible height actually changes (not on every viewport scroll).
-    document.documentElement.style.setProperty('--arbr-viewport-height',height+'px');
-    document.documentElement.style.setProperty('--arbr-viewport-top',top+'px');
-
-    if(height!==arbrLastViewportHeight){
+    if(width!==arbrLastViewportWidth||height!==arbrLastViewportHeight){
+        arbrLastViewportWidth=width;
         arbrLastViewportHeight=height;
         if(typeof map!=='undefined' && map && typeof map.resize==='function'){
             requestAnimationFrame(()=>map.resize());
@@ -1217,7 +1209,6 @@ window.addEventListener('resize',updateARBRViewport,{passive:true});
 window.addEventListener('orientationchange',()=>setTimeout(updateARBRViewport,120),{passive:true});
 if(window.visualViewport){
     window.visualViewport.addEventListener('resize',updateARBRViewport,{passive:true});
-    window.visualViewport.addEventListener('scroll',updateARBRViewport,{passive:true});
 }
 updateARBRViewport();
 
@@ -1615,13 +1606,7 @@ map.on('load',async ()=>{
 
         // Визуально оставляем только территории России и Кипра.
         addARBRWorldBoundary();
-        map.fitBounds([[19.2,34.3],[180,82.1]],{
-            padding:{top:92,bottom:76,left:24,right:24},
-            duration:0,
-            maxZoom:2.3
-        });
-
-        // Подключаем атлас поселений только России и Кипра.
+         // Подключаем атлас поселений только России и Кипра.
         loadAllSettlements();
 
         // Первый политический слой: северные и центральные владения.
@@ -1634,6 +1619,20 @@ map.on('load',async ()=>{
         // Атлас уже проверяется независимо от декоративных слоёв.
         updateARBRViewport();
         map.resize();
+
+        // Подгоняем весь мир под реальные размеры экрана после resize.
+        // На телефоне оставляем место под верхнюю панель, но не обрезаем края мира.
+        requestAnimationFrame(()=>{
+            map.resize();
+            const mobile=window.matchMedia('(max-width:760px)').matches;
+            map.fitBounds([[19.2,34.3],[180,82.1]],{
+                padding:mobile
+                    ?{top:118,bottom:22,left:14,right:14}
+                    :{top:100,bottom:28,left:28,right:28},
+                duration:0,
+                maxZoom:2.0
+            });
+        });
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
         console.error('Ошибка запуска ARBR WORLD:',error);
