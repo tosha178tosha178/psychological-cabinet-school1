@@ -716,7 +716,8 @@ const map = new maplibregl.Map({
     // Не ограничиваем viewport границами мира: иначе MapLibre не сможет отдалить
     // карту настолько, чтобы целиком показать ARBR WORLD на узком экране.
     // Полный кадр задаётся fitBounds после загрузки геометрии.
-    attributionControl:{compact:true},
+    // Атрибуция источников сохранена в разделе «Помощь»; не создаём отдельный пустой блок управления.
+    attributionControl:false,
     cooperativeGestures:false,
     // Reduce GPU load and heat on mobile devices.
     canvasContextAttributes:{
@@ -1655,27 +1656,19 @@ map.on('load',async ()=>{
             const canvas=map.getCanvas();
             const width=canvas.clientWidth||window.innerWidth;
             const height=canvas.clientHeight||window.innerHeight;
-            // Небольшие одинаковые отступы по четырём сторонам.
-            const horizontalGap=width*0.025;
+            // Асимметричные поля: справа оставляем заметный свободный край,
+            // слева — минимальный. Так контур не упирается в край на узких экранах.
             const verticalGap=height*0.025;
             const padding={
                 top:verticalGap,
                 bottom:verticalGap,
-                left:horizontalGap,
-                right:horizontalGap
+                left:width*0.025,
+                right:width*0.12
             };
-            // Восточная граница геометрии подходит вплотную к 180°.
-            // После расчёта камеры смещаем центр немного восточнее:
-            // весь контур уходит влево, освобождая правый край экрана.
             const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
             const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
             if(camera){
-                const center=camera.center;
-                map.jumpTo({
-                    ...camera,
-                    center:[center.lng+6,center.lat],
-                    duration:0
-                });
+                map.jumpTo({...camera,duration:0});
             }
         };
         requestAnimationFrame(fitARBRWorldToViewport);
