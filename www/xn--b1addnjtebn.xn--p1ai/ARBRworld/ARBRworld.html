@@ -53,6 +53,23 @@ button{cursor:pointer}
     background:#102419;
 }
 
+/* Атрибуция GeoNames остаётся доступной, но не перекрывает верхнюю панель. */
+.settlements-credit{
+    position:fixed;
+    z-index:12;
+    left:8px;
+    bottom:8px;
+    max-width:calc(100vw - 16px);
+    padding:4px 7px;
+    border:1px solid rgba(211,178,111,.22);
+    border-radius:6px;
+    background:rgba(5,17,10,.72);
+    color:rgba(220,226,211,.68);
+    font:9px Arial,sans-serif;
+    line-height:1.25;
+    pointer-events:none;
+}
+
 .magic-atmosphere{
     position:absolute;
     inset:0;
@@ -1655,19 +1672,28 @@ map.on('load',async ()=>{
             const canvas=map.getCanvas();
             const width=canvas.clientWidth||window.innerWidth;
             const height=canvas.clientHeight||window.innerHeight;
-            // Отступы одинаковы с четырёх сторон в процентах от соответствующей
-            // стороны области карты: 2.5% ширины слева/справа и 2.5% высоты сверху/снизу.
-            const horizontalGap=width*0.05;
-            const verticalGap=height*0.05;
+            // Небольшие одинаковые отступы по четырём сторонам.
+            const horizontalGap=width*0.025;
+            const verticalGap=height*0.025;
             const padding={
                 top:verticalGap,
                 bottom:verticalGap,
                 left:horizontalGap,
                 right:horizontalGap
             };
-            const worldBounds=[[19.604395,34.569580],[180,81.854199]];
+            // Восточная граница геометрии подходит вплотную к 180°.
+            // После расчёта камеры смещаем центр немного восточнее:
+            // весь контур уходит влево, освобождая правый край экрана.
+            const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
             const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
-            if(camera) map.jumpTo({...camera,duration:0});
+            if(camera){
+                const center=camera.center;
+                map.jumpTo({
+                    ...camera,
+                    center:[center.lng+6,center.lat],
+                    duration:0
+                });
+            }
         };
         requestAnimationFrame(fitARBRWorldToViewport);
         // При изменении размеров и ориентации экрана заново подбираем масштаб и центр.
