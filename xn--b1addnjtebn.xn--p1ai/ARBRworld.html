@@ -592,6 +592,13 @@ textarea.field{min-height:90px;resize:vertical}
     .token-balance{font-size:9px}
     .top-button{padding:8px 6px}
 }
+
+/* Карточка фэнтезийного владения */
+.arbr-realm-popup{font-family:inherit;color:#e9dfc2;background:#10251b;padding:4px 2px;}
+.arbr-realm-popup-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#a9c59a;margin-bottom:5px;}
+.arbr-realm-popup-title{font-family:Georgia,serif;font-size:19px;line-height:1.2;color:#f0d99b;margin-bottom:5px;}
+.arbr-realm-popup-real{font-size:12px;color:#c6d0bf;margin-bottom:8px;}
+.arbr-realm-popup-capital{font-size:12px;color:#e6d19a;border-top:1px solid rgba(215,189,121,.35);padding-top:7px;}
 </style>
 </head>
 
@@ -1690,6 +1697,178 @@ function addCharacter(character){
 }
 
 /* =====================================================
+   ВЛАДЕНИЯ ЗЕЛЁНОГО ЦАРСТВА
+   Первый прототип северных и центральных земель.
+   Геометрия субъектов — отдельные GeoJSON-полигоны.
+===================================================== */
+
+const ARBR_REALMS = [
+    {file:'Murmanskaya.geojson',id:'murmansk',name:'Северный Предел',real:'Мурманская область',capital:'Мурманск',coords:[33.1,68.9],rank:'Княжество',color:0},
+    {file:'Arkhangel_skaya.geojson',id:'arkhangelsk',name:'Беломорское Княжество',real:'Архангельская область',capital:'Архангельск',coords:[40.5,63.0],rank:'Княжество',color:1},
+    {file:'Kareliya.geojson',id:'karelia',name:'Карелор',real:'Республика Карелия',capital:'Петрозаводск',coords:[33.8,62.0],rank:'Королевство',color:2},
+    {file:'Komi.geojson',id:'komi',name:'Комирен',real:'Республика Коми',capital:'Сыктывкар',coords:[54.0,63.5],rank:'Королевство',color:3},
+    {file:'Nenetskiy.geojson',id:'nenets',name:'Земли Полярной Звезды',real:'Ненецкий автономный округ',capital:'Нарьян-Мар',coords:[53.0,67.6],rank:'Пограничное владение',color:4},
+    {file:'Yamalo-Nenetskiy.geojson',id:'yamalo',name:'Ямалор',real:'Ямало-Ненецкий автономный округ',capital:'Салехард',coords:[67.5,66.5],rank:'Пограничное владение',color:5},
+    {file:'Khanty-Mansiyskiy.geojson',id:'yugra',name:'Югорье',real:'Ханты-Мансийский автономный округ',capital:'Ханты-Мансийск',coords:[69.0,61.0],rank:'Пограничное владение',color:0},
+    {file:'Vologodskaya.geojson',id:'vologda',name:'Белолесье',real:'Вологодская область',capital:'Вологда',coords:[40.2,59.2],rank:'Княжество',color:1},
+    {file:'Leningradskaya.geojson',id:'ladoga',name:'Ладожское Княжество',real:'Ленинградская область',capital:'Гатчина',coords:[33.0,59.5],rank:'Княжество',color:2},
+    {file:'Novgorodskaya.geojson',id:'novgorod',name:'Новгородское Княжество',real:'Новгородская область',capital:'Великий Новгород',coords:[32.8,58.5],rank:'Княжество',color:3},
+    {file:'Pskovskaya.geojson',id:'pskov',name:'Псковский Рубеж',real:'Псковская область',capital:'Псков',coords:[29.5,57.5],rank:'Княжество',color:4},
+    {file:'Tverskaya.geojson',id:'tver',name:'Тверское Княжество',real:'Тверская область',capital:'Тверь',coords:[35.8,57.2],rank:'Княжество',color:5},
+    {file:'Yaroslavskaya.geojson',id:'yaroslavl',name:'Ярославское Княжество',real:'Ярославская область',capital:'Ярославль',coords:[39.0,57.8],rank:'Княжество',color:0},
+    {file:'Kostromskaya.geojson',id:'kostroma',name:'Костромское Княжество',real:'Костромская область',capital:'Кострома',coords:[43.0,58.3],rank:'Княжество',color:1},
+    {file:'Ivanovskaya.geojson',id:'ivanovo',name:'Ивановское Княжество',real:'Ивановская область',capital:'Иваново',coords:[40.9,57.0],rank:'Княжество',color:2},
+    {file:'Vladimirskaya.geojson',id:'vladimir',name:'Владимирское Княжество',real:'Владимирская область',capital:'Владимир',coords:[40.4,56.1],rank:'Княжество',color:3},
+    {file:'Moskovskaya.geojson',id:'moscow-oblast',name:'Московское Княжество',real:'Московская область',capital:'Москва',coords:[37.3,55.5],rank:'Княжество',color:4},
+    {file:'Kaluzhskaya.geojson',id:'kaluga',name:'Калужское Княжество',real:'Калужская область',capital:'Калуга',coords:[35.8,54.4],rank:'Княжество',color:5},
+    {file:'Tul-skaya.geojson',id:'tula',name:'Тульское Княжество',real:'Тульская область',capital:'Тула',coords:[37.6,53.9],rank:'Княжество',color:0},
+    {file:'Ryazanskaya.geojson',id:'ryazan',name:'Рязанское Княжество',real:'Рязанская область',capital:'Рязань',coords:[40.0,54.5],rank:'Княжество',color:1},
+    {file:'Smolenskaya.geojson',id:'smolensk',name:'Смоленское Княжество',real:'Смоленская область',capital:'Смоленск',coords:[33.0,54.8],rank:'Княжество',color:2},
+    {file:'Bryanskaya.geojson',id:'bryansk',name:'Брянское Княжество',real:'Брянская область',capital:'Брянск',coords:[34.4,53.2],rank:'Княжество',color:3},
+    {file:'Orlovskaya.geojson',id:'orel',name:'Орловское Княжество',real:'Орловская область',capital:'Орёл',coords:[36.1,52.8],rank:'Княжество',color:4},
+    {file:'Nizhegorodskaya.geojson',id:'nizhny-novgorod',name:'Нижегородское Княжество',real:'Нижегородская область',capital:'Нижний Новгород',coords:[44.0,56.3],rank:'Княжество',color:5},
+    {file:'Kirovskaya.geojson',id:'vyatka',name:'Вятское Княжество',real:'Кировская область',capital:'Киров',coords:[49.7,58.6],rank:'Княжество',color:0}
+];
+
+async function addFantasyRealms(){
+    const base='https://raw.githubusercontent.com/simp37/Russia_geoJSON/master/';
+    const results=await Promise.allSettled(ARBR_REALMS.map(async realm=>{
+        const response=await fetch(base+encodeURIComponent(realm.file),{cache:'force-cache'});
+        if(!response.ok) throw new Error(realm.file+' HTTP '+response.status);
+        const feature=await response.json();
+        if(!feature || feature.type!=='Feature' || !feature.geometry) throw new Error('Некорректный GeoJSON: '+realm.file);
+        feature.properties={
+            ...(feature.properties||{}),
+            arbr_id:realm.id,
+            arbr_name:realm.name,
+            arbr_real:realm.real,
+            arbr_capital:realm.capital,
+            arbr_rank:realm.rank,
+            arbr_color:realm.color
+        };
+        return {feature,realm};
+    }));
+
+    const loaded=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+    const failed=results.filter(r=>r.status==='rejected');
+    failed.forEach(r=>console.warn('ARBR WORLD: владение не загружено:',r.reason));
+    if(!loaded.length) throw new Error('Не удалось загрузить геометрию владений.');
+
+    const features=loaded.map(x=>x.feature);
+    const labels=loaded.map(({realm})=>({
+        type:'Feature',
+        properties:{
+            arbr_id:realm.id,
+            name:realm.name,
+            real:realm.real,
+            capital:realm.capital,
+            rank:realm.rank
+        },
+        geometry:{type:'Point',coordinates:realm.coords}
+    }));
+
+    map.addSource('arbr-fantasy-realms',{type:'geojson',data:{type:'FeatureCollection',features}});
+    map.addSource('arbr-fantasy-realm-labels',{type:'geojson',data:{type:'FeatureCollection',features:labels}});
+
+    const realmColors=['#2d7655','#477f69','#286b68','#557b42','#397b80','#6b8751'];
+    const colorExpression=['match',['get','arbr_color'],
+        0,realmColors[0],1,realmColors[1],2,realmColors[2],
+        3,realmColors[3],4,realmColors[4],5,realmColors[5],
+        '#39745a'
+    ];
+
+    map.addLayer({
+        id:'arbr-realm-fill',
+        type:'fill',
+        source:'arbr-fantasy-realms',
+        paint:{
+            'fill-color':colorExpression,
+            'fill-opacity':['interpolate',['linear'],['zoom'],2,.19,4,.28,7,.34]
+        }
+    });
+
+    map.addLayer({
+        id:'arbr-realm-border-aura',
+        type:'line',
+        source:'arbr-fantasy-realms',
+        paint:{
+            'line-color':'#8ccf91',
+            'line-width':['interpolate',['linear'],['zoom'],2,2.5,5,5,8,8],
+            'line-blur':4,
+            'line-opacity':.62
+        }
+    });
+
+    map.addLayer({
+        id:'arbr-realm-borders',
+        type:'line',
+        source:'arbr-fantasy-realms',
+        paint:{
+            'line-color':'#d7bd79',
+            'line-width':['interpolate',['linear'],['zoom'],2,.8,5,1.4,8,2.2],
+            'line-opacity':.9
+        }
+    });
+
+    map.addLayer({
+        id:'arbr-realm-labels',
+        type:'symbol',
+        source:'arbr-fantasy-realm-labels',
+        minzoom:3,
+        maxzoom:7.5,
+        layout:{
+            'text-field':['get','name'],
+            'text-font':['Noto Sans Regular'],
+            'text-size':['interpolate',['linear'],['zoom'],3,9,5,12,7,14],
+            'text-letter-spacing':.07,
+            'text-max-width':11,
+            'text-anchor':'center',
+            'text-padding':8,
+            'text-allow-overlap':false,
+            'text-ignore-placement':false
+        },
+        paint:{
+            'text-color':'#e7d39c',
+            'text-halo-color':'#10251a',
+            'text-halo-width':2,
+            'text-halo-blur':.8
+        }
+    });
+
+    map.addLayer({
+        id:'arbr-realm-capitals',
+        type:'circle',
+        source:'arbr-fantasy-realm-labels',
+        minzoom:4.5,
+        paint:{
+            'circle-radius':['interpolate',['linear'],['zoom'],4.5,2,8,4],
+            'circle-color':'#f0d58d',
+            'circle-stroke-color':'#173b2a',
+            'circle-stroke-width':1.5
+        }
+    });
+
+    map.on('click','arbr-realm-fill',event=>{
+        const feature=event.features && event.features[0];
+        if(!feature) return;
+        const p=feature.properties||{};
+        const html='<div class="arbr-realm-popup">'+
+            '<div class="arbr-realm-popup-kicker">'+(p.arbr_rank||'Владение')+'</div>'+
+            '<div class="arbr-realm-popup-title">'+(p.arbr_name||'Неизвестное владение')+'</div>'+
+            '<div class="arbr-realm-popup-real">'+(p.arbr_real||'')+'</div>'+
+            '<div class="arbr-realm-popup-capital">Столица: '+(p.arbr_capital||'не определена')+'</div>'+
+            '</div>';
+        new maplibregl.Popup({closeButton:true,closeOnClick:true,maxWidth:'280px'})
+            .setLngLat(event.lngLat).setHTML(html).addTo(map);
+    });
+
+    map.on('mouseenter','arbr-realm-fill',()=>map.getCanvas().style.cursor='pointer');
+    map.on('mouseleave','arbr-realm-fill',()=>map.getCanvas().style.cursor='');
+
+    console.info('ARBR WORLD: загружено владений:',loaded.length,'из',ARBR_REALMS.length);
+}
+
+/* =====================================================
    ЗАПУСК КАРТЫ
 ===================================================== */
 
@@ -1699,6 +1878,9 @@ map.on('load',async ()=>{
 
         // Сначала формируем внешний мир и магический контур.
         await addWorldBoundary();
+
+        // Первый политический слой: северные и центральные владения.
+        await addFantasyRealms();
 
         // Затем размещаем города, улицы и обитателей Царства.
         addFantasyCities();
