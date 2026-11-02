@@ -702,7 +702,8 @@ const map = new maplibregl.Map({
     style:'https://tiles.openfreemap.org/styles/liberty',
     center:[100,58],
     zoom:1.5,
-    minZoom:.1,
+    // Разрешаем fitBounds сильнее отдалять карту на узких экранах.
+    minZoom:-2,
     maxZoom:18,
     pitch:0,
     bearing:0,
