@@ -316,10 +316,14 @@ button{cursor:pointer}
     position:fixed;
     z-index:40;
     top:0;
+    left:env(safe-area-inset-left, 0px);
     height:100dvh;
+    height:100%;
     bottom:auto;
-    width:min(345px, calc(100vw - 16px));
-    max-width:calc(100dvw - 16px);
+    width:min(345px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px));
+    max-width:calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px);
+    min-width:0;
+    overflow-x:hidden;
     overflow-y:auto;
     border-color:var(--border);
     border-style:solid;
@@ -329,7 +333,7 @@ button{cursor:pointer}
     transition:transform .18s ease;
 }
 
-.drawer.left{left:0;border-width:0 1px 0 0;transform:translateX(-105%);visibility:hidden;pointer-events:none}
+.drawer.left{left:env(safe-area-inset-left, 0px);right:auto;border-width:0 1px 0 0;transform:translateX(-105%);visibility:hidden;pointer-events:none}
 .drawer.open{transform:translateX(0);visibility:visible;pointer-events:auto}
 
 .drawer-header{
@@ -350,7 +354,9 @@ button{cursor:pointer}
     color:var(--gold-light);
     font-size:21px;
 }
-.drawer-content{padding:19px}
+.drawer-content{padding:19px;min-width:0;max-width:100%;overflow-x:hidden;overflow-wrap:anywhere}
+.drawer-content>*{max-width:100%;min-width:0}
+.drawer-content img,.drawer-content video,.drawer-content canvas{max-width:100%;height:auto}
 .section-caption{margin:19px 10px 9px;color:#9abd88;font:10px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase}
 
 .nav-link{
@@ -498,7 +504,7 @@ textarea.field{min-height:90px;resize:vertical}
     .top-button .long-label{display:none}
     .profile-button{width:35px;height:35px}
     .nav-toggle{top:calc(env(safe-area-inset-top, 0px) + 76px);left:9px;width:43px;height:43px}
-    .drawer{width:315px}
+    .drawer{width:min(315px, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px));max-width:calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px)}
      .legend{right:9px;bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);max-width:calc(100vw - 18px);padding:9px 10px;gap:7px}
     .legend-item{font-size:10px}
 }
@@ -1218,7 +1224,14 @@ function updateARBRViewport(){
 window.addEventListener('resize',updateARBRViewport,{passive:true});
 window.addEventListener('orientationchange',()=>setTimeout(updateARBRViewport,120),{passive:true});
 if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',updateARBRViewport,{passive:true});
+    window.visualViewport.addEventListener('resize',()=>{
+        updateARBRViewport();
+        requestAnimationFrame(()=>{if(typeof map!=='undefined'&&map&&map.resize)map.resize();});
+    },{passive:true});
+    window.visualViewport.addEventListener('scroll',()=>{
+        updateARBRViewport();
+        requestAnimationFrame(()=>{if(typeof map!=='undefined'&&map&&map.resize)map.resize();});
+    },{passive:true});
 }
 updateARBRViewport();
 
@@ -1653,25 +1666,25 @@ map.on('load',async ()=>{
         // запад 19.604395° в.д.; восток 180°; юг 34.569580° с.ш.; север 81.854199° с.ш.
         // MapLibre сам рассчитывает масштаб по ширине и высоте экрана устройства.
         const fitARBRWorldToViewport=()=>{
-            if(!map||!map.getCanvas()) return;
+            if(!map||!map.getCanvas()||!map.getContainer()) return;
             map.resize();
-            const canvas=map.getCanvas();
-            const width=canvas.clientWidth||window.innerWidth;
-            const height=canvas.clientHeight||window.innerHeight;
-            // Асимметричные поля: справа оставляем заметный свободный край,
-            // слева — минимальный. Так контур не упирается в край на узких экранах.
-            const verticalGap=height*0.025;
+            const container=map.getContainer();
+            const rect=container.getBoundingClientRect();
+            const width=Math.max(1,Math.min(container.clientWidth||rect.width,rect.width||container.clientWidth));
+            const height=Math.max(1,container.clientHeight||rect.height);
+            // Рамка строится по реальной ширине и высоте контейнера карты.
+            // Увеличенный правый запас не позволяет восточной границе касаться края.
+            const horizontalGap=Math.max(12,width*0.07);
+            const verticalGap=Math.max(12,height*0.045);
             const padding={
                 top:verticalGap,
                 bottom:verticalGap,
-                left:width*0.025,
-                right:width*0.12
+                left:horizontalGap,
+                right:Math.max(horizontalGap,width*0.18)
             };
             const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
             const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
-            if(camera){
-                map.jumpTo({...camera,duration:0});
-            }
+            if(camera) map.jumpTo({...camera,duration:0});
         };
         requestAnimationFrame(fitARBRWorldToViewport);
         // При изменении размеров и ориентации экрана заново подбираем масштаб и центр.
