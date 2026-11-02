@@ -1618,6 +1618,15 @@ map.on('error',event=>{
 
 map.on('load',async ()=>{
     try{
+        // Убираем подписи базовой подложки OpenFreeMap (geonames/place labels).
+        // Собственные названия ARBR добавляются отдельными слоями ниже и сохраняются.
+        const baseStyleLayers=(map.getStyle()&&map.getStyle().layers)||[];
+        baseStyleLayers.forEach(layer=>{
+            if(layer.type==='symbol' && layer.layout && layer.layout['text-field']){
+                map.setLayoutProperty(layer.id,'visibility','none');
+            }
+        });
+
         // Сначала оформляем базовую карту, затем наносим собственную золотую границу.
         recolorMap();
 
@@ -1648,8 +1657,8 @@ map.on('load',async ()=>{
             const height=canvas.clientHeight||window.innerHeight;
             // Отступы одинаковы с четырёх сторон в процентах от соответствующей
             // стороны области карты: 2.5% ширины слева/справа и 2.5% высоты сверху/снизу.
-            const horizontalGap=width*0.025;
-            const verticalGap=height*0.025;
+            const horizontalGap=width*0.05;
+            const verticalGap=height*0.05;
             const padding={
                 top:verticalGap,
                 bottom:verticalGap,
