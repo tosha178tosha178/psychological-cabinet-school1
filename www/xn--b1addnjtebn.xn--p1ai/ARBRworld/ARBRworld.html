@@ -44,7 +44,7 @@ button{cursor:pointer}
 
 #map{
     position:fixed;
-    top:var(--arbr-viewport-top,0px);
+    top:0;
     left:0;
     right:0;
     bottom:auto;
@@ -1137,11 +1137,10 @@ async function saveSettlementAtlas(features){
 function updateARBRViewport(){
     const viewport=window.visualViewport;
     const height=viewport && viewport.height ? viewport.height : window.innerHeight;
-    const top=viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : 0;
 
-    // Use the actually visible mobile browser viewport, not the layout viewport.
+    // Keep the map and every interface panel aligned to the same top edge.
+    // Only adapt the height; do not shift the map independently from the UI.
     document.documentElement.style.setProperty('--arbr-viewport-height',Math.max(1,Math.round(height))+'px');
-    document.documentElement.style.setProperty('--arbr-viewport-top',Math.round(top)+'px');
 
     if(typeof map!=='undefined' && map && typeof map.resize==='function'){
         requestAnimationFrame(()=>map.resize());
