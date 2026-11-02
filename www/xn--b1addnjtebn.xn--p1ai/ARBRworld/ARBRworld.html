@@ -1135,7 +1135,7 @@ function addSettlementLayers(features){
                 <small>GeoNames ID: ${p.geonameId||'—'}</small>
             </div>
         `;
-        showRightPanel('Поселение Зелёного Царства',html);
+        showNavigationContent('Поселение Зелёного Царства',html);
     };
 
     ['arbr-settlements-large','arbr-settlements-medium','arbr-settlements-small'].forEach(layerId=>{
@@ -1730,7 +1730,7 @@ function closeAllPanels(){
     document.getElementById('profileMenu').classList.remove('open');
 }
 
-function showRightPanel(title,html){
+function showNavigationContent(title,html){
     navigationShowingContent = true;
     navigation.innerHTML = '<div class="drawer-header"><h2 id="drawerTitle"></h2><button class="close-button" onclick="closeAllPanels()" aria-label="Закрыть">×</button></div><div class="drawer-content" id="drawerContent"></div>';
     document.getElementById('drawerTitle').textContent = title;
@@ -1752,7 +1752,7 @@ function openPanel(type){
     };
 
     const item = sections[type] || ['Раздел','Раздел демонстрационного макета.'];
-    showRightPanel(item[0],`<p class="panel-intro">${item[1]}</p>`);
+    showNavigationContent(item[0],`<p class="panel-intro">${item[1]}</p>`);
 }
 
 function showSection(type){
@@ -1773,7 +1773,7 @@ function showSection(type){
     };
 
     const item = sections[type] || ['Раздел',''];
-    showRightPanel(item[0],`<p class="panel-intro">${item[1]}</p>`);
+    showNavigationContent(item[0],`<p class="panel-intro">${item[1]}</p>`);
 }
 
 /* =====================================================
@@ -1824,7 +1824,7 @@ function openCreate(type){
         </form>
     `;
 
-    showRightPanel(
+    showNavigationContent(
         isAI ? 'Создать ИИ-персонажа' : 'Создать персонажа',
         html
     );
@@ -1865,7 +1865,7 @@ function openCharacter(character){
         </div>
     `;
 
-    showRightPanel('Персонаж Царства',html);
+    showNavigationContent('Персонаж Царства',html);
 }
 
 /* =====================================================
