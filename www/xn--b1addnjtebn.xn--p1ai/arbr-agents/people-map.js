@@ -1535,12 +1535,16 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
     }
   }
 
-  function agentNodeCenter(agent) {
-    const node = Array.from(
+  function findAgentNode(agent) {
+    return Array.from(
       document.querySelectorAll('.node[data-agent-id]')
     ).find(item =>
       number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
-    );
+    ) || null;
+  }
+
+  function agentNodeCenter(agent) {
+    const node = findAgentNode(agent);
 
     // Не создаём линию к виртуальной точке, если узел удалён.
     if (!node || !node.isConnected) return null;
@@ -1686,11 +1690,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
 
   function updateAgentStatusStyles() {
     state.agents.forEach(agent => {
-      const node = Array.from(
-        document.querySelectorAll('.node[data-agent-id]')
-      ).find(item =>
-        number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
-      );
+      const node = findAgentNode(agent);
 
       if (!node) return;
 
