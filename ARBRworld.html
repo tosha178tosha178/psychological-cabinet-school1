@@ -486,6 +486,44 @@ textarea.field{min-height:90px;resize:vertical}
     z-index:5;
 }
 
+.world-edge-title{
+    position:absolute;
+    z-index:11;
+    top:101px;
+    left:50%;
+    transform:translateX(-50%);
+    max-width:calc(100vw - 130px);
+    padding:9px 17px;
+    border:1px solid rgba(218,185,117,.72);
+    border-radius:8px;
+    background:linear-gradient(90deg,rgba(8,22,13,.12),rgba(8,22,13,.86),rgba(8,22,13,.12));
+    color:#f0d79b;
+    font:10px Arial,sans-serif;
+    letter-spacing:2px;
+    text-align:center;
+    white-space:nowrap;
+    text-shadow:0 0 12px rgba(224,190,112,.72);
+    pointer-events:none;
+    box-shadow:0 0 22px rgba(218,185,117,.12);
+}
+.world-edge-title::before,
+.world-edge-title::after{
+    content:"✧";
+    margin:0 9px;
+    color:#a7d18d;
+}
+@media(max-width:760px){
+    .world-edge-title{
+        top:126px;
+        max-width:calc(100vw - 24px);
+        padding:7px 9px;
+        font-size:8px;
+        letter-spacing:1px;
+    }
+    .world-edge-title::before,
+    .world-edge-title::after{margin:0 4px}
+}
+
 /* Затмение и мобильная версия */
 .overlay{
     position:absolute;
@@ -529,6 +567,7 @@ textarea.field{min-height:90px;resize:vertical}
 <div class="magic-atmosphere"></div>
 <div class="map-vignette"></div>
 <div class="magic-stars"></div>
+<div class="world-edge-title">ЗДЕСЬ ЗАКАНЧИВАЮТСЯ ИЗВЕСТНЫЕ ЗЕМЛИ</div>
 
 <header class="topbar">
     <div class="brand">
@@ -624,6 +663,8 @@ const map = new maplibregl.Map({
     maxZoom:18,
     pitch:0,
     bearing:0,
+    renderWorldCopies:false,
+    maxBounds:[[15,28],[180,85]],
     attributionControl:true,
     cooperativeGestures:false
 });
@@ -1015,6 +1056,161 @@ function addFantasyStreetLayer(){
     }
 }
 
+
+/* =====================================================
+   ДРЕВНИЙ РУБЕЖ ЦАРСТВА — РОССИЯ + КИПР
+   Используются реальные географические контуры.
+   Внешние земли затемняются, граница получает магическое оформление.
+===================================================== */
+
+async function addWorldBoundary(){
+    const geojsonUrl = 'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
+
+    try{
+        const response = await fetch(geojsonUrl,{cache:'force-cache'});
+        if(!response.ok) throw new Error('Не удалось загрузить географические границы: HTTP '+response.status);
+
+        const world = await response.json();
+        const features = world.features || [];
+
+        const countryName = feature => {
+            const p = feature.properties || {};
+            return String(p.ADMIN || p.name || p.NAME || p.name_en || '').trim().toLowerCase();
+        };
+
+        const isRussia = feature => {
+            const n = countryName(feature);
+            return n === 'russia' || n === 'russian federation';
+        };
+        const isCyprus = feature => countryName(feature) === 'cyprus';
+
+        const russia = features.find(isRussia);
+        const cyprus = features.find(isCyprus);
+
+        if(!russia || !cyprus){
+            throw new Error('В наборе геоданных не найдены контуры России и/или Кипра.');
+        }
+
+        const realmFeatures = [russia,cyprus];
+        const outsideFeatures = features.filter(feature => !isRussia(feature) && !isCyprus(feature));
+
+        map.addSource('arbr-outside-world',{
+            type:'geojson',
+            data:{
+                type:'FeatureCollection',
+                features:outsideFeatures
+            }
+        });
+
+        map.addSource('arbr-ancient-boundary',{
+            type:'geojson',
+            data:{
+                type:'FeatureCollection',
+                features:realmFeatures
+            }
+        });
+
+        // За пределами Царства суша становится почти чёрной и неизведанной.
+        map.addLayer({
+            id:'arbr-world-end-fill',
+            type:'fill',
+            source:'arbr-outside-world',
+            paint:{
+                'fill-color':'#030a06',
+                'fill-opacity':.965
+            }
+        });
+
+        // Широкое изумрудное свечение по внешнему контуру.
+        map.addLayer({
+            id:'arbr-boundary-emerald-aura',
+            type:'line',
+            source:'arbr-ancient-boundary',
+            paint:{
+                'line-color':'#83c58a',
+                'line-width':[
+                    'interpolate',['linear'],['zoom'],
+                    2,5,
+                    5,8,
+                    9,12
+                ],
+                'line-blur':7,
+                'line-opacity':.48
+            }
+        });
+
+        // Золотой магический контур.
+        map.addLayer({
+            id:'arbr-boundary-gold-glow',
+            type:'line',
+            source:'arbr-ancient-boundary',
+            paint:{
+                'line-color':'#e2c27a',
+                'line-width':[
+                    'interpolate',['linear'],['zoom'],
+                    2,2.2,
+                    6,3.5,
+                    10,5
+                ],
+                'line-blur':2,
+                'line-opacity':.95
+            }
+        });
+
+        // Внутренняя каменная кромка рубежа.
+        map.addLayer({
+            id:'arbr-boundary-stone-line',
+            type:'line',
+            source:'arbr-ancient-boundary',
+            paint:{
+                'line-color':'#77613b',
+                'line-width':[
+                    'interpolate',['linear'],['zoom'],
+                    2,.8,
+                    7,1.8,
+                    12,3
+                ],
+                'line-dasharray':[1.2,.75],
+                'line-opacity':.95
+            }
+        });
+
+        // Повторяющиеся знаки вдоль контура создают ритм древних пограничных столбов.
+        map.addLayer({
+            id:'arbr-boundary-rune-pillars',
+            type:'symbol',
+            source:'arbr-ancient-boundary',
+            layout:{
+                'symbol-placement':'line',
+                'symbol-spacing':105,
+                'text-field':'◆',
+                'text-font':['Noto Sans Regular'],
+                'text-size':[
+                    'interpolate',['linear'],['zoom'],
+                    2,8,
+                    5,11,
+                    9,15
+                ],
+                'text-keep-upright':true,
+                'text-allow-overlap':false,
+                'text-ignore-placement':false
+            },
+            paint:{
+                'text-color':'#f0d28d',
+                'text-halo-color':'#182819',
+                'text-halo-width':2,
+                'text-halo-blur':1
+            }
+        });
+
+        console.info('ARBR WORLD: Древний Рубеж России и Кипра создан.');
+        return true;
+    }catch(error){
+        console.error('ARBR WORLD: не удалось создать Древний Рубеж.',error);
+        return false;
+    }
+}
+
 /* =====================================================
    ПЕРСОНАЖИ
 ===================================================== */
@@ -1096,20 +1292,20 @@ function addCharacter(character){
    ЗАПУСК КАРТЫ
 ===================================================== */
 
-map.on('load',()=>{
+map.on('load',async ()=>{
     try{
         recolorMap();
 
-        // Сначала города, затем подписи улиц.
+        // Сначала формируем внешний мир и магический контур.
+        await addWorldBoundary();
+
+        // Затем размещаем города, улицы и обитателей Царства.
         addFantasyCities();
         addFantasyStreetLayer();
-
         characters.forEach(addCharacter);
 
-        // Карта готова к работе.
         map.resize();
-
-        console.info('ARBR WORLD: картографическая основа загружена.');
+        console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
         console.error('Ошибка запуска ARBR WORLD:',error);
     }
