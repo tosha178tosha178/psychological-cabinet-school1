@@ -1877,6 +1877,244 @@ async function addWorldBoundary(){
             }
         });
 
+
+        /*
+         * ВНЕШНИЕ ЗЕМЛИ ARBR — ГЕОГРАФИЧЕСКАЯ ДЕКОРАЦИЯ.
+         * Рельеф привязан к реальным контурам стран и координатам.
+         * Текстуры создаются один раз и масштабируются вместе с картой.
+         */
+        const makeTerrainTexture = (name, draw) => {
+            if(map.hasImage(name)) return;
+            const canvas=document.createElement('canvas');
+            canvas.width=128;
+            canvas.height=128;
+            const ctx=canvas.getContext('2d');
+            draw(ctx);
+            map.addImage(name,canvas,{pixelRatio:1});
+        };
+
+        makeTerrainTexture('arbr-ocean-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,128,128);
+            g.addColorStop(0,'#071b27');g.addColorStop(.52,'#0b3040');g.addColorStop(1,'#061923');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let y=8;y<128;y+=19){
+                ctx.beginPath();
+                for(let x=-8;x<=136;x+=4){
+                    const yy=y+Math.sin((x+y)*.075)*2.2;
+                    if(x===-8)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+                }
+                ctx.strokeStyle='rgba(95,177,190,.25)';ctx.lineWidth=1.4;ctx.stroke();
+                ctx.beginPath();
+                for(let x=-8;x<=136;x+=5){
+                    const yy=y+4+Math.sin((x+y)*.07)*2.5;
+                    if(x===-8)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+                }
+                ctx.strokeStyle='rgba(2,10,18,.42)';ctx.lineWidth=2;ctx.stroke();
+            }
+            for(let i=0;i<90;i++){
+                const x=(i*47)%128,y=(i*83)%128;
+                ctx.fillStyle='rgba(145,207,207,.12)';ctx.fillRect(x,y,2,1);
+            }
+        });
+
+        makeTerrainTexture('arbr-forest-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,128,128);
+            g.addColorStop(0,'#183c2b');g.addColorStop(.55,'#244d32');g.addColorStop(1,'#102d22');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let i=0;i<34;i++){
+                const x=(i*37+13)%128,y=(i*61+9)%128,r=7+(i%4)*2;
+                const crown=ctx.createRadialGradient(x-r*.25,y-r*.3,1,x,y,r);
+                crown.addColorStop(0,i%3===0?'#78965a':'#527d48');
+                crown.addColorStop(.48,i%2===0?'#315f3b':'#3e7042');
+                crown.addColorStop(1,'#102b20');
+                ctx.fillStyle=crown;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+                ctx.strokeStyle='rgba(9,25,17,.55)';ctx.lineWidth=1.2;ctx.stroke();
+                ctx.fillStyle='rgba(188,205,128,.16)';ctx.beginPath();ctx.arc(x-r*.25,y-r*.3,Math.max(1,r*.22),0,Math.PI*2);ctx.fill();
+            }
+            for(let i=0;i<60;i++){
+                ctx.fillStyle='rgba(190,197,119,.12)';ctx.fillRect((i*29)%128,(i*53)%128,1,1);
+            }
+        });
+
+        makeTerrainTexture('arbr-ice-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,128,128);
+            g.addColorStop(0,'#a9d1d7');g.addColorStop(.45,'#668f9d');g.addColorStop(1,'#294c61');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let i=0;i<15;i++){
+                const x=(i*43+5)%128,y=(i*71+11)%128;
+                ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+9+(i%4)*5,y-13);ctx.lineTo(x+18,y-25+(i%5)*3);
+                ctx.strokeStyle='rgba(225,249,250,.62)';ctx.lineWidth=1.4;ctx.stroke();
+                ctx.beginPath();ctx.moveTo(x+9,y-13);ctx.lineTo(x+2,y-23);
+                ctx.strokeStyle='rgba(26,62,82,.45)';ctx.lineWidth=1;ctx.stroke();
+            }
+            for(let i=0;i<12;i++){
+                ctx.fillStyle='rgba(240,255,255,.22)';ctx.beginPath();ctx.ellipse((i*31)%128,(i*47)%128,10,3,-.5,0,Math.PI*2);ctx.fill();
+            }
+        });
+
+        makeTerrainTexture('arbr-desert-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,0,128);
+            g.addColorStop(0,'#a77b48');g.addColorStop(.5,'#d0a66b');g.addColorStop(1,'#785332');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let i=0;i<7;i++){
+                ctx.beginPath();ctx.moveTo(-10,i*22+20);
+                ctx.bezierCurveTo(25,i*22-2,65,i*22+38,138,i*22+5);
+                ctx.strokeStyle=i%2?'rgba(255,218,151,.3)':'rgba(75,48,27,.3)';
+                ctx.lineWidth=i%2?2:3;ctx.stroke();
+            }
+        });
+
+        makeTerrainTexture('arbr-plain-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,128,128);
+            g.addColorStop(0,'#46583a');g.addColorStop(.55,'#65704a');g.addColorStop(1,'#344b37');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            for(let i=0;i<150;i++){
+                const x=(i*31)%128,y=(i*67)%128;
+                ctx.fillStyle=i%3===0?'rgba(204,190,124,.16)':'rgba(15,39,25,.18)';
+                ctx.fillRect(x,y,1+(i%3),1);
+            }
+            for(let i=0;i<5;i++){
+                ctx.beginPath();ctx.ellipse(22+i*27,25+(i%2)*48,18,6,-.3,0,Math.PI*2);
+                ctx.strokeStyle='rgba(191,190,130,.15)';ctx.lineWidth=1;ctx.stroke();
+            }
+        });
+
+        makeTerrainTexture('arbr-mountain-texture',ctx=>{
+            const g=ctx.createLinearGradient(0,0,0,128);
+            g.addColorStop(0,'#c2bca8');g.addColorStop(.36,'#777e78');g.addColorStop(1,'#303d3a');
+            ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+            const peaks=[[0,94,28,19,54,94],[35,94,68,8,99,94],[78,94,105,25,132,94],[-30,94,-5,36,20,94]];
+            peaks.forEach((p,i)=>{
+                ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.lineTo(p[4],p[5]);ctx.closePath();
+                const shade=ctx.createLinearGradient(p[0],p[1],p[2],p[3]);
+                shade.addColorStop(0,'#263b3a');shade.addColorStop(.48,'#8a928b');shade.addColorStop(1,'#d2d0c2');
+                ctx.fillStyle=shade;ctx.fill();
+                ctx.beginPath();ctx.moveTo(p[2],p[3]);ctx.lineTo(p[2]-7,p[3]+13);ctx.lineTo(p[2]+5,p[3]+10);ctx.closePath();
+                ctx.fillStyle='rgba(245,247,235,.86)';ctx.fill();
+                ctx.strokeStyle='rgba(28,43,42,.55)';ctx.lineWidth=1;ctx.stroke();
+            });
+            for(let i=0;i<9;i++){
+                ctx.beginPath();ctx.moveTo((i*19)%128,100+i%3*5);ctx.lineTo((i*19)%128+22,91+i%4*5);
+                ctx.strokeStyle='rgba(231,231,213,.22)';ctx.lineWidth=1;ctx.stroke();
+            }
+        });
+
+        const collectPositions=(value,out=[])=>{
+            if(!Array.isArray(value)) return out;
+            if(value.length>=2 && Number.isFinite(Number(value[0])) && Number.isFinite(Number(value[1]))){
+                out.push([Number(value[0]),Number(value[1])]);
+            }else value.forEach(item=>collectPositions(item,out));
+            return out;
+        };
+
+        const outerLandFeatures=features.filter(feature=>!isRussia(feature)&&!isCyprus(feature)).map(feature=>{
+            const positions=collectPositions(feature.geometry&&feature.geometry.coordinates);
+            const center=positions.length
+                ? positions.reduce((acc,p)=>[acc[0]+p[0]/positions.length,acc[1]+p[1]/positions.length],[0,0])
+                : [0,0];
+            const lon=center[0],lat=center[1];
+            let terrain='plain';
+            if(lat>=66) terrain='ice';
+            else if((lat<34 && lon>-20 && lon<65) || (lat<30 && lon>100 && lon<130)) terrain='desert';
+            else if((lat>-18 && lat<12 && lon>-82 && lon<42) || (lat>35 && lat<66 && lon>-15 && lon<150)) terrain='forest';
+            return {
+                type:'Feature',
+                properties:{...(feature.properties||{}),arbr_terrain:terrain},
+                geometry:feature.geometry
+            };
+        });
+
+        // Водная поверхность строится как единый океан с отверстиями по реальным контурам суши.
+        const oceanHoles=[];
+        features.forEach(feature=>{
+            const geometry=feature.geometry;
+            const polygons=geometry.type==='Polygon'?[geometry.coordinates]:
+                geometry.type==='MultiPolygon'?geometry.coordinates:[];
+            polygons.forEach(polygon=>{
+                if(polygon&&polygon.length){
+                    const ring=orientRing(polygon[0],false);
+                    if(ring)oceanHoles.push(ring);
+                }
+            });
+        });
+
+        map.addSource('arbr-outer-ocean',{
+            type:'geojson',
+            data:{type:'FeatureCollection',features:[{
+                type:'Feature',
+                properties:{name:'Моря и океаны'},
+                geometry:{type:'Polygon',coordinates:[worldOuterRing,...oceanHoles]}
+            }]}
+        });
+
+        map.addSource('arbr-outer-lands',{
+            type:'geojson',
+            data:{type:'FeatureCollection',features:outerLandFeatures}
+        });
+
+        map.addLayer({
+            id:'arbr-outer-ocean-decoration',
+            type:'fill',
+            source:'arbr-outer-ocean',
+            paint:{
+                'fill-pattern':'arbr-ocean-texture',
+                'fill-opacity':['interpolate',['linear'],['zoom'],2,.82,5,1,9,1]
+            }
+        });
+
+        map.addLayer({
+            id:'arbr-outer-land-decoration',
+            type:'fill',
+            source:'arbr-outer-lands',
+            paint:{
+                'fill-pattern':['match',['get','arbr_terrain'],
+                    'ice','arbr-ice-texture',
+                    'forest','arbr-forest-texture',
+                    'desert','arbr-desert-texture',
+                    'arbr-plain-texture'
+                ],
+                'fill-opacity':['interpolate',['linear'],['zoom'],2,.88,5,1,9,1]
+            }
+        });
+
+        // Горные системы внешнего мира — отдельные географические массивы.
+        // Их формы обобщены на дальнем масштабе и раскрываются при приближении.
+        const mountainRegions=[
+            {name:'Скандинавские горы',coordinates:[[5,58],[9,59],[13,62],[17,66],[20,69],[27,70],[30,66],[25,62],[20,59],[13,57],[5,58]]},
+            {name:'Альпы',coordinates:[[4,43],[7,43],[10,44],[13,45],[16,46],[17,48],[13,49],[9,48],[6,47],[4,43]]},
+            {name:'Пиренеи',coordinates:[[-2,42],[1,42],[3,43],[2,44],[-1,43],[-2,42]]},
+            {name:'Карпаты',coordinates:[[17,46],[20,46],[24,47],[27,49],[25,50],[21,49],[18,48],[17,46]]},
+            {name:'Атлас',coordinates:[[-10,29],[-7,30],[-3,32],[1,34],[5,35],[7,34],[3,31],[-2,29],[-7,28],[-10,29]]},
+            {name:'Загрос',coordinates:[[44,27],[48,28],[53,31],[55,34],[52,36],[48,34],[45,31],[44,27]]},
+            {name:'Гималаи',coordinates:[[70,26],[75,27],[81,28],[87,29],[93,29],[99,28],[97,31],[90,32],[83,31],[77,30],[72,29],[70,26]]},
+            {name:'Тянь-Шань',coordinates:[[67,38],[72,39],[78,41],[84,42],[89,43],[91,45],[85,46],[78,44],[72,43],[68,41],[67,38]]},
+            {name:'Японские Альпы',coordinates:[[135,34],[138,35],[140,37],[139,39],[136,38],[134,36],[135,34]]},
+            {name:'Скалистые горы',coordinates:[[-125,31],[-120,32],[-115,38],[-112,44],[-108,50],[-111,54],[-117,49],[-121,42],[-125,36],[-125,31]]},
+            {name:'Анды',coordinates:[[-80,-50],[-76,-45],[-74,-30],[-72,-15],[-70,-2],[-73,4],[-77,-10],[-78,-27],[-81,-42],[-80,-50]]}
+        ];
+        map.addSource('arbr-outer-mountains',{
+            type:'geojson',
+            data:{type:'FeatureCollection',features:mountainRegions.map(region=>({
+                type:'Feature',properties:{name:region.name},
+                geometry:{type:'Polygon',coordinates:[region.coordinates]}
+            }))}
+        });
+        map.addLayer({
+            id:'arbr-outer-mountain-relief',
+            type:'fill',
+            source:'arbr-outer-mountains',
+            paint:{
+                'fill-pattern':'arbr-mountain-texture',
+                'fill-opacity':['interpolate',['linear'],['zoom'],2,.72,4,.88,7,1]
+            }
+        });
+
+        console.info('ARBR WORLD: географические декорации внешнего мира подготовлены.',{
+            landRegions:outerLandFeatures.length,
+            oceanRings:oceanHoles.length,
+            mountainRanges:mountainRegions.length
+        });
+
         // Широкое изумрудное свечение по внешнему контуру.
         map.addLayer({
             id:'arbr-boundary-emerald-aura',
