@@ -47,6 +47,14 @@ function arbrWorkspaceRequireAccess(array $task, array $user): void
     }
 }
 
+function arbrWorkspaceAccessibleTask(PDO $db, int $taskId, array $user): array
+{
+    $task = arbrWorkspaceTask($db, $taskId);
+    if (!$task) apiResponse(['ok' => false, 'error' => 'Задача не найдена.'], 404);
+    arbrWorkspaceRequireAccess($task, $user);
+    return $task;
+}
+
 function arbrWorkspacePrimaryThread(PDO $db, array $task, array $user): int
 {
     $db->beginTransaction();
@@ -245,11 +253,7 @@ function arbrWorkspaceHandle(
             apiResponse(['ok' => false, 'error' => 'Не указана задача.'], 400);
         }
 
-        $task = arbrWorkspaceTask($db, $taskId);
-        if (!$task) {
-            apiResponse(['ok' => false, 'error' => 'Задача не найдена.'], 404);
-        }
-        arbrWorkspaceRequireAccess($task, $user);
+        $task = arbrWorkspaceAccessibleTask($db, $taskId, $user);
 
         if (!in_array($task['status'], ['work', 'review', 'done'], true) && !apiIsDirector($user)) {
             apiResponse(['ok' => false, 'error' => 'Рабочая среда появится после назначения задачи исполнителю.'], 409);
@@ -285,11 +289,7 @@ function arbrWorkspaceHandle(
             apiResponse(['ok' => false, 'error' => 'Напишите сообщение перед отправкой.'], 400);
         }
 
-        $task = arbrWorkspaceTask($db, $taskId);
-        if (!$task) {
-            apiResponse(['ok' => false, 'error' => 'Задача не найдена.'], 404);
-        }
-        arbrWorkspaceRequireAccess($task, $user);
+        $task = arbrWorkspaceAccessibleTask($db, $taskId, $user);
 
         if ($task['status'] === 'done' || ($task['status'] === 'review' && !apiIsDirector($user))) {
             apiResponse(['ok' => false, 'error' => 'Сейчас чат доступен только для чтения.'], 409);
