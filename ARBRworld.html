@@ -978,8 +978,10 @@ function addFantasyCities(){
 
 const ARBR_SETTLEMENTS_CACHE = 'arbr-geonames-country-dumps-v1';
 const ARBR_SETTLEMENTS_URLS = {
-    RU:'https://download.geonames.org/export/dump/RU.zip',
-    CY:'https://download.geonames.org/export/dump/CY.zip'
+    // Загружаем архивы через собственный PHP endpoint сайта:
+    // это устраняет браузерное CORS-ограничение GeoNames.
+    RU:'/api/geonames-proxy.php?country=RU',
+    CY:'/api/geonames-proxy.php?country=CY'
 };
 
 function setSettlementsStatus(message){
@@ -995,8 +997,20 @@ async function getCachedCountryDump(url){
             let response=await cache.match(request);
 
             if(!response){
-                response=await fetch(url);
-                if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке '+url);
+                response=await fetch(url,{cache:'no-store'});
+                if(!response.ok){
+                    let details='HTTP '+response.status;
+                    try{
+                        const problem=await response.clone().json();
+                        if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
+                    }catch(e){}
+                    throw new Error(details);
+                }
+                const contentType=(response.headers.get('content-type')||'').toLowerCase();
+                if(contentType.includes('application/json')){
+                    const problem=await response.json();
+                    throw new Error(problem.error||'Сервер вернул сообщение об ошибке вместо ZIP.');
+                }
                 await cache.put(request,response.clone());
             }
             return await response.arrayBuffer();
@@ -1005,8 +1019,20 @@ async function getCachedCountryDump(url){
         }
     }
 
-    const response=await fetch(url);
-    if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке '+url);
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok){
+        let details='HTTP '+response.status;
+        try{
+            const problem=await response.clone().json();
+            if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
+        }catch(e){}
+        throw new Error(details);
+    }
+    const contentType=(response.headers.get('content-type')||'').toLowerCase();
+    if(contentType.includes('application/json')){
+        const problem=await response.json();
+        throw new Error(problem.error||'Сервер вернул JSON вместо ZIP.');
+    }
     return await response.arrayBuffer();
 }
 
@@ -1274,7 +1300,8 @@ async function loadAllSettlements(){
         });
     }catch(error){
         console.error('ARBR WORLD: не удалось загрузить полный атлас поселений.',error);
-        setSettlementsStatus('Не удалось загрузить атлас поселений. Проверь подключение и обнови страницу.');
+        const reason=(error && error.message)?error.message:'неизвестная ошибка';
+        setSettlementsStatus('Ошибка атласа: '+reason+' · обнови страницу после исправления API.');
     }
 }
 
