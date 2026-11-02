@@ -1540,7 +1540,7 @@ ${PROFILE_EMOJIS.map(emoji => `<button type="button" class="arbr-person-emoji-op
       document.querySelectorAll('.node[data-agent-id]')
     ).find(item =>
       number(item.dataset.agentDbId || item.dataset.agentId) === number(agent.id)
-    ) || null;
+    );
   }
 
   function agentNodeCenter(agent) {
