@@ -29,9 +29,11 @@
 
 html,body{
     width:100%;
-    height:100%;
+    height:var(--arbr-viewport-height,100dvh);
+    min-height:0;
     margin:0;
     overflow:hidden;
+    overscroll-behavior:none;
     background:#102319;
     color:var(--text);
     font-family:Georgia,"Times New Roman",serif;
@@ -41,8 +43,10 @@ button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 
 #map{
-    position:absolute;
+    position:fixed;
     inset:0;
+    width:100%;
+    height:var(--arbr-viewport-height,100dvh);
     background:radial-gradient(ellipse at center,#29452d 0%,#172e20 60%,#0b1c13 100%);
 }
 
@@ -507,8 +511,8 @@ textarea.field{min-height:90px;resize:vertical}
     pointer-events:none;
 }
 @media(max-width:760px){
-    .settlements-status{bottom:48px;font-size:9px;padding:7px 10px}
-    .settlements-credit{bottom:2px;font-size:7px}
+    .settlements-status{bottom:calc(48px + env(safe-area-inset-bottom, 0px));font-size:9px;padding:7px 10px}
+    .settlements-credit{bottom:calc(2px + env(safe-area-inset-bottom, 0px));font-size:7px}
 }
 
 /* Оформление фэнтезийных картографических подписей */
@@ -583,7 +587,7 @@ textarea.field{min-height:90px;resize:vertical}
     .profile-button{width:35px;height:35px}
     .nav-toggle{top:76px;left:9px;width:43px;height:43px}
     .drawer{width:315px}
-    .legend{right:9px;bottom:12px;padding:9px 10px;gap:7px}
+    .legend{right:9px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));padding:9px 10px;gap:7px}
     .legend-item{font-size:10px}
 }
 @media(max-width:420px){
@@ -1440,10 +1444,102 @@ function addSettlementLayers(features){
     });
 }
 
+const ARBR_SETTLEMENTS_DB='arbr-world-atlas';
+const ARBR_SETTLEMENTS_DB_VERSION=1;
+const ARBR_SETTLEMENTS_STORE='atlas';
+const ARBR_SETTLEMENTS_DATA_KEY='ru-cy-settlements-v1';
+
+function openSettlementDatabase(){
+    return new Promise((resolve,reject)=>{
+        if(!('indexedDB' in window)){
+            reject(new Error('IndexedDB недоступен в этом браузере.'));
+            return;
+        }
+        const request=indexedDB.open(ARBR_SETTLEMENTS_DB,ARBR_SETTLEMENTS_DB_VERSION);
+        request.onupgradeneeded=()=>{
+            const db=request.result;
+            if(!db.objectStoreNames.contains(ARBR_SETTLEMENTS_STORE)){
+                db.createObjectStore(ARBR_SETTLEMENTS_STORE);
+            }
+        };
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>reject(request.error||new Error('Не удалось открыть локальную базу атласа.'));
+    });
+}
+
+async function readSavedSettlementAtlas(){
+    const db=await openSettlementDatabase();
+    try{
+        return await new Promise((resolve,reject)=>{
+            const tx=db.transaction(ARBR_SETTLEMENTS_STORE,'readonly');
+            const request=tx.objectStore(ARBR_SETTLEMENTS_STORE).get(ARBR_SETTLEMENTS_DATA_KEY);
+            request.onsuccess=()=>resolve(request.result||null);
+            request.onerror=()=>reject(request.error||new Error('Не удалось прочитать сохранённый атлас.'));
+        });
+    }finally{
+        db.close();
+    }
+}
+
+async function saveSettlementAtlas(features){
+    const db=await openSettlementDatabase();
+    try{
+        await new Promise((resolve,reject)=>{
+            const tx=db.transaction(ARBR_SETTLEMENTS_STORE,'readwrite');
+            tx.objectStore(ARBR_SETTLEMENTS_STORE).put({
+                savedAt:Date.now(),
+                features:features
+            },ARBR_SETTLEMENTS_DATA_KEY);
+            tx.oncomplete=resolve;
+            tx.onerror=()=>reject(tx.error||new Error('Не удалось сохранить атлас.'));
+            tx.onabort=()=>reject(tx.error||new Error('Сохранение атласа было прервано.'));
+        });
+    }finally{
+        db.close();
+    }
+}
+
+function updateARBRViewport(){
+    const viewport=window.visualViewport;
+    const height=viewport && viewport.height ? viewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--arbr-viewport-height',Math.round(height)+'px');
+    if(typeof map!=='undefined' && map && typeof map.resize==='function'){
+        requestAnimationFrame(()=>map.resize());
+    }
+}
+
+window.addEventListener('resize',updateARBRViewport,{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(updateARBRViewport,120),{passive:true});
+if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',updateARBRViewport,{passive:true});
+    window.visualViewport.addEventListener('scroll',updateARBRViewport,{passive:true});
+}
+updateARBRViewport();
+
 async function loadAllSettlements(){
-    setSettlementsStatus('Атлас поселений: загружаем географические данные России и Кипра…');
+    setSettlementsStatus('Атлас поселений: проверяем сохранённые данные…');
 
     try{
+        // После первого успешного запуска поселения берутся из локальной базы
+        // браузера. Повторно скачивать ZIP и разбирать GeoNames не требуется.
+        try{
+            const saved=await readSavedSettlementAtlas();
+            if(saved && Array.isArray(saved.features) && saved.features.length){
+                addSettlementLayers(saved.features);
+                const total=saved.features.length.toLocaleString('ru-RU');
+                const savedDate=new Date(saved.savedAt||Date.now()).toLocaleDateString('ru-RU');
+                setSettlementsStatus('Атлас готов: '+total+' поселений · сохранён '+savedDate);
+                console.info('ARBR WORLD: атлас восстановлен из локальной базы браузера.',{
+                    total:saved.features.length,
+                    savedAt:saved.savedAt
+                });
+                return;
+            }
+        }catch(cacheError){
+            console.warn('ARBR WORLD: локальная база атласа недоступна; выполняем первичную загрузку.',cacheError);
+        }
+
+        setSettlementsStatus('Первичная загрузка атласа поселений… после неё он будет открываться из памяти устройства.');
         if(typeof JSZip==='undefined') throw new Error('Не загрузилась библиотека JSZip.');
 
         const [russia,cyprus]=await Promise.all([
@@ -1456,11 +1552,20 @@ async function loadAllSettlements(){
 
         addSettlementLayers(all);
 
+        // Сохраняем уже готовые фэнтезийные названия и координаты.
+        // При следующем открытии карты JSZip и GeoNames больше не нужны.
+        try{
+            await saveSettlementAtlas(all);
+            console.info('ARBR WORLD: готовый атлас сохранён в локальную базу браузера.');
+        }catch(saveError){
+            console.warn('ARBR WORLD: браузер не разрешил сохранить атлас локально.',saveError);
+        }
+
         const ruCount=russia.length.toLocaleString('ru-RU');
         const cyCount=cyprus.length.toLocaleString('ru-RU');
         const total=(russia.length+cyprus.length).toLocaleString('ru-RU');
 
-        setSettlementsStatus('Атлас загружен: '+total+' поселений · Россия: '+ruCount+' · Кипр: '+cyCount);
+        setSettlementsStatus('Атлас загружен и сохранён: '+total+' поселений · Россия: '+ruCount+' · Кипр: '+cyCount);
         console.info('ARBR WORLD: населённые пункты загружены.',{
             russia:russia.length,
             cyprus:cyprus.length,
@@ -1469,7 +1574,7 @@ async function loadAllSettlements(){
     }catch(error){
         console.error('ARBR WORLD: не удалось загрузить полный атлас поселений.',error);
         const reason=(error && error.message)?error.message:'неизвестная ошибка';
-        setSettlementsStatus('Ошибка атласа: '+reason+' · обнови страницу после исправления API.');
+        setSettlementsStatus('Ошибка атласа: '+reason+' · попробуй обновить страницу.');
     }
 }
 
@@ -2050,6 +2155,7 @@ map.on('load',async ()=>{
 
         // Большой атлас загружается отдельно и не блокирует запуск карты.
         loadAllSettlements();
+        updateARBRViewport();
         map.resize();
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
