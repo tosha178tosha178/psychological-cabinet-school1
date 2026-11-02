@@ -84,13 +84,10 @@ button{cursor:pointer}
         radial-gradient(2px 2px at 84% 67%,#c2e9b9 50%,transparent 100%),
         radial-gradient(1px 1px at 23% 83%,#e8c98a 50%,transparent 100%),
         radial-gradient(1px 1px at 58% 37%,#b4e4a4 50%,transparent 100%);
-    animation:starlight 8s ease-in-out infinite alternate;
+    opacity:.28;
 }
 
-@keyframes starlight{
-    from{opacity:.18}
-    to{opacity:.48}
-}
+/* Статичный фон: не запускаем постоянную анимацию на мобильных GPU. */
 
 /* Карта */
 .maplibregl-canvas{
@@ -132,7 +129,7 @@ button{cursor:pointer}
     border:1px solid var(--border);
     border-radius:15px;
     background:linear-gradient(110deg,rgba(13,32,20,.97),rgba(27,42,25,.94),rgba(13,29,20,.97));
-    backdrop-filter:blur(17px);
+    backdrop-filter:blur(8px);
     box-shadow:0 8px 35px rgba(0,0,0,.4),inset 0 1px rgba(255,235,185,.06),0 0 25px rgba(73,137,75,.08);
 }
 
@@ -284,7 +281,7 @@ button{cursor:pointer}
     background:rgba(12,29,18,.95);
     color:var(--gold-light);
     font-size:22px;
-    backdrop-filter:blur(12px);
+    backdrop-filter:blur(6px);
     box-shadow:0 5px 20px rgba(0,0,0,.3);
 }
 .nav-toggle:hover{background:#294d30;box-shadow:0 0 18px rgba(102,166,91,.2)}
@@ -330,9 +327,9 @@ button{cursor:pointer}
     border-color:var(--border);
     border-style:solid;
     background:radial-gradient(ellipse at 20% 0%,rgba(58,104,52,.12),transparent 45%),var(--panel);
-    backdrop-filter:blur(18px);
+    backdrop-filter:blur(8px);
     box-shadow:0 0 45px rgba(0,0,0,.55);
-    transition:transform .32s ease;
+    transition:transform .18s ease;
 }
 
 .drawer.left{left:0;border-width:0 1px 0 0;transform:translateX(-105%)}
@@ -608,6 +605,30 @@ textarea.field{min-height:90px;resize:vertical}
 .arbr-realm-popup-real{font-size:13px;font-weight:bold;color:#e8e2cf;margin-bottom:10px;}
 .arbr-realm-popup-legend{font-size:12px;line-height:1.55;color:#c6d0bf;margin-bottom:10px;}
 .arbr-realm-popup-capital{font-size:12px;color:#e6d19a;border-top:1px solid rgba(215,189,121,.35);padding-top:8px;}
+
+
+/* =====================================================
+   МОБИЛЬНЫЙ РЕЖИМ ПРОИЗВОДИТЕЛЬНОСТИ
+   Статичные панели и облегчённые эффекты для телефонов.
+===================================================== */
+@media (max-width: 768px), (pointer: coarse){
+    #starlight,
+    .starlight,
+    .starfield{animation:none !important;}
+    .glass-panel,
+    .navigation,
+    .right-drawer,
+    .nav-toggle,
+    .profile-menu{
+        -webkit-backdrop-filter:none !important;
+        backdrop-filter:none !important;
+    }
+    .glass-panel,
+    .navigation,
+    .right-drawer{
+        box-shadow:0 4px 14px rgba(0,0,0,.28) !important;
+    }
+}
 </style>
 </head>
 
@@ -717,6 +738,8 @@ const map = new maplibregl.Map({
     pitch:0,
     bearing:0,
     renderWorldCopies:false,
+    fadeDuration:0,
+    refreshExpiredTiles:false,
     maxBounds:[[15,28],[180,85]],
     attributionControl:true,
     cooperativeGestures:false
@@ -952,8 +975,8 @@ function addFantasyCities(){
         paint:{
             'text-color':'#f2d99c',
             'text-halo-color':'#102419',
-            'text-halo-width':2,
-            'text-halo-blur':.8
+            'text-halo-width':1.5,
+            'text-halo-blur':0
         }
     });
 
@@ -1406,8 +1429,8 @@ function addSettlementLayers(features){
         id:'arbr-settlements-small',
         type:'symbol',
         source:'arbr-all-settlements',
-        minzoom:8,
-        filter:['all'],
+        minzoom:9.5,
+        filter:['>=',['get','population'],100],
         layout:{
             ...commonLayout,
             'text-size':['interpolate',['linear'],['zoom'],8,9,11,12,15,14]
@@ -1415,8 +1438,8 @@ function addSettlementLayers(features){
         paint:{
             'text-color':'#c9d9b6',
             'text-halo-color':'#0b1b12',
-            'text-halo-width':2,
-            'text-halo-blur':.7
+            'text-halo-width':1.5,
+            'text-halo-blur':0
         }
     });
 
@@ -1745,7 +1768,6 @@ async function addWorldBoundary(){
         }
 
         const realmFeatures = [russia,cyprus];
-        const outsideFeatures = features.filter(feature => !isRussia(feature) && !isCyprus(feature));
 
         // Для пограничных знаков переводим кольца полигонов в настоящие линии.
         const boundaryLineFeatures = realmFeatures.map(feature => {
@@ -1766,14 +1788,6 @@ async function addWorldBoundary(){
             };
         });
 
-        map.addSource('arbr-outside-world',{
-            type:'geojson',
-            data:{
-                type:'FeatureCollection',
-                features:outsideFeatures
-            }
-        });
-
         map.addSource('arbr-ancient-boundary',{
             type:'geojson',
             data:{
@@ -1790,17 +1804,6 @@ async function addWorldBoundary(){
             }
         });
 
-        // За пределами Царства суша становится почти чёрной и неизведанной.
-        map.addLayer({
-            id:'arbr-world-end-fill',
-            type:'fill',
-            source:'arbr-outside-world',
-            paint:{
-                'fill-color':'#030a06',
-                'fill-opacity':.965
-            }
-        });
-
         // Широкое изумрудное свечение по внешнему контуру.
         map.addLayer({
             id:'arbr-boundary-emerald-aura',
@@ -1814,7 +1817,7 @@ async function addWorldBoundary(){
                     5,8,
                     9,12
                 ],
-                'line-blur':7,
+                'line-blur':0,
                 'line-opacity':.48
             }
         });
@@ -1832,7 +1835,7 @@ async function addWorldBoundary(){
                     6,3.5,
                     10,5
                 ],
-                'line-blur':2,
+                'line-blur':0,
                 'line-opacity':.95
             }
         });
