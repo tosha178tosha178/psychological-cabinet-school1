@@ -1668,32 +1668,47 @@ map.on('load',async ()=>{
         const fitARBRWorldToViewport=()=>{
             if(!map||!map.getCanvas()||!map.getContainer()) return;
             map.resize();
+
             const container=map.getContainer();
-            const rect=container.getBoundingClientRect();
-            const width=Math.max(1,Math.min(container.clientWidth||rect.width,rect.width||container.clientWidth));
-            const height=Math.max(1,container.clientHeight||rect.height);
-            // Рамка строится по реальной ширине и высоте контейнера карты.
-            // Увеличенный правый запас не позволяет восточной границе касаться края.
+            const width=Math.max(1,container.clientWidth||window.innerWidth);
+            const height=Math.max(1,container.clientHeight||window.innerHeight);
             const horizontalGap=width*0.025;
             const verticalGap=height*0.025;
-            const padding={
+
+            // Фиксируем безопасную область непосредственно в MapLibre.
+            // Это надёжнее, чем передавать padding только в cameraForBounds:
+            // отступы сохраняются и при последующих resize на мобильных браузерах.
+            map.setPadding({
                 top:verticalGap,
                 bottom:verticalGap,
                 left:horizontalGap,
                 right:horizontalGap
-            };
+            });
+
             const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
-            const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
-            if(camera) map.jumpTo({...camera,duration:0});
+            map.fitBounds(worldBounds,{
+                maxZoom:18,
+                duration:0
+            });
         };
-        requestAnimationFrame(fitARBRWorldToViewport);
-        // При изменении размеров и ориентации экрана заново подбираем масштаб и центр.
+
+        // Два кадра дают браузеру завершить пересчёт размеров после загрузки карты.
+        requestAnimationFrame(()=>requestAnimationFrame(fitARBRWorldToViewport));
+
+        // Повторно вписываем границы при смене размеров и ориентации устройства.
         window.addEventListener('resize',()=>{
-            requestAnimationFrame(fitARBRWorldToViewport);
+            requestAnimationFrame(()=>requestAnimationFrame(fitARBRWorldToViewport));
         },{passive:true});
         window.addEventListener('orientationchange',()=>{
             requestAnimationFrame(()=>requestAnimationFrame(fitARBRWorldToViewport));
         },{passive:true});
+
+        // На телефонах visualViewport меняется отдельно от layout viewport.
+        if(window.visualViewport){
+            window.visualViewport.addEventListener('resize',()=>{
+                requestAnimationFrame(()=>requestAnimationFrame(fitARBRWorldToViewport));
+            },{passive:true});
+        }
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
         console.error('Ошибка запуска ARBR WORLD:',error);
