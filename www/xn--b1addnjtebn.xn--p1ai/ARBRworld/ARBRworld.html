@@ -999,50 +999,89 @@ function setSettlementsStatus(message){
 }
 
 async function getCachedCountryDump(url){
-    if('caches' in window){
-        try{
-            const cache=await caches.open(ARBR_SETTLEMENTS_CACHE);
-            const request=new Request(url);
-            let response=await cache.match(request);
+    // Не передаём JSZip пустые ответы, HTML-страницы ошибок или повреждённые ZIP.
+    const validateZipBuffer=buffer=>{
+        if(!(buffer instanceof ArrayBuffer) || buffer.byteLength<1000){
+            throw new Error('Получен пустой или слишком маленький архив GeoNames ('+
+                (buffer && buffer.byteLength!==undefined?buffer.byteLength:0)+' байт).');
+        }
+        const bytes=new Uint8Array(buffer,0,4);
+        if(bytes[0]!==0x50 || bytes[1]!==0x4b){
+            throw new Error('Ответ сервера не имеет сигнатуры ZIP (PK).');
+        }
+        return buffer;
+    };
 
-            if(!response){
-                response=await fetch(url,{cache:'no-store'});
-                if(!response.ok){
-                    let details='HTTP '+response.status;
-                    try{
-                        const problem=await response.clone().json();
-                        if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
-                    }catch(e){}
-                    throw new Error(details);
+    const readZipResponse=async response=>{
+        if(!response.ok){
+            let details='HTTP '+response.status;
+            try{
+                const problem=await response.clone().json();
+                if(problem && problem.error){
+                    details=problem.error+(problem.details?' · '+problem.details:'');
                 }
-                const contentType=(response.headers.get('content-type')||'').toLowerCase();
-                if(contentType.includes('application/json')){
-                    const problem=await response.json();
-                    throw new Error(problem.error||'Сервер вернул сообщение об ошибке вместо ZIP.');
+            }catch(e){}
+            throw new Error(details);
+        }
+
+        const contentType=(response.headers.get('content-type')||'').toLowerCase();
+        if(contentType.includes('application/json') || contentType.includes('text/html')){
+            let details='Сервер вернул не ZIP-архив.';
+            try{
+                const problem=await response.clone().json();
+                if(problem && problem.error){
+                    details=problem.error+(problem.details?' · '+problem.details:'');
                 }
-                await cache.put(request,response.clone());
+            }catch(e){}
+            throw new Error(details);
+        }
+
+        return validateZipBuffer(await response.arrayBuffer());
+    };
+
+    if('caches' in window){
+        let cache=null;
+        let request=null;
+
+        try{
+            cache=await caches.open(ARBR_SETTLEMENTS_CACHE);
+            request=new Request(url);
+            const cached=await cache.match(request);
+
+            if(cached){
+                try{
+                    return await readZipResponse(cached);
+                }catch(cacheError){
+                    console.warn('ARBR: удаляем повреждённый архив из браузерного кэша.',cacheError);
+                    await cache.delete(request);
+                }
             }
-            return await response.arrayBuffer();
+
+            const response=await fetch(url,{cache:'no-store'});
+            const buffer=await readZipResponse(response);
+
+            // Сохраняем только проверенный ZIP.
+            await cache.put(request,new Response(buffer.slice(0),{
+                status:200,
+                headers:{
+                    'Content-Type':'application/zip',
+                    'Content-Length':String(buffer.byteLength)
+                }
+            }));
+            return buffer;
         }catch(error){
-            console.warn('ARBR: кэш геоданных недоступен, пробуем прямую загрузку.',error);
+            console.warn('ARBR: кэш геоданных недоступен или загрузка через него не удалась; повторяем прямой запрос.',error);
+            if(cache && request){
+                try{await cache.delete(request);}catch(e){}
+            }
         }
     }
 
-    const response=await fetch(url,{cache:'no-store'});
-    if(!response.ok){
-        let details='HTTP '+response.status;
-        try{
-            const problem=await response.clone().json();
-            if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
-        }catch(e){}
-        throw new Error(details);
-    }
-    const contentType=(response.headers.get('content-type')||'').toLowerCase();
-    if(contentType.includes('application/json')){
-        const problem=await response.json();
-        throw new Error(problem.error||'Сервер вернул JSON вместо ZIP.');
-    }
-    return await response.arrayBuffer();
+    // Повторный запрос обходит HTTP-кэш браузера и промежуточные старые ответы.
+    const separator=url.includes('?')?'&':'?';
+    const retryUrl=url+separator+'_arbr_retry='+Date.now();
+    const response=await fetch(retryUrl,{cache:'reload'});
+    return await readZipResponse(response);
 }
 
 function hashSettlement(value){
