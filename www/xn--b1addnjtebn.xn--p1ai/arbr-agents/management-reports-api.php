@@ -554,13 +554,7 @@ function arbrManagementReportHistory(PDO $db): array
     return $reports;
 }
 
-function arbrManagementReportBuildSource(
-    array $rows,
-    array $tasks,
-    array $agents,
-    ?array $activePlan = null,
-    array $reportHistory = []
-): string
+function arbrManagementReportMetrics(array $tasks, array $agents, array $approvedRows): array
 {
     $taskStatusCounts = [];
     $agentStatusCounts = [];
@@ -592,8 +586,42 @@ function arbrManagementReportBuildSource(
 
     $approvedTaskIds = array_values(array_unique(array_map(
         static fn(array $row): int => (int)$row['task_id'],
-        $rows
+        $approvedRows
     )));
+    $taskStatusText = [];
+    foreach ($taskStatusCounts as $status => $count) {
+        $taskStatusText[] = $status . ': ' . $count;
+    }
+    $agentStatusText = [];
+    foreach ($agentStatusCounts as $status => $count) {
+        $agentStatusText[] = $status . ': ' . $count;
+    }
+
+    return [
+        'agents_total' => count($agents),
+        'agents_by_status' => $agentStatusCounts,
+        'tasks_total' => count($tasks),
+        'tasks_by_status' => $taskStatusCounts,
+        'tasks_with_status_done' => $doneTaskCount,
+        'approved_results_count' => count($approvedRows),
+        'unique_tasks_with_approved_results' => count($approvedTaskIds),
+        'unassigned_task_ids' => $unassignedTaskIds,
+        'overdue_open_task_ids' => $overdueTaskIds,
+        'approved_task_ids' => $approvedTaskIds,
+        'task_status_text' => $taskStatusText,
+        'agent_status_text' => $agentStatusText,
+    ];
+}
+
+function arbrManagementReportBuildSource(
+    array $rows,
+    array $tasks,
+    array $agents,
+    ?array $activePlan = null,
+    array $reportHistory = []
+): string
+{
+    $metrics = arbrManagementReportMetrics($tasks, $agents, $rows);
 
     $initiativeInventory = [];
     foreach ($tasks as $task) {
@@ -662,17 +690,11 @@ function arbrManagementReportBuildSource(
             'recent_management_reports are historical context. A rejected report is not an approved decision; a pending report is not an approved strategy.',
             'initiative_inventory is derived from task payload lineage. Use it to identify initiatives already in progress, their open tasks and approved results; do not duplicate open work.',
         ],
-        'deterministic_metrics' => [
-            'agents_total' => count($agents),
-            'agents_by_status' => $agentStatusCounts,
-            'tasks_total' => count($tasks),
-            'tasks_by_status' => $taskStatusCounts,
-            'tasks_with_status_done' => $doneTaskCount,
-            'approved_results_count' => count($rows),
-            'unique_tasks_with_approved_results' => count($approvedTaskIds),
-            'unassigned_task_ids' => $unassignedTaskIds,
-            'overdue_open_task_ids' => $overdueTaskIds,
-        ],
+        'deterministic_metrics' => array_intersect_key($metrics, array_flip([
+            'agents_total', 'agents_by_status', 'tasks_total', 'tasks_by_status',
+            'tasks_with_status_done', 'approved_results_count', 'unique_tasks_with_approved_results',
+            'unassigned_task_ids', 'overdue_open_task_ids',
+        ])),
         'active_strategic_plan' => $activePlan,
         'recent_management_reports' => $reportHistory,
         'initiative_inventory' => $initiativeInventory,
@@ -993,58 +1015,21 @@ function arbrManagementReportGenerate(PDO $db, array $user): never
         }
 
         // Числа для директора рассчитываются сервером, а не языковой моделью.
-        $taskStatusCounts = [];
-        $agentStatusCounts = [];
-        $unassignedTaskIds = [];
-        $overdueTaskIds = [];
-        $doneTaskCount = 0;
+        $metrics = arbrManagementReportMetrics($taskInventory, $agentInventory, $rows);
+        $taskStatusCounts = $metrics['tasks_by_status'];
+        $agentStatusCounts = $metrics['agents_by_status'];
+        $unassignedTaskIds = $metrics['unassigned_task_ids'];
+        $overdueTaskIds = $metrics['overdue_open_task_ids'];
+        $doneTaskCount = $metrics['tasks_with_status_done'];
+        $approvedTaskIds = $metrics['approved_task_ids'];
+        $taskStatusText = $metrics['task_status_text'];
+        $agentStatusText = $metrics['agent_status_text'];
+        $deterministicMetrics = array_intersect_key($metrics, array_flip([
+            'agents_total', 'agents_by_status', 'tasks_total', 'tasks_by_status',
+            'tasks_with_status_done', 'approved_results_count', 'unique_tasks_with_approved_results',
+            'unassigned_task_ids', 'overdue_open_task_ids',
+        ]));
 
-        foreach ($taskInventory as $task) {
-            $taskStatus = strtolower(trim((string)($task['task_status'] ?? 'unknown')));
-            $taskStatusCounts[$taskStatus] = ($taskStatusCounts[$taskStatus] ?? 0) + 1;
-            if ($taskStatus === 'done') {
-                $doneTaskCount++;
-            }
-            if (
-                empty($task['assigned_agent_id'])
-                && !in_array($taskStatus, ['done', 'cancelled', 'canceled'], true)
-            ) {
-                $unassignedTaskIds[] = (int)$task['task_id'];
-            }
-            if ((int)($task['is_overdue'] ?? 0) === 1) {
-                $overdueTaskIds[] = (int)$task['task_id'];
-            }
-        }
-
-        foreach ($agentInventory as $agent) {
-            $agentStatus = strtolower(trim((string)($agent['status'] ?? 'unknown')));
-            $agentStatusCounts[$agentStatus] = ($agentStatusCounts[$agentStatus] ?? 0) + 1;
-        }
-
-        $approvedTaskIds = array_values(array_unique(array_map(
-            static fn(array $row): int => (int)$row['task_id'],
-            $rows
-        )));
-        $deterministicMetrics = [
-            'agents_total' => count($agentInventory),
-            'agents_by_status' => $agentStatusCounts,
-            'tasks_total' => count($taskInventory),
-            'tasks_by_status' => $taskStatusCounts,
-            'tasks_with_status_done' => $doneTaskCount,
-            'approved_results_count' => count($rows),
-            'unique_tasks_with_approved_results' => count($approvedTaskIds),
-            'unassigned_task_ids' => $unassignedTaskIds,
-            'overdue_open_task_ids' => $overdueTaskIds,
-        ];
-
-        $taskStatusText = [];
-        foreach ($taskStatusCounts as $status => $count) {
-            $taskStatusText[] = $status . ': ' . $count;
-        }
-        $agentStatusText = [];
-        foreach ($agentStatusCounts as $status => $count) {
-            $agentStatusText[] = $status . ': ' . $count;
-        }
         $report['analysis_summary'] = 'Агентов всего: ' . count($agentInventory)
             . ' (по статусам: ' . ($agentStatusText ? implode(', ', $agentStatusText) : 'нет данных') . '). '
             . 'Всего задач: ' . count($taskInventory)
