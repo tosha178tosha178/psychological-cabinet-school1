@@ -1144,14 +1144,6 @@ function makeFantasySettlementName(id,realName,adminCode,featureCode,population)
     const adjective=adjectives[(hash>>>4)%adjectives.length];
     const noun=nouns[(hash>>>12)%nouns.length];
 
-    // Для столиц и крупных центров чаще выбираем звучные,
-    // монументальные сочетания; для малых поселений — природные.
-    if(Number(population)>=50000 && hash%5===0){
-        const grandNouns=['Эвергард','Сильверпорт','Аурелон','Эльдорайн',
-            'Вальдория','Лиорен','Астерион','Златолесье'];
-        return grandNouns[(hash>>>18)%grandNouns.length];
-    }
-
     return adjective+' '+noun;
 }
 
