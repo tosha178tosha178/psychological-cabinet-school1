@@ -106,10 +106,10 @@ button{cursor:pointer}
 .maplibregl-ctrl-attrib a{color:#d8c18c!important}
 
 /* Верхняя панель */
-.topbar{
-    position:absolute;
+ .topbar{
+    position:fixed;
     z-index:20;
-    top:14px;
+    top:calc(var(--arbr-viewport-top, 0px) + 14px);
     left:16px;
     right:16px;
     min-height:68px;
@@ -261,10 +261,10 @@ button{cursor:pointer}
 .menu-item:hover{background:rgba(218,185,117,.12);color:var(--gold-light)}
 
 /* Навигация и легенда */
-.nav-toggle{
-    position:absolute;
+ .nav-toggle{
+    position:fixed;
     z-index:21;
-    top:99px;
+    top:calc(var(--arbr-viewport-top, 0px) + 99px);
     left:17px;
     width:48px;
     height:48px;
@@ -278,11 +278,11 @@ button{cursor:pointer}
 }
 .nav-toggle:hover{background:#294d30;box-shadow:0 0 18px rgba(102,166,91,.2)}
 
-.legend{
-    position:absolute;
+ .legend{
+    position:fixed;
     z-index:10;
     right:18px;
-    bottom:22px;
+    bottom:calc(100vh - var(--arbr-viewport-top, 0px) - var(--arbr-viewport-height, 100dvh) + 22px);
     display:flex;
     flex-direction:column;
     gap:10px;
@@ -308,11 +308,12 @@ button{cursor:pointer}
 .legend-dot.ai{background:var(--blue);box-shadow:0 0 10px var(--blue)}
 
 /* Выдвижные панели */
-.drawer{
-    position:absolute;
+ .drawer{
+    position:fixed;
     z-index:40;
-    top:0;
-    bottom:0;
+    top:var(--arbr-viewport-top, 0px);
+    height:var(--arbr-viewport-height, 100dvh);
+    bottom:auto;
     width:345px;
     max-width:calc(100vw - 35px);
     overflow-y:auto;
@@ -471,10 +472,13 @@ textarea.field{min-height:90px;resize:vertical}
 .person-marker.ai .marker-label{border-color:rgba(102,202,255,.55);color:var(--blue-light)}
 
 /* Затмение и мобильная версия */
-.overlay{
-    position:absolute;
+ .overlay{
+    position:fixed;
     z-index:30;
-    inset:0;
+    top:var(--arbr-viewport-top, 0px);
+    left:0;
+    right:0;
+    height:var(--arbr-viewport-height, 100dvh);
     background:rgba(0,0,0,.38);
     opacity:0;
     visibility:hidden;
@@ -1137,10 +1141,11 @@ async function saveSettlementAtlas(features){
 function updateARBRViewport(){
     const viewport=window.visualViewport;
     const height=viewport && viewport.height ? viewport.height : window.innerHeight;
+    const top=viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : 0;
 
-    // Keep the map and every interface panel aligned to the same top edge.
-    // Only adapt the height; do not shift the map independently from the UI.
+    // Keep the map and all fixed interface panels inside the same visible viewport.
     document.documentElement.style.setProperty('--arbr-viewport-height',Math.max(1,Math.round(height))+'px');
+    document.documentElement.style.setProperty('--arbr-viewport-top',Math.round(top)+'px');
 
     if(typeof map!=='undefined' && map && typeof map.resize==='function'){
         requestAnimationFrame(()=>map.resize());
