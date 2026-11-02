@@ -241,6 +241,32 @@ function apiHistory(
     ]);
 }
 
+function apiPersistBalanceCredit(
+    PDO $db, ?array $balanceRow, int $userId, string $afterSql,
+    string $amountSql, string $description, string $referenceKey, int $createdBy
+): void {
+    if ($balanceRow) {
+        $balanceId = (int)$balanceRow['id'];
+        $stmt = $db->prepare('UPDATE arbr_balances SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP WHERE id = :id');
+        $stmt->execute([':amount' => $afterSql, ':id' => $balanceId]);
+    } else {
+        $stmt = $db->prepare('INSERT INTO arbr_balances (user_id, amount, currency, updated_at) VALUES (:user_id, :amount, "ARBR", CURRENT_TIMESTAMP)');
+        $stmt->execute([':user_id' => $userId, ':amount' => $afterSql]);
+        $balanceId = (int)$db->lastInsertId();
+    }
+
+    $stmt = $db->prepare(
+        'INSERT INTO arbr_balance_transactions
+            (balance_id, user_id, amount, transaction_type, description, reference_key, created_by)
+         VALUES
+            (:balance_id, :user_id, :amount, "credit", :description, :reference_key, :created_by)'
+    );
+    $stmt->execute([
+        ':balance_id' => $balanceId, ':user_id' => $userId, ':amount' => $amountSql,
+        ':description' => $description, ':reference_key' => $referenceKey, ':created_by' => $createdBy,
+    ]);
+}
+
 function apiGetAgent(PDO $db, int $id): ?array
 {
     $stmt = $db->prepare(
@@ -1117,36 +1143,11 @@ try {
                 $after = $before + 150;
                 $afterSql = number_format($after, 6, '.', '');
 
-                if ($balanceRow) {
-                    $balanceId = (int)$balanceRow['id'];
-                    $saveBalance = $db->prepare(
-                        'UPDATE arbr_balances
-                         SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP
-                         WHERE id = :id'
-                    );
-                    $saveBalance->execute([':amount' => $afterSql, ':id' => $balanceId]);
-                } else {
-                    $saveBalance = $db->prepare(
-                        'INSERT INTO arbr_balances (user_id, amount, currency, updated_at)
-                         VALUES (:user_id, :amount, "ARBR", CURRENT_TIMESTAMP)'
-                    );
-                    $saveBalance->execute([':user_id' => $userId, ':amount' => $afterSql]);
-                    $balanceId = (int)$db->lastInsertId();
-                }
-
-                $log = $db->prepare(
-                    'INSERT INTO arbr_balance_transactions
-                        (balance_id, user_id, amount, transaction_type, description, reference_key, created_by)
-                     VALUES
-                        (:balance_id, :user_id, "150.0000", "credit", :description, :reference_key, :created_by)'
+                apiPersistBalanceCredit(
+                    $db, $balanceRow, $userId, $afterSql, '150.0000',
+                    'Награда ARBR за первое прохождение обучения Agent Hub',
+                    $referenceKey, $userId
                 );
-                $log->execute([
-                    ':balance_id' => $balanceId,
-                    ':user_id' => $userId,
-                    ':description' => 'Награда ARBR за первое прохождение обучения Agent Hub',
-                    ':reference_key' => $referenceKey,
-                    ':created_by' => $userId,
-                ]);
 
                 $db->commit();
                 apiResponse([
@@ -1270,43 +1271,11 @@ try {
                 $amountSql = number_format($amount, 6, '.', '');
                 $afterSql = number_format($after, 6, '.', '');
 
-                if ($balanceRow) {
-                    $balanceId = (int)$balanceRow['id'];
-                    $saveBalance = $db->prepare(
-                        'UPDATE arbr_balances
-                         SET amount = :amount, currency = "ARBR", updated_at = CURRENT_TIMESTAMP
-                         WHERE id = :id'
-                    );
-                    $saveBalance->execute([
-                        ':amount' => $afterSql,
-                        ':id' => $balanceId,
-                    ]);
-                } else {
-                    $saveBalance = $db->prepare(
-                        'INSERT INTO arbr_balances (user_id, amount, currency, updated_at)
-                         VALUES (:user_id, :amount, "ARBR", CURRENT_TIMESTAMP)'
-                    );
-                    $saveBalance->execute([
-                        ':user_id' => $targetUserId,
-                        ':amount' => $afterSql,
-                    ]);
-                    $balanceId = (int)$db->lastInsertId();
-                }
-
-                $log = $db->prepare(
-                    'INSERT INTO arbr_balance_transactions
-                        (balance_id, user_id, amount, transaction_type, description, reference_key, created_by)
-                     VALUES
-                        (:balance_id, :user_id, :amount, "credit", :description, :reference_key, :created_by)'
+                apiPersistBalanceCredit(
+                    $db, $balanceRow, $targetUserId, $afterSql, $amountSql,
+                    $note !== '' ? $note : 'Начисление ARBR директором',
+                    $operationKey, (int)$user['id']
                 );
-                $log->execute([
-                    ':balance_id' => $balanceId,
-                    ':user_id' => $targetUserId,
-                    ':amount' => $amountSql,
-                    ':description' => $note !== '' ? $note : 'Начисление ARBR директором',
-                    ':reference_key' => $operationKey,
-                    ':created_by' => (int)$user['id'],
-                ]);
 
                 $db->commit();
 
