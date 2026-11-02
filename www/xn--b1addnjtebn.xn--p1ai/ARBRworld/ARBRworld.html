@@ -1674,13 +1674,13 @@ map.on('load',async ()=>{
             const height=Math.max(1,container.clientHeight||rect.height);
             // Рамка строится по реальной ширине и высоте контейнера карты.
             // Увеличенный правый запас не позволяет восточной границе касаться края.
-            const horizontalGap=Math.max(12,width*0.07);
-            const verticalGap=Math.max(12,height*0.045);
+            const horizontalGap=width*0.025;
+            const verticalGap=height*0.025;
             const padding={
                 top:verticalGap,
                 bottom:verticalGap,
                 left:horizontalGap,
-                right:Math.max(horizontalGap,width*0.18)
+                right:horizontalGap
             };
             const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
             const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
