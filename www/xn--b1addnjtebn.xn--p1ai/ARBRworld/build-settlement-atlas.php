@@ -154,7 +154,73 @@ function arbrRussianName(array $row): string {
     return $fallback;
 }
 
-function arbrWriteCountry(string $country, string $zipPath, $output, bool &$first, int &$count): void {
+
+function arbrHashSettlement(string $value): int {
+    $hash = 2166136261;
+    $length = strlen($value);
+    for ($i = 0; $i < $length; $i++) {
+        $hash ^= ord($value[$i]);
+        $hash = ($hash * 16777619) & 0xffffffff;
+    }
+    return $hash;
+}
+
+function arbrSettlementStyle(string $country, float $lon, float $lat, array $styles): array {
+    if ($country === 'CY') return $styles['cyprus'];
+    if ($lon >= 110) return $styles['farEast'];
+    if ($lon >= 70) return $styles['siberia'];
+    if ($lon >= 55) return $styles['ural'];
+    if ($lat < 50) return $styles['south'];
+    if ($lat >= 62) return $styles['north'];
+    if ($lon < 36) return $styles['northwest'];
+    return $styles['central'];
+}
+
+function arbrCanonicalCities(): array {
+    return [
+        ['name'=>'ЭВЕРГАРД','coords'=>[37.6173,55.7558]],
+        ['name'=>'СИЛЬВЕРПОРТ','coords'=>[30.3141,59.9386]],
+        ['name'=>'ЖЕЛЕЗНЫЕ ВРАТА','coords'=>[60.5975,56.8389]],
+        ['name'=>'СЕВЕРНЫЙ ОПЛОТ','coords'=>[82.9204,55.0302]],
+        ['name'=>'ЭЛЬДАРИН','coords'=>[49.1064,55.7961]],
+        ['name'=>'ИЗУМРУДНАЯ ГАВАНЬ','coords'=>[131.8855,43.1155]],
+        ['name'=>'СОЛНЕЧНЫЙ БАСТИОН','coords'=>[39.7015,47.2357]],
+        ['name'=>'ЛЕДЯНАЯ КРЕПОСТЬ','coords'=>[33.0827,68.9707]],
+        ['name'=>'ВОРОТА ВОСТОКА','coords'=>[135.0721,48.4827]],
+        ['name'=>'ГОРНЫЙ ПРЕДЕЛ','coords'=>[92.8526,56.0153]],
+        ['name'=>'ЗАПАДНЫЙ РУБЕЖ','coords'=>[20.5073,54.7104]],
+        ['name'=>'ОЗЁРНЫЙ ГОРОД','coords'=>[104.2964,52.2864]]
+    ];
+}
+
+function arbrFantasySettlementName(int $id, string $country, float $lon, float $lat, string $adminCode, array $styles, array $canonical): array {
+    $override = null;
+    $best = INF;
+    if ($country === 'RU') {
+        foreach ($canonical as $city) {
+            $cx = $city['coords'][0];
+            $cy = $city['coords'][1];
+            $dx = ($lon - $cx) * cos($cy * M_PI / 180);
+            $dy = $lat - $cy;
+            $distance = sqrt($dx * $dx + $dy * $dy);
+            if ($distance < $best) {
+                $best = $distance;
+                $override = $city;
+            }
+        }
+        if ($best >= 0.18) $override = null;
+    }
+    if ($override !== null) return [$override['name'], true];
+
+    $style = arbrSettlementStyle($country, $lon, $lat, $styles);
+    $seed = (string)$id . '|' . $country . '|' . $adminCode;
+    $form = $style['forms'][arbrHashSettlement($seed . '|form') % count($style['forms'])];
+    $root = $style['roots'][arbrHashSettlement($seed . '|root') % count($style['roots'])];
+    $place = $style['places'][arbrHashSettlement($seed . '|place') % count($style['places'])];
+    return [$form[0] . ' ' . $form[1] . ' ' . $root . ' ' . $place, false];
+}
+
+function arbrWriteCountry(string $country, string $zipPath, $output, bool &$first, int &$count, array $styles, array $canonical): void {
     $zip = new ZipArchive();
     if ($zip->open($zipPath) !== true) {
         throw new RuntimeException('Не удалось открыть архив ' . $country . '.zip.');
@@ -176,17 +242,24 @@ function arbrWriteCountry(string $country, string $zipPath, $output, bool &$firs
         $lon = (float)($row[5] ?? 0);
         if ($id <= 0 || !is_finite($lat) || !is_finite($lon) || $lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) continue;
 
+        $admin1 = (string)($row[10] ?? '');
+        $admin2 = (string)($row[11] ?? '');
+        [$fantasyName, $isCanonical] = arbrFantasySettlementName($id, $country, $lon, $lat, $admin1, $styles, $canonical);
+        $mapName = preg_replace('/\s+(у|за|под|на|среди|в)\s+.*$/u', '', $fantasyName);
         $feature = [
             'type' => 'Feature',
             'id' => $id,
             'properties' => [
-                'g' => $id,
-                'r' => arbrRussianName($row),
-                'c' => $country,
-                'a' => (string)($row[10] ?? ''),
-                'b' => (string)($row[11] ?? ''),
-                'f' => (string)($row[7] ?? 'PPL'),
-                'p' => (int)($row[14] ?? 0)
+                'geonameId' => $id,
+                'realName' => arbrRussianName($row),
+                'fantasyName' => $fantasyName,
+                'mapName' => $mapName,
+                'country' => $country,
+                'admin1' => $admin1,
+                'admin2' => $admin2,
+                'featureCode' => (string)($row[7] ?? 'PPL'),
+                'population' => (int)($row[14] ?? 0),
+                'canonical' => $isCanonical
             ],
             'geometry' => ['type' => 'Point', 'coordinates' => [$lon, $lat]]
         ];
@@ -204,6 +277,14 @@ function arbrWriteCountry(string $country, string $zipPath, $output, bool &$firs
 }
 
 try {
+    $stylesPath = __DIR__ . DIRECTORY_SEPARATOR . 'settlement-name-styles.json';
+    $stylesRaw = @file_get_contents($stylesPath);
+    $styles = is_string($stylesRaw) ? json_decode($stylesRaw, true) : null;
+    if (!is_array($styles) || count($styles) !== 8) {
+        throw new RuntimeException('Не найден или повреждён файл settlement-name-styles.json.');
+    }
+    $canonical = arbrCanonicalCities();
+
     $ruZip = arbrDownloadZip('RU', $tmpDir);
     $cyZip = arbrDownloadZip('CY', $tmpDir);
 
@@ -216,9 +297,9 @@ try {
     gzwrite($output, '{"type":"FeatureCollection","features":[');
     $first = true;
     $count = 0;
-    arbrWriteCountry('RU', $ruZip, $output, $first, $count);
+    arbrWriteCountry('RU', $ruZip, $output, $first, $count, $styles, $canonical);
     $ruCount = $count;
-    arbrWriteCountry('CY', $cyZip, $output, $first, $count);
+    arbrWriteCountry('CY', $cyZip, $output, $first, $count, $styles, $canonical);
     $cyCount = $count - $ruCount;
     gzwrite($output, ']}');
     gzclose($output);
