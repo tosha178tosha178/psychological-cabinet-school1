@@ -701,8 +701,8 @@ const map = new maplibregl.Map({
     container:'map',
     style:'https://tiles.openfreemap.org/styles/liberty',
     center:[100,58],
-    zoom:.5,
-    minZoom:.25,
+    zoom:1.5,
+    minZoom:.1,
     maxZoom:18,
     pitch:0,
     bearing:0,
@@ -1620,19 +1620,29 @@ map.on('load',async ()=>{
         updateARBRViewport();
         map.resize();
 
-        // Подгоняем весь мир под реальные размеры экрана после resize.
-        // На телефоне оставляем место под верхнюю панель, но не обрезаем края мира.
-        requestAnimationFrame(()=>{
+        // Фактическая рамка ARBR WORLD по крайним координатам геометрии:
+        // запад 19.604395° в.д.; восток 180°; юг 34.569580° с.ш.; север 81.854199° с.ш.
+        // MapLibre сам рассчитывает масштаб по ширине и высоте экрана устройства.
+        const fitARBRWorldToViewport=()=>{
+            if(!map||!map.getCanvas()) return;
             map.resize();
             const mobile=window.matchMedia('(max-width:760px)').matches;
-            map.fitBounds([[19.2,34.3],[180,82.1]],{
+            const canvas=map.getCanvas();
+            const shortSide=Math.min(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight);
+            const sideGap=Math.max(12,Math.min(28,Math.round(shortSide*0.035)));
+            map.fitBounds([[19.604395,34.569580],[180,81.854199]],{
                 padding:mobile
-                    ?{top:118,bottom:22,left:14,right:14}
-                    :{top:100,bottom:28,left:28,right:28},
+                    ?{top:Math.max(96,sideGap),bottom:sideGap,left:sideGap,right:sideGap}
+                    :{top:Math.max(72,sideGap),bottom:sideGap,left:sideGap,right:sideGap},
                 duration:0,
-                maxZoom:.5
+                maxZoom:18
             });
-        });
+        };
+        requestAnimationFrame(fitARBRWorldToViewport);
+        // При повороте телефона заново подбираем масштаб под новые пропорции экрана.
+        window.addEventListener('orientationchange',()=>{
+            requestAnimationFrame(()=>requestAnimationFrame(fitARBRWorldToViewport));
+        },{passive:true});
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
         console.error('Ошибка запуска ARBR WORLD:',error);
