@@ -508,6 +508,15 @@ function apiReleaseUserAgentLink(
     ]);
 }
 
+function apiClearTaskAssignment(PDO $db, int $taskId, int $userId, ?int $agentId): void
+{
+    $stmt = $db->prepare(
+        'DELETE FROM arbr_task_assignments WHERE task_id = :task_id'
+    );
+    $stmt->execute([':task_id' => $taskId]);
+    apiReleaseUserAgentLink($db, $userId, $agentId);
+}
+
 /**
  * Собирает статистику одного участника.
  *
@@ -755,34 +764,25 @@ function apiBootstrap(PDO $db, array $user): never
      * по которым результат принят. Личные черновики и результаты,
      * ожидающие проверки или возвращённые на доработку, не раскрываются.
      */
-    if ($isManager) {
-        $stmt = $db->query(
-            'SELECT
-                r.id, r.task_id, r.agent_id, r.submitted_by,
-                r.content, r.status, r.payload, r.created_at, r.updated_at,
-                u.username AS submitted_username,
-                u.display_name AS submitted_display_name
-             FROM arbr_task_results r
-             LEFT JOIN arbr_users u ON u.id = r.submitted_by
-             ORDER BY r.created_at DESC, r.id DESC'
-        );
-    } else {
-        $stmt = $db->prepare(
-            'SELECT
-                r.id, r.task_id, r.agent_id, r.submitted_by,
-                r.content, r.status, r.payload, r.created_at, r.updated_at,
-                u.username AS submitted_username,
-                u.display_name AS submitted_display_name
-             FROM arbr_task_results r
-             INNER JOIN arbr_tasks t ON t.id = r.task_id
-             LEFT JOIN arbr_users u ON u.id = r.submitted_by
-             WHERE r.status = "approved"
-               AND t.status = "done"
-             ORDER BY r.created_at DESC, r.id DESC'
-        );
+    $resultSql = '
+        SELECT
+            r.id, r.task_id, r.agent_id, r.submitted_by,
+            r.content, r.status, r.payload, r.created_at, r.updated_at,
+            u.username AS submitted_username,
+            u.display_name AS submitted_display_name
+        FROM arbr_task_results r
+        LEFT JOIN arbr_users u ON u.id = r.submitted_by
+    ';
 
-        $stmt->execute();
+    if (!$isManager) {
+        $resultSql .= '
+            INNER JOIN arbr_tasks t ON t.id = r.task_id
+            WHERE r.status = "approved"
+              AND t.status = "done"
+        ';
     }
+
+    $stmt = $db->query($resultSql . ' ORDER BY r.created_at DESC, r.id DESC');
 
     $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
     $results = apiDecodeRows($results, ['payload']);
@@ -2067,17 +2067,7 @@ try {
                 }
 
                 if ($isDirectorSubmit) {
-                    $stmt = $db->prepare(
-                        'DELETE FROM arbr_task_assignments
-                         WHERE task_id = :task_id'
-                    );
-                    $stmt->execute([':task_id' => $taskId]);
-
-                    apiReleaseUserAgentLink(
-                        $db,
-                        (int)$user['id'],
-                        $agentId
-                    );
+                    apiClearTaskAssignment($db, $taskId, (int)$user['id'], $agentId);
                 }
 
                 apiHistory(
@@ -2171,18 +2161,7 @@ try {
                     ? (int)$task['assigned_agent_id']
                     : null;
 
-                $stmt = $db->prepare(
-                    'DELETE FROM arbr_task_assignments
-                     WHERE task_id = :task_id'
-                );
-
-                $stmt->execute([':task_id' => $taskId]);
-
-                apiReleaseUserAgentLink(
-                    $db,
-                    $assignedUserId,
-                    $agentId
-                );
+                apiClearTaskAssignment($db, $taskId, $assignedUserId, $agentId);
 
                 apiHistory(
                     $db,
