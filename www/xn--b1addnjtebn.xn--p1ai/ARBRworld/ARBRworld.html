@@ -53,22 +53,6 @@ button{cursor:pointer}
     background:#102419;
 }
 
-/* Атрибуция GeoNames остаётся доступной, но не перекрывает верхнюю панель. */
-.settlements-credit{
-    position:fixed;
-    z-index:12;
-    left:8px;
-    bottom:8px;
-    max-width:calc(100vw - 16px);
-    padding:4px 7px;
-    border:1px solid rgba(211,178,111,.22);
-    border-radius:6px;
-    background:rgba(5,17,10,.72);
-    color:rgba(220,226,211,.68);
-    font:9px Arial,sans-serif;
-    line-height:1.25;
-    pointer-events:none;
-}
 
 .magic-atmosphere{
     position:absolute;
@@ -609,7 +593,6 @@ textarea.field{min-height:90px;resize:vertical}
 </div>
 <div class="magic-atmosphere"></div>
 <div class="magic-stars"></div>
-<div class="settlements-credit">Географические названия: GeoNames · CC BY 4.0</div>
 
 <header class="topbar">
     <div class="brand">
@@ -733,7 +716,7 @@ const map = new maplibregl.Map({
     // Не ограничиваем viewport границами мира: иначе MapLibre не сможет отдалить
     // карту настолько, чтобы целиком показать ARBR WORLD на узком экране.
     // Полный кадр задаётся fitBounds после загрузки геометрии.
-    attributionControl:true,
+    attributionControl:{compact:true},
     cooperativeGestures:false,
     // Reduce GPU load and heat on mobile devices.
     canvasContextAttributes:{
@@ -1750,7 +1733,7 @@ function openPanel(type){
         profile:['Мой профиль','Личный профиль хранителя. Здесь будут доступны сведения об участии в Царстве.'],
         settings:['Настройки','Персональные настройки и параметры интерфейса.'],
         notifications:['Уведомления','Важные события и сообщения Царства.'],
-        help:['Помощь','Инструкции по работе с картой ARBR WORLD.'],
+        help:['Помощь','Инструкции по работе с картой ARBR WORLD.<br><br><strong>Источники данных:</strong><br>Географические названия — GeoNames (CC BY 4.0).<br>Картографические данные — OpenStreetMap (ODbL).'],
         logout:['Выход','В демонстрационном макете выход из аккаунта не выполняется.']
     };
 
