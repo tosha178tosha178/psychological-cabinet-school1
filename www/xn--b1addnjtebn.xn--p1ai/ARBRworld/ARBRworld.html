@@ -696,7 +696,7 @@ textarea.field{min-height:90px;resize:vertical}
     <div class="drawer-content" id="drawerContent"></div>
 </aside>
 
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
 <script>
@@ -1517,64 +1517,67 @@ if(window.visualViewport){
 updateARBRViewport();
 
 async function loadAllSettlements(){
-    setSettlementsStatus('Атлас поселений: проверяем сохранённые данные…');
+    setSettlementsStatus('Атлас Зелёного Царства: получаем готовые данные с сервера…');
 
     try{
-        // После первого успешного запуска поселения берутся из локальной базы
-        // браузера. Повторно скачивать ZIP и разбирать GeoNames не требуется.
-        try{
-            const saved=await readSavedSettlementAtlas();
-            if(saved && Array.isArray(saved.features) && saved.features.length){
-                addSettlementLayers(saved.features);
-                const total=saved.features.length.toLocaleString('ru-RU');
-                const savedDate=new Date(saved.savedAt||Date.now()).toLocaleDateString('ru-RU');
-                setSettlementsStatus('Атлас готов: '+total+' поселений · сохранён '+savedDate);
-                console.info('ARBR WORLD: атлас восстановлен из локальной базы браузера.',{
-                    total:saved.features.length,
-                    savedAt:saved.savedAt
-                });
-                return;
-            }
-        }catch(cacheError){
-            console.warn('ARBR WORLD: локальная база атласа недоступна; выполняем первичную загрузку.',cacheError);
+        // ZIP-архивы больше не загружаются и не распаковываются на устройстве.
+        // Сервер отдаёт один заранее подготовленный GeoJSON, сжатый gzip.
+        const response=await fetch('settlements-atlas.php',{cache:'force-cache'});
+        if(!response.ok){
+            let message='HTTP '+response.status;
+            try{
+                const problem=await response.clone().json();
+                if(problem && problem.error) message=problem.error;
+            }catch(e){}
+            throw new Error(message);
         }
 
-        setSettlementsStatus('Первичная загрузка атласа поселений… после неё он будет открываться из памяти устройства.');
-        if(typeof JSZip==='undefined') throw new Error('Не загрузилась библиотека JSZip.');
-
-        const [russia,cyprus]=await Promise.all([
-            parseGeoNamesCountry('RU'),
-            parseGeoNamesCountry('CY')
-        ]);
-
-        const all=[...russia,...cyprus];
-        if(!all.length) throw new Error('В наборах GeoNames не найдено населённых пунктов.');
-
-        addSettlementLayers(all);
-
-        // Сохраняем уже готовые фэнтезийные названия и координаты.
-        // При следующем открытии карты JSZip и GeoNames больше не нужны.
-        try{
-            await saveSettlementAtlas(all);
-            console.info('ARBR WORLD: готовый атлас сохранён в локальную базу браузера.');
-        }catch(saveError){
-            console.warn('ARBR WORLD: браузер не разрешил сохранить атлас локально.',saveError);
+        const atlas=await response.json();
+        if(!atlas || !Array.isArray(atlas.features) || !atlas.features.length){
+            throw new Error('Сервер вернул пустой или некорректный атлас.');
         }
 
-        const ruCount=russia.length.toLocaleString('ru-RU');
-        const cyCount=cyprus.length.toLocaleString('ru-RU');
-        const total=(russia.length+cyprus.length).toLocaleString('ru-RU');
+        // Добавляем фэнтезийные имена уже к компактным серверным точкам.
+        // Это лёгкая обработка готовых данных без ZIP и GeoNames на телефоне.
+        const features=atlas.features.map(feature=>{
+            const raw=feature.properties||{};
+            const coords=feature.geometry && feature.geometry.coordinates
+                ? feature.geometry.coordinates
+                : [0,0];
+            const country=raw.c||'RU';
+            const override=country==='RU'?getFantasyOverride(coords):null;
+            const fantasyName=override
+                ? override.name
+                : makeFantasySettlementName(raw.g||feature.id,country,coords,raw.f||'PPL',raw.a||'');
+            const mapName=fantasyName.replace(/\s+(у|за|под|на|среди|в)\s+.*$/u,'');
 
-        setSettlementsStatus('Атлас загружен и сохранён: '+total+' поселений · Россия: '+ruCount+' · Кипр: '+cyCount);
-        console.info('ARBR WORLD: населённые пункты загружены.',{
-            russia:russia.length,
-            cyprus:cyprus.length,
-            total:russia.length+cyprus.length
+            return {
+                type:'Feature',
+                id:raw.g||feature.id,
+                properties:{
+                    geonameId:raw.g||feature.id,
+                    realName:raw.r||'',
+                    fantasyName:fantasyName,
+                    mapName:mapName,
+                    country:country,
+                    admin1:raw.a||'',
+                    admin2:raw.b||'',
+                    featureCode:raw.f||'PPL',
+                    population:Number(raw.p)||0,
+                    canonical:!!override
+                },
+                geometry:feature.geometry
+            };
         });
+
+        addSettlementLayers(features);
+        const total=features.length.toLocaleString('ru-RU');
+        setSettlementsStatus('Атлас готов: '+total+' поселений · загружен с сервера');
+        console.info('ARBR WORLD: готовый серверный атлас подключён.',{total:features.length});
     }catch(error){
-        console.error('ARBR WORLD: не удалось загрузить полный атлас поселений.',error);
+        console.error('ARBR WORLD: не удалось получить серверный атлас поселений.',error);
         const reason=(error && error.message)?error.message:'неизвестная ошибка';
-        setSettlementsStatus('Ошибка атласа: '+reason+' · попробуй обновить страницу.');
+        setSettlementsStatus('Атлас сервера недоступен: '+reason+' · проверьте серверную сборку.');
     }
 }
 
