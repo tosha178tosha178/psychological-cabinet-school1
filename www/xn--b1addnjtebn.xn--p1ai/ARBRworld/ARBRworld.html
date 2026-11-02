@@ -535,11 +535,19 @@ textarea.field{min-height:90px;resize:vertical}
     .topbar,
     .navigation,
     .right-drawer,
+    .drawer,
+    .legend,
     .nav-toggle,
-    .profile-menu,
-    .nav-toggle{
+    .profile-menu{
         -webkit-backdrop-filter:none !important;
         backdrop-filter:none !important;
+        filter:none !important;
+    }
+    .topbar,
+    .legend,
+    .nav-toggle,
+    .drawer{
+        box-shadow:0 3px 10px rgba(0,0,0,.22) !important;
     }
     .glass-panel,
     .navigation,
@@ -708,7 +716,12 @@ const map = new maplibregl.Map({
     refreshExpiredTiles:false,
     maxBounds:[[15,28],[180,85]],
     attributionControl:true,
-    cooperativeGestures:false
+    cooperativeGestures:false,
+    // Reduce GPU load and heat on mobile devices.
+    canvasContextAttributes:{
+        antialias:false,
+        powerPreference:'low-power'
+    }
 });
 
 map.addControl(new maplibregl.NavigationControl({
@@ -1138,17 +1151,23 @@ async function saveSettlementAtlas(features){
     }
 }
 
+let arbrLastViewportHeight=0;
+
 function updateARBRViewport(){
     const viewport=window.visualViewport;
-    const height=viewport && viewport.height ? viewport.height : window.innerHeight;
-    const top=viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : 0;
+    const height=viewport && viewport.height ? Math.max(1,Math.round(viewport.height)) : Math.max(1,Math.round(window.innerHeight));
+    const top=viewport && Number.isFinite(viewport.offsetTop) ? Math.round(viewport.offsetTop) : 0;
 
-    // Keep the map and all fixed interface panels inside the same visible viewport.
-    document.documentElement.style.setProperty('--arbr-viewport-height',Math.max(1,Math.round(height))+'px');
-    document.documentElement.style.setProperty('--arbr-viewport-top',Math.round(top)+'px');
+    // Update panel position on visual viewport movement, but resize MapLibre only
+    // when the visible height actually changes (not on every viewport scroll).
+    document.documentElement.style.setProperty('--arbr-viewport-height',height+'px');
+    document.documentElement.style.setProperty('--arbr-viewport-top',top+'px');
 
-    if(typeof map!=='undefined' && map && typeof map.resize==='function'){
-        requestAnimationFrame(()=>map.resize());
+    if(height!==arbrLastViewportHeight){
+        arbrLastViewportHeight=height;
+        if(typeof map!=='undefined' && map && typeof map.resize==='function'){
+            requestAnimationFrame(()=>map.resize());
+        }
     }
 }
 
