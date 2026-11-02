@@ -642,7 +642,6 @@ textarea.field{min-height:90px;resize:vertical}
 <div class="map-vignette"></div>
 <div class="magic-stars"></div>
 <div class="world-edge-title">ЗДЕСЬ ЗАКАНЧИВАЮТСЯ ИЗВЕСТНЫЕ ЗЕМЛИ</div>
-<div id="settlementsStatus" class="settlements-status">Атлас поселений: подготовка к загрузке…</div>
 <div class="settlements-credit">Географические названия: GeoNames · CC BY 4.0</div>
 
 <header class="topbar">
@@ -1012,357 +1011,9 @@ function addFantasyCities(){
 
 
 /* =====================================================
-   ПОЛНЫЙ АТЛАС НАСЕЛЁННЫХ ПУНКТОВ РОССИИ И КИПРА
-   Источник: GeoNames country dumps (RU.zip + CY.zip).
-   Фильтр: feature class P — populated places.
-   Фэнтезийные названия генерируются детерминированно.
+   ГОТОВЫЙ АТЛАС ПОСЕЛЕНИЙ
+   Названия и свойства формируются заранее на сервере.
 ===================================================== */
-
-const ARBR_SETTLEMENTS_CACHE = 'arbr-geonames-country-dumps-v1';
-const ARBR_SETTLEMENTS_URLS = {
-    // Загружаем архивы через собственный PHP endpoint сайта:
-    // это устраняет браузерное CORS-ограничение GeoNames.
-    RU:'/api/geonames-proxy.php?country=RU',
-    CY:'/api/geonames-proxy.php?country=CY'
-};
-
-function setSettlementsStatus(message){
-    const el=document.getElementById('settlementsStatus');
-    if(el) el.textContent=message;
-}
-
-async function getCachedCountryDump(url){
-    // Не передаём JSZip пустые ответы, HTML-страницы ошибок или повреждённые ZIP.
-    const validateZipBuffer=buffer=>{
-        if(!(buffer instanceof ArrayBuffer) || buffer.byteLength<1000){
-            throw new Error('Получен пустой или слишком маленький архив GeoNames ('+
-                (buffer && buffer.byteLength!==undefined?buffer.byteLength:0)+' байт).');
-        }
-        const bytes=new Uint8Array(buffer,0,4);
-        if(bytes[0]!==0x50 || bytes[1]!==0x4b){
-            throw new Error('Ответ сервера не имеет сигнатуры ZIP (PK).');
-        }
-        return buffer;
-    };
-
-    const readZipResponse=async response=>{
-        if(!response.ok){
-            let details='HTTP '+response.status;
-            try{
-                const problem=await response.clone().json();
-                if(problem && problem.error){
-                    details=problem.error+(problem.details?' · '+problem.details:'');
-                }
-            }catch(e){}
-            throw new Error(details);
-        }
-
-        const contentType=(response.headers.get('content-type')||'').toLowerCase();
-        if(contentType.includes('application/json') || contentType.includes('text/html')){
-            let details='Сервер вернул не ZIP-архив.';
-            try{
-                const problem=await response.clone().json();
-                if(problem && problem.error){
-                    details=problem.error+(problem.details?' · '+problem.details:'');
-                }
-            }catch(e){}
-            throw new Error(details);
-        }
-
-        return validateZipBuffer(await response.arrayBuffer());
-    };
-
-    if('caches' in window){
-        let cache=null;
-        let request=null;
-
-        try{
-            cache=await caches.open(ARBR_SETTLEMENTS_CACHE);
-            request=new Request(url);
-            const cached=await cache.match(request);
-
-            if(cached){
-                try{
-                    return await readZipResponse(cached);
-                }catch(cacheError){
-                    console.warn('ARBR: удаляем повреждённый архив из браузерного кэша.',cacheError);
-                    await cache.delete(request);
-                }
-            }
-
-            const response=await fetch(url,{cache:'no-store'});
-            const buffer=await readZipResponse(response);
-
-            // Сохраняем только проверенный ZIP.
-            await cache.put(request,new Response(buffer.slice(0),{
-                status:200,
-                headers:{
-                    'Content-Type':'application/zip',
-                    'Content-Length':String(buffer.byteLength)
-                }
-            }));
-            return buffer;
-        }catch(error){
-            console.warn('ARBR: кэш геоданных недоступен или загрузка через него не удалась; повторяем прямой запрос.',error);
-            if(cache && request){
-                try{await cache.delete(request);}catch(e){}
-            }
-        }
-    }
-
-    // Повторный запрос обходит HTTP-кэш браузера и промежуточные старые ответы.
-    const separator=url.includes('?')?'&':'?';
-    const retryUrl=url+separator+'_arbr_retry='+Date.now();
-    const response=await fetch(retryUrl,{cache:'reload'});
-    return await readZipResponse(response);
-}
-
-function hashSettlement(value){
-    let hash=2166136261;
-    const text=String(value);
-    for(let i=0;i<text.length;i++){
-        hash^=text.charCodeAt(i);
-        hash=Math.imul(hash,16777619);
-    }
-    return hash>>>0;
-}
-
-function latinToCyrillic(value){
-    const map=[
-        [/shch/gi,'щ'],[/yo/gi,'ё'],[/zh/gi,'ж'],[/kh/gi,'х'],
-        [/ts/gi,'ц'],[/ch/gi,'ч'],[/sh/gi,'ш'],[/yu/gi,'ю'],
-        [/ya/gi,'я'],[/ye/gi,'е'],[/a/gi,'а'],[/b/gi,'б'],
-        [/v/gi,'в'],[/g/gi,'г'],[/d/gi,'д'],[/e/gi,'е'],
-        [/z/gi,'з'],[/i/gi,'и'],[/j/gi,'й'],[/k/gi,'к'],
-        [/l/gi,'л'],[/m/gi,'м'],[/n/gi,'н'],[/o/gi,'о'],
-        [/p/gi,'п'],[/r/gi,'р'],[/s/gi,'с'],[/t/gi,'т'],
-        [/u/gi,'у'],[/f/gi,'ф'],[/h/gi,'х'],[/c/gi,'к'],
-        [/w/gi,'в'],[/x/gi,'кс'],[/y/gi,'ы']
-    ];
-    let result=String(value||'').toLowerCase();
-    map.forEach(([pattern,replacement])=>result=result.replace(pattern,replacement));
-    return result;
-}
-
-/*
- * НОВАЯ СИСТЕМА ИМЕНОВАНИЯ ПОСЕЛЕНИЙ ARBR WORLD
- * Не использует реальные названия как основу и не приклеивает случайные окончания.
- * Стиль выбирается по географии: север, северо-запад, центр, юг, Урал,
- * Сибирь, Дальний Восток и Кипр. Внутри географической зоны звучит
- * единая языковая традиция Зелёного Царства.
- */
-
-const ARBR_SETTLEMENT_NAME_STYLES={
-    north:{
-        forms:[
-            ['Серебряная','Заводь'],['Снежный','Приют'],['Мшистая','Застава'],
-            ['Лунный','Бор'],['Северная','Слобода'],['Хрустальный','Исток'],
-            ['Тихая','Гавань'],['Звёздный','Дозор'],['Сосновая','Обитель'],
-            ['Белая','Дубрава'],['Морозный','Ключ'],['Ясная','Поляна'],
-            ['Сумрачный','Лес'],['Зелёная','Заимка'],['Серебряный','Родник'],
-            ['Лесная','Стража'],['Полярная','Заводь'],['Светлый','Остров'],
-            ['Туманная','Долина'],['Древняя','Крепь']
-        ],
-        roots:['Древних Корней','Семи Источников','Серебряных Ветвей','Тихих Озёр','Сосновых Стражей','Зелёной Короны','Лунных Троп','Белых Ручьёв','Старых Дубов','Забытых Рун','Мшистых Камней','Полярных Звёзд','Хрустальных Вод','Лесных Хранителей','Вековых Елей','Северных Ветров','Золотых Листьев','Дремучих Чащ'],
-        places:['у Тихой Реки','за Сосновым Бором','под Зелёной Кроной','на Серебряном Берегу','среди Белых Елей','у Каменного Истока','в Долине Туманов','на Краю Леса']
-    },
-    northwest:{
-        forms:[
-            ['Изумрудная','Заводь'],['Тихолесный','Приют'],['Янтарная','Слобода'],
-            ['Дубовая','Обитель'],['Сумеречный','Бор'],['Ладожская','Гавань'],
-            ['Золотой','Исток'],['Туманная','Застава'],['Рунная','Поляна'],
-            ['Зелёный','Дозор'],['Серебряная','Дубрава'],['Старинный','Двор'],
-            ['Лесная','Крепь'],['Солнечный','Ключ'],['Медовая','Долина'],
-            ['Ветреный','Берег'],['Родниковая','Заимка'],['Светлый','Мыс'],
-            ['Древняя','Заводь'],['Кедровая','Пристань']
-        ],
-        roots:['Старых Дубов','Изумрудных Ветвей','Тихих Истоков','Золотых Листьев','Лесных Рун','Древних Камней','Семи Ручьёв','Янтарных Сосен','Зелёных Холмов','Мшистых Троп','Серебряных Озёр','Корней Предков','Лесных Огней','Скрытых Родников','Вековых Крон','Солнечных Полян','Дальних Берегов','Дубравных Стражей'],
-        places:['у Изумрудного Озера','среди Старых Дубрав','на Янтарном Берегу','под Кронами Вековых Сосен','у Лесного Истока','за Туманным Перевалом','в Долине Родников','на Тихой Опушке']
-    },
-    central:{
-        forms:[
-            ['Золотая','Поляна'],['Дубравная','Слобода'],['Изумрудный','Двор'],
-            ['Солнечная','Заводь'],['Тихий','Приют'],['Ясная','Обитель'],
-            ['Медовый','Ключ'],['Зелёная','Долина'],['Старый','Бор'],
-            ['Родниковая','Застава'],['Листовая','Дубрава'],['Светлый','Исток'],
-            ['Янтарная','Заимка'],['Королевский','Сад'],['Лесная','Слобода'],
-            ['Золотой','Берег'],['Травяная','Поляна'],['Древний','Курган'],
-            ['Луговая','Обитель'],['Речной','Дозор']
-        ],
-        roots:['Древних Дубов','Семи Источников','Золотых Ветвей','Зелёной Короны','Солнечных Ручьёв','Лесных Хранителей','Старых Корней','Медовых Лугов','Изумрудных Троп','Тихих Рек','Вековых Сосен','Забытых Садов','Рунных Камней','Ясных Звёзд','Дубравных Стражей','Родниковых Долин','Светлых Полян','Корней Царства'],
-        places:['у Старого Древа','среди Золотых Лугов','на Берегу Тихой Реки','под Дубравными Кронами','у Семи Родников','в Сердце Зелёных Земель','за Лесным Холмом','на Солнечной Опушке']
-    },
-    south:{
-        forms:[
-            ['Солнечная','Заводь'],['Янтарный','Брод'],['Золотая','Долина'],
-            ['Тёплый','Приют'],['Луговая','Слобода'],['Медовый','Исток'],
-            ['Зелёная','Обитель'],['Речной','Дозор'],['Травяная','Поляна'],
-            ['Изумрудный','Сад'],['Ветреный','Берег'],['Дубовая','Заимка'],
-            ['Светлая','Застава'],['Тихий','Ключ'],['Лазурная','Гавань'],
-            ['Солнечный','Бор'],['Плодородная','Долина'],['Золотой','Курган'],
-            ['Родниковая','Слобода'],['Старый','Сад']
-        ],
-        roots:['Тёплых Ветров','Золотых Колосьев','Изумрудных Ветвей','Солнечных Ручьёв','Древних Дубов','Медовых Лугов','Семи Источников','Лесных Огней','Янтарных Камней','Зелёной Короны','Старых Садов','Тихих Рек','Луговых Стражей','Светлых Холмов','Родниковых Долин','Вековых Корней','Певчих Птиц','Золотых Листьев'],
-        places:['у Тёплой Реки','среди Золотых Полей','на Солнечном Берегу','под Кронами Старых Дубов','у Медового Истока','в Долине Ветров','за Зелёным Холмом','на Краю Дубравы']
-    },
-    ural:{
-        forms:[
-            ['Каменная','Застава'],['Изумрудный','Перевал'],['Горная','Обитель'],
-            ['Сосновый','Дозор'],['Серебряный','Ключ'],['Рудная','Заводь'],
-            ['Древний','Курган'],['Зелёная','Крепь'],['Хрустальный','Исток'],
-            ['Туманная','Долина'],['Мшистый','Утёс'],['Лесная','Заимка'],
-            ['Золотой','Брод'],['Скалистая','Слобода'],['Северный','Приют'],
-            ['Рунная','Поляна'],['Кедровый','Бор'],['Светлая','Гавань'],
-            ['Горный','Исток'],['Дубравная','Застава']
-        ],
-        roots:['Каменных Стражей','Изумрудных Руд','Семи Перевалов','Древних Корней','Серебряных Вод','Горных Сосен','Золотых Жил','Лесных Рун','Хрустальных Ручьёв','Туманных Вершин','Старых Дубов','Скрытых Пещер','Зелёных Крон','Вековых Камней','Северных Ветров','Родниковых Троп','Древних Крепей','Мшистых Утёсов'],
-        places:['у Горного Истока','за Каменным Перевалом','среди Кедровых Лесов','под Изумрудными Скалами','на Серебряном Ручье','в Долине Туманов','у Старой Крепи','на Лесном Склонe']
-    },
-    siberia:{
-        forms:[
-            ['Кедровая','Заимка'],['Снежная','Заводь'],['Сибирский','Приют'],
-            ['Таёжная','Слобода'],['Серебряный','Исток'],['Медвежья','Поляна'],
-            ['Звёздная','Обитель'],['Хрустальный','Брод'],['Тихий','Бор'],
-            ['Лесная','Гавань'],['Мшистая','Долина'],['Северный','Дозор'],
-            ['Изумрудная','Крепь'],['Сосновый','Ключ'],['Лунная','Заимка'],
-            ['Речной','Приют'],['Древняя','Дубрава'],['Зелёный','Остров'],
-            ['Туманная','Застава'],['Светлая','Поляна']
-        ],
-        roots:['Вековой Тайги','Семи Рек','Древних Кедров','Серебряных Озёр','Медвежьих Троп','Зелёных Корней','Хрустальных Вод','Забытых Рун','Северных Звёзд','Лесных Хранителей','Сосновых Вершин','Тихих Проток','Каменных Берегов','Изумрудных Долин','Старых Дубрав','Дальних Истоков','Мшистых Камней','Лунных Полян'],
-        places:['у Великой Реки','среди Кедровой Тайги','на Серебряном Берегу','за Туманным Бором','у Хрустального Истока','в Долине Семи Рек','под Звёздным Небом','на Лесной Излучине']
-    },
-    farEast:{
-        forms:[
-            ['Изумрудная','Гавань'],['Туманная','Заводь'],['Кедровый','Берег'],
-            ['Зелёный','Мыс'],['Дальняя','Обитель'],['Янтарный','Исток'],
-            ['Тихая','Бухта'],['Солнечный','Дозор'],['Лесная','Застава'],
-            ['Серебряная','Поляна'],['Морской','Приют'],['Древняя','Дубрава'],
-            ['Звёздный','Остров'],['Родниковая','Слобода'],['Сосновый','Бор'],
-            ['Лунная','Гавань'],['Мшистый','Утёс'],['Золотая','Заводь'],
-            ['Ветреный','Мыс'],['Светлая','Долина']
-        ],
-        roots:['Тихого Моря','Древних Кедров','Изумрудных Волн','Семи Бухт','Лесных Духов','Серебряных Рек','Янтарных Камней','Зелёных Ветвей','Туманных Сопок','Старых Корней','Звёздных Путей','Дальних Островов','Родниковых Троп','Солнечных Берегов','Вековых Дубов','Морских Стражей','Лунных Вод','Сосновых Вершин'],
-        places:['у Тихой Бухты','на Берегу Изумрудного Моря','среди Кедровых Сопок','за Туманным Мысом','у Лесного Истока','на Зелёном Острове','под Ветвями Старых Кедров','в Долине Морских Ветров']
-    },
-    cyprus:{
-        forms:[
-            ['Изумрудная','Гавань'],['Солнечный','Сад'],['Лазурная','Заводь'],
-            ['Оливковая','Роща'],['Янтарный','Брод'],['Тихая','Обитель'],
-            ['Золотая','Долина'],['Морской','Приют'],['Лунная','Поляна'],
-            ['Медовый','Исток'],['Зелёная','Терраса'],['Серебряный','Берег'],
-            ['Солнечная','Слобода'],['Родниковый','Двор'],['Лесная','Застава'],
-            ['Лавровая','Роща'],['Светлая','Гавань'],['Изумрудный','Ключ'],
-            ['Тёплый','Мыс'],['Древняя','Олива']
-        ],
-        roots:['Оливковых Ветвей','Лазурных Волн','Солнечных Источников','Золотых Холмов','Древних Садов','Изумрудных Рощ','Морских Ветров','Лавровых Крон','Тихих Бухт','Янтарных Камней','Семи Родников','Светлых Долин','Старых Олив','Зелёных Террас','Лунных Берегов','Певчих Цикад','Тёплых Ручьёв','Солнечных Троп'],
-        places:['у Лазурного Моря','среди Старых Олив','на Солнечном Склоне','у Каменного Истока','в Долине Лавров','под Тёплым Ветром','на Берегу Тихой Бухты','среди Изумрудных Террас']
-    }
-};
-
-function getSettlementNameStyle(country,coords){
-    if(country==='CY') return ARBR_SETTLEMENT_NAME_STYLES.cyprus;
-    const lon=Number(coords[0]);
-    const lat=Number(coords[1]);
-
-    if(lon>=110) return ARBR_SETTLEMENT_NAME_STYLES.farEast;
-    if(lon>=70) return ARBR_SETTLEMENT_NAME_STYLES.siberia;
-    if(lon>=55) return ARBR_SETTLEMENT_NAME_STYLES.ural;
-    if(lat<50) return ARBR_SETTLEMENT_NAME_STYLES.south;
-    if(lat>=62) return ARBR_SETTLEMENT_NAME_STYLES.north;
-    if(lon<36) return ARBR_SETTLEMENT_NAME_STYLES.northwest;
-    return ARBR_SETTLEMENT_NAME_STYLES.central;
-}
-
-function makeFantasySettlementName(id,country,coords,featureCode,adminCode){
-    const style=getSettlementNameStyle(country,coords);
-    const seed=String(id)+'|'+country+'|'+String(adminCode||'');
-    const formIndex=hashSettlement(seed+'|form')%style.forms.length;
-    const rootIndex=hashSettlement(seed+'|root')%style.roots.length;
-    const placeIndex=hashSettlement(seed+'|place')%style.places.length;
-    const form=style.forms[formIndex];
-    const root=style.roots[rootIndex];
-    const place=style.places[placeIndex];
-
-    // Единое имя строится из образа поселения, корней и местного ландшафта.
-    // Реальное название не участвует в генерации ни на одном этапе.
-    return form[0]+' '+form[1]+' '+root+' '+place;
-}
-
-function getRussianAlternateName(alternates,fallback){
-    if(!alternates) return fallback;
-    const list=alternates.split(',');
-    const russian=list.find(name=>/[А-Яа-яЁё]/.test(name));
-    return russian ? russian.trim() : fallback;
-}
-
-function getFantasyOverride(coords){
-    let nearest=null;
-    let best=Infinity;
-
-    fantasyCities.forEach(city=>{
-        const dx=(coords[0]-city.coords[0])*Math.cos(city.coords[1]*Math.PI/180);
-        const dy=coords[1]-city.coords[1];
-        const distance=Math.sqrt(dx*dx+dy*dy);
-        if(distance<best){best=distance;nearest=city;}
-    });
-
-    // Старые 12 главных названий остаются каноническими.
-    return best<0.18 ? nearest : null;
-}
-
-async function parseGeoNamesCountry(country){
-    const buffer=await getCachedCountryDump(ARBR_SETTLEMENTS_URLS[country]);
-    const zip=await JSZip.loadAsync(buffer);
-    const file=zip.file(country+'.txt');
-    if(!file) throw new Error('В архиве '+country+'.zip не найден '+country+'.txt');
-
-    const text=await file.async('string');
-    const lines=text.split(/\r?\n/);
-    const features=[];
-
-    for(let i=0;i<lines.length;i++){
-        if(!lines[i]) continue;
-        const row=lines[i].split('\t');
-
-        // GeoNames schema: id, name, ascii, alternatenames, lat, lon,
-        // feature class, feature code, country, admin1, admin2, ...
-        if(row[6]!=='P' || row[8]!==country) continue;
-
-        const id=Number(row[0]);
-        const lat=Number(row[4]);
-        const lon=Number(row[5]);
-        if(!Number.isFinite(id)||!Number.isFinite(lat)||!Number.isFinite(lon)) continue;
-
-        const realName=getRussianAlternateName(row[3],row[1]);
-        const coords=[lon,lat];
-        const override=country==='RU'?getFantasyOverride(coords):null;
-        const fantasyName=override
-            ? override.name
-            : makeFantasySettlementName(id,country,coords,row[7],row[10]);
-        // На карте показываем короткое имя, а полное сказание оставляем для карточки.
-        const mapName=fantasyName.replace(/\\s+(у|за|под|на|среди|в)\\s+.*$/u,'');
-
-        features.push({
-            type:'Feature',
-            id:id,
-            properties:{
-                geonameId:id,
-                realName:realName,
-                fantasyName:fantasyName,
-                mapName:mapName,
-                country:country,
-                admin1:row[10]||'',
-                admin2:row[11]||'',
-                featureCode:row[7]||'PPL',
-                population:Number(row[14])||0,
-                canonical:!!override
-            },
-            geometry:{type:'Point',coordinates:coords}
-        });
-    }
-
-    return features;
-}
 
 function addSettlementLayers(features){
     if(map.getSource('arbr-all-settlements')) return;
@@ -1473,61 +1124,6 @@ function addSettlementLayers(features){
     });
 }
 
-const ARBR_SETTLEMENTS_DB='arbr-world-atlas';
-const ARBR_SETTLEMENTS_DB_VERSION=1;
-const ARBR_SETTLEMENTS_STORE='atlas';
-const ARBR_SETTLEMENTS_DATA_KEY='ru-cy-settlements-v1';
-
-function openSettlementDatabase(){
-    return new Promise((resolve,reject)=>{
-        if(!('indexedDB' in window)){
-            reject(new Error('IndexedDB недоступен в этом браузере.'));
-            return;
-        }
-        const request=indexedDB.open(ARBR_SETTLEMENTS_DB,ARBR_SETTLEMENTS_DB_VERSION);
-        request.onupgradeneeded=()=>{
-            const db=request.result;
-            if(!db.objectStoreNames.contains(ARBR_SETTLEMENTS_STORE)){
-                db.createObjectStore(ARBR_SETTLEMENTS_STORE);
-            }
-        };
-        request.onsuccess=()=>resolve(request.result);
-        request.onerror=()=>reject(request.error||new Error('Не удалось открыть локальную базу атласа.'));
-    });
-}
-
-async function readSavedSettlementAtlas(){
-    const db=await openSettlementDatabase();
-    try{
-        return await new Promise((resolve,reject)=>{
-            const tx=db.transaction(ARBR_SETTLEMENTS_STORE,'readonly');
-            const request=tx.objectStore(ARBR_SETTLEMENTS_STORE).get(ARBR_SETTLEMENTS_DATA_KEY);
-            request.onsuccess=()=>resolve(request.result||null);
-            request.onerror=()=>reject(request.error||new Error('Не удалось прочитать сохранённый атлас.'));
-        });
-    }finally{
-        db.close();
-    }
-}
-
-async function saveSettlementAtlas(features){
-    const db=await openSettlementDatabase();
-    try{
-        await new Promise((resolve,reject)=>{
-            const tx=db.transaction(ARBR_SETTLEMENTS_STORE,'readwrite');
-            tx.objectStore(ARBR_SETTLEMENTS_STORE).put({
-                savedAt:Date.now(),
-                features:features
-            },ARBR_SETTLEMENTS_DATA_KEY);
-            tx.oncomplete=resolve;
-            tx.onerror=()=>reject(tx.error||new Error('Не удалось сохранить атлас.'));
-            tx.onabort=()=>reject(tx.error||new Error('Сохранение атласа было прервано.'));
-        });
-    }finally{
-        db.close();
-    }
-}
-
 function updateARBRViewport(){
     const viewport=window.visualViewport;
     const height=viewport && viewport.height ? viewport.height : window.innerHeight;
@@ -1546,11 +1142,9 @@ if(window.visualViewport){
 updateARBRViewport();
 
 async function loadAllSettlements(){
-    setSettlementsStatus('Атлас Зелёного Царства: получаем готовые данные с сервера…');
-
     try{
-        // ZIP-архивы больше не загружаются и не распаковываются на устройстве.
-        // Сервер отдаёт один заранее подготовленный GeoJSON, сжатый gzip.
+        // Это уже собранный сервером атлас: браузер не скачивает ZIP,
+        // не распаковывает GeoNames и не генерирует названия поселений.
         const response=await fetch('settlements-atlas.php',{cache:'force-cache'});
         if(!response.ok){
             let message='HTTP '+response.status;
@@ -1562,51 +1156,18 @@ async function loadAllSettlements(){
         }
 
         const atlas=await response.json();
-        if(!atlas || !Array.isArray(atlas.features) || !atlas.features.length){
-            throw new Error('Сервер вернул пустой или некорректный атлас.');
+        if(!atlas || atlas.type!=='FeatureCollection' ||
+           !Array.isArray(atlas.features) || !atlas.features.length){
+            throw new Error('Серверный атлас пуст или имеет неверный формат.');
         }
 
-        // Добавляем фэнтезийные имена уже к компактным серверным точкам.
-        // Это лёгкая обработка готовых данных без ZIP и GeoNames на телефоне.
-        const features=atlas.features.map(feature=>{
-            const raw=feature.properties||{};
-            const coords=feature.geometry && feature.geometry.coordinates
-                ? feature.geometry.coordinates
-                : [0,0];
-            const country=raw.c||'RU';
-            const override=country==='RU'?getFantasyOverride(coords):null;
-            const fantasyName=override
-                ? override.name
-                : makeFantasySettlementName(raw.g||feature.id,country,coords,raw.f||'PPL',raw.a||'');
-            const mapName=fantasyName.replace(/\s+(у|за|под|на|среди|в)\s+.*$/u,'');
-
-            return {
-                type:'Feature',
-                id:raw.g||feature.id,
-                properties:{
-                    geonameId:raw.g||feature.id,
-                    realName:raw.r||'',
-                    fantasyName:fantasyName,
-                    mapName:mapName,
-                    country:country,
-                    admin1:raw.a||'',
-                    admin2:raw.b||'',
-                    featureCode:raw.f||'PPL',
-                    population:Number(raw.p)||0,
-                    canonical:!!override
-                },
-                geometry:feature.geometry
-            };
+        // Все свойства уже готовы. Никаких преобразований массива поселений.
+        addSettlementLayers(atlas.features);
+        console.info('ARBR WORLD: подключён заранее подготовленный атлас поселений.',{
+            total:atlas.features.length
         });
-
-        addSettlementLayers(features);
-        const total=features.length.toLocaleString('ru-RU');
-        setSettlementsStatus('Атлас готов: '+total+' поселений · загружен с сервера');
-        console.info('ARBR WORLD: готовый серверный атлас подключён.',{total:features.length});
     }catch(error){
-        console.error('ARBR WORLD: не удалось получить серверный атлас поселений.',error);
-        const reason=(error && error.message)?error.message:'неизвестная ошибка';
-        setSettlementsStatus('Атлас сервера недоступен: '+reason+' · проверьте серверную сборку.');
+        console.error('ARBR WORLD: не удалось подключить готовый атлас поселений.',error);
     }
 }
 
