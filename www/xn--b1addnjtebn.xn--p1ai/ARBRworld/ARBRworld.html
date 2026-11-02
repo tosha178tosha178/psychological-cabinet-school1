@@ -1566,34 +1566,29 @@ async function loadAllSettlements(){
             throw new Error('Сервер вернул пустой или некорректный атлас.');
         }
 
-        // Добавляем фэнтезийные имена уже к компактным серверным точкам.
-        // Это лёгкая обработка готовых данных без ZIP и GeoNames на телефоне.
+        // Сервер уже подготовил реальные и фэнтезийные имена.
+        // Браузер только принимает готовые GeoJSON-объекты и отображает их.
         const features=atlas.features.map(feature=>{
-            const raw=feature.properties||{};
-            const coords=feature.geometry && feature.geometry.coordinates
-                ? feature.geometry.coordinates
-                : [0,0];
-            const country=raw.c||'RU';
-            const override=country==='RU'?getFantasyOverride(coords):null;
-            const fantasyName=override
-                ? override.name
-                : makeFantasySettlementName(raw.g||feature.id,country,coords,raw.f||'PPL',raw.a||'');
-            const mapName=fantasyName.replace(/\s+(у|за|под|на|среди|в)\s+.*$/u,'');
-
+            const properties=feature && feature.properties ? feature.properties : {};
+            if(!feature || !feature.geometry || !Array.isArray(feature.geometry.coordinates)
+                || typeof properties.fantasyName!=='string'
+                || typeof properties.mapName!=='string'){
+                throw new Error('Формат серверного атласа не соответствует ожидаемой схеме.');
+            }
             return {
                 type:'Feature',
-                id:raw.g||feature.id,
+                id:feature.id || properties.geonameId,
                 properties:{
-                    geonameId:raw.g||feature.id,
-                    realName:raw.r||'',
-                    fantasyName:fantasyName,
-                    mapName:mapName,
-                    country:country,
-                    admin1:raw.a||'',
-                    admin2:raw.b||'',
-                    featureCode:raw.f||'PPL',
-                    population:Number(raw.p)||0,
-                    canonical:!!override
+                    geonameId:properties.geonameId || feature.id,
+                    realName:properties.realName || '',
+                    fantasyName:properties.fantasyName,
+                    mapName:properties.mapName,
+                    country:properties.country || 'RU',
+                    admin1:properties.admin1 || '',
+                    admin2:properties.admin2 || '',
+                    featureCode:properties.featureCode || 'PPL',
+                    population:Number(properties.population) || 0,
+                    canonical:!!properties.canonical
                 },
                 geometry:feature.geometry
             };
@@ -2519,6 +2514,11 @@ async function addFantasyRealms(){
 ===================================================== */
 
 map.on('load',async ()=>{
+    // Проверяем атлас независимо от декоративных слоёв: их ошибка
+    // не должна оставлять статус «подготовка к загрузке» навсегда.
+    setSettlementsStatus('Карта запущена: проверяем готовый атлас на сервере…');
+    loadAllSettlements();
+
     try{
         recolorMap();
 
@@ -2533,8 +2533,7 @@ map.on('load',async ()=>{
         addFantasyStreetLayer();
         characters.forEach(addCharacter);
 
-        // Большой атлас загружается отдельно и не блокирует запуск карты.
-        loadAllSettlements();
+        // Атлас уже проверяется независимо от декоративных слоёв.
         updateARBRViewport();
         map.resize();
         console.info('ARBR WORLD: карта Царства загружена.');
