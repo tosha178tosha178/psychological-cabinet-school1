@@ -1890,7 +1890,7 @@ async function addWorldBoundary(){
             canvas.height=128;
             const ctx=canvas.getContext('2d');
             draw(ctx);
-            map.addImage(name,canvas,{pixelRatio:1});
+            map.addImage(name,ctx.getImageData(0,0,canvas.width,canvas.height),{pixelRatio:1});
         };
 
         makeTerrainTexture('arbr-ocean-texture',ctx=>{
@@ -2080,7 +2080,7 @@ async function addWorldBoundary(){
         // Горные системы внешнего мира — отдельные географические массивы.
         // Их формы обобщены на дальнем масштабе и раскрываются при приближении.
         const mountainRegions=[
-            {name:'Скандинавские горы',coordinates:[[5,58],[9,59],[13,62],[17,66],[20,69],[27,70],[30,66],[25,62],[20,59],[13,57],[5,58]]},
+            {name:'Скандинавские горы',coordinates:[[5,58],[9,59],[13,62],[17,65],[20,67],[24,68],[25,65],[22,62],[18,59],[12,57],[5,58]]},
             {name:'Альпы',coordinates:[[4,43],[7,43],[10,44],[13,45],[16,46],[17,48],[13,49],[9,48],[6,47],[4,43]]},
             {name:'Пиренеи',coordinates:[[-2,42],[1,42],[3,43],[2,44],[-1,43],[-2,42]]},
             {name:'Карпаты',coordinates:[[17,46],[20,46],[24,47],[27,49],[25,50],[21,49],[18,48],[17,46]]},
