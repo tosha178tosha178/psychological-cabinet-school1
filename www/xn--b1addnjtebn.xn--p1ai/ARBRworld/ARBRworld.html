@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ARBR WORLD — The Green Kingdom</title>
 
 <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
@@ -34,6 +34,9 @@ html,body{
     margin:0;
     overflow:hidden;
     overscroll-behavior:none;
+    touch-action:none;
+    -ms-touch-action:none;
+    -webkit-text-size-adjust:100%;
     background:#102419;
     color:var(--text);
     font-family:Georgia,"Times New Roman",serif;
@@ -327,7 +330,6 @@ button{cursor:pointer}
 }
 
 .drawer.left{left:0;border-width:0 1px 0 0;transform:translateX(-105%);visibility:hidden;pointer-events:none}
-.drawer.right{right:0;border-width:0 0 0 1px;transform:translateX(105%);visibility:hidden;pointer-events:none}
 .drawer.open{transform:translateX(0);visibility:visible;pointer-events:auto}
 
 .drawer-header{
@@ -532,7 +534,6 @@ textarea.field{min-height:90px;resize:vertical}
     .glass-panel,
     .topbar,
     .navigation,
-    .right-drawer,
     .drawer,
     .legend,
     .nav-toggle,
@@ -549,9 +550,6 @@ textarea.field{min-height:90px;resize:vertical}
     }
     .glass-panel,
     .navigation,
-    .right-drawer{
-        box-shadow:0 4px 14px rgba(0,0,0,.28) !important;
-    }
     .maplibregl-canvas{filter:none !important;}
 }
 
@@ -664,13 +662,7 @@ textarea.field{min-height:90px;resize:vertical}
     </div>
 </aside>
 
-<aside class="drawer right" id="rightDrawer">
-    <div class="drawer-header">
-        <h2 id="drawerTitle">Персонаж</h2>
-        <button class="close-button" onclick="closeAllPanels()">×</button>
-    </div>
-    <div class="drawer-content" id="drawerContent"></div>
-</aside>
+
 
 
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" onerror="document.getElementById('mapErrorMessage').textContent='Не удалось загрузить библиотеку MapLibre с unpkg.com. Проверьте подключение к интернету или доступность CDN.';document.getElementById('mapErrorPanel').classList.add('visible')"></script>
@@ -1230,15 +1222,25 @@ if(window.visualViewport){
 }
 updateARBRViewport();
 
-// Запрещаем масштабирование самой страницы; жесты внутри карты остаются MapLibre.
-const arbrMapGestureTarget=document.getElementById('map');
-const blockPageGesture=event=>{
-    if(!arbrMapGestureTarget || !arbrMapGestureTarget.contains(event.target)) event.preventDefault();
+// Жёстко запрещаем масштабирование страницы на всей поверхности, включая карту.
+const preventPageZoom=event=>{
+    if(event.cancelable) event.preventDefault();
 };
-document.addEventListener('gesturestart',blockPageGesture,{passive:false});
-document.addEventListener('gesturechange',blockPageGesture,{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(type=>{
+    document.addEventListener(type,preventPageZoom,{passive:false});
+});
 document.addEventListener('touchmove',event=>{
-    if(event.touches && event.touches.length>1 && (!arbrMapGestureTarget || !arbrMapGestureTarget.contains(event.target))) event.preventDefault();
+    if(event.touches && event.touches.length>1) preventPageZoom(event);
+},{passive:false});
+document.addEventListener('wheel',event=>{
+    if(event.ctrlKey || event.metaKey) preventPageZoom(event);
+},{passive:false});
+document.addEventListener('keydown',event=>{
+    if((event.ctrlKey || event.metaKey) &&
+       (event.key==='+' || event.key==='=' || event.key==='-' || event.key==='0' ||
+        event.code==='NumpadAdd' || event.code==='NumpadSubtract')){
+        preventPageZoom(event);
+    }
 },{passive:false});
 
 async function loadAllSettlements(){
@@ -1691,8 +1693,9 @@ map.on('load',async ()=>{
 ===================================================== */
 
 const navigation = document.getElementById('navigation');
-const rightDrawer = document.getElementById('rightDrawer');
 const overlay = document.getElementById('overlay');
+const navigationDefaultContent = navigation.innerHTML;
+let navigationShowingContent = false;
 
 function toggleNavigation(){
     const wasOpen = navigation.classList.contains('open');
@@ -1706,15 +1709,20 @@ function toggleNavigation(){
 
 function closeAllPanels(){
     navigation.classList.remove('open');
-    rightDrawer.classList.remove('open');
+    if(navigationShowingContent){
+        navigation.innerHTML = navigationDefaultContent;
+        navigationShowingContent = false;
+    }
     overlay.classList.remove('show');
     document.getElementById('profileMenu').classList.remove('open');
 }
 
 function showRightPanel(title,html){
+    navigationShowingContent = true;
+    navigation.innerHTML = '<div class="drawer-header"><h2 id="drawerTitle"></h2><button class="close-button" onclick="closeAllPanels()" aria-label="Закрыть">×</button></div><div class="drawer-content" id="drawerContent"></div>';
     document.getElementById('drawerTitle').textContent = title;
     document.getElementById('drawerContent').innerHTML = html;
-    rightDrawer.classList.add('open');
+    navigation.classList.add('open');
     overlay.classList.add('show');
 }
 
