@@ -1810,6 +1810,97 @@ async function addWorldBoundary(){
             }
         });
 
+        // Заокраинье: повторяющийся узор из гор, хвойных деревьев и волн.
+        // Рисуется одним статичным image-pattern, поэтому остаётся заметным
+        // даже на дальнем масштабе и не создаёт постоянной анимационной нагрузки.
+        if(!map.hasImage('arbr-frontier-pattern')){
+            const patternCanvas = document.createElement('canvas');
+            patternCanvas.width = 256;
+            patternCanvas.height = 64;
+            const ctx = patternCanvas.getContext('2d');
+            if(ctx){
+                ctx.scale(2,2);
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+
+                // Горный хребет.
+                ctx.fillStyle = 'rgba(26,55,39,.96)';
+                ctx.strokeStyle = '#c8b477';
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.moveTo(3,29); ctx.lineTo(13,10); ctx.lineTo(19,19);
+                ctx.lineTo(27,5); ctx.lineTo(39,29); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = '#e8e0c7';
+                ctx.beginPath();
+                ctx.moveTo(9,17); ctx.lineTo(13,10); ctx.lineTo(17,17);
+                ctx.moveTo(22,13); ctx.lineTo(27,5); ctx.lineTo(32,14);
+                ctx.stroke();
+
+                // Три хвойных дерева.
+                ctx.fillStyle = '#245b3a';
+                ctx.strokeStyle = '#9fc28b';
+                ctx.lineWidth = 1;
+                [53,65,77].forEach((x,i)=>{
+                    const h = i === 1 ? 23 : 18;
+                    ctx.beginPath();
+                    ctx.moveTo(x,29-h); ctx.lineTo(x-6,29-h+9);
+                    ctx.lineTo(x-3,29-h+9); ctx.lineTo(x-8,29-h+16);
+                    ctx.lineTo(x+8,29-h+16); ctx.lineTo(x+3,29-h+9);
+                    ctx.lineTo(x+6,29-h+9); ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#b89c62';
+                    ctx.fillRect(x-1,27,2,3);
+                    ctx.fillStyle = '#245b3a';
+                });
+
+                // Океанские волны.
+                ctx.strokeStyle = '#79b8bd';
+                ctx.lineWidth = 1.7;
+                [9,17,25].forEach(y=>{
+                    ctx.beginPath();
+                    ctx.moveTo(88,y); ctx.quadraticCurveTo(94,y-5,100,y);
+                    ctx.quadraticCurveTo(106,y+5,112,y);
+                    ctx.quadraticCurveTo(118,y-5,125,y);
+                    ctx.stroke();
+                });
+
+                // Золотые рунические искры между природными мотивами.
+                ctx.fillStyle = '#f0d28b';
+                [[45,11],[83,7],[119,8],[44,25]].forEach(([x,y])=>{
+                    ctx.beginPath(); ctx.moveTo(x,y-2.2); ctx.lineTo(x+2.2,y);
+                    ctx.lineTo(x,y+2.2); ctx.lineTo(x-2.2,y); ctx.closePath(); ctx.fill();
+                });
+                map.addImage('arbr-frontier-pattern',patternCanvas,{pixelRatio:2});
+            }
+        }
+
+        // Тёмная подложка отделяет природную рамку от карты.
+        map.addLayer({
+            id:'arbr-frontier-shadow',
+            type:'line',
+            source:'arbr-ancient-boundary-lines',
+            paint:{
+                'line-color':'#07140d',
+                'line-width':['interpolate',['linear'],['zoom'],2,25,6,30,10,34],
+                'line-opacity':.94
+            }
+        });
+
+        // Природная рамка «Заокраинье» — горы, леса и океанские волны.
+        if(map.hasImage('arbr-frontier-pattern')){
+            map.addLayer({
+                id:'arbr-frontier-landscape',
+                type:'line',
+                source:'arbr-ancient-boundary-lines',
+                paint:{
+                    'line-pattern':'arbr-frontier-pattern',
+                    'line-width':['interpolate',['linear'],['zoom'],2,22,6,27,10,31],
+                    'line-opacity':1
+                }
+            });
+        }
+
         // Широкое изумрудное свечение по внешнему контуру.
         map.addLayer({
             id:'arbr-boundary-emerald-aura',
