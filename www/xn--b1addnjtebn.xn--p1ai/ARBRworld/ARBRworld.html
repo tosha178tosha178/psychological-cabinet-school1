@@ -1629,9 +1629,12 @@ map.on('load',async ()=>{
             map.resize();
             const mobile=window.matchMedia('(max-width:760px)').matches;
             const canvas=map.getCanvas();
-            const shortSide=Math.min(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight);
-            // Боковой запас рассчитываем отдельно по ширине экрана.
-            const sideGap=Math.max(24,Math.min(56,Math.round((canvas.clientWidth||window.innerWidth)*0.06)));
+            const width=canvas.clientWidth||window.innerWidth;
+            const height=canvas.clientHeight||window.innerHeight;
+            const shortSide=Math.min(width,height);
+            // Запас по горизонтали зависит от ширины именно текущего экрана.
+            const sideGap=Math.max(16,Math.round(width*0.06));
+            // Вертикальный запас сохраняет уже проверенную настройку север/юг.
             const verticalGap=Math.max(12,Math.min(28,Math.round(shortSide*0.035)));
             map.fitBounds([[19.604395,34.569580],[180,81.854199]],{
                 padding:mobile
@@ -1640,11 +1643,8 @@ map.on('load',async ()=>{
                 duration:0,
                 maxZoom:18
             });
-            // Дополнительно расширяем обзор по горизонтали: fitBounds подбирает
-            // масштаб по более ограничивающей стороне экрана, поэтому крайние
-            // восточная и западная точки могли оставаться за боковыми краями.
-            // Центр и прежние вертикальные отступы сохраняются.
-            map.setZoom(Math.max(0.1,map.getZoom()-0.35));
+            // Не добавляем фиксированных поправок к zoom: fitBounds рассчитывает
+            // масштаб заново по фактическим размерам каждого экрана и padding.
         };
         requestAnimationFrame(fitARBRWorldToViewport);
         // При повороте телефона заново подбираем масштаб под новые пропорции экрана.
