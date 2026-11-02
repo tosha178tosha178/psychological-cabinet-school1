@@ -595,6 +595,8 @@ textarea.field{min-height:90px;resize:vertical}
 
 /* Карточка фэнтезийного владения */
 .arbr-realm-popup{font-family:inherit;color:#e9dfc2;background:#10251b;padding:4px 2px;}
+.arbr-realm-popup-container .maplibregl-popup-content{padding:12px 14px;background:#10251b;border:1px solid rgba(215,189,121,.72);border-radius:10px;box-shadow:0 0 24px rgba(0,0,0,.55),0 0 18px rgba(93,151,91,.16);}
+.arbr-realm-popup-container .maplibregl-popup-tip{border-top-color:#10251b;border-bottom-color:#10251b;}
 .arbr-realm-popup-kicker{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#a9c59a;margin-bottom:5px;}
 .arbr-realm-popup-title{font-family:Georgia,serif;font-size:19px;line-height:1.2;color:#f0d99b;margin-bottom:5px;}
 .arbr-realm-popup-real{font-size:12px;color:#c6d0bf;margin-bottom:8px;}
@@ -1858,7 +1860,7 @@ async function addFantasyRealms(){
             '<div class="arbr-realm-popup-real">'+(p.arbr_real||'')+'</div>'+
             '<div class="arbr-realm-popup-capital">Столица: '+(p.arbr_capital||'не определена')+'</div>'+
             '</div>';
-        new maplibregl.Popup({closeButton:true,closeOnClick:true,maxWidth:'280px'})
+        new maplibregl.Popup({className:'arbr-realm-popup-container',closeButton:true,closeOnClick:true,maxWidth:'280px'})
             .setLngLat(event.lngLat).setHTML(html).addTo(map);
     });
 
