@@ -1649,7 +1649,7 @@ map.on('load',async ()=>{
             if(camera){
                 map.jumpTo({...camera,duration:0});
             }
-            // Не добавляем фиксированных поправок к zoom: fitBounds рассчитывает
+            // Не добавляем фиксированных поправок к zoom: cameraForBounds рассчитывает
             // масштаб заново по фактическим размерам каждого экрана и padding.
         };
         requestAnimationFrame(fitARBRWorldToViewport);
