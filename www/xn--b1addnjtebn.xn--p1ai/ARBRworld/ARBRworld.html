@@ -588,12 +588,43 @@ textarea.field{min-height:90px;resize:vertical}
     }
     .maplibregl-canvas{filter:none !important;}
 }
+
+/* Диагностика карты: сообщение видно прямо на экране телефона. */
+.map-error-panel{
+    position:fixed;
+    z-index:1000;
+    left:12px;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    max-height:70vh;
+    overflow:auto;
+    display:none;
+    padding:18px;
+    border:1px solid #e18b72;
+    border-radius:13px;
+    background:rgba(25,15,13,.97);
+    color:#fff0e9;
+    box-shadow:0 12px 45px rgba(0,0,0,.7);
+    font:14px/1.5 Arial,sans-serif;
+    overflow-wrap:anywhere;
+}
+.map-error-panel.visible{display:block;}
+.map-error-title{margin:0 0 9px;color:#ffb29d;font-size:17px;font-weight:bold;}
+.map-error-message{white-space:pre-wrap;user-select:text;-webkit-user-select:text;}
+.map-error-note{margin-top:12px;color:#d4bdb5;font-size:12px;}
+
 </style>
 </head>
 
 <body>
 
 <div id="map"></div>
+<div id="mapErrorPanel" class="map-error-panel" role="alert" aria-live="assertive">
+    <div class="map-error-title">Не удалось загрузить карту ARBR WORLD</div>
+    <div id="mapErrorMessage" class="map-error-message"></div>
+    <div class="map-error-note">Сделайте скриншот этого сообщения и отправьте его нам — по нему можно будет определить причину сбоя.</div>
+</div>
 <div class="magic-atmosphere"></div>
 <div class="magic-stars"></div>
 <div class="world-edge-title">ЗДЕСЬ ЗАКАНЧИВАЮТСЯ ИЗВЕСТНЫЕ ЗЕМЛИ</div>
@@ -2108,9 +2139,19 @@ async function addFantasyRealms(){
    ЗАПУСК КАРТЫ
 ===================================================== */
 
+function showMapError(title,details){
+    const panel=document.getElementById('mapErrorPanel');
+    const message=document.getElementById('mapErrorMessage');
+    if(!panel||!message) return;
+    const text=String(details||'Причина не передана браузером.');
+    message.textContent=title+'\\n\\n'+text.slice(0,1800);
+    panel.classList.add('visible');
+}
+
 map.on('error',event=>{
     const error=event&&event.error?event.error:event;
-    console.error('ARBR WORLD: ошибка MapLibre (стиль, тайл или слой):',error);
+    const details=error&&error.message?error.message:String(error||'Неизвестная ошибка MapLibre');
+    showMapError('Ошибка загрузки карты',details);
 });
 
 map.on('load',async ()=>{
@@ -2137,6 +2178,7 @@ map.on('load',async ()=>{
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
         console.error('Ошибка запуска ARBR WORLD:',error);
+        showMapError('Ошибка запуска карты',error&&error.message?error.message:String(error));
     }
 });
 
