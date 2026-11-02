@@ -477,6 +477,40 @@ textarea.field{min-height:90px;resize:vertical}
 }
 .person-marker.ai .marker-label{border-color:rgba(102,202,255,.55);color:var(--blue-light)}
 
+/* Атлас всех населённых пунктов */
+.settlements-status{
+    position:absolute;
+    z-index:12;
+    left:50%;
+    bottom:18px;
+    transform:translateX(-50%);
+    max-width:calc(100vw - 24px);
+    padding:8px 13px;
+    border:1px solid rgba(211,178,111,.42);
+    border-radius:20px;
+    background:rgba(7,22,13,.9);
+    color:#e8d7a7;
+    font:10px Arial,sans-serif;
+    letter-spacing:.35px;
+    text-align:center;
+    box-shadow:0 0 18px rgba(0,0,0,.35),0 0 15px rgba(94,160,90,.12);
+    pointer-events:none;
+}
+.settlements-credit{
+    position:absolute;
+    z-index:12;
+    right:8px;
+    bottom:3px;
+    color:rgba(220,220,200,.72);
+    font:8px Arial,sans-serif;
+    text-shadow:0 1px 3px #000;
+    pointer-events:none;
+}
+@media(max-width:760px){
+    .settlements-status{bottom:48px;font-size:9px;padding:7px 10px}
+    .settlements-credit{bottom:2px;font-size:7px}
+}
+
 /* Оформление фэнтезийных картографических подписей */
 .maplibregl-map .maplibregl-canvas-container{
     font-family:Georgia,"Times New Roman",serif;
@@ -568,6 +602,8 @@ textarea.field{min-height:90px;resize:vertical}
 <div class="map-vignette"></div>
 <div class="magic-stars"></div>
 <div class="world-edge-title">ЗДЕСЬ ЗАКАНЧИВАЮТСЯ ИЗВЕСТНЫЕ ЗЕМЛИ</div>
+<div id="settlementsStatus" class="settlements-status">Атлас поселений: подготовка к загрузке…</div>
+<div class="settlements-credit">Географические названия: GeoNames · CC BY 4.0</div>
 
 <header class="topbar">
     <div class="brand">
@@ -647,6 +683,7 @@ textarea.field{min-height:90px;resize:vertical}
     <div class="drawer-content" id="drawerContent"></div>
 </aside>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
 
 <script>
@@ -929,6 +966,316 @@ function addFantasyCities(){
             'text-halo-blur':1
         }
     });
+}
+
+
+/* =====================================================
+   ПОЛНЫЙ АТЛАС НАСЕЛЁННЫХ ПУНКТОВ РОССИИ И КИПРА
+   Источник: GeoNames country dumps (RU.zip + CY.zip).
+   Фильтр: feature class P — populated places.
+   Фэнтезийные названия генерируются детерминированно.
+===================================================== */
+
+const ARBR_SETTLEMENTS_CACHE = 'arbr-geonames-country-dumps-v1';
+const ARBR_SETTLEMENTS_URLS = {
+    RU:'https://download.geonames.org/export/dump/RU.zip',
+    CY:'https://download.geonames.org/export/dump/CY.zip'
+};
+
+function setSettlementsStatus(message){
+    const el=document.getElementById('settlementsStatus');
+    if(el) el.textContent=message;
+}
+
+async function getCachedCountryDump(url){
+    if('caches' in window){
+        try{
+            const cache=await caches.open(ARBR_SETTLEMENTS_CACHE);
+            const request=new Request(url);
+            let response=await cache.match(request);
+
+            if(!response){
+                response=await fetch(url);
+                if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке '+url);
+                await cache.put(request,response.clone());
+            }
+            return await response.arrayBuffer();
+        }catch(error){
+            console.warn('ARBR: кэш геоданных недоступен, пробуем прямую загрузку.',error);
+        }
+    }
+
+    const response=await fetch(url);
+    if(!response.ok) throw new Error('HTTP '+response.status+' при загрузке '+url);
+    return await response.arrayBuffer();
+}
+
+function hashSettlement(value){
+    let hash=2166136261;
+    const text=String(value);
+    for(let i=0;i<text.length;i++){
+        hash^=text.charCodeAt(i);
+        hash=Math.imul(hash,16777619);
+    }
+    return hash>>>0;
+}
+
+function latinToCyrillic(value){
+    const map=[
+        [/shch/gi,'щ'],[/yo/gi,'ё'],[/zh/gi,'ж'],[/kh/gi,'х'],
+        [/ts/gi,'ц'],[/ch/gi,'ч'],[/sh/gi,'ш'],[/yu/gi,'ю'],
+        [/ya/gi,'я'],[/ye/gi,'е'],[/a/gi,'а'],[/b/gi,'б'],
+        [/v/gi,'в'],[/g/gi,'г'],[/d/gi,'д'],[/e/gi,'е'],
+        [/z/gi,'з'],[/i/gi,'и'],[/j/gi,'й'],[/k/gi,'к'],
+        [/l/gi,'л'],[/m/gi,'м'],[/n/gi,'н'],[/o/gi,'о'],
+        [/p/gi,'п'],[/r/gi,'р'],[/s/gi,'с'],[/t/gi,'т'],
+        [/u/gi,'у'],[/f/gi,'ф'],[/h/gi,'х'],[/c/gi,'к'],
+        [/w/gi,'в'],[/x/gi,'кс'],[/y/gi,'ы']
+    ];
+    let result=String(value||'').toLowerCase();
+    map.forEach(([pattern,replacement])=>result=result.replace(pattern,replacement));
+    return result;
+}
+
+const ARBR_NAME_ENDINGS=[
+    'эль','ар','дор','лин','вель','бор','мир','хольм',
+    'крон','стан','град','ор','ария','дол','фьорд','гард',
+    'вия','свет','ель','ория','мар','рун','вей','тор'
+];
+
+function makeFantasySettlementName(id,realName,adminCode){
+    const original=String(realName||'Неизведанное место').trim();
+    const cyrillic=/[А-Яа-яЁё]/.test(original);
+    let base=cyrillic?original:latinToCyrillic(original);
+
+    base=base
+        .replace(/^(город|село|деревня|посёлок|поселок|станица|хутор)\s+/i,'')
+        .replace(/[^А-Яа-яЁё-]/g,'')
+        .replace(/-+/g,'-')
+        .replace(/^-|-$/g,'');
+
+    if(base.length<3) base='Эл'+base;
+    const stem=base.slice(0,Math.min(base.length,6));
+    const hash=hashSettlement(String(id)+'|'+String(adminCode)+'|'+original);
+    const ending=ARBR_NAME_ENDINGS[hash%ARBR_NAME_ENDINGS.length];
+
+    let fantasy=stem.charAt(0).toUpperCase()+stem.slice(1);
+    if(fantasy.toLowerCase().endsWith(ending)) return fantasy;
+    return fantasy+ending;
+}
+
+function getRussianAlternateName(alternates,fallback){
+    if(!alternates) return fallback;
+    const list=alternates.split(',');
+    const russian=list.find(name=>/[А-Яа-яЁё]/.test(name));
+    return russian ? russian.trim() : fallback;
+}
+
+function getFantasyOverride(coords){
+    let nearest=null;
+    let best=Infinity;
+
+    fantasyCities.forEach(city=>{
+        const dx=(coords[0]-city.coords[0])*Math.cos(city.coords[1]*Math.PI/180);
+        const dy=coords[1]-city.coords[1];
+        const distance=Math.sqrt(dx*dx+dy*dy);
+        if(distance<best){best=distance;nearest=city;}
+    });
+
+    // Старые 12 главных названий остаются каноническими.
+    return best<0.18 ? nearest : null;
+}
+
+async function parseGeoNamesCountry(country){
+    const buffer=await getCachedCountryDump(ARBR_SETTLEMENTS_URLS[country]);
+    const zip=await JSZip.loadAsync(buffer);
+    const file=zip.file(country+'.txt');
+    if(!file) throw new Error('В архиве '+country+'.zip не найден '+country+'.txt');
+
+    const text=await file.async('string');
+    const lines=text.split(/\r?\n/);
+    const features=[];
+
+    for(let i=0;i<lines.length;i++){
+        if(!lines[i]) continue;
+        const row=lines[i].split('\t');
+
+        // GeoNames schema: id, name, ascii, alternatenames, lat, lon,
+        // feature class, feature code, country, admin1, admin2, ...
+        if(row[6]!=='P' || row[8]!==country) continue;
+
+        const id=Number(row[0]);
+        const lat=Number(row[4]);
+        const lon=Number(row[5]);
+        if(!Number.isFinite(id)||!Number.isFinite(lat)||!Number.isFinite(lon)) continue;
+
+        const realName=getRussianAlternateName(row[3],row[1]);
+        const coords=[lon,lat];
+        const override=country==='RU'?getFantasyOverride(coords):null;
+        const fantasyName=override
+            ? override.name
+            : makeFantasySettlementName(id,realName,row[10]);
+
+        features.push({
+            type:'Feature',
+            id:id,
+            properties:{
+                geonameId:id,
+                realName:realName,
+                fantasyName:fantasyName,
+                country:country,
+                admin1:row[10]||'',
+                admin2:row[11]||'',
+                featureCode:row[7]||'PPL',
+                population:Number(row[14])||0,
+                canonical:!!override
+            },
+            geometry:{type:'Point',coordinates:coords}
+        });
+    }
+
+    return features;
+}
+
+function addSettlementLayers(features){
+    if(map.getSource('arbr-all-settlements')) return;
+
+    map.addSource('arbr-all-settlements',{
+        type:'geojson',
+        data:{type:'FeatureCollection',features},
+        promoteId:'geonameId',
+        maxzoom:12,
+        buffer:64,
+        tolerance:.5
+    });
+
+    const commonLayout={
+        'text-field':['get','fantasyName'],
+        'text-font':['Noto Sans Regular'],
+        'text-letter-spacing':.035,
+        'text-max-width':10,
+        'text-padding':5,
+        'text-allow-overlap':false,
+        'text-ignore-placement':false,
+        'symbol-sort-key':['-',10000000,['get','population']]
+    };
+
+    // На дальнем масштабе — только крупнейшие поселения.
+    map.addLayer({
+        id:'arbr-settlements-large',
+        type:'symbol',
+        source:'arbr-all-settlements',
+        minzoom:2.7,
+        maxzoom:5.3,
+        filter:['>=',['get','population'],50000],
+        layout:{
+            ...commonLayout,
+            'text-size':['interpolate',['linear'],['zoom'],2.7,9,5.3,11]
+        },
+        paint:{
+            'text-color':'#f1d99e',
+            'text-halo-color':'#102419',
+            'text-halo-width':2,
+            'text-halo-blur':.8
+        }
+    });
+
+    // На среднем масштабе — города и крупные посёлки.
+    map.addLayer({
+        id:'arbr-settlements-medium',
+        type:'symbol',
+        source:'arbr-all-settlements',
+        minzoom:5.3,
+        maxzoom:8,
+        filter:['>=',['get','population'],1000],
+        layout:{
+            ...commonLayout,
+            'text-size':['interpolate',['linear'],['zoom'],5.3,9,8,11]
+        },
+        paint:{
+            'text-color':'#e8d5a1',
+            'text-halo-color':'#102419',
+            'text-halo-width':2,
+            'text-halo-blur':.8
+        }
+    });
+
+    // При приближении открываются и малые сёла, деревни и хутора.
+    map.addLayer({
+        id:'arbr-settlements-small',
+        type:'symbol',
+        source:'arbr-all-settlements',
+        minzoom:8,
+        filter:['all'],
+        layout:{
+            ...commonLayout,
+            'text-size':['interpolate',['linear'],['zoom'],8,9,11,12,15,14]
+        },
+        paint:{
+            'text-color':'#c9d9b6',
+            'text-halo-color':'#0b1b12',
+            'text-halo-width':2,
+            'text-halo-blur':.7
+        }
+    });
+
+    const openSettlementFeature=e=>{
+        const feature=e.features&&e.features[0];
+        if(!feature) return;
+        const p=feature.properties||{};
+        const population=Number(p.population)||0;
+        const html=`
+            <div class="character-portrait human">⌂</div>
+            <h2 class="character-name">${p.fantasyName||'Поселение Царства'}</h2>
+            <div class="character-role">${p.country==='CY'?'Кипр':'Земли России'} · ${p.featureCode||'PPL'}</div>
+            <div class="character-description">
+                <strong>Имя в летописях мира:</strong> ${p.fantasyName||'—'}<br><br>
+                <strong>Прежнее название:</strong> ${p.realName||'—'}<br><br>
+                <strong>Код региона:</strong> ${p.admin1||'—'}<br><br>
+                <strong>Население по GeoNames:</strong> ${population?population.toLocaleString('ru-RU'):'нет сведений'}<br><br>
+                <small>GeoNames ID: ${p.geonameId||'—'}</small>
+            </div>
+        `;
+        showRightPanel('Поселение Зелёного Царства',html);
+    };
+
+    ['arbr-settlements-large','arbr-settlements-medium','arbr-settlements-small'].forEach(layerId=>{
+        map.on('click',layerId,openSettlementFeature);
+        map.on('mouseenter',layerId,()=>map.getCanvas().style.cursor='pointer');
+        map.on('mouseleave',layerId,()=>map.getCanvas().style.cursor='');
+    });
+}
+
+async function loadAllSettlements(){
+    setSettlementsStatus('Атлас поселений: загружаем географические данные России и Кипра…');
+
+    try{
+        if(typeof JSZip==='undefined') throw new Error('Не загрузилась библиотека JSZip.');
+
+        const [russia,cyprus]=await Promise.all([
+            parseGeoNamesCountry('RU'),
+            parseGeoNamesCountry('CY')
+        ]);
+
+        const all=[...russia,...cyprus];
+        if(!all.length) throw new Error('В наборах GeoNames не найдено населённых пунктов.');
+
+        addSettlementLayers(all);
+
+        const ruCount=russia.length.toLocaleString('ru-RU');
+        const cyCount=cyprus.length.toLocaleString('ru-RU');
+        const total=(russia.length+cyprus.length).toLocaleString('ru-RU');
+
+        setSettlementsStatus('Атлас загружен: '+total+' поселений · Россия: '+ruCount+' · Кипр: '+cyCount);
+        console.info('ARBR WORLD: населённые пункты загружены.',{
+            russia:russia.length,
+            cyprus:cyprus.length,
+            total:russia.length+cyprus.length
+        });
+    }catch(error){
+        console.error('ARBR WORLD: не удалось загрузить полный атлас поселений.',error);
+        setSettlementsStatus('Не удалось загрузить атлас поселений. Проверь подключение и обнови страницу.');
+    }
 }
 
 /* =====================================================
@@ -1331,6 +1678,8 @@ map.on('load',async ()=>{
         addFantasyStreetLayer();
         characters.forEach(addCharacter);
 
+        // Большой атлас загружается отдельно и не блокирует запуск карты.
+        loadAllSettlements();
         map.resize();
         console.info('ARBR WORLD: карта Царства загружена.');
     }catch(error){
