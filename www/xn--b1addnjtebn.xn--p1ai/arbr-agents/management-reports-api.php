@@ -194,6 +194,20 @@ function arbrManagementPlanForReport(PDO $db, int $reportId): ?array
     return $row ? arbrManagementPlanDecodeRow($row) : null;
 }
 
+function arbrManagementPlanPrepare(array $input, array $agents): array
+{
+    $plan = arbrManagementPlanNormalize((array)($input['strategic_plan'] ?? []), $agents);
+    if ($plan['main_goal'] === '' || !$plan['directions']) {
+        apiResponse(['ok' => false, 'error' => 'Укажите главную цель и хотя бы одно стратегическое направление.'], 422);
+    }
+    $directions = json_encode($plan['directions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $actions = json_encode($plan['next_actions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($directions) || !is_string($actions)) {
+        apiResponse(['ok' => false, 'error' => 'Не удалось подготовить стратегический план.'], 500);
+    }
+    return [$plan, $directions, $actions];
+}
+
 function arbrManagementPlanSaveProposal(PDO $db, array $user, array $input): never
 {
     apiRequireDirector($user);
@@ -213,16 +227,7 @@ function arbrManagementPlanSaveProposal(PDO $db, array $user, array $input): nev
     }
 
     $agents = arbrManagementReportAgentInventory($db);
-    $plan = arbrManagementPlanNormalize((array)($input['strategic_plan'] ?? []), $agents);
-    if ($plan['main_goal'] === '' || !$plan['directions']) {
-        apiResponse(['ok' => false, 'error' => 'Укажите главную цель и хотя бы одно стратегическое направление.'], 422);
-    }
-
-    $directionsJson = json_encode($plan['directions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    $actionsJson = json_encode($plan['next_actions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if (!is_string($directionsJson) || !is_string($actionsJson)) {
-        apiResponse(['ok' => false, 'error' => 'Не удалось подготовить стратегический план.'], 500);
-    }
+    [$plan, $directionsJson, $actionsJson] = arbrManagementPlanPrepare($input, $agents);
 
     $stmt = $db->prepare(
         'UPDATE arbr_strategic_plans
@@ -259,16 +264,7 @@ function arbrManagementPlanSaveDirector(PDO $db, array $user, array $input): nev
 {
     apiRequireDirector($user);
     $agents = arbrManagementReportAgentInventory($db);
-    $plan = arbrManagementPlanNormalize((array)($input['strategic_plan'] ?? []), $agents);
-    if ($plan['main_goal'] === '' || !$plan['directions']) {
-        apiResponse(['ok' => false, 'error' => 'Укажите главную цель и хотя бы одно стратегическое направление.'], 422);
-    }
-
-    $directionsJson = json_encode($plan['directions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    $actionsJson = json_encode($plan['next_actions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if (!is_string($directionsJson) || !is_string($actionsJson)) {
-        apiResponse(['ok' => false, 'error' => 'Не удалось подготовить стратегический план.'], 500);
-    }
+    [$plan, $directionsJson, $actionsJson] = arbrManagementPlanPrepare($input, $agents);
 
     $db->beginTransaction();
     try {
