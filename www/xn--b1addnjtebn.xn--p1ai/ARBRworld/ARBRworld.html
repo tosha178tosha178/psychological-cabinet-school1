@@ -1609,19 +1609,20 @@ map.on('error',event=>{
 });
 
 map.on('load',async ()=>{
-    // Визуально оставляем только территории России и Кипра.
-    addARBRWorldBoundary();
-    map.fitBounds([[19.2,34.3],[180,82.1]],{
-        padding:{top:92,bottom:76,left:24,right:24},
-        duration:0,
-        maxZoom:2.3
-    });
-
-    // Подключаем атлас поселений только России и Кипра.
-    loadAllSettlements();
-
     try{
+        // Сначала оформляем базовую карту, затем наносим собственную золотую границу.
         recolorMap();
+
+        // Визуально оставляем только территории России и Кипра.
+        addARBRWorldBoundary();
+        map.fitBounds([[19.2,34.3],[180,82.1]],{
+            padding:{top:92,bottom:76,left:24,right:24},
+            duration:0,
+            maxZoom:2.3
+        });
+
+        // Подключаем атлас поселений только России и Кипра.
+        loadAllSettlements();
 
         // Первый политический слой: северные и центральные владения.
         await addFantasyRealms();
