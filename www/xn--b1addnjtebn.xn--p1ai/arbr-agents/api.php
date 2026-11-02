@@ -335,6 +335,58 @@ function apiGetAssignment(PDO $db, int $taskId, bool $lock = false): ?array
     return $assignment ?: null;
 }
 
+function apiGetReviewTaskResult(
+    PDO $db,
+    int $taskId,
+    int $resultId,
+    string $ownerError,
+    ?array $allowedResultStatuses = null
+): array {
+    $task = apiGetTask($db, $taskId, true);
+    if (!$task) {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => 'Задача не найдена.'], 404);
+    }
+    if ($task['status'] !== 'review') {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => 'Задача не находится на проверке.'], 409);
+    }
+
+    $assignment = apiGetAssignment($db, $taskId, true);
+    if (!$assignment) {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => 'У задачи нет исполнителя.'], 409);
+    }
+
+    $stmt = $db->prepare(
+        'SELECT id, submitted_by, status
+         FROM arbr_task_results
+         WHERE id = :result_id AND task_id = :task_id
+         LIMIT 1
+         FOR UPDATE'
+    );
+    $stmt->execute([':result_id' => $resultId, ':task_id' => $taskId]);
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$result) {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => 'Результат не найден.'], 404);
+    }
+    if ((int)$result['submitted_by'] !== (int)$assignment['assigned_user_id']) {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => $ownerError], 409);
+    }
+    if (
+        $allowedResultStatuses !== null
+        && !in_array($result['status'], $allowedResultStatuses, true)
+    ) {
+        $db->rollBack();
+        apiResponse(['ok' => false, 'error' => 'Этот результат уже обработан.'], 409);
+    }
+
+    return [$task, $assignment, $result];
+}
+
 function apiValidateUserAgentConnection(
     PDO $db,
     array $user,
@@ -2085,84 +2137,11 @@ try {
             $db->beginTransaction();
 
             try {
-                $task = apiGetTask($db, $taskId, true);
-
-                if (!$task) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Задача не найдена.',
-                    ], 404);
-                }
-
-                if ($task['status'] !== 'review') {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Задача не находится на проверке.',
-                    ], 409);
-                }
-
-                $assignment = apiGetAssignment(
-                    $db,
-                    $taskId,
-                    true
+                [$task, $assignment, $result] = apiGetReviewTaskResult(
+                    $db, $taskId, $resultId,
+                    'Результат отправлен не текущим исполнителем.',
+                    ['submitted', 'review']
                 );
-
-                if (!$assignment) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'У задачи нет исполнителя.',
-                    ], 409);
-                }
-
-                $stmt = $db->prepare(
-                    'SELECT id, submitted_by, status
-                     FROM arbr_task_results
-                     WHERE id = :result_id
-                       AND task_id = :task_id
-                     LIMIT 1
-                     FOR UPDATE'
-                );
-
-                $stmt->execute([
-                    ':result_id' => $resultId,
-                    ':task_id' => $taskId,
-                ]);
-
-                $result = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                if (!$result) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Результат не найден.',
-                    ], 404);
-                }
-
-                if (
-                    (int)$result['submitted_by']
-                    !== (int)$assignment['assigned_user_id']
-                ) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Результат отправлен не текущим исполнителем.',
-                    ], 409);
-                }
-
-                if (!in_array(
-                    $result['status'],
-                    ['submitted', 'review'],
-                    true
-                )) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Этот результат уже обработан.',
-                    ], 409);
-                }
 
                 $stmt = $db->prepare(
                     'UPDATE arbr_task_results
@@ -2255,72 +2234,10 @@ try {
             $db->beginTransaction();
 
             try {
-                $task = apiGetTask($db, $taskId, true);
-
-                if (!$task) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Задача не найдена.',
-                    ], 404);
-                }
-
-                if ($task['status'] !== 'review') {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Задача не находится на проверке.',
-                    ], 409);
-                }
-
-                $assignment = apiGetAssignment(
-                    $db,
-                    $taskId,
-                    true
+                [$task, $assignment, $result] = apiGetReviewTaskResult(
+                    $db, $taskId, $resultId,
+                    'Результат не соответствует исполнителю.'
                 );
-
-                if (!$assignment) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'У задачи нет исполнителя.',
-                    ], 409);
-                }
-
-                $stmt = $db->prepare(
-                    'SELECT id, submitted_by, status
-                     FROM arbr_task_results
-                     WHERE id = :result_id
-                       AND task_id = :task_id
-                     LIMIT 1
-                     FOR UPDATE'
-                );
-
-                $stmt->execute([
-                    ':result_id' => $resultId,
-                    ':task_id' => $taskId,
-                ]);
-
-                $result = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                if (!$result) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Результат не найден.',
-                    ], 404);
-                }
-
-                if (
-                    (int)$result['submitted_by']
-                    !== (int)$assignment['assigned_user_id']
-                ) {
-                    $db->rollBack();
-                    apiResponse([
-                        'ok' => false,
-                        'error' => 'Результат не соответствует исполнителю.',
-                    ], 409);
-                }
 
                 $stmt = $db->prepare(
                     'UPDATE arbr_task_results
