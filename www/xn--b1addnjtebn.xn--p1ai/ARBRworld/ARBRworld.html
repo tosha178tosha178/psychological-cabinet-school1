@@ -34,7 +34,7 @@ html,body{
     margin:0;
     overflow:hidden;
     overscroll-behavior:none;
-    background:#102319;
+    background:#000000;
     color:var(--text);
     font-family:Georgia,"Times New Roman",serif;
 }
@@ -47,7 +47,7 @@ button{cursor:pointer}
     inset:0;
     width:100%;
     height:var(--arbr-viewport-height,100dvh);
-    background:radial-gradient(ellipse at center,#29452d 0%,#172e20 60%,#0b1c13 100%);
+    background:#000000;
 }
 
 .magic-atmosphere{
@@ -55,12 +55,8 @@ button{cursor:pointer}
     inset:0;
     z-index:2;
     pointer-events:none;
-    background:
-        radial-gradient(ellipse at 48% 45%,rgba(65,150,78,.16),transparent 48%),
-        radial-gradient(ellipse at 15% 75%,rgba(115,82,43,.14),transparent 42%),
-        radial-gradient(ellipse at 85% 20%,rgba(35,120,76,.13),transparent 40%),
-        linear-gradient(180deg,rgba(5,18,11,.08),rgba(7,18,11,.2));
-    mix-blend-mode:screen;
+    background:none;
+    mix-blend-mode:normal;
 }
 
 .map-vignette{
@@ -818,7 +814,7 @@ function recolorMap(){
             }
 
             if(layer.type === 'background'){
-                map.setPaintProperty(layer.id,'background-color','#172b1c');
+                map.setPaintProperty(layer.id,'background-color','#000000');
                 return;
             }
 
@@ -1807,6 +1803,76 @@ async function addWorldBoundary(){
             data:{
                 type:'FeatureCollection',
                 features:boundaryLineFeatures
+            }
+        });
+
+        // Чёрная маска скрывает базовую карту за пределами мира ARBR.
+        // В маске оставлены только отверстия-контуры России и Кипра.
+        const signedRingArea = ring => {
+            let area = 0;
+            for(let i=0;i<ring.length-1;i++){
+                area += ring[i][0]*ring[i+1][1] - ring[i+1][0]*ring[i][1];
+            }
+            return area / 2;
+        };
+
+        const orientRing = (ring, counterClockwise) => {
+            const clean = ring
+                .filter(point => Array.isArray(point) && point.length >= 2 &&
+                    Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])))
+                .map(point => [Number(point[0]),Number(point[1])]);
+            if(clean.length < 4) return null;
+            if(clean[0][0] !== clean[clean.length-1][0] ||
+               clean[0][1] !== clean[clean.length-1][1]){
+                clean.push([...clean[0]]);
+            }
+            const isCounterClockwise = signedRingArea(clean) > 0;
+            if(isCounterClockwise !== counterClockwise) clean.reverse();
+            return clean;
+        };
+
+        const worldOuterRing = orientRing([
+            [-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]
+        ],true);
+
+        const realmHoles = [];
+        realmFeatures.forEach(feature => {
+            const geometry = feature.geometry;
+            const polygons = geometry.type === 'Polygon'
+                ? [geometry.coordinates]
+                : geometry.type === 'MultiPolygon'
+                    ? geometry.coordinates
+                    : [];
+            polygons.forEach(polygon => {
+                if(!polygon || !polygon.length) return;
+                const hole = orientRing(polygon[0],false);
+                if(hole) realmHoles.push(hole);
+            });
+        });
+
+        map.addSource('arbr-outside-world-mask',{
+            type:'geojson',
+            data:{
+                type:'FeatureCollection',
+                features:[{
+                    type:'Feature',
+                    properties:{name:'Внешняя область мира ARBR'},
+                    geometry:{
+                        type:'Polygon',
+                        coordinates:[worldOuterRing,...realmHoles]
+                    }
+                }]
+            }
+        });
+
+        map.addLayer({
+            id:'arbr-outside-world-mask',
+            type:'fill',
+            source:'arbr-outside-world-mask',
+            paint:{
+                'fill-color':'#000000',
+                'fill-opacity':1,
+                'fill-antialias':true
             }
         });
 
