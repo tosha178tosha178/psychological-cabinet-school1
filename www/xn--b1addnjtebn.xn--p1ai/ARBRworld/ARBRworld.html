@@ -711,7 +711,9 @@ const map = new maplibregl.Map({
     renderWorldCopies:true,
     fadeDuration:0,
     refreshExpiredTiles:false,
-    maxBounds:[[17,32],[180,84]],
+    // Не ограничиваем viewport границами мира: иначе MapLibre не сможет отдалить
+    // карту настолько, чтобы целиком показать ARBR WORLD на узком экране.
+    // Полный кадр задаётся fitBounds после загрузки геометрии.
     attributionControl:true,
     cooperativeGestures:false,
     // Reduce GPU load and heat on mobile devices.
@@ -1637,13 +1639,16 @@ map.on('load',async ()=>{
             const sideGap=Math.max(16,Math.round(width*0.06));
             // Вертикальный запас сохраняет уже проверенную настройку север/юг.
             const verticalGap=Math.max(12,Math.min(28,Math.round(shortSide*0.035)));
-            map.fitBounds([[19.604395,34.569580],[180,81.854199]],{
-                padding:mobile
-                    ?{top:Math.max(96,verticalGap),bottom:verticalGap,left:sideGap,right:sideGap}
-                    :{top:Math.max(72,verticalGap),bottom:verticalGap,left:sideGap,right:sideGap},
-                duration:0,
-                maxZoom:18
-            });
+            const worldBounds=[[19.604395,34.569580],[180,81.854199]];
+            const padding=mobile
+                ?{top:Math.max(96,verticalGap),bottom:verticalGap,left:sideGap,right:sideGap}
+                :{top:Math.max(72,verticalGap),bottom:verticalGap,left:sideGap,right:sideGap};
+            // Сначала вычисляем требуемую камеру без применения ограничений.
+            // Затем применяем её напрямую, чтобы гарантировать весь контур в кадре.
+            const camera=map.cameraForBounds(worldBounds,{padding,maxZoom:18});
+            if(camera){
+                map.jumpTo({...camera,duration:0});
+            }
             // Не добавляем фиксированных поправок к zoom: fitBounds рассчитывает
             // масштаб заново по фактическим размерам каждого экрана и padding.
         };
