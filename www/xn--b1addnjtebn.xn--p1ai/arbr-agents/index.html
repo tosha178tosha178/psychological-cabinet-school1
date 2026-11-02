@@ -2030,15 +2030,18 @@ function stopProductTourSelfDemo(){
   }
   $("productTour")?.classList.remove("tour-self-demo-mode");
 }
-function startProductTourSelfDemo(){
-  stopProductTourSelfDemo();
+function getCurrentMapPerson(){
   const state=window.ARBRPeopleMap?.getState?.();
   const peopleList=state?.people||[];
   const ownId=state?.user?.id??currentUser?.id;
-  const person=peopleList.find(item=>
+  return peopleList.find(item=>
     (ownId!=null&&Number(item.id)===Number(ownId))||
     item.is_current_user===true||item.is_current_user===1
-  );
+  )||null;
+}
+function startProductTourSelfDemo(){
+  stopProductTourSelfDemo();
+  const person=getCurrentMapPerson();
   const node=person
     ?document.querySelector('.arbr-person-node[data-person-id="'+CSS.escape(String(person.id))+'"]')
     :document.querySelector("#mapNodes .arbr-person-node.current");
@@ -2256,13 +2259,7 @@ function stopProductTourTaskDemo(){
 }
 function startProductTourTaskDemo(){
   stopProductTourTaskDemo();
-  const state=window.ARBRPeopleMap?.getState?.();
-  const peopleList=state?.people||[];
-  const ownId=state?.user?.id??currentUser?.id;
-  const person=peopleList.find(item=>
-    (ownId!=null&&Number(item.id)===Number(ownId))||
-    item.is_current_user===true||item.is_current_user===1
-  );
+  const person=getCurrentMapPerson();
   if(!person){
     $("tourDescription").textContent="Не удалось найти твой персональный блок на карте. После загрузки профиля здесь появится демонстрация назначения задачи агенту.";
     $("tourTip").textContent="Обнови карту после загрузки профиля и повтори обучение.";
