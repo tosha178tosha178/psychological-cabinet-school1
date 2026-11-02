@@ -976,7 +976,7 @@ function addFantasyCities(){
    Фэнтезийные названия генерируются детерминированно.
 ===================================================== */
 
-const ARBR_SETTLEMENTS_CACHE = 'arbr-geonames-country-dumps-v1';
+const ARBR_SETTLEMENTS_CACHE = 'arbr-geonames-country-dumps-v2';
 const ARBR_SETTLEMENTS_URLS = {
     // Загружаем архивы через собственный PHP endpoint сайта:
     // это устраняет браузерное CORS-ограничение GeoNames.
@@ -990,50 +990,67 @@ function setSettlementsStatus(message){
 }
 
 async function getCachedCountryDump(url){
+    const isZipBuffer = buffer => {
+        if(!(buffer instanceof ArrayBuffer) || buffer.byteLength < 22) return false;
+        const bytes = new Uint8Array(buffer,0,4);
+        return bytes[0] === 0x50 && bytes[1] === 0x4b;
+    };
+
+    const readZipResponse = async response => {
+        if(!response.ok){
+            let details='HTTP '+response.status;
+            try{
+                const problem=await response.clone().json();
+                if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
+            }catch(e){}
+            throw new Error(details);
+        }
+
+        const contentType=(response.headers.get('content-type')||'').toLowerCase();
+        if(contentType.includes('application/json')){
+            const problem=await response.json();
+            throw new Error(problem.error||problem.details||'Сервер вернул JSON вместо ZIP.');
+        }
+
+        const buffer=await response.arrayBuffer();
+        if(!isZipBuffer(buffer)){
+            throw new Error('Получен пустой или повреждённый ZIP-архив ('+buffer.byteLength+' байт).');
+        }
+        return buffer;
+    };
+
     if('caches' in window){
         try{
             const cache=await caches.open(ARBR_SETTLEMENTS_CACHE);
             const request=new Request(url);
-            let response=await cache.match(request);
+            const cached=await cache.match(request);
 
-            if(!response){
-                response=await fetch(url,{cache:'no-store'});
-                if(!response.ok){
-                    let details='HTTP '+response.status;
-                    try{
-                        const problem=await response.clone().json();
-                        if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
-                    }catch(e){}
-                    throw new Error(details);
+            if(cached){
+                try{
+                    const cachedBuffer=await readZipResponse(cached);
+                    return cachedBuffer;
+                }catch(cacheError){
+                    console.warn('ARBR: удаляем повреждённый архив из браузерного кэша.',cacheError);
+                    await cache.delete(request);
                 }
-                const contentType=(response.headers.get('content-type')||'').toLowerCase();
-                if(contentType.includes('application/json')){
-                    const problem=await response.json();
-                    throw new Error(problem.error||'Сервер вернул сообщение об ошибке вместо ZIP.');
-                }
-                await cache.put(request,response.clone());
             }
-            return await response.arrayBuffer();
+
+            const response=await fetch(url,{cache:'no-store'});
+            const buffer=await readZipResponse(response);
+            await cache.put(request,new Response(buffer.slice(0),{
+                status:200,
+                headers:{
+                    'Content-Type':'application/zip',
+                    'Content-Length':String(buffer.byteLength)
+                }
+            }));
+            return buffer;
         }catch(error){
             console.warn('ARBR: кэш геоданных недоступен, пробуем прямую загрузку.',error);
         }
     }
 
-    const response=await fetch(url,{cache:'no-store'});
-    if(!response.ok){
-        let details='HTTP '+response.status;
-        try{
-            const problem=await response.clone().json();
-            if(problem && problem.error) details=problem.error+(problem.details?' · '+problem.details:'');
-        }catch(e){}
-        throw new Error(details);
-    }
-    const contentType=(response.headers.get('content-type')||'').toLowerCase();
-    if(contentType.includes('application/json')){
-        const problem=await response.json();
-        throw new Error(problem.error||'Сервер вернул JSON вместо ZIP.');
-    }
-    return await response.arrayBuffer();
+    return await readZipResponse(await fetch(url,{cache:'no-store'}));
 }
 
 function hashSettlement(value){
