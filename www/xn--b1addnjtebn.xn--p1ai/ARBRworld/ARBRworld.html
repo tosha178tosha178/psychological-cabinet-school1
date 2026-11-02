@@ -614,12 +614,16 @@ textarea.field{min-height:90px;resize:vertical}
 @media (max-width: 768px), (pointer: coarse){
     #starlight,
     .starlight,
-    .starfield{animation:none !important;}
+    .starfield,
+    .magic-stars{animation:none !important;opacity:.16 !important;}
     .glass-panel,
+    .topbar,
     .navigation,
     .right-drawer,
     .nav-toggle,
-    .profile-menu{
+    .profile-menu,
+    .nav-toggle,
+    .map-vignette{
         -webkit-backdrop-filter:none !important;
         backdrop-filter:none !important;
     }
@@ -628,6 +632,8 @@ textarea.field{min-height:90px;resize:vertical}
     .right-drawer{
         box-shadow:0 4px 14px rgba(0,0,0,.28) !important;
     }
+    .map-vignette{box-shadow:none !important;}
+    .maplibregl-canvas{filter:none !important;}
 }
 </style>
 </head>
@@ -920,7 +926,7 @@ function addFantasyCities(){
                 6,.19,
                 10,.12
             ],
-            'circle-blur':1
+            'circle-blur':0
         }
     });
 
@@ -1002,7 +1008,7 @@ function addFantasyCities(){
             'text-color':'#f4dfa9',
             'text-halo-color':'#0d2115',
             'text-halo-width':2.5,
-            'text-halo-blur':1
+            'text-halo-blur':0
         }
     });
 }
@@ -1400,7 +1406,7 @@ function addSettlementLayers(features){
             'text-color':'#f1d99e',
             'text-halo-color':'#102419',
             'text-halo-width':2,
-            'text-halo-blur':.8
+            'text-halo-blur':0
         }
     });
 
@@ -1420,7 +1426,7 @@ function addSettlementLayers(features){
             'text-color':'#e8d5a1',
             'text-halo-color':'#102419',
             'text-halo-width':2,
-            'text-halo-blur':.8
+            'text-halo-blur':0
         }
     });
 
@@ -1722,7 +1728,7 @@ function addFantasyStreetLayer(){
                 'text-color':'#c8dca9',
                 'text-halo-color':'#102419',
                 'text-halo-width':2,
-                'text-halo-blur':.8
+                'text-halo-blur':0
             }
         });
 
@@ -1882,7 +1888,7 @@ async function addWorldBoundary(){
                 'text-color':'#f0d28d',
                 'text-halo-color':'#182819',
                 'text-halo-width':2,
-                'text-halo-blur':1
+                'text-halo-blur':0
             }
         });
 
@@ -2071,7 +2077,7 @@ async function addFantasyRealms(){
         paint:{
             'line-color':'#8ccf91',
             'line-width':['interpolate',['linear'],['zoom'],2,2.5,5,5,8,8],
-            'line-blur':4,
+            'line-blur':0,
             'line-opacity':.62
         }
     });
@@ -2108,7 +2114,7 @@ async function addFantasyRealms(){
             'text-color':'#e7d39c',
             'text-halo-color':'#10251a',
             'text-halo-width':2,
-            'text-halo-blur':.8
+            'text-halo-blur':0
         }
     });
 
