@@ -44,7 +44,10 @@ button{cursor:pointer}
 
 #map{
     position:fixed;
-    inset:0;
+    top:var(--arbr-viewport-top,0px);
+    left:0;
+    right:0;
+    bottom:auto;
     width:100%;
     height:var(--arbr-viewport-height,100dvh);
     background:#102419;
@@ -1134,7 +1137,12 @@ async function saveSettlementAtlas(features){
 function updateARBRViewport(){
     const viewport=window.visualViewport;
     const height=viewport && viewport.height ? viewport.height : window.innerHeight;
-    document.documentElement.style.setProperty('--arbr-viewport-height',Math.round(height)+'px');
+    const top=viewport && Number.isFinite(viewport.offsetTop) ? viewport.offsetTop : 0;
+
+    // Use the actually visible mobile browser viewport, not the layout viewport.
+    document.documentElement.style.setProperty('--arbr-viewport-height',Math.max(1,Math.round(height))+'px');
+    document.documentElement.style.setProperty('--arbr-viewport-top',Math.round(top)+'px');
+
     if(typeof map!=='undefined' && map && typeof map.resize==='function'){
         requestAnimationFrame(()=>map.resize());
     }
