@@ -31,7 +31,18 @@ if (!is_dir($cacheDir) && !@mkdir($cacheDir, 0700, true) && !is_dir($cacheDir)) 
 }
 
 $cacheFile = $cacheDir . DIRECTORY_SEPARATOR . $country . '.zip';
-$cacheFresh = is_file($cacheFile) && (time() - (int)filemtime($cacheFile) < 86400);
+
+// Не доверяем одному лишь возрасту кэша: проверяем размер и ZIP-сигнатуру.
+// Это защищает от ранее сохранённых пустых или повреждённых архивов.
+$cacheValid = false;
+if (is_file($cacheFile) && filesize($cacheFile) > 1000) {
+    $cachedSignature = @file_get_contents($cacheFile, false, null, 0, 2);
+    $cacheValid = ($cachedSignature === 'PK');
+}
+if (is_file($cacheFile) && !$cacheValid) {
+    @unlink($cacheFile);
+}
+$cacheFresh = $cacheValid && (time() - (int)filemtime($cacheFile) < 86400);
 
 if (!$cacheFresh) {
     $sources = [
