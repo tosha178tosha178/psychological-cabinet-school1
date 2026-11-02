@@ -1094,6 +1094,25 @@ async function addWorldBoundary(){
         const realmFeatures = [russia,cyprus];
         const outsideFeatures = features.filter(feature => !isRussia(feature) && !isCyprus(feature));
 
+        // Для пограничных знаков переводим кольца полигонов в настоящие линии.
+        const boundaryLineFeatures = realmFeatures.map(feature => {
+            const geometry = feature.geometry;
+            const rings = geometry.type === 'Polygon'
+                ? geometry.coordinates
+                : geometry.type === 'MultiPolygon'
+                    ? geometry.coordinates.flat()
+                    : [];
+
+            return {
+                type:'Feature',
+                properties:feature.properties || {},
+                geometry:{
+                    type:'MultiLineString',
+                    coordinates:rings
+                }
+            };
+        });
+
         map.addSource('arbr-outside-world',{
             type:'geojson',
             data:{
@@ -1107,6 +1126,14 @@ async function addWorldBoundary(){
             data:{
                 type:'FeatureCollection',
                 features:realmFeatures
+            }
+        });
+
+        map.addSource('arbr-ancient-boundary-lines',{
+            type:'geojson',
+            data:{
+                type:'FeatureCollection',
+                features:boundaryLineFeatures
             }
         });
 
@@ -1125,7 +1152,7 @@ async function addWorldBoundary(){
         map.addLayer({
             id:'arbr-boundary-emerald-aura',
             type:'line',
-            source:'arbr-ancient-boundary',
+            source:'arbr-ancient-boundary-lines',
             paint:{
                 'line-color':'#83c58a',
                 'line-width':[
@@ -1143,7 +1170,7 @@ async function addWorldBoundary(){
         map.addLayer({
             id:'arbr-boundary-gold-glow',
             type:'line',
-            source:'arbr-ancient-boundary',
+            source:'arbr-ancient-boundary-lines',
             paint:{
                 'line-color':'#e2c27a',
                 'line-width':[
@@ -1161,7 +1188,7 @@ async function addWorldBoundary(){
         map.addLayer({
             id:'arbr-boundary-stone-line',
             type:'line',
-            source:'arbr-ancient-boundary',
+            source:'arbr-ancient-boundary-lines',
             paint:{
                 'line-color':'#77613b',
                 'line-width':[
@@ -1179,7 +1206,7 @@ async function addWorldBoundary(){
         map.addLayer({
             id:'arbr-boundary-rune-pillars',
             type:'symbol',
-            source:'arbr-ancient-boundary',
+            source:'arbr-ancient-boundary-lines',
             layout:{
                 'symbol-placement':'line',
                 'symbol-spacing':105,
