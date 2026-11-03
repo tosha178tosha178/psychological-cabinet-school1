@@ -904,78 +904,23 @@ function recolorMap(){
     const layers = map.getStyle().layers || [];
 
     layers.forEach(layer=>{
-        const id = (layer.id || '').toLowerCase();
-        const sourceLayer = (layer['source-layer'] || '').toLowerCase();
-        const name = id + ' ' + sourceLayer;
-
         try{
-            // Убираем ВСЕ стандартные подписи и иконки.
-            if(layer.type === 'symbol'){
-                map.setLayoutProperty(layer.id,'visibility','none');
-                return;
-            }
-
+            // Полностью скрываем визуальную подложку OpenFreeMap/OSM:
+            // сушу, воду, дороги, здания, границы и стандартные подписи.
+            // Источник векторных данных остаётся подключённым только для
+            // отдельного ARBR-слоя фэнтезийных улиц, который добавляется позже.
             if(layer.type === 'background'){
                 map.setPaintProperty(layer.id,'background-color','#102419');
+                map.setPaintProperty(layer.id,'background-opacity',1);
                 return;
             }
 
-            if(layer.type === 'fill'){
-                if(/water|ocean|river|lake/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#173b36');
-                    map.setPaintProperty(layer.id,'fill-opacity',.96);
-                }
-                else if(/forest|wood|tree/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#214b2b');
-                    map.setPaintProperty(layer.id,'fill-opacity',.97);
-                }
-                else if(/park|garden|grass|meadow|green/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#315638');
-                    map.setPaintProperty(layer.id,'fill-opacity',.95);
-                }
-                else if(/building/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#59452f');
-                    map.setPaintProperty(layer.id,'fill-opacity',.88);
-                }
-                else if(/landuse|landcover/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#29432c');
-                    map.setPaintProperty(layer.id,'fill-opacity',.92);
-                }
-                else if(/earth|land|residential|industrial|commercial/.test(name)){
-                    map.setPaintProperty(layer.id,'fill-color','#35432d');
-                    map.setPaintProperty(layer.id,'fill-opacity',.9);
-                }
-            }
-
-            if(layer.type === 'line'){
-                if(/waterway|river|stream/.test(name)){
-                    map.setPaintProperty(layer.id,'line-color','#397d70');
-                    map.setPaintProperty(layer.id,'line-opacity',.88);
-                }
-                else if(/boundary|border/.test(name)){
-                    map.setPaintProperty(layer.id,'line-color','#9c8754');
-                    map.setPaintProperty(layer.id,'line-opacity',.55);
-                }
-                else if(/motorway|trunk|primary/.test(name)){
-                    map.setPaintProperty(layer.id,'line-color','#b18b58');
-                    map.setPaintProperty(layer.id,'line-opacity',.92);
-                }
-                else if(/transportation|road|street|path|bridge|tunnel/.test(name)){
-                    map.setPaintProperty(layer.id,'line-color','#806b49');
-                    map.setPaintProperty(layer.id,'line-opacity',.85);
-                }
-            }
-
-            if(layer.type === 'fill-extrusion'){
-                map.setPaintProperty(layer.id,'fill-extrusion-color','#59452f');
-                map.setPaintProperty(layer.id,'fill-extrusion-opacity',.85);
-            }
+            map.setLayoutProperty(layer.id,'visibility','none');
         }catch(error){
-            console.debug('Слой оставлен без изменения:',layer.id,error);
+            console.debug('Не удалось скрыть базовый слой:',layer.id,error);
         }
     });
 }
-
 /* =====================================================
    ГОРОДА: GEOJSON + КАРТОГРАФИЧЕСКИЕ ПОДПИСИ
    MapLibre сам управляет столкновениями надписей.
