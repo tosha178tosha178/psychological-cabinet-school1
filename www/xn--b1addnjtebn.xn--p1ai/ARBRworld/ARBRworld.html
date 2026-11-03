@@ -1685,15 +1685,26 @@ map.on('load',async ()=>{
             // Используем точные 180°, чтобы крайняя линия границы вошла в расчёт.
             const worldBounds=[[19.604395,34.569580],[180,81.854199]];
 
-            // Не сохраняем глобальное padding: передаём симметричные отступы
-            // непосредственно в расчёт кадра, чтобы MapLibre учитывал их явно.
+            // Рассчитываем кадр с симметричным внутренним отступом.
             map.setPadding(0);
             const camera=map.cameraForBounds(worldBounds,{
                 padding,
-                offset:[0,0],
                 maxZoom:18
             });
-            if(camera) map.jumpTo({...camera,duration:0});
+
+            if(camera){
+                // Координата 180° совпадает с краем проекции на антимеридиане.
+                // Поэтому дополнительно сдвигаем центр камеры на запад на 2.5%
+                // ширины мира в экранных координатах, создавая гарантированный
+                // визуальный зазор справа.
+                const cameraCenter=Array.isArray(camera.center)
+                    ?camera.center
+                    :[camera.center.lng,camera.center.lat];
+                const longitudeSpan=worldBounds[1][0]-worldBounds[0][0];
+                const horizontalShift=longitudeSpan*(0.025/0.95);
+                camera.center=[cameraCenter[0]+horizontalShift,cameraCenter[1]];
+                map.jumpTo({...camera,duration:0});
+            }
         };
 
         // Два кадра дают браузеру завершить пересчёт размеров после загрузки карты.
