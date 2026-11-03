@@ -1693,17 +1693,20 @@ map.on('load',async ()=>{
             });
 
             if(camera){
-                // Координата 180° совпадает с краем проекции на антимеридиане.
-                // Поэтому дополнительно сдвигаем центр камеры на запад на 2.5%
-                // ширины мира в экранных координатах, создавая гарантированный
-                // визуальный зазор справа.
-                const cameraCenter=Array.isArray(camera.center)
-                    ?camera.center
-                    :[camera.center.lng,camera.center.lat];
-                const longitudeSpan=worldBounds[1][0]-worldBounds[0][0];
-                const horizontalShift=longitudeSpan*(0.025/0.95);
-                camera.center=[cameraCenter[0]+horizontalShift,cameraCenter[1]];
+                // Сначала точно вписываем все границы с симметричным padding.
                 map.jumpTo({...camera,duration:0});
+
+                // Затем смещаем именно изображение карты влево на 2.5% ширины
+                // контейнера. Для этого вычисляем географический центр,
+                // который сейчас находится правее центра экрана на нужное
+                // число пикселей. Такой способ не зависит от градусов,
+                // масштаба, ширины устройства и особенностей антимеридиана.
+                const shiftPixels=width*0.025;
+                const shiftedCenter=map.unproject([
+                    width/2+shiftPixels,
+                    height/2
+                ]);
+                map.setCenter(shiftedCenter);
             }
         };
 
