@@ -122,6 +122,25 @@
     // Дополнительные подписи административных регионов:
     // области, края, республики и другие регионы, если они есть в OSM.
     map.on("load", () => {
+      // Спутниковая подложка Esri World Imagery; векторные подписи остаются поверх снимков.
+      map.addSource("arbr-satellite-imagery", {
+        type: "raster",
+        tiles: [
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        ],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      });
+
+      const firstSymbolLayer = map.getStyle().layers.find(layer => layer.type === "symbol");
+      map.addLayer({
+        id: "arbr-satellite-base",
+        type: "raster",
+        source: "arbr-satellite-imagery",
+        paint: { "raster-opacity": 1 }
+      }, firstSymbolLayer ? firstSymbolLayer.id : undefined);
+
       const styleSources = map.getStyle().sources || {};
       if (styleSources.openmaptiles) {
         // Города, посёлки, деревни и названия частей населённых пунктов.
