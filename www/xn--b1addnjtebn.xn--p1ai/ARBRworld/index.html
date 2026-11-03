@@ -116,23 +116,51 @@
       center: [0, 20],
       zoom: 1.5,
       attributionControl: true,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: [
-              "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
-              "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
-              "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      style: "https://tiles.openfreemap.org/styles/liberty"
+    });
+
+    // Дополнительные подписи административных регионов:
+    // области, края, республики и другие регионы, если они есть в OSM.
+    map.on("load", () => {
+      const styleSources = map.getStyle().sources || {};
+      if (styleSources.openmaptiles) {
+        map.addLayer({
+          id: "arbr-administrative-region-labels",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "place",
+          minzoom: 3,
+          filter: [
+            "in",
+            ["get", "class"],
+            ["literal", ["state", "province"]]
+          ],
+          layout: {
+            "text-field": [
+              "coalesce",
+              ["get", "name:ru"],
+              ["get", "name"]
             ],
-            tileSize: 256,
-            attribution: "© OpenStreetMap contributors"
+            "text-font": ["Noto Sans Regular"],
+            "text-size": [
+              "interpolate", ["linear"], ["zoom"],
+              3, 10,
+              5, 13,
+              7, 16,
+              9, 18
+            ],
+            "text-max-width": 9,
+            "text-padding": 5,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false
+          },
+          paint: {
+            "text-color": "#4d5960",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.6,
+            "text-halo-blur": 0.3
           }
-        },
-        layers: [
-          { id: "osm", type: "raster", source: "osm" }
-        ]
+        });
       }
     });
 
