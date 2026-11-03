@@ -1674,22 +1674,26 @@ map.on('load',async ()=>{
             const height=Math.max(1,container.clientHeight||window.innerHeight);
             const horizontalGap=width*0.025;
             const verticalGap=height*0.025;
-
-            // Фиксируем безопасную область непосредственно в MapLibre.
-            // Это надёжнее, чем передавать padding только в cameraForBounds:
-            // отступы сохраняются и при последующих resize на мобильных браузерах.
-            map.setPadding({
+            const padding={
                 top:verticalGap,
                 bottom:verticalGap,
                 left:horizontalGap,
                 right:horizontalGap
-            });
+            };
 
-            const worldBounds=[[19.604395,34.569580],[179.999,81.854199]];
-            map.fitBounds(worldBounds,{
-                maxZoom:18,
-                duration:0
+            // Восточная граница России лежит на линии перемены дат.
+            // Используем точные 180°, чтобы крайняя линия границы вошла в расчёт.
+            const worldBounds=[[19.604395,34.569580],[180,81.854199]];
+
+            // Не сохраняем глобальное padding: передаём симметричные отступы
+            // непосредственно в расчёт кадра, чтобы MapLibre учитывал их явно.
+            map.setPadding(0);
+            const camera=map.cameraForBounds(worldBounds,{
+                padding,
+                offset:[0,0],
+                maxZoom:18
             });
+            if(camera) map.jumpTo({...camera,duration:0});
         };
 
         // Два кадра дают браузеру завершить пересчёт размеров после загрузки карты.
