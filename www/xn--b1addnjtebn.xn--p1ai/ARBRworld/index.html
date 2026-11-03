@@ -111,13 +111,25 @@
 
   <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
   <script>
+    // Фиксированная область ARBR WORLD: камеру можно приближать и отдалять,
+    // но нельзя сдвигать карту относительно заданного центра.
+    const FIXED_CENTER = [105.21169, 62.71498];
+
     const map = new maplibregl.Map({
       container: "map",
-      center: [0, 20],
-      zoom: 1.5,
+      center: FIXED_CENTER,
+      zoom: 2.25,
       attributionControl: true,
+      dragPan: false,
+      dragRotate: false,
+      keyboard: false,
+      boxZoom: false,
+      touchPitch: false,
       style: "https://tiles.openfreemap.org/styles/liberty"
     });
+
+    // Оставляем жест масштабирования двумя пальцами, отключаем вращение.
+    map.touchZoomRotate.disableRotation();
 
     // Дополнительные подписи административных регионов:
     // области, края, республики и другие регионы, если они есть в OSM.
