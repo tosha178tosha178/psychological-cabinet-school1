@@ -1759,8 +1759,12 @@ map.on('load',async ()=>{
             const worldBounds=[[19.604395,34.569580],[180,81.854199]];
 
             map.setPadding(0);
+            // Тестовое смещение всего мира ARBR влево на 100 CSS-пикселей.
+            // Смещается камера целиком: география, города, территории и контур
+            // остаются согласованными, а зелёный фон страницы остаётся неподвижным.
             const camera=map.cameraForBounds(worldBounds,{
                 padding,
+                offset:[-100,0],
                 maxZoom:18
             });
             if(camera) map.jumpTo({...camera,duration:0});
