@@ -727,15 +727,14 @@ const map = new maplibregl.Map({
     }
 });
 
-// Мир ARBR перемещается и масштабируется как единый объект.
-// На телефоне: перетаскивание одним пальцем и масштабирование двумя.
-// На компьютере: перетаскивание мышью, колесо и клавиатура.
-map.dragPan.enable();
+// Мир ARBR закреплён на странице: его нельзя перетаскивать.
+ // Масштабирование оставляем доступным, но отключаем любые способы панорамирования.
+map.dragPan.disable();
 map.dragRotate.disable();
 map.scrollZoom.enable();
 map.boxZoom.disable();
 map.doubleClickZoom.enable();
-map.keyboard.enable();
+map.keyboard.disable();
 map.touchZoomRotate.enable();
 if(map.touchZoomRotate.disableRotation) map.touchZoomRotate.disableRotation();
 if(map.touchPitch) map.touchPitch.disable();
