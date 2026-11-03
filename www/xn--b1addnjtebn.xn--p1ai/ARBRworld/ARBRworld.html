@@ -48,11 +48,14 @@ button{cursor:pointer}
 #map{
     touch-action:none;
     position:fixed;
-    left:0;
-    right:0;
-    top:var(--arbr-map-top, 0px);
-    width:100%;
-    height:calc(100dvh - var(--arbr-map-top, 0px));
+    /* Physical inset: MapLibre renders inside a viewport already separated
+       from the page edges, rather than relying on camera-center nudges. */
+    left:2.5vw;
+    right:2.5vw;
+    top:calc(var(--arbr-map-top, 0px) + 2.5vh);
+    bottom:2.5vh;
+    width:auto;
+    height:auto;
     background:#102419;
 }
 
@@ -1672,42 +1675,21 @@ map.on('load',async ()=>{
             const container=map.getContainer();
             const width=Math.max(1,container.clientWidth||window.innerWidth);
             const height=Math.max(1,container.clientHeight||window.innerHeight);
-            const horizontalGap=width*0.025;
-            const verticalGap=height*0.025;
-            const padding={
-                top:verticalGap,
-                bottom:verticalGap,
-                left:horizontalGap,
-                right:horizontalGap
-            };
+            // Отступы от страницы уже заданы размерами контейнера #map.
+            const padding=0;
 
             // Восточная граница России лежит на линии перемены дат.
             // Используем точные 180°, чтобы крайняя линия границы вошла в расчёт.
             const worldBounds=[[19.604395,34.569580],[180,81.854199]];
 
-            // Рассчитываем кадр с симметричным внутренним отступом.
+            // Границы вписываются в контейнер, который уже имеет
+            // физический отступ 2.5% от краёв страницы.
             map.setPadding(0);
             const camera=map.cameraForBounds(worldBounds,{
                 padding,
                 maxZoom:18
             });
-
-            if(camera){
-                // Сначала точно вписываем все границы с симметричным padding.
-                map.jumpTo({...camera,duration:0});
-
-                // Затем смещаем именно изображение карты влево на 2.5% ширины
-                // контейнера. Для этого вычисляем географический центр,
-                // который сейчас находится правее центра экрана на нужное
-                // число пикселей. Такой способ не зависит от градусов,
-                // масштаба, ширины устройства и особенностей антимеридиана.
-                const shiftPixels=width*0.025;
-                const shiftedCenter=map.unproject([
-                    width/2+shiftPixels,
-                    height/2
-                ]);
-                map.setCenter(shiftedCenter);
-            }
+            if(camera) map.jumpTo({...camera,duration:0});
         };
 
         // Два кадра дают браузеру завершить пересчёт размеров после загрузки карты.
