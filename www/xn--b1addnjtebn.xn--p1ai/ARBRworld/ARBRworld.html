@@ -727,15 +727,17 @@ const map = new maplibregl.Map({
     }
 });
 
-// Карта ARBR WORLD остаётся обзорной и неподвижной.
-// Отключаем жесты перемещения/масштабирования, сохраняя клики по объектам.
-map.dragPan.disable();
+// Мир ARBR перемещается и масштабируется как единый объект.
+// На телефоне: перетаскивание одним пальцем и масштабирование двумя.
+// На компьютере: перетаскивание мышью, колесо и клавиатура.
+map.dragPan.enable();
 map.dragRotate.disable();
-map.scrollZoom.disable();
+map.scrollZoom.enable();
 map.boxZoom.disable();
-map.doubleClickZoom.disable();
-map.keyboard.disable();
-map.touchZoomRotate.disable();
+map.doubleClickZoom.enable();
+map.keyboard.enable();
+map.touchZoomRotate.enable();
+if(map.touchZoomRotate.disableRotation) map.touchZoomRotate.disableRotation();
 if(map.touchPitch) map.touchPitch.disable();
 
 
@@ -788,8 +790,9 @@ function updateARBRWorldCutout(){
     if(key===arbrWorldMaskLastKey) return;
     arbrWorldMaskLastKey=key;
 
+    // В SVG нет фонового прямоугольника: прозрачность снаружи
+    // задаётся альфа-каналом, а не чёрным цветом (чёрный тоже непрозрачен).
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'
-        +'<rect width="100%" height="100%" fill="black"/>'
         +'<path d="'+pathParts.join(' ')+'" fill="white" fill-rule="evenodd" clip-rule="evenodd"/>'
         +'</svg>';
     const mask='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';
