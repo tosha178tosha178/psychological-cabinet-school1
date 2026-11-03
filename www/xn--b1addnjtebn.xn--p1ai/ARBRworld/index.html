@@ -86,8 +86,11 @@ function updateTerritoryMask(){
  const addRing=ring=>{
   if(!Array.isArray(ring)||ring.length<4)return;
   let d="";
+  const referenceLongitude=map.getCenter().lng;
   for(const coordinate of ring){
-   const p=map.project(coordinate);
+   // Сшиваем точки через 180-й меридиан в одной непрерывной проекции.
+   const longitude=coordinate[0]+360*Math.round((referenceLongitude-coordinate[0])/360);
+   const p=map.project([longitude,coordinate[1]]);
    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
    d+=(d?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1);
   }
