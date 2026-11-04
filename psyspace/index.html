@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b24">
+  <meta name="description" content="PsySpace — персональное рабочее пространство школьного педагога-психолога.">
+  <title>PsySpace — психологический кабинет</title>
+  <style>
+    :root {
+      --bg: #f3f6f3;
+      --surface: #ffffff;
+      --surface-soft: #f7faf7;
+      --ink: #1d3028;
+      --muted: #718078;
+      --line: #e4ebe5;
+      --green: #247a55;
+      --green-dark: #153e30;
+      --green-soft: #e8f4ec;
+      --mint: #bce8ce;
+      --gold: #c99a4b;
+      --shadow: 0 12px 35px rgba(25, 61, 43, .07);
+      --sidebar: 252px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: var(--sidebar);
+      padding: 25px 17px 18px; color: #edf8f0;
+      background: linear-gradient(165deg, #173f30 0%, #102d24 55%, #0d251e 100%);
+      display: flex; flex-direction: column; z-index: 20;
+      overflow-y: auto;
+    }
+    .brand { display:flex; align-items:center; gap:12px; padding: 2px 10px 25px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 14px; display:grid; place-items:center;
+      color:#143c2c; background:linear-gradient(145deg,#c9f0d6,#78c99a);
+      font-size:22px; font-weight:800; box-shadow:0 5px 16px #071c1540;
+    }
+    .brand-name { font-size:20px; letter-spacing:.2px; font-weight:750; }
+    .brand-sub { color:#a9c7b5; font-size:11px; margin-top:3px; letter-spacing:.5px; }
+    .nav-label { color:#83a994; font-size:10px; font-weight:750; letter-spacing:1.35px; padding:14px 12px 8px; text-transform:uppercase; }
+    .nav { display:grid; gap:4px; }
+    .nav button {
+      border:0; color:#c4d9cc; background:transparent; text-align:left;
+      border-radius:11px; padding:11px 12px; display:flex; align-items:center; gap:11px;
+      font-size:13px; transition:background .18s,color .18s;
+    }
+    .nav button:hover { background:#ffffff12; color:#fff; }
+    .nav button.active { color:#fff; background:#ffffff19; box-shadow:inset 3px 0 #8bdbab; }
+    .nav-icon { width:19px; text-align:center; font-size:16px; opacity:.95; }
+    .sidebar-bottom { margin-top:auto; padding:18px 9px 3px; }
+    .privacy-mini { border:1px solid #ffffff20; background:#ffffff0b; border-radius:13px; padding:13px; }
+    .privacy-mini strong { display:block; font-size:12px; margin-bottom:5px; }
+    .privacy-mini span { color:#a9c7b5; font-size:11px; line-height:1.5; display:block; }
+    .version { color:#6f9781; font-size:10px; padding:14px 10px 0; }
+    .main { margin-left:var(--sidebar); min-height:100vh; }
+    .topbar {
+      height:70px; display:flex; align-items:center; justify-content:space-between;
+      padding:0 38px; background:#ffffffd9; border-bottom:1px solid var(--line);
+      position:sticky; top:0; z-index:10; backdrop-filter:blur(14px);
+    }
+    .crumb { color:var(--muted); font-size:12px; }
+    .top-actions { display:flex; align-items:center; gap:12px; }
+    .today { color:var(--muted); font-size:12px; }
+    .profile {
+      display:flex; align-items:center; gap:9px; padding-left:13px; border-left:1px solid var(--line);
+      font-size:12px; font-weight:650;
+    }
+    .avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--green-soft); color:var(--green); font-weight:800; }
+    .content { max-width:1440px; margin:auto; padding:34px 38px 55px; }
+    .welcome {
+      position:relative; overflow:hidden; border-radius:22px; padding:30px 32px;
+      color:#f3fff6; background:linear-gradient(112deg,#1b503b 0%,#236c4b 58%,#2b8059 100%);
+      box-shadow:0 16px 36px rgba(25,85,55,.14);
+    }
+    .welcome:after {
+      content:""; position:absolute; width:330px; height:330px; right:7%; top:-190px;
+      border:1px solid #ffffff25; border-radius:50%; box-shadow:0 0 0 35px #ffffff09,0 0 0 72px #ffffff07;
+    }
+    .welcome-kicker { color:#bfe8cd; font-size:11px; font-weight:750; letter-spacing:1.6px; text-transform:uppercase; }
+    h1 { margin:11px 0 9px; font-size:clamp(25px,3vw,34px); letter-spacing:-.7px; font-weight:750; }
+    .welcome p { margin:0; color:#d7eee0; font-size:14px; line-height:1.65; max-width:650px; }
+    .welcome-note { display:inline-flex; align-items:center; gap:8px; margin-top:20px; border:1px solid #ffffff35; background:#ffffff12; padding:8px 12px; border-radius:30px; color:#e8f8ed; font-size:11px; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:15px; margin:30px 0 15px; }
+    .section-head h2 { font-size:18px; margin:0; letter-spacing:-.25px; }
+    .section-head p { margin:5px 0 0; font-size:12px; color:var(--muted); }
+    .muted-tag { color:var(--muted); font-size:11px; }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+    .stat {
+      background:var(--surface); border:1px solid var(--line); border-radius:15px;
+      padding:17px 18px; box-shadow:0 3px 14px #183d2810;
+    }
+    .stat-top { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:11px; }
+    .stat-icon { width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--green-soft);font-size:16px; }
+    .stat-value { margin-top:13px; font-size:26px; line-height:1; font-weight:750; letter-spacing:-.7px; }
+    .stat-foot { color:#8b9890; font-size:10px; margin-top:7px; }
+    .modules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .module {
+      min-height:150px; text-align:left; background:var(--surface); border:1px solid var(--line);
+      border-radius:16px; padding:18px; color:var(--ink); box-shadow:0 3px 14px #183d2808;
+      transition:transform .18s,border-color .18s,box-shadow .18s; display:flex; flex-direction:column;
+    }
+    .module:hover { transform:translateY(-2px); border-color:#b7d9c2; box-shadow:var(--shadow); }
+    .module-top { display:flex; align-items:center; justify-content:space-between; }
+    .module-icon { width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:var(--green-soft);font-size:19px; }
+    .module-arrow { color:#9aa89f; font-size:18px; }
+    .module h3 { margin:15px 0 5px; font-size:14px; }
+    .module p { margin:0; color:var(--muted); font-size:11px; line-height:1.55; }
+    .module.ai { background:linear-gradient(145deg,#fff 0%,#f0f8f2 100%); border-color:#d4e8d9; }
+    .module.ai .module-icon { background:#dff2e5; }
+    .bottom-grid { display:grid; grid-template-columns:1.25fr .75fr; gap:14px; margin-top:15px; }
+    .panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:19px; }
+    .panel h3 { margin:0 0 5px; font-size:14px; }
+    .panel-intro { margin:0 0 15px; color:var(--muted); font-size:11px; }
+    .empty-state { border:1px dashed #d8e4da; background:var(--surface-soft); padding:19px; border-radius:12px; text-align:center; }
+    .empty-state .empty-icon { font-size:23px; }
+    .empty-state strong { display:block; margin:7px 0 4px; font-size:12px; }
+    .empty-state span { color:var(--muted); font-size:11px; line-height:1.5; }
+    .privacy-callout { display:flex; gap:12px; padding:13px; border-radius:12px; background:#f1f7f2; border:1px solid #e0eee3; }
+    .privacy-callout .shield { font-size:19px; }
+    .privacy-callout strong { display:block; font-size:11px; margin-bottom:4px; }
+    .privacy-callout p { margin:0; color:var(--muted); font-size:10px; line-height:1.55; }
+    .page-view { display:none; }
+    .page-view.active { display:block; }
+    .page-intro { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:16px; }
+    .page-intro h2 { margin:0 0 7px; font-size:21px; }
+    .page-intro p { margin:0; color:var(--muted); font-size:13px; line-height:1.65; max-width:850px; }
+    .planned-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+    .planned-item { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:17px; }
+    .planned-item strong { font-size:13px; display:block; margin-bottom:6px; }
+    .planned-item span { font-size:11px; color:var(--muted); line-height:1.6; display:block; }
+    .status { display:inline-block; margin-top:11px; border-radius:20px; padding:5px 8px; background:#f1f3f1; color:#77847b; font-size:10px; }
+    .page-toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 16px; }
+    .search { flex:1; min-width:180px; border:1px solid var(--line); background:white; border-radius:10px; padding:10px 12px; outline:none; color:var(--ink); }
+    .search:focus { border-color:#8ec6a1; box-shadow:0 0 0 3px #dff1e5; }
+    .primary-btn { border:0; border-radius:10px; padding:10px 14px; background:var(--green); color:white; font-size:12px; font-weight:650; }
+    .primary-btn:hover { background:var(--green-dark); }
+    .notice { margin-top:18px; padding:12px 14px; background:#fff8e9; border:1px solid #f1e4c8; border-radius:11px; color:#79643e; font-size:11px; line-height:1.55; }
+    .footer { margin-top:30px; padding-top:15px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; color:#9aa69e; font-size:10px; }
+    .mobile-menu { display:none; border:0; background:transparent; font-size:22px; color:var(--ink); }
+    @media(max-width:1100px) {
+      .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .modules { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:760px) {
+      :root { --sidebar:0px; }
+      .sidebar { width:260px; transform:translateX(-100%); transition:transform .2s; box-shadow:15px 0 35px #0002; }
+      .sidebar.open { transform:translateX(0); }
+      .main { margin-left:0; }
+      .topbar { height:60px; padding:0 16px; }
+      .mobile-menu { display:block; }
+      .crumb { margin-right:auto; margin-left:10px; }
+      .today { display:none; }
+      .content { padding:20px 15px 35px; }
+      .welcome { padding:24px 21px; border-radius:17px; }
+      .stats { gap:9px; }
+      .stat { padding:13px; }
+      .stat-value { font-size:22px; }
+      .modules { grid-template-columns:1fr 1fr; gap:9px; }
+      .module { min-height:145px; padding:14px; }
+      .module h3 { font-size:12px; }
+      .module p { font-size:10px; }
+      .bottom-grid { grid-template-columns:1fr; }
+      .planned-grid { grid-template-columns:1fr; }
+      .profile-label { display:none; }
+    }
+    @media(max-width:390px) {
+      .modules { grid-template-columns:1fr; }
+      .stats { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">Ψ</div>
+      <div><div class="brand-name">PsySpace</div><div class="brand-sub">ПСИХОЛОГИЧЕСКИЙ КАБИНЕТ</div></div>
+    </div>
+    <div class="nav-label">Рабочее пространство</div>
+    <nav class="nav" aria-label="Главная навигация">
+      <button class="active" data-page="home"><span class="nav-icon">⌂</span>Главная</button>
+      <button data-page="students"><span class="nav-icon">♧</span>Учащиеся и сопровождение</button>
+      <button data-page="diagnostics"><span class="nav-icon">◉</span>Психодиагностика</button>
+      <button data-page="consultations"><span class="nav-icon">☏</span>Консультирование</button>
+      <button data-page="development"><span class="nav-icon">✳</span>Коррекционная работа</button>
+      <button data-page="prevention"><span class="nav-icon">♡</span>Профилактика</button>
+      <button data-page="events"><span class="nav-icon">▦</span>Занятия и мероприятия</button>
+    </nav>
+    <div class="nav-label">Организация деятельности</div>
+    <nav class="nav">
+      <button data-page="calendar"><span class="nav-icon">▣</span>Планирование и календарь</button>
+      <button data-page="documents"><span class="nav-icon">▤</span>Документы и журналы</button>
+      <button data-page="reports"><span class="nav-icon">▥</span>Отчётность и аналитика</button>
+      <button data-page="library"><span class="nav-icon">▧</span>Методическая библиотека</button>
+    </nav>
+    <div class="nav-label">Инструменты</div>
+    <nav class="nav">
+      <button data-page="assistant"><span class="nav-icon">✧</span>ИИ-помощник</button>
+      <button data-page="settings"><span class="nav-icon">⚙</span>Настройки кабинета</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="privacy-mini"><strong>◈ Конфиденциальность</strong><span>Персональные данные учащихся должны быть защищены. Подключение защищённого хранения и доступа — следующий этап разработки.</span></div>
+      <div class="version">PsySpace · начальная версия интерфейса</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню">☰</button>
+      <div class="crumb" id="breadcrumb">Рабочее пространство / Главная</div>
+      <div class="top-actions">
+        <div class="today" id="today"></div>
+        <div class="profile"><div class="avatar">П</div><span class="profile-label">Педагог-психолог</span></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="page-view active" id="page-home">
+        <div class="welcome">
+          <div class="welcome-kicker">Ваше профессиональное пространство</div>
+          <h1>Добро пожаловать в PsySpace</h1>
+          <p>Единое пространство для планирования, организации и анализа школьной психологической деятельности. Здесь постепенно соберутся рабочие материалы, документация, методики и инструменты сопровождения.</p>
+          <div class="welcome-note"><span>✦</span> Забота о благополучии и развитии каждого ребёнка</div>
+        </div>
+
+        <div class="section-head"><div><h2>Рабочая панель</h2><p>Основные показатели будут заполняться по мере подключения модулей.</p></div><span class="muted-tag">Пока без данных</span></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">♧</span></div><div class="stat-value">—</div><div class="stat-foot">Подключим после настройки защищённой базы</div></div>
+          <div class="stat"><div class="stat-top"><span>Запланировано мероприятий</span><span class="stat-icon">▦</span></div><div class="stat-value">—</div><div class="stat-foot">Календарь будет доступен в кабинете</div></div>
+          <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
+          <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
+        </div>
+
+        <div class="section-head"><div><h2>Разделы психологического кабинета</h2><p>Выберите направление своей школьной деятельности.</p></div></div>
+        <div class="modules">
+          <button class="module" data-page="students"><div class="module-top"><span class="module-icon">♧</span><span class="module-arrow">↗</span></div><h3>Учащиеся и сопровождение</h3><p>Организация индивидуального сопровождения, учёт запросов и динамики работы.</p></button>
+          <button class="module" data-page="diagnostics"><div class="module-top"><span class="module-icon">◉</span><span class="module-arrow">↗</span></div><h3>Психодиагностика</h3><p>Методики, протоколы, результаты, сводные данные и наблюдения.</p></button>
+          <button class="module" data-page="consultations"><div class="module-top"><span class="module-icon">☏</span><span class="module-arrow">↗</span></div><h3>Консультирование</h3><p>Работа с учащимися, родителями, педагогами и администрацией.</p></button>
+          <button class="module" data-page="development"><div class="module-top"><span class="module-icon">✳</span><span class="module-arrow">↗</span></div><h3>Коррекционно-развивающая работа</h3><p>Программы, индивидуальные и групповые занятия, отслеживание динамики.</p></button>
+          <button class="module" data-page="prevention"><div class="module-top"><span class="module-icon">♡</span><span class="module-arrow">↗</span></div><h3>Профилактическая работа</h3><p>Профилактические программы, классные часы, тематические недели и акции.</p></button>
+          <button class="module" data-page="events"><div class="module-top"><span class="module-icon">▦</span><span class="module-arrow">↗</span></div><h3>Занятия и мероприятия</h3><p>Конспекты, групповые занятия, тренинги, игры и школьные события.</p></button>
+          <button class="module" data-page="calendar"><div class="module-top"><span class="module-icon">▣</span><span class="module-arrow">↗</span></div><h3>Планирование и календарь</h3><p>Годовой план, недельное расписание, задачи и контроль выполнения.</p></button>
+          <button class="module" data-page="documents"><div class="module-top"><span class="module-icon">▤</span><span class="module-arrow">↗</span></div><h3>Документы и журналы</h3><p>Рабочая документация, шаблоны, протоколы и учёт деятельности.</p></button>
+          <button class="module" data-page="reports"><div class="module-top"><span class="module-icon">▥</span><span class="module-arrow">↗</span></div><h3>Отчётность и аналитика</h3><p>Статистика направлений, промежуточные и итоговые отчёты.</p></button>
+          <button class="module" data-page="library"><div class="module-top"><span class="module-icon">▧</span><span class="module-arrow">↗</span></div><h3>Методическая библиотека</h3><p>Упражнения, диагностические материалы, памятки и полезные источники.</p></button>
+          <button class="module ai" data-page="assistant"><div class="module-top"><span class="module-icon">✧</span><span class="module-arrow">↗</span></div><h3>ИИ-помощник психолога</h3><p>Подготовка занятий, идей, планов, памяток и черновиков документов.</p></button>
+          <button class="module" data-page="settings"><div class="module-top"><span class="module-icon">⚙</span><span class="module-arrow">↗</span></div><h3>Настройки кабинета</h3><p>Профиль, пользователи, права доступа, безопасность и резервные копии.</p></button>
+        </div>
+
+        <div class="bottom-grid">
+          <div class="panel"><h3>Ближайшие задачи</h3><p class="panel-intro">После запуска планировщика здесь появятся ваши рабочие задачи.</p><div class="empty-state"><div class="empty-icon">☼</div><strong>Пока нет добавленных задач</strong><span>Создадим планировщик и календарь на следующем этапе.</span></div></div>
+          <div class="panel"><h3>Защита информации</h3><p class="panel-intro">Важное правило работы с PsySpace.</p><div class="privacy-callout"><div class="shield">◈</div><div><strong>Сначала защита — затем данные</strong><p>Пока не настроены серверная авторизация, роли, защищённая база и резервное копирование, не вносите сюда реальные персональные сведения учащихся.</p></div></div></div>
+        </div>
+      </section>
+
+      <section class="page-view" id="page-students"><div class="page-intro"><h2>Учащиеся и психологическое сопровождение</h2><p>Раздел для организации индивидуальной и групповой работы, фиксации запросов, планирования сопровождения и отслеживания динамики. Доступ к персональным карточкам будет ограничен авторизацией и правами пользователя.</p></div><div class="planned-grid"><div class="planned-item"><strong>Карточки сопровождения</strong><span>Минимально необходимые сведения, основание работы, цели и план сопровождения.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Запросы и обращения</strong><span>Регистрация обращений, даты, категории запросов и статус обработки.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Индивидуальные планы</strong><span>Задачи, сроки, мероприятия и отметки о выполнении.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Динамика сопровождения</strong><span>Профессиональные наблюдения и оценка изменений без автоматической постановки диагнозов.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-diagnostics"><div class="page-intro"><h2>Психодиагностика</h2><p>Каталог диагностических методик и организация диагностической работы: от планирования и информирования до обработки результатов и подготовки профессиональных выводов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Каталог методик</strong><span>Название, авторство, возраст, назначение, ограничения и условия применения.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>План диагностики</strong><span>График, целевая группа, цель и основание проведения.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Протоколы и результаты</strong><span>Защищённое хранение результатов с разграничением доступа.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Обработка и интерпретация</strong><span>Расчёты по ключам методик и вспомогательные материалы для специалиста.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-consultations"><div class="page-intro"><h2>Консультирование</h2><p>Учёт профессиональной деятельности по консультированию учащихся, родителей, педагогов и администрации. Содержание консультаций должно храниться только в защищённом контуре и в объёме, необходимом для работы.</p></div><div class="planned-grid"><div class="planned-item"><strong>Консультации учащихся</strong><span>Учёт обращений, тем и дальнейших договорённостей.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Консультации родителей</strong><span>Запросы семьи, рекомендации и план взаимодействия.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Консультации педагогов</strong><span>Профессиональные запросы, рекомендации и сопровождение педагогов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Учёт нагрузки</strong><span>Количество консультаций и сводная статистика без раскрытия содержания.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-development"><div class="page-intro"><h2>Коррекционно-развивающая работа</h2><p>Планирование и проведение индивидуальных и групповых занятий, программ развития навыков и психологического благополучия.</p></div><div class="planned-grid"><div class="planned-item"><strong>Программы и циклы занятий</strong><span>Цели, задачи, возрастная группа, содержание и ожидаемые результаты.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Индивидуальные занятия</strong><span>План, краткая фиксация проведённой работы и последующие шаги.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Групповые занятия</strong><span>Состав групп, расписание, темы и материалы.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Оценка динамики</strong><span>Отслеживание целей и изменений в ходе программы.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-prevention"><div class="page-intro"><h2>Профилактическая работа</h2><p>Систематизация профилактических мероприятий, программ и информационных материалов по актуальным направлениям школьной жизни.</p></div><div class="planned-grid"><div class="planned-item"><strong>Профилактические программы</strong><span>Темы, целевые группы, план мероприятий и оценка реализации.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Психологическая безопасность</strong><span>Материалы по благоприятному климату, адаптации и поддержке учащихся.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Информационные материалы</strong><span>Памятки и материалы для учащихся, родителей и педагогов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Учёт мероприятий</strong><span>Проведённые активности и агрегированная статистика.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-events"><div class="page-intro"><h2>Занятия и школьные мероприятия</h2><p>Общее пространство для подготовки классных часов, тренингов, тематических недель, встреч, игр и групповых занятий.</p></div><div class="planned-grid"><div class="planned-item"><strong>Конструктор занятия</strong><span>Тема, возраст, цель, продолжительность, этапы и необходимые материалы.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Банк упражнений</strong><span>Разминки, рефлексия, командные упражнения и практики саморегуляции.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Проведённые мероприятия</strong><span>Дата, аудитория, тема, формат и краткие итоги.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Материалы для печати</strong><span>Карточки, раздаточные материалы, презентации и памятки.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-calendar"><div class="page-intro"><h2>Планирование и календарь</h2><p>Годовое и календарное планирование психологической деятельности: задачи, сроки, мероприятия и контроль выполнения.</p></div><div class="planned-grid"><div class="planned-item"><strong>Годовой план</strong><span>Направления работы, месяцы, мероприятия и ожидаемые результаты.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Недельное расписание</strong><span>Рабочие часы, консультации, занятия и организационные задачи.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Календарь событий</strong><span>Встречи, школьные события, сроки отчётности и напоминания.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Список задач</strong><span>Приоритеты, статусы и отметки о выполнении.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-documents"><div class="page-intro"><h2>Документы и журналы</h2><p>Структурированное хранение рабочих шаблонов и документов. Возможность формирования файлов появится после подключения серверной части и проверки требований к документообороту школы.</p></div><div class="planned-grid"><div class="planned-item"><strong>Рабочая документация</strong><span>Планы, графики, программы и локальные рабочие материалы.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Журналы учёта</strong><span>Учёт направлений деятельности, консультаций и мероприятий.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Шаблоны документов</strong><span>Заготовки для согласованных школьных форм и отчётности.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Файловый архив</strong><span>Сортировка по учебным годам, типам документов и категориям.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-reports"><div class="page-intro"><h2>Отчётность и аналитика</h2><p>Сводная картина школьной психологической деятельности: объёмы работы, выполнение плана, направления активности и подготовка отчётов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Статистика деятельности</strong><span>Агрегированные показатели по направлениям и периодам.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Выполнение плана</strong><span>Плановые и фактические мероприятия, причины переноса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Промежуточные отчёты</strong><span>Сводки за месяц, четверть или полугодие.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Годовой аналитический отчёт</strong><span>Структурирование результатов и профессиональных выводов.</span><i class="status">Запланировано</i></div></div></section>
+
+      <section class="page-view" id="page-library"><div class="page-intro"><h2>Методическая библиотека</h2><p>Личная профессиональная база материалов, которую можно пополнять, систематизировать и использовать при подготовке к занятиям и консультациям.</p></div><div class="page-toolbar"><input class="search" id="librarySearch" placeholder="Поиск по будущей библиотеке…" aria-label="Поиск по библиотеке"><button class="primary-btn" type="button" id="librarySearchBtn">Найти</button></div><div class="planned-grid"><div class="planned-item"><strong>Психологические упражнения</strong><span>Игры, разминки, рефлексия и упражнения на развитие навыков.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Диагностические материалы</strong><span>Описание методик, бланки и профессиональные источники.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Памятки и рекомендации</strong><span>Материалы для учащихся, родителей и педагогов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Профессиональные источники</strong><span>Книги, статьи, нормативные документы и ссылки.</span><i class="status">Запланировано</i></div></div><div class="notice">Поиск и добавление материалов будут подключены после создания базы данных.</div></section>
+
+      <section class="page-view" id="page-assistant"><div class="page-intro"><h2>ИИ-помощник школьного психолога</h2><p>Будущий интеллектуальный инструмент для подготовки занятий, разработки упражнений, составления планов, памяток и черновиков документов. ИИ будет помогать специалисту, а не заменять его профессиональное решение.</p></div><div class="planned-grid"><div class="planned-item"><strong>Подготовка занятий</strong><span>Идеи и сценарии с учётом возраста, цели и продолжительности.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Методическая поддержка</strong><span>Подбор упражнений и структурирование профессиональных материалов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Документы и отчёты</strong><span>Черновики планов, памяток и аналитических текстов для проверки специалистом.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Профессиональные ограничения</strong><span>Без самостоятельной постановки диагнозов и без автоматических решений о ребёнке.</span><i class="status">Обязательное правило</i></div></div><div class="notice">До настройки защищённого ИИ-контура не вводите в запросы имена, контакты, диагнозы и другие сведения, позволяющие определить конкретного учащегося.</div></section>
+
+      <section class="page-view" id="page-settings"><div class="page-intro"><h2>Настройки кабинета</h2><p>Здесь будут находиться настройки профиля, учётных записей, ролей, безопасности и резервного копирования.</p></div><div class="planned-grid"><div class="planned-item"><strong>Профиль специалиста</strong><span>Рабочие сведения и персональные настройки интерфейса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Пользователи и роли</strong><span>Разделение доступа для психолога, администратора и других уполномоченных сотрудников.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Безопасность</strong><span>Пароли, сессии, журнал действий и политика доступа.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Резервное копирование</strong><span>Регламент создания, хранения и проверки резервных копий.</span><i class="status">Запланировано</i></div></div><div class="notice">Этот интерфейс пока является стартовым макетом. Авторизация и серверные настройки ещё не подключены.</div></section>
+
+      <div class="footer"><span>PsySpace · Психологический кабинет</span><span>Рабочая версия интерфейса · 2026</span></div>
+    </div>
+  </main>
+</div>
+<script>
+  const pageNames = {
+    home: "Главная", students: "Учащиеся и сопровождение", diagnostics: "Психодиагностика",
+    consultations: "Консультирование", development: "Коррекционная работа",
+    prevention: "Профилактика", events: "Занятия и мероприятия",
+    calendar: "Планирование и календарь", documents: "Документы и журналы",
+    reports: "Отчётность и аналитика", library: "Методическая библиотека",
+    assistant: "ИИ-помощник", settings: "Настройки кабинета"
+  };
+  function showPage(name) {
+    if (!pageNames[name]) return;
+    document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
+    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === name));
+    document.getElementById("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name];
+    document.getElementById("sidebar").classList.remove("open");
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+  document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
+  document.getElementById("mobileMenu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+  document.getElementById("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
+  document.getElementById("librarySearchBtn").addEventListener("click", () => {
+    const query = document.getElementById("librarySearch").value.trim();
+    alert(query ? "Поиск будет доступен после подключения библиотеки к базе данных." : "Введите название материала или тему для поиска.");
+  });
+  document.getElementById("librarySearch").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("librarySearchBtn").click(); });
+</script>
+</body>
+</html>
