@@ -1,0 +1,41 @@
+name: Deploy PsySpace to REG.RU
+
+on:
+  push:
+    branches:
+      - feature/psyspace-school-psychologist
+    paths:
+      - "psyspace/**"
+      - ".github/workflows/psyspace-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psyspace-reg ru-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Upload PsySpace only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PsySpace branch
+        uses: actions/checkout@v4
+
+      - name: Deploy PsySpace directory over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.REG_FTP_SERVER }}
+          username: ${{ secrets.REG_FTP_USERNAME }}
+          password: ${{ secrets.REG_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./psyspace/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.github*
+            **/config.php
+            **/config.example.php
