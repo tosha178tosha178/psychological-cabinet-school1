@@ -179,6 +179,19 @@
       .modules { grid-template-columns:1fr; }
       .stats { grid-template-columns:1fr 1fr; }
     }
+
+    .plan-section { margin-top:18px; }
+    .plan-section .panel { box-shadow:0 3px 14px #183d2808; }
+    .plan-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px; }
+    .plan-card { background:var(--surface-soft); border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .plan-card strong { display:block; font-size:12px; margin-bottom:6px; }
+    .plan-card span { display:block; color:var(--muted); font-size:11px; line-height:1.55; }
+    .plan-list { margin:9px 0 0; padding-left:19px; color:var(--muted); font-size:11px; line-height:1.8; }
+    .plan-status { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .plan-chip { border-radius:20px; padding:6px 9px; background:var(--green-soft); color:var(--green-dark); font-size:10px; }
+    .plan-loading { color:var(--muted); font-size:11px; }
+    @media(max-width:900px) { .plan-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:520px) { .plan-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -242,6 +255,14 @@
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
+
+
+        <section class="plan-section panel" id="psyspacePlan" aria-labelledby="psyspacePlanTitle">
+          <h3 id="psyspacePlanTitle">План развития PsySpace</h3>
+          <p class="panel-intro">Структура базы данных, правила импорта и этапы подключения списка учащихся.</p>
+          <div id="psyspacePlanStatus" class="plan-loading" role="status">Загружаем план из psyspace/data/psyspace-plan.json…</div>
+          <div id="psyspacePlanContent"></div>
+        </section>
 
         <div class="section-head"><div><h2>Разделы психологического кабинета</h2><p>Выберите направление своей школьной деятельности.</p></div></div>
         <div class="modules">
@@ -318,6 +339,90 @@
     alert(query ? "Поиск будет доступен после подключения библиотеки к базе данных." : "Введите название материала или тему для поиска.");
   });
   document.getElementById("librarySearch").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("librarySearchBtn").click(); });
+
+  async function loadPsyspacePlan() {
+    const status = document.getElementById("psyspacePlanStatus");
+    const content = document.getElementById("psyspacePlanContent");
+    if (!status || !content) return;
+    try {
+      const response = await fetch("data/psyspace-plan.json", {cache:"no-store"});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const plan = await response.json();
+      const group = plan.status.student_group;
+      status.textContent = "План загружен · обновлён " + plan.updated_at;
+      const makeCard = (title, description) => {
+        const card = document.createElement("div");
+        card.className = "plan-card";
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        const text = document.createElement("span");
+        text.textContent = description;
+        card.append(heading, text);
+        return card;
+      };
+      const grid = document.createElement("div");
+      grid.className = "plan-grid";
+      plan.database_tables.forEach(item => grid.append(makeCard(item.name, item.purpose)));
+      const summary = document.createElement("div");
+      summary.className = "plan-status";
+      [
+        "Тестовый класс: " + group.class,
+        "Учеников: " + group.students_count,
+        plan.status.backend,
+        plan.status.database
+      ].forEach(value => {
+        const chip = document.createElement("span");
+        chip.className = "plan-chip";
+        chip.textContent = value;
+        summary.append(chip);
+      });
+      const workflowTitle = document.createElement("h3");
+      workflowTitle.textContent = "Порядок импорта Excel";
+      workflowTitle.style.marginTop = "20px";
+      const workflow = document.createElement("ol");
+      workflow.className = "plan-list";
+      plan.import_workflow.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        workflow.append(li);
+      });
+      const rulesTitle = document.createElement("h3");
+      rulesTitle.textContent = "Правила сохранения данных";
+      rulesTitle.style.marginTop = "18px";
+      const rules = document.createElement("ul");
+      rules.className = "plan-list";
+      plan.import_rules.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        rules.append(li);
+      });
+      const securityTitle = document.createElement("h3");
+      securityTitle.textContent = "Требования безопасности";
+      securityTitle.style.marginTop = "18px";
+      const security = document.createElement("ul");
+      security.className = "plan-list";
+      plan.security.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        security.append(li);
+      });
+      const nextTitle = document.createElement("h3");
+      nextTitle.textContent = "Этапы реализации";
+      nextTitle.style.marginTop = "18px";
+      const next = document.createElement("ol");
+      next.className = "plan-list";
+      plan.implementation_order.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        next.append(li);
+      });
+      content.replaceChildren(summary, grid, workflowTitle, workflow, rulesTitle, rules, securityTitle, security, nextTitle, next);
+    } catch (error) {
+      status.textContent = "Не удалось загрузить план. Проверьте наличие файла data/psyspace-plan.json на сервере.";
+    }
+  }
+  loadPsyspacePlan();
+
 </script>
 </body>
 </html>
