@@ -74,17 +74,12 @@ try {
     );
     $check->execute(array_merge([(int)$session['class_id']],$allIds));
     if((int)$check->fetchColumn()!==count($allIds)){ $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'choice_not_in_class'],400); }
-    $response=$pdo->prepare(
-      'INSERT INTO sociometry_responses (session_id, student_id) VALUES (:session_id,:student_id)
-       ON DUPLICATE KEY UPDATE submitted_at=CURRENT_TIMESTAMP'
-    );
+    $existing=$pdo->prepare('SELECT id FROM sociometry_responses WHERE session_id=:session_id AND student_id=:student_id');
+    $existing->execute(['session_id'=>(int)$session['id'],'student_id'=>(int)$studentId]);
+    if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
+    $response=$pdo->prepare('INSERT INTO sociometry_responses (session_id, student_id) VALUES (:session_id,:student_id)');
     $response->execute(['session_id'=>(int)$session['id'],'student_id'=>(int)$studentId]);
     $responseId=(int)$pdo->lastInsertId();
-    if($responseId===0){
-      $find=$pdo->prepare('SELECT id FROM sociometry_responses WHERE session_id=:session_id AND student_id=:student_id');
-      $find->execute(['session_id'=>(int)$session['id'],'student_id'=>(int)$studentId]);
-      $responseId=(int)$find->fetchColumn();
-    }
     $pdo->prepare('DELETE FROM sociometry_choices WHERE response_id=:id')->execute(['id'=>$responseId]);
     $insert=$pdo->prepare('INSERT INTO sociometry_choices (response_id,question_code,chosen_student_id) VALUES (:response_id,:question_code,:chosen_student_id)');
     foreach($questions as $q) foreach($answers[$q] as $chosenId) $insert->execute(['response_id'=>$responseId,'question_code'=>$q,'chosen_student_id'=>$chosenId]);
