@@ -55,6 +55,7 @@ try {
         if (in_array($key, ['дата рождения', 'Дата рождения', 'ДАТА РОЖДЕНИЯ', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
         if (in_array($key, ['пол', 'Пол', 'ПОЛ', 'gender'], true)) $map['gender'] = $index;
         if (in_array($key, ['заметки', 'Заметки', 'ЗАМЕТКИ', 'notes'], true)) $map['notes'] = $index;
+        if (in_array($key, ['домашний телефон', 'телефон', 'home_phone', 'phone'], true)) $map['home_phone'] = $index;
     }
     if (!isset($map['display_name'])) psyspace_json(['ok' => false, 'error' => 'name_column_required'], 400);
 
@@ -86,6 +87,10 @@ try {
     $insertHistory = $pdo->prepare(
         'INSERT INTO student_class_history (student_id, class_id, start_date, end_date)
          VALUES (:student_id, :class_id, CURRENT_DATE(), NULL)'
+    );
+    $insertContact = $pdo->prepare(
+        'INSERT INTO student_contacts (student_id, contact_type, contact_value)
+         VALUES (:student_id, \'home_phone\', :contact_value)'
     );
 
     while (($row = fgetcsv($stream, 0, $delimiter)) !== false) {
@@ -125,6 +130,11 @@ try {
             $gender = in_array($gender, ['мужской', 'Мужской', 'МУЖСКОЙ'], true) ? 'М' : (in_array($gender, ['женский', 'Женский', 'ЖЕНСКИЙ'], true) ? 'Ж' : 'Не указан');
         }
         $notes = isset($map['notes']) ? trim((string)($row[$map['notes']] ?? '')) : '';
+        $homePhone = isset($map['home_phone']) ? trim((string)($row[$map['home_phone']] ?? '')) : '';
+        if (psyspace_text_length($homePhone) > 100) {
+            $errors++;
+            continue;
+        }
         if (psyspace_text_length($notes) > 10000) {
             $errors++;
             continue;
@@ -149,6 +159,9 @@ try {
         ]);
         $studentId = (int)$pdo->lastInsertId();
         $insertHistory->execute(['student_id' => $studentId, 'class_id' => (int)$classId]);
+        if ($homePhone !== '') {
+            $insertContact->execute(['student_id' => $studentId, 'contact_value' => $homePhone]);
+        }
         $added++;
     }
     fclose($stream);
