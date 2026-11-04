@@ -1543,9 +1543,6 @@
       const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId);
       const item = (data.sessions || []).find(x => Number(x.id) === sessionId);
       if (!item) throw new Error("not_found");
-      const url = new URL("sociometry.html",location.href);
-      const linkData = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
-      if (!linkData.ok) throw new Error("not_found");
       const link = new URL("sociometry.html",location.href);
       link.searchParams.set("token",item.public_token || "");
       if (!item.public_token) {
