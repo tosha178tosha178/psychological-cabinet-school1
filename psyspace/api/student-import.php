@@ -101,6 +101,7 @@ try {
             $date = DateTime::createFromFormat('!d.m.Y', $birthDate);
             if (!$date || $date->format('d.m.Y') !== $birthDate) {
                 $date = DateTime::createFromFormat('!Y-m-d', $birthDate);
+                if ($date && $date->format('Y-m-d') !== $birthDate) $date = false;
             }
             if (!$date) {
                 $errors++;
