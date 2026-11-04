@@ -39,6 +39,15 @@ try {
         psyspace_json(['ok' => false, 'error' => 'same_class'], 400);
     }
 
+    $lockIds = [(int)$current[0]['class_id'], (int)$targetClassId];
+    sort($lockIds);
+    $classLocks = $pdo->prepare('SELECT id FROM classes WHERE id IN (?, ?) AND is_active = 1 ORDER BY id FOR UPDATE');
+    $classLocks->execute($lockIds);
+    if (count($classLocks->fetchAll()) !== 2 || !psyspace_user_has_class_access($pdo, $user, (int)$current[0]['class_id'])) {
+        $pdo->rollBack();
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
+
     $close = $pdo->prepare('UPDATE student_class_history SET end_date = CURRENT_DATE() WHERE id = :id AND end_date IS NULL');
     $close->execute(['id' => (int)$current[0]['id']]);
     if ($close->rowCount() !== 1) {
