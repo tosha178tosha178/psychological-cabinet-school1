@@ -26,14 +26,14 @@ try{
    );$responses->execute(['id'=>(int)$sessionId]);
    $rows=$responses->fetchAll();
    $choices=$pdo->prepare(
-    'SELECT ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name
+    'SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name
      FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id
      INNER JOIN students chosen ON chosen.id=ch.chosen_student_id
      WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name'
    );$choices->execute(['id'=>(int)$sessionId]);
    $byResponse=[];
-   foreach($choices->fetchAll() as $choice)$byResponse[$choice['question_code']][]=['student_id'=>(int)$choice['chosen_student_id'],'name'=>$choice['chosen_name']];
-   foreach($rows as &$row){$row['answers']=[];foreach(['seat_positive','seat_negative','birthday_positive','birthday_negative'] as $q)$row['answers'][$q]=$byResponse[$q]??[];}
+   foreach($choices->fetchAll() as $choice)$byResponse[(int)$choice['response_id']][$choice['question_code']][]=['student_id'=>(int)$choice['chosen_student_id'],'name'=>$choice['chosen_name']];
+   foreach($rows as &$row){$row['answers']=[];foreach(['seat_positive','seat_negative','birthday_positive','birthday_negative'] as $q)$row['answers'][$q]=$byResponse[(int)$row['id']][$q]??[];}
    unset($row);
    $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
    $count->execute(['class_id'=>(int)$classId]);
@@ -41,7 +41,7 @@ try{
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'responses'=>$rows]);
   }
   $stmt=$pdo->prepare(
-   'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,
+   'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.public_token,
     (SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,
     (SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total
     FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC'
