@@ -1571,6 +1571,20 @@
       summary.textContent = "Участников: " + data.responses.length + " из " + data.students_total;
       target.append(title,summary);
       const labels = {seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
+      const aggregateTitle = document.createElement("h3");
+      aggregateTitle.textContent = "Сводка выборов по классу";
+      target.append(aggregateTitle);
+      Object.keys(labels).forEach(key => {
+        const card = document.createElement("div"); card.className = "planned-item";
+        const heading = document.createElement("strong"); heading.textContent = labels[key];
+        const line = document.createElement("p");
+        const items = (data.summary && data.summary[key]) || [];
+        line.textContent = items.length ? items.map(item => item.name + " — " + item.count).join(" · ") : "Пока нет выборов";
+        card.append(heading,line); target.append(card);
+      });
+      const individualTitle = document.createElement("h3");
+      individualTitle.textContent = "Индивидуальные ответы";
+      target.append(individualTitle);
       data.responses.forEach(response => {
         const card = document.createElement("div"); card.className = "planned-item";
         const name = document.createElement("strong"); name.textContent = response.display_name;
