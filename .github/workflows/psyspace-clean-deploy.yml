@@ -1,0 +1,69 @@
+name: Deploy PsySpace to REG.RU (clean branch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_destination:
+        description: "Подтверждаю загрузку в www/xn--b1addnjtebn.xn--p1ai/psyspace/"
+        required: true
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psyspace-clean-reg-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Upload PsySpace to the website subfolder
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && inputs.confirm_destination == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the clean PsySpace branch
+        uses: actions/checkout@v4
+
+      - name: Verify source and destination
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f psyspace/index.html
+          test -f psyspace/api/_init.php
+          test -f psyspace/api/db.php
+          test -f psyspace/api/auth/login.php
+          test -f psyspace/api/initial-admin-setup.php
+          test -f psyspace/api/.htaccess
+          test ! -f psyspace/api/config.php
+          echo "Source folder: psyspace/"
+          echo "FTP destination: www/xn--b1addnjtebn.xn--p1ai/psyspace/"
+          echo "No server files will be deliberately deleted (dangerous-clean-slate=false)."
+          echo "Server config.php is excluded from upload."
+
+      - name: Upload PsySpace only
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.REG_FTP_SERVER }}
+          username: ${{ secrets.REG_FTP_USERNAME }}
+          password: ${{ secrets.REG_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./psyspace/
+          server-dir: ./www/xn--b1addnjtebn.xn--p1ai/psyspace/
+          state-name: .psyspace-clean-deploy-sync-state.json
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/api/config.php
+            **/api/config.example.php
+            **/.ftp-deploy-sync-state.json
+            **/.psyspace-clean-deploy-sync-state.json
+          log-level: standard
