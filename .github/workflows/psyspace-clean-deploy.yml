@@ -84,8 +84,13 @@ jobs:
           const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (scripts.length !== 1) throw new Error('Expected one inline application script');
           fs.writeFileSync('/tmp/psyspace-inline.js', scripts[0][1]);
+          const studentHtml = fs.readFileSync('psyspace/sociometry.html', 'utf8');
+          const studentScripts = [...studentHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+          if (studentScripts.length !== 1) throw new Error('Expected one sociometry student script');
+          fs.writeFileSync('/tmp/psyspace-sociometry.js', studentScripts[0][1]);
           NODE
           node --check /tmp/psyspace-inline.js
+          node --check /tmp/psyspace-sociometry.js
 
   deploy:
     name: Upload PsySpace to the website subfolder
