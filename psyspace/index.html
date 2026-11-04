@@ -559,7 +559,7 @@
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
     if (name === "settings") loadAdminPanel();
-    if (name === "audit") loadAudit("auditPageList");
+    if (name === "audit" && !hasPermission("audit.view")) return;\n    if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
   }
 
@@ -820,17 +820,8 @@
     byId("contactsList").replaceChildren();
     byId("supportList").replaceChildren();
     byId("studentDialog").hidden = false;
-    byId("transferControls").hidden = !studentId || !hasPermission("students.update");
+    byId("transferControls").hidden = true;
     byId("transferClassSelect").replaceChildren();
-    if (studentId && hasPermission("students.update")) {
-      psyspaceClasses.filter(item => Number(item.id) !== Number(psyspaceSelectedClass.id)).forEach(item => {
-        const option = document.createElement("option");
-        option.value = String(item.id);
-        option.textContent = item.name;
-        byId("transferClassSelect").append(option);
-      });
-      if (!byId("transferClassSelect").options.length) byId("transferControls").hidden = true;
-    }
 
     if (studentId) {
       try {
@@ -843,6 +834,15 @@
         byId("studentBirthField").value = student.birth_date || "";
         byId("studentGenderField").value = student.gender || "Не указан";
         byId("studentNotesField").value = student.notes || "";
+        if (hasPermission("students.update")) {
+          psyspaceClasses.filter(item => Number(item.id) !== Number(student.class_id)).forEach(item => {
+            const option = document.createElement("option");
+            option.value = String(item.id);
+            option.textContent = item.name;
+            byId("transferClassSelect").append(option);
+          });
+          byId("transferControls").hidden = !byId("transferClassSelect").options.length;
+        }
         if (hasPermission("contacts.view")) loadContacts(student.id);
         if (hasPermission("support.view")) loadSupport(student.id);
       } catch (error) {
@@ -1088,7 +1088,7 @@
       const input = document.createElement("input");
       input.type = "checkbox";
       input.value = String(item.id);
-      input.checked = assigned.has(Number(item.id));
+      input.checked = Number(item.is_active) === 1 && assigned.has(Number(item.id));
       input.disabled = !user || !Number(user.is_active) || !Number(item.is_active);
       const text = document.createElement("span");
       text.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "") + (!Number(item.is_active) ? " · архив" : "");
