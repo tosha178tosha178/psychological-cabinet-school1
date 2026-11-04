@@ -1,0 +1,6 @@
+Options -Indexes
+
+# Запрещаем прямой HTTP-доступ к конфигурационным файлам.
+<FilesMatch "^(config\.php|config\.example\.php)$">
+    Require all denied
+</FilesMatch>
