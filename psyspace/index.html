@@ -25,8 +25,27 @@
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body.auth-pending .app { visibility: hidden; }
-    .profile-link { color: inherit; text-decoration: none; cursor: pointer; }
-    .profile-link:hover .avatar { background: #d7efdf; }
+    .profile-menu-wrap { position:relative; }
+    .profile-trigger { border:0; background:transparent; color:inherit; cursor:pointer; }
+    .profile-trigger:hover .avatar, .profile-trigger[aria-expanded="true"] .avatar { background:#d7efdf; }
+    .profile-chevron { color:var(--muted); font-size:15px; margin-left:1px; }
+    .profile-dropdown { position:absolute; right:0; top:calc(100% + 12px); width:230px; padding:8px; background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 14px 38px #183d2820; z-index:50; }
+    .profile-dropdown[hidden] { display:none; }
+    .dropdown-user { padding:10px 11px 12px; border-bottom:1px solid var(--line); margin-bottom:5px; }
+    .dropdown-user strong,.dropdown-user span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .dropdown-user strong { font-size:12px; }
+    .dropdown-user span { color:var(--muted); font-size:11px; margin-top:4px; }
+    .dropdown-item { width:100%; border:0; background:transparent; color:var(--ink); text-align:left; padding:10px 11px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:12px; }
+    .dropdown-item:hover { background:var(--green-soft); }
+    .dropdown-item span { width:17px; text-align:center; color:var(--green); }
+    .dropdown-divider { height:1px; background:var(--line); margin:5px 2px; }
+    .dropdown-logout { color:#a33e36; }
+    .dropdown-logout span { color:#a33e36; }
+    .profile-details { display:flex; align-items:center; gap:18px; max-width:650px; }
+    .profile-detail-avatar { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center; border-radius:50%; background:var(--green-soft); color:var(--green); font-size:24px; font-weight:800; }
+    .profile-detail-info h3 { margin:0 0 5px; font-size:17px; }
+    .profile-detail-info p { margin:0 0 7px; color:var(--muted); font-size:12px; }
+    .profile-role { color:var(--green); font-size:11px; }
     body {
       margin: 0;
       background: var(--bg);
@@ -177,6 +196,7 @@
       .bottom-grid { grid-template-columns:1fr; }
       .planned-grid { grid-template-columns:1fr; }
       .profile-label { display:none; }
+      .profile-dropdown { right:0; width:220px; }
     }
     @media(max-width:390px) {
       .modules { grid-template-columns:1fr; }
@@ -238,7 +258,18 @@
       <div class="crumb" id="breadcrumb">Рабочее пространство / Главная</div>
       <div class="top-actions">
         <div class="today" id="today"></div>
-        <a class="profile profile-link" id="profileAction" href="login.html" aria-label="Войти в PsySpace" title="Войти в PsySpace"><div class="avatar" id="profileAvatar">П</div><span class="profile-label" id="profileLabel">Войти</span></a>
+        <div class="profile-menu-wrap" id="profileMenuWrap">
+          <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
+            <div class="avatar" id="profileAvatar">П</div><span class="profile-label" id="profileLabel">Профиль</span><span class="profile-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown" hidden>
+            <div class="dropdown-user"><strong id="dropdownUserName">Профиль</strong><span id="dropdownUserLogin"></span></div>
+            <button type="button" class="dropdown-item" data-page="profile"><span>♙</span> Профиль</button>
+            <button type="button" class="dropdown-item" data-page="settings"><span>⚙</span> Настройки</button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item dropdown-logout" id="logoutAction"><span>↪</span> Выйти</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -311,7 +342,14 @@
 
       <section class="page-view" id="page-assistant"><div class="page-intro"><h2>ИИ-помощник школьного психолога</h2><p>Будущий интеллектуальный инструмент для подготовки занятий, разработки упражнений, составления планов, памяток и черновиков документов. ИИ будет помогать специалисту, а не заменять его профессиональное решение.</p></div><div class="planned-grid"><div class="planned-item"><strong>Подготовка занятий</strong><span>Идеи и сценарии с учётом возраста, цели и продолжительности.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Методическая поддержка</strong><span>Подбор упражнений и структурирование профессиональных материалов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Документы и отчёты</strong><span>Черновики планов, памяток и аналитических текстов для проверки специалистом.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Профессиональные ограничения</strong><span>Без самостоятельной постановки диагнозов и без автоматических решений о ребёнке.</span><i class="status">Обязательное правило</i></div></div><div class="notice">До настройки защищённого ИИ-контура не вводите в запросы имена, контакты, диагнозы и другие сведения, позволяющие определить конкретного учащегося.</div></section>
 
-      <section class="page-view" id="page-settings"><div class="page-intro"><h2>Настройки кабинета</h2><p>Здесь будут находиться настройки профиля, учётных записей, ролей, безопасности и резервного копирования.</p></div><div class="planned-grid"><div class="planned-item"><strong>Профиль специалиста</strong><span>Рабочие сведения и персональные настройки интерфейса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Пользователи и роли</strong><span>Разделение доступа для психолога, администратора и других уполномоченных сотрудников.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Безопасность</strong><span>Пароли, сессии, журнал действий и политика доступа.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Резервное копирование</strong><span>Регламент создания, хранения и проверки резервных копий.</span><i class="status">Запланировано</i></div></div><div class="notice">Этот интерфейс пока является стартовым макетом. Авторизация и серверные настройки ещё не подключены.</div></section>
+      <section class="page-view" id="page-profile">
+        <div class="page-intro"><h2>Профиль пользователя</h2><p>Основные сведения об учётной записи, под которой выполнен вход в PsySpace.</p></div>
+        <div class="panel profile-details">
+          <div class="profile-detail-avatar" id="profilePageAvatar">П</div>
+          <div class="profile-detail-info"><h3 id="profilePageName">Загрузка…</h3><p id="profilePageLogin"></p><span class="profile-role" id="profilePageRole">Учётная запись PsySpace</span></div>
+        </div>
+      </section>
+      <section class="page-view" id="page-settings"><div class="page-intro"><h2>Настройки кабинета</h2><p>Здесь будут находиться настройки профиля, учётных записей, ролей, безопасности и резервного копирования.</p></div><div class="planned-grid"><div class="planned-item"><strong>Профиль специалиста</strong><span>Рабочие сведения и персональные настройки интерфейса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Пользователи и роли</strong><span>Разделение доступа для психолога, администратора и других уполномоченных сотрудников.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Безопасность</strong><span>Пароли, сессии, журнал действий и политика доступа.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Резервное копирование</strong><span>Регламент создания, хранения и проверки резервных копий.</span><i class="status">Запланировано</i></div></div><div class="notice">Разделы настроек будут подключаться по мере развития кабинета.</div></section>
 
       <div class="footer"><span>PsySpace · Психологический кабинет</span><span>Рабочая версия интерфейса · 2026</span></div>
     </div>
@@ -319,7 +357,7 @@
 </div>
 <script>
   const pageNames = {
-    home: "Главная", students: "Учащиеся и сопровождение", diagnostics: "Психодиагностика",
+    home: "Главная", profile: "Профиль пользователя", students: "Учащиеся и сопровождение", diagnostics: "Психодиагностика",
     consultations: "Консультирование", development: "Коррекционная работа",
     prevention: "Профилактика", events: "Занятия и мероприятия",
     calendar: "Планирование и календарь", documents: "Документы и журналы",
@@ -339,7 +377,28 @@
   document.getElementById("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 
   const profileAction = document.getElementById("profileAction");
+  const profileDropdown = document.getElementById("profileDropdown");
+  const profileMenuWrap = document.getElementById("profileMenuWrap");
+  const logoutAction = document.getElementById("logoutAction");
   let psyspaceCsrfToken = "";
+
+  function closeProfileMenu() {
+    profileDropdown.hidden = true;
+    profileAction.setAttribute("aria-expanded", "false");
+  }
+
+  profileAction.addEventListener("click", () => {
+    const willOpen = profileDropdown.hidden;
+    profileDropdown.hidden = !willOpen;
+    profileAction.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.addEventListener("click", event => {
+    if (!profileMenuWrap.contains(event.target)) closeProfileMenu();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeProfileMenu();
+  });
 
   async function initializePsyspaceAuth() {
     try {
@@ -356,25 +415,29 @@
       }
       psyspaceCsrfToken = data.csrf_token || "";
       const name = data.user.full_name || data.user.login || "Профиль";
+      const login = data.user.login || "";
+      const initial = Array.from(name.trim())[0] || "П";
       document.getElementById("profileLabel").textContent = name;
-      document.getElementById("profileAvatar").textContent = Array.from(name.trim())[0] || "П";
-      profileAction.href = "#logout";
-      profileAction.setAttribute("aria-label", "Выйти из PsySpace");
-      profileAction.title = "Нажмите, чтобы выйти из PsySpace";
+      document.getElementById("profileAvatar").textContent = initial;
+      document.getElementById("dropdownUserName").textContent = name;
+      document.getElementById("dropdownUserLogin").textContent = login;
+      document.getElementById("profilePageName").textContent = name;
+      document.getElementById("profilePageLogin").textContent = "Логин: " + login;
+      document.getElementById("profilePageAvatar").textContent = initial;
+      document.getElementById("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
       document.body.classList.remove("auth-pending");
     } catch (error) {
       window.location.replace("login.html?reason=connection");
     }
   }
 
-  profileAction.addEventListener("click", async event => {
-    if (profileAction.getAttribute("href") !== "#logout") return;
-    event.preventDefault();
+  logoutAction.addEventListener("click", async () => {
+    closeProfileMenu();
     if (!psyspaceCsrfToken) {
       window.location.replace("login.html?reason=session");
       return;
     }
-    profileAction.style.pointerEvents = "none";
+    logoutAction.disabled = true;
     try {
       const response = await fetch("api/auth/logout.php", {
         method: "POST",
@@ -389,7 +452,7 @@
       if (!response.ok || !data.ok) throw new Error("logout_failed");
       window.location.replace("login.html");
     } catch (error) {
-      profileAction.style.pointerEvents = "";
+      logoutAction.disabled = false;
       alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");
     }
   });
