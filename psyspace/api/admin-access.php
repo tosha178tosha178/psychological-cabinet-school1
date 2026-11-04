@@ -65,6 +65,7 @@ try {
         'support.view' => ['students.view'],
         'support.manage' => ['students.view', 'support.view'],
         'imports.run' => ['classes.view', 'students.view', 'students.create'],
+        'diagnostics.manage' => ['classes.view', 'students.view'],
     ];
     foreach ($dependencies as $permission => $required) {
         if (isset($permissionSet[$permission])) {
