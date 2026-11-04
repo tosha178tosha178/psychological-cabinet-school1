@@ -47,6 +47,17 @@ jobs:
           echo "No server files will be deliberately deleted (dangerous-clean-slate=false)."
           echo "Server config.php is excluded from upload."
 
+      - name: Set up PHP for syntax validation
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Validate PHP syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find psyspace -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
