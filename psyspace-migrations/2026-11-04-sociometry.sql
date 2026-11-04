@@ -12,8 +12,6 @@ CREATE TABLE IF NOT EXISTS sociometry_sessions (
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_public_token (public_token),
   KEY idx_sociometry_class (class_id,status),
-  CONSTRAINT fk_sociometry_session_class FOREIGN KEY (class_id) REFERENCES classes(id),
-  CONSTRAINT fk_sociometry_session_user FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sociometry_responses (
@@ -24,8 +22,6 @@ CREATE TABLE IF NOT EXISTS sociometry_responses (
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_response (session_id,student_id),
   KEY idx_sociometry_response_student (student_id),
-  CONSTRAINT fk_sociometry_response_session FOREIGN KEY (session_id) REFERENCES sociometry_sessions(id) ON DELETE CASCADE,
-  CONSTRAINT fk_sociometry_response_student FOREIGN KEY (student_id) REFERENCES students(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sociometry_choices (
@@ -36,6 +32,4 @@ CREATE TABLE IF NOT EXISTS sociometry_choices (
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_choice (response_id,question_code,chosen_student_id),
   KEY idx_sociometry_chosen_student (chosen_student_id,question_code),
-  CONSTRAINT fk_sociometry_choice_response FOREIGN KEY (response_id) REFERENCES sociometry_responses(id) ON DELETE CASCADE,
-  CONSTRAINT fk_sociometry_choice_student FOREIGN KEY (chosen_student_id) REFERENCES students(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
