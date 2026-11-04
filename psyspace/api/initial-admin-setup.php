@@ -54,9 +54,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-$host = $_SERVER['HTTP_HOST'] ?? '';
-if ($origin !== '' && !hash_equals('https://' . $host, $origin)) {
-    setup_response('Запрос отклонён.', false, 403);
+if ($origin !== '') {
+    $originParts = parse_url($origin);
+    $originScheme = is_array($originParts) ? strtolower((string)($originParts['scheme'] ?? '')) : '';
+    $originHost = is_array($originParts) ? strtolower(rtrim((string)($originParts['host'] ?? ''), '.')) : '';
+    $originPort = is_array($originParts) ? ($originParts['port'] ?? null) : null;
+
+    // Браузеры передают IDN-домены в Origin в ASCII/Punycode,
+    // тогда как HTTP_HOST на хостинге может содержать Unicode.
+    // Проверяем именно разрешённый домен PsySpace, а не сравниваем
+    // две строковые формы одного и того же IDN-адреса.
+    $allowedHosts = [
+        'xn--b1addnjtebn.xn--p1ai',
+        'древокоин.рф',
+    ];
+
+    if (
+        $originScheme !== 'https'
+        || !in_array($originHost, $allowedHosts, true)
+        || ($originPort !== null && $originPort !== 443)
+    ) {
+        setup_response('Запрос отклонён.', false, 403);
+    }
 }
 
 $input = $_POST;
