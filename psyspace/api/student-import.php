@@ -46,12 +46,12 @@ try {
 
     $map = [];
     foreach ($headers as $index => $header) {
-        $key = mb_strtolower(trim((string)$header), 'UTF-8');
+        $key = mb_strtolower(trim((string)$header));
         $key = preg_replace('/\s+/u', ' ', $key);
-        if (in_array($key, ['фио', 'ф.и.о.', 'фио учащегося', 'display_name', 'name'], true)) $map['display_name'] = $index;
-        if (in_array($key, ['дата рождения', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
-        if (in_array($key, ['пол', 'gender'], true)) $map['gender'] = $index;
-        if (in_array($key, ['заметки', 'notes'], true)) $map['notes'] = $index;
+        if (in_array($key, ['фио', 'ФИО', 'ф.и.о.', 'Ф.И.О.', 'фио учащегося', 'ФИО учащегося', 'display_name', 'name'], true)) $map['display_name'] = $index;
+        if (in_array($key, ['дата рождения', 'Дата рождения', 'ДАТА РОЖДЕНИЯ', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
+        if (in_array($key, ['пол', 'Пол', 'ПОЛ', 'gender'], true)) $map['gender'] = $index;
+        if (in_array($key, ['заметки', 'Заметки', 'ЗАМЕТКИ', 'notes'], true)) $map['notes'] = $index;
     }
     if (!isset($map['display_name'])) psyspace_json(['ok' => false, 'error' => 'name_column_required'], 400);
 
@@ -84,8 +84,13 @@ try {
             continue;
         }
         $total++;
+        if ($total > 2000) {
+            $pdo->rollBack();
+            fclose($stream);
+            psyspace_json(['ok' => false, 'error' => 'too_many_rows'], 413);
+        }
         $name = trim((string)($row[$map['display_name']] ?? ''));
-        if ($name === '' || mb_strlen($name, 'UTF-8') > 200) {
+        if ($name === '' || psyspace_text_length($name) > 200) {
             $errors++;
             continue;
         }
@@ -106,11 +111,11 @@ try {
         $gender = isset($map['gender']) ? trim((string)($row[$map['gender']] ?? '')) : '';
         if ($gender === '') $gender = 'Не указан';
         if (!in_array($gender, ['М', 'Ж', 'Не указан'], true)) {
-            $gender = mb_strtolower($gender, 'UTF-8') === 'мужской' ? 'М' :
-                (mb_strtolower($gender, 'UTF-8') === 'женский' ? 'Ж' : 'Не указан');
+            $gender = mb_strtolower($gender) === 'мужской' ? 'М' :
+                (mb_strtolower($gender) === 'женский' ? 'Ж' : 'Не указан');
         }
         $notes = isset($map['notes']) ? trim((string)($row[$map['notes']] ?? '')) : '';
-        if (mb_strlen($notes, 'UTF-8') > 10000) {
+        if (psyspace_text_length($notes) > 10000) {
             $errors++;
             continue;
         }
