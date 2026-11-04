@@ -46,7 +46,7 @@ try {
 
     $map = [];
     foreach ($headers as $index => $header) {
-        $key = mb_strtolower(trim((string)$header));
+        $key = strtolower(trim((string)$header));
         $key = preg_replace('/\s+/u', ' ', $key);
         if (in_array($key, ['фио', 'ФИО', 'ф.и.о.', 'Ф.И.О.', 'фио учащегося', 'ФИО учащегося', 'display_name', 'name'], true)) $map['display_name'] = $index;
         if (in_array($key, ['дата рождения', 'Дата рождения', 'ДАТА РОЖДЕНИЯ', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
@@ -111,8 +111,7 @@ try {
         $gender = isset($map['gender']) ? trim((string)($row[$map['gender']] ?? '')) : '';
         if ($gender === '') $gender = 'Не указан';
         if (!in_array($gender, ['М', 'Ж', 'Не указан'], true)) {
-            $gender = mb_strtolower($gender) === 'мужской' ? 'М' :
-                (mb_strtolower($gender) === 'женский' ? 'Ж' : 'Не указан');
+            $gender = in_array($gender, ['мужской', 'Мужской', 'МУЖСКОЙ'], true) ? 'М' : (in_array($gender, ['женский', 'Женский', 'ЖЕНСКИЙ'], true) ? 'Ж' : 'Не указан');
         }
         $notes = isset($map['notes']) ? trim((string)($row[$map['notes']] ?? '')) : '';
         if (psyspace_text_length($notes) > 10000) {
