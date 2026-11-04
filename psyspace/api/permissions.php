@@ -126,11 +126,13 @@ function psyspace_student_current_class_id(PDO $pdo, int $studentId): ?int
     }
 
     $stmt = $pdo->prepare(
-        'SELECT class_id
-         FROM student_class_history
-         WHERE student_id = :student_id
-           AND end_date IS NULL
-         ORDER BY id
+        'SELECT h.class_id
+         FROM student_class_history h
+         INNER JOIN students s ON s.id = h.student_id AND s.is_active = 1
+         INNER JOIN classes c ON c.id = h.class_id AND c.is_active = 1
+         WHERE h.student_id = :student_id
+           AND h.end_date IS NULL
+         ORDER BY h.id
          LIMIT 2'
     );
     $stmt->execute(['student_id' => $studentId]);
