@@ -91,13 +91,27 @@ try {
 
     if ($cleanClasses) {
         $marks = implode(',', array_fill(0, count($cleanClasses), '?'));
-        $check = $pdo->prepare("SELECT id FROM classes WHERE is_active = 1 AND id IN ($marks)");
+        $check = $pdo->prepare("SELECT id, is_active FROM classes WHERE id IN ($marks)");
         $check->execute($cleanClasses);
-        $found = array_map('intval', $check->fetchAll(PDO::FETCH_COLUMN));
-        sort($found);
-        $expected = $cleanClasses;
-        sort($expected);
-        if ($found !== $expected) psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
+        $classRows = $check->fetchAll();
+        $knownClasses = [];
+        foreach ($classRows as $row) {
+            $knownClasses[(int)$row['id']] = (int)$row['is_active'] === 1;
+        }
+        $inactiveStmt = $pdo->prepare(
+            'SELECT uca.class_id
+             FROM user_class_access uca
+             INNER JOIN classes c ON c.id = uca.class_id
+             WHERE uca.user_id = :user_id AND c.is_active = 0'
+        );
+        $inactiveStmt->execute(['user_id' => (int)$userId]);
+        $previouslyAssignedInactive = array_map('intval', $inactiveStmt->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($cleanClasses as $classId) {
+            if (!array_key_exists($classId, $knownClasses) ||
+                (!$knownClasses[$classId] && !in_array($classId, $previouslyAssignedInactive, true))) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
+            }
+        }
     }
 
     $pdo->beginTransaction();
