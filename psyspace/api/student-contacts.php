@@ -12,6 +12,7 @@ try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
     if ($method === 'GET') {
+        psyspace_require_permission($pdo, $user, 'students.view');
         psyspace_require_permission($pdo, $user, 'contacts.view');
         $studentId = filter_var($_GET['student_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
@@ -22,6 +23,7 @@ try {
         psyspace_json(['ok' => true, 'contacts' => $stmt->fetchAll()]);
     }
 
+    psyspace_require_permission($pdo, $user, 'students.view');
     psyspace_require_permission($pdo, $user, 'contacts.manage');
     psyspace_require_csrf_header();
     $input = psyspace_read_json();
