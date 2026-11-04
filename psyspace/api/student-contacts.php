@@ -36,7 +36,7 @@ try {
     } else {
         $type = $input['contact_type'] ?? '';
         $value = trim((string)($input['contact_value'] ?? ''));
-        if (!in_array($type, ['home_phone', 'parent_phone', 'other'], true) || $value === '' || mb_strlen($value, 'UTF-8') > 100) {
+        if (!in_array($type, ['home_phone', 'parent_phone', 'other'], true) || $value === '' || psyspace_text_length($value) > 100) {
             psyspace_json(['ok' => false, 'error' => 'invalid_contact'], 400);
         }
         $stmt = $pdo->prepare('INSERT INTO student_contacts (student_id, contact_type, contact_value) VALUES (:student_id, :type, :value)');
