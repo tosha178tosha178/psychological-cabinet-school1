@@ -41,17 +41,31 @@ function psyspace_start_session(): void
         psyspace_json(['ok' => false, 'error' => 'https_required'],  400);
     }
 
+    // Keep the login across browser restarts and renew it on authenticated requests.
+    // The session remains valid for up to one year unless the user explicitly logs out.
+    $sessionLifetime = 31536000;
     session_name('PSYSPACESESSID');
+    ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
+    ini_set('session.cookie_lifetime', (string)$sessionLifetime);
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => $sessionLifetime,
         'path' => '/psyspace/',
         'secure' => true,
         'httponly' => true,
         'samesite' => 'Strict',
     ]);
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
     session_start();
+
+    // Sliding expiration: refresh the persistent cookie whenever the session is used.
+    setcookie(session_name(), session_id(), [
+        'expires' => time() + $sessionLifetime,
+        'path' => '/psyspace/',
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
 }
 
 function psyspace_read_json(): array
@@ -121,16 +135,9 @@ function psyspace_require_auth(PDO $pdo): array
     psyspace_start_session();
 
     $userId = $_SESSION['psyspace_user_id'] ?? null;
-    $lastActivity = (int)($_SESSION['psyspace_last_activity'] ?? 0);
 
     if (!is_int($userId) && !(is_string($userId) && ctype_digit($userId))) {
         psyspace_json(['ok' => false, 'error' => 'unauthorized'], 401);
-    }
-
-    if ($lastActivity < 1 || (time() - $lastActivity) > 1800) {
-        $_SESSION = [];
-        session_destroy();
-        psyspace_json(['ok' => false, 'error' => 'session_expired'], 401);
     }
 
     $stmt = $pdo->prepare(
