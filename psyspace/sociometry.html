@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Социометрия · PsySpace</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#20332b;background:#f3f7f3}*{box-sizing:border-box}body{margin:0;padding:22px}.card{max-width:760px;margin:24px auto;background:#fff;border:1px solid #dce8df;border-radius:18px;padding:26px;box-shadow:0 8px 28px #183b2510}h1{margin:0 0 8px;font-size:25px}.muted{color:#63766a;line-height:1.5}.step{padding:18px 0;border-top:1px solid #e5eee7}.step h2{font-size:18px}.field{width:100%;padding:12px;border:1px solid #cbd9cf;border-radius:9px;background:white;font-size:16px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.choice{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #dce8df;border-radius:9px}.choice input{margin-top:3px}.btn{background:#286a48;color:white;border:0;border-radius:10px;padding:13px 18px;font-size:16px;cursor:pointer}.btn:disabled{opacity:.5}.status{padding:12px;border-radius:9px;background:#f1f6f2;margin:12px 0}.error{color:#9a332d}@media(max-width:560px){body{padding:8px}.card{padding:18px;margin:8px auto}.choices{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="card">
+<h1>Социометрия</h1><p id="intro" class="muted">Загрузка формы…</p>
+<div id="formArea" hidden>
+<section class="step"><h2>Сначала выбери себя</h2><label for="self">Твоё имя в списке класса</label><select id="self" class="field"><option value="">Выбери себя</option></select></section>
+<div id="questions"></div>
+<p class="muted">В каждом вопросе можно выбрать от одного до трёх одноклассников. Себя выбирать нельзя. Отвечай самостоятельно и не показывай свои ответы другим.</p>
+<button id="send" class="btn" disabled>Отправить ответы</button>
+</div><div id="status" class="status" role="status"></div>
+</main>
+<script>
+(()=>{
+const token=new URLSearchParams(location.search).get('token')||'';
+const intro=document.getElementById('intro'),area=document.getElementById('formArea'),self=document.getElementById('self'),questions=document.getElementById('questions'),send=document.getElementById('send'),status=document.getElementById('status');
+const defs=[
+['seat_positive','С кем бы ты хотел сидеть за одной партой?'],
+['seat_negative','С кем бы ты не хотел сидеть за одной партой?'],
+['birthday_positive','Кого бы ты позвал на день рождения?'],
+['birthday_negative','Кого бы ты не позвал на день рождения?']
+];let students=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function update(){const me=Number(self.value);document.querySelectorAll('.choice').forEach(el=>{const id=Number(el.dataset.studentId);el.hidden=id===me; if(id===me)el.querySelector('input').checked=false;});send.disabled=!me||defs.some(([q])=>document.querySelectorAll('input[name="'+q+'"]:checked').length<1);}
+self.addEventListener('change',update);
+async function start(){if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';status.textContent='Попроси психолога прислать актуальную ссылку.';return;}
+try{const r=await fetch('api/sociometry-public.php?token='+encodeURIComponent(token),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error();students=d.students||[];intro.textContent='Класс '+d.class_name+' · '+d.title;self.innerHTML='<option value="">Выбери себя</option>'+students.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.display_name)+'</option>').join('');
+defs.forEach(([q,label],i)=>{const section=document.createElement('section');section.className='step';const h=document.createElement('h2');h.textContent=(i+1)+'. '+label;const hint=document.createElement('p');hint.className='muted';hint.textContent='Выбери от одного до трёх человек';const grid=document.createElement('div');grid.className='choices';students.forEach(s=>{const lab=document.createElement('label');lab.className='choice';lab.dataset.studentId=String(s.id);const input=document.createElement('input');input.type='checkbox';input.name=q;input.value=String(s.id);input.addEventListener('change',()=>{const selected=Array.from(document.querySelectorAll('input[name="'+q+'"]:checked'));if(selected.length>3){input.checked=false;status.textContent='Можно выбрать не более трёх человек в одном вопросе.';}update();});const span=document.createElement('span');span.textContent=s.display_name;lab.append(input,span);grid.append(lab);});section.append(h,hint,grid);questions.append(section);});area.hidden=false;status.textContent='Пожалуйста, ответь на все четыре вопроса.';update();
+}catch(e){intro.textContent='Не удалось открыть тестирование.';status.textContent='Возможно, срок ссылки истёк или тестирование закрыто. Обратись к психологу.';}}
+send.addEventListener('click',async()=>{const studentId=Number(self.value);const answers={};defs.forEach(([q])=>answers[q]=Array.from(document.querySelectorAll('input[name="'+q+'"]:checked')).map(x=>Number(x.value)));if(!studentId||defs.some(([q])=>answers[q].length<1||answers[q].length>3)){status.textContent='Проверь выбор себя и ответы на все вопросы.';return;}send.disabled=true;try{const r=await fetch('api/sociometry-public.php',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({token,student_id:studentId,answers})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'failed');area.hidden=true;intro.textContent='Спасибо! Твои ответы сохранены.';status.textContent='Можно закрыть эту страницу.';}catch(e){status.textContent='Не удалось сохранить ответы. Проверь соединение и попробуй ещё раз.';send.disabled=false;}});
+start();
+})();
+</script></body></html>
