@@ -62,6 +62,13 @@ try {
     $skipped = 0;
     $errors = 0;
     $pdo->beginTransaction();
+    $classLock = $pdo->prepare('SELECT id FROM classes WHERE id = :id AND is_active = 1 FOR UPDATE');
+    $classLock->execute(['id' => (int)$classId]);
+    if (!$classLock->fetchColumn()) {
+        $pdo->rollBack();
+        fclose($stream);
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
     $duplicate = $pdo->prepare(
         'SELECT 1
          FROM students s
