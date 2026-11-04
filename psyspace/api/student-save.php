@@ -18,9 +18,9 @@ try {
     $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
 
     if (!in_array($action, ['create', 'update'], true) || $name === '' ||
-        mb_strlen($name, 'UTF-8') > 200 ||
+        psyspace_text_length($name) > 200 ||
         !in_array($gender, ['М', 'Ж', 'Не указан'], true) ||
-        !$classId || $classId < 1 || mb_strlen($notes, 'UTF-8') > 10000) {
+        !$classId || $classId < 1 || psyspace_text_length($notes) > 10000) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     if ($birthDate !== null && $birthDate !== '') {
