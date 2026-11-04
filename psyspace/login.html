@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b24">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Вход — PsySpace</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f3f6f3;color:#1d3028;font:15px/1.5 Arial,sans-serif}
+    .card{width:min(100%,440px);background:#fff;border:1px solid #e1e9e2;border-radius:20px;padding:30px;box-shadow:0 12px 35px #193d2b12}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+    .mark{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#c9f0d6,#78c99a);color:#143c2c;font-size:23px;font-weight:800}
+    .brand-name{font-size:21px;font-weight:750}
+    .brand-sub{font-size:10px;color:#718078;letter-spacing:1px;margin-top:2px}
+    h1{font-size:23px;margin:0 0 7px}
+    .intro{color:#718078;margin:0 0 23px;font-size:13px}
+    label{display:block;margin:16px 0 6px;font-size:13px;font-weight:650}
+    input{width:100%;padding:13px;border:1px solid #d8e2da;border-radius:10px;font:inherit;outline:none}
+    input:focus{border-color:#78b990;box-shadow:0 0 0 3px #dff1e5}
+    button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:10px;background:#247a55;color:white;font-weight:700;font-size:14px;cursor:pointer}
+    button:hover{background:#153e30}
+    button:disabled{opacity:.65;cursor:wait}
+    .error{display:none;margin-top:15px;padding:11px 13px;border-radius:10px;background:#fff0ee;color:#9b342b;font-size:12px}
+    .foot{margin-top:20px;color:#829087;font-size:11px;text-align:center}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="mark">Ψ</div>
+      <div><div class="brand-name">PsySpace</div><div class="brand-sub">ПСИХОЛОГИЧЕСКИЙ КАБИНЕТ</div></div>
+    </div>
+    <h1>Вход в кабинет</h1>
+    <p class="intro">Введите логин и пароль своей учётной записи.</p>
+    <form id="loginForm" autocomplete="on">
+      <label for="login">Логин</label>
+      <input id="login" name="login" type="text" maxlength="190" autocomplete="username" required>
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" maxlength="4096" autocomplete="current-password" required>
+      <button id="submitButton" type="submit">Войти</button>
+      <div class="error" id="errorMessage" role="alert"></div>
+    </form>
+    <div class="foot">Защищённый доступ к рабочему пространству PsySpace</div>
+  </main>
+  <script>
+    const form = document.getElementById("loginForm");
+    const button = document.getElementById("submitButton");
+    const errorBox = document.getElementById("errorMessage");
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "connection") {
+      showError("Не удалось проверить сеанс. Проверьте соединение и попробуйте войти снова.");
+    } else if (params.get("reason") === "session") {
+      showError("Сеанс завершён или требуется повторный вход.");
+    }
+
+    fetch("api/auth/me.php", { credentials: "same-origin", cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.ok) window.location.replace("index.html");
+      })
+      .catch(() => {});
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      errorBox.style.display = "none";
+      button.disabled = true;
+      button.textContent = "Проверяем данные…";
+      try {
+        const response = await fetch("api/auth/login.php", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            login: document.getElementById("login").value.trim(),
+            password: document.getElementById("password").value
+          })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          if (response.status === 401) {
+            showError("Неверный логин или пароль. Проверьте данные и попробуйте ещё раз.");
+          } else if (response.status === 403) {
+            showError("Запрос отклонён проверкой безопасности. Обновите страницу и повторите попытку.");
+          } else {
+            showError("Не удалось выполнить вход. Попробуйте позже.");
+          }
+          return;
+        }
+        window.location.replace("index.html");
+      } catch (error) {
+        showError("Не удалось связаться с сервером. Проверьте подключение.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Войти";
+      }
+    });
+  </script>
+</body>
+</html>
