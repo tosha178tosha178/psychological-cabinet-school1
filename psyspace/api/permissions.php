@@ -164,3 +164,39 @@ function psyspace_require_student_access(PDO $pdo, array $user, int $studentId):
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
 }
+
+/**
+ * Для изменяющих запросов используем CSRF-токен только из заголовка,
+ * чтобы тело JSON можно было безопасно прочитать ровно один раз.
+ */
+function psyspace_require_csrf_header(): void
+{
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $known = $_SESSION['psyspace_csrf'] ?? '';
+
+    if (
+        !is_string($provided)
+        || !is_string($known)
+        || $known === ''
+        || !hash_equals($known, $provided)
+    ) {
+        psyspace_json(['ok' => false, 'error' => 'csrf_failed'], 403);
+    }
+}
+
+/**
+ * Журнал не содержит ФИО, контактов, заметок или содержимого сопровождения.
+ */
+function psyspace_audit(PDO $pdo, array $user, string $action, string $entityType, ?int $entityId = null): void
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO audit_log (user_id, action, entity_type, entity_id)
+         VALUES (:user_id, :action, :entity_type, :entity_id)'
+    );
+    $stmt->execute([
+        'user_id' => (int)$user['id'],
+        'action' => $action,
+        'entity_type' => $entityType,
+        'entity_id' => $entityId,
+    ]);
+}
