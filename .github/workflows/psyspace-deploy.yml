@@ -24,13 +24,13 @@ jobs:
       - name: Check out PsySpace branch
         uses: actions/checkout@v4
 
-      - name: Deploy PsySpace directory over FTP
+      - name: Deploy PsySpace directory over encrypted FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.REG_FTP_SERVER }}
           username: ${{ secrets.REG_FTP_USERNAME }}
           password: ${{ secrets.REG_FTP_PASSWORD }}
-          protocol: ftp
+          protocol: ftps
           port: 21
           local-dir: ./psyspace/
           server-dir: ./
