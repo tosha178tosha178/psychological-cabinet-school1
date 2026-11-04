@@ -730,7 +730,7 @@
     loading.textContent = "Загружаем каталог…";
     wrap.append(loading);
     byId("addStudentButton").hidden = !hasPermission("students.create");
-    byId("studentImportForm").hidden = !hasPermission("imports.run");
+    byId("studentImportForm").hidden = !(hasPermission("imports.run") && hasPermission("students.create"));
     try {
       const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
       const query = byId("studentSearch").value.trim();
