@@ -783,6 +783,9 @@
     const formData = new FormData();
     formData.append("class_id",String(psyspaceSelectedClass.id));
     formData.append("csv_file",file);
+    const importButton = byId("studentImportForm").querySelector('button[type="submit"]');
+    importButton.disabled = true;
+    importButton.textContent = "Импортируем…";
     try {
       const response = await fetch("api/student-import.php",{
         method:"POST",credentials:"same-origin",cache:"no-store",
@@ -795,7 +798,17 @@
       alert("Импорт завершён. Добавлено: " + data.added_rows + "; пропущено: " + data.skipped_rows + "; ошибок: " + data.error_rows + ".");
       loadStudents();
     } catch (error) {
-      alert("Не удалось выполнить импорт. Проверьте CSV-файл и разрешения сотрудника.");
+      const messages = {
+        file_required:"Выберите CSV-файл.",
+        invalid_file:"Файл должен быть CSV не более 5 МБ.",
+        name_column_required:"В таблице не найден обязательный столбец ФИО.",
+        too_many_rows:"В одном файле допускается не более 2000 строк.",
+        forbidden:"У вас нет доступа к выбранному классу."
+      };
+      alert(messages[error.message] || "Не удалось выполнить импорт. Проверьте CSV-файл и разрешения сотрудника.");
+    } finally {
+      importButton.disabled = false;
+      importButton.textContent = "Импортировать";
     }
   });
 
@@ -818,8 +831,10 @@
     if (!psyspaceSelectedClass) return;
     psyspaceActiveStudent = null;
     byId("studentForm").reset();
+    byId("contactForm").reset();
+    byId("supportForm").reset();
+    byId("supportIdField").value = "";
     byId("studentIdField").value = "";
-    byId("studentClassField").value = String(psyspaceSelectedClass.id);
     byId("studentClassField").value = String(psyspaceSelectedClass.id);
     byId("studentDialogTitle").textContent = studentId ? "Карточка учащегося" : "Новый учащийся";
     byId("archiveStudentButton").hidden = !studentId || !hasPermission("students.archive");
