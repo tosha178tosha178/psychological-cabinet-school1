@@ -24,6 +24,9 @@
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    body.auth-pending .app { visibility: hidden; }
+    .profile-link { color: inherit; text-decoration: none; cursor: pointer; }
+    .profile-link:hover .avatar { background: #d7efdf; }
     body {
       margin: 0;
       background: var(--bg);
@@ -194,7 +197,7 @@
     @media(max-width:520px) { .plan-grid { grid-template-columns:1fr; } }
   </style>
 </head>
-<body>
+<body class="auth-pending">
 <div class="app">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
@@ -235,7 +238,7 @@
       <div class="crumb" id="breadcrumb">Рабочее пространство / Главная</div>
       <div class="top-actions">
         <div class="today" id="today"></div>
-        <div class="profile"><div class="avatar">П</div><span class="profile-label">Педагог-психолог</span></div>
+        <a class="profile profile-link" id="profileAction" href="login.html" aria-label="Войти в PsySpace" title="Войти в PsySpace"><div class="avatar" id="profileAvatar">П</div><span class="profile-label" id="profileLabel">Войти</span></a>
       </div>
     </header>
 
@@ -334,6 +337,65 @@
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   document.getElementById("mobileMenu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
   document.getElementById("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
+
+  const profileAction = document.getElementById("profileAction");
+  let psyspaceCsrfToken = "";
+
+  async function initializePsyspaceAuth() {
+    try {
+      const response = await fetch("api/auth/me.php", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !data.user) {
+        window.location.replace("login.html?reason=session");
+        return;
+      }
+      psyspaceCsrfToken = data.csrf_token || "";
+      const name = data.user.full_name || data.user.login || "Профиль";
+      document.getElementById("profileLabel").textContent = name;
+      document.getElementById("profileAvatar").textContent = Array.from(name.trim())[0] || "П";
+      profileAction.href = "#logout";
+      profileAction.setAttribute("aria-label", "Выйти из PsySpace");
+      profileAction.title = "Нажмите, чтобы выйти из PsySpace";
+      document.body.classList.remove("auth-pending");
+    } catch (error) {
+      window.location.replace("login.html?reason=connection");
+    }
+  }
+
+  profileAction.addEventListener("click", async event => {
+    if (profileAction.getAttribute("href") !== "#logout") return;
+    event.preventDefault();
+    if (!psyspaceCsrfToken) {
+      window.location.replace("login.html?reason=session");
+      return;
+    }
+    profileAction.style.pointerEvents = "none";
+    try {
+      const response = await fetch("api/auth/logout.php", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({ csrf_token: psyspaceCsrfToken })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error("logout_failed");
+      window.location.replace("login.html");
+    } catch (error) {
+      profileAction.style.pointerEvents = "";
+      alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");
+    }
+  });
+
+  initializePsyspaceAuth();
+
   document.getElementById("librarySearchBtn").addEventListener("click", () => {
     const query = document.getElementById("librarySearch").value.trim();
     alert(query ? "Поиск будет доступен после подключения библиотеки к базе данных." : "Введите название материала или тему для поиска.");
