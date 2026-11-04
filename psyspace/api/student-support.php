@@ -48,6 +48,7 @@ try {
     if ($startDate !== null && $endDate !== null && $endDate < $startDate) psyspace_json(['ok' => false, 'error' => 'invalid_date_range'], 400);
     psyspace_require_student_access($pdo, $user, (int)$studentId);
 
+    $pdo->beginTransaction();
     if ($supportId) {
         $stmt = $pdo->prepare('UPDATE student_support SET status = :status, request_type = :request_type, start_date = :start_date, end_date = :end_date WHERE id = :id AND student_id = :student_id');
         $stmt->execute([
@@ -75,8 +76,10 @@ try {
         ]);
     }
     psyspace_audit($pdo, $user, 'support.manage', 'student', (int)$studentId);
+    $pdo->commit();
     psyspace_json(['ok' => true]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('[PsySpace] Support API failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
 }
