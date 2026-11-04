@@ -31,7 +31,7 @@ try {
     $requestType = trim((string)($input['request_type'] ?? ''));
     $startDate = $input['start_date'] ?? null;
     $endDate = $input['end_date'] ?? null;
-    if (!$studentId || $studentId < 1 || !in_array($status, ['new', 'in_progress', 'completed', 'archived'], true) || mb_strlen($requestType, 'UTF-8') > 150) {
+    if (!$studentId || $studentId < 1 || !in_array($status, ['new', 'in_progress', 'completed', 'archived'], true) || psyspace_text_length($requestType) > 150) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     foreach (['startDate', 'endDate'] as $key) {
