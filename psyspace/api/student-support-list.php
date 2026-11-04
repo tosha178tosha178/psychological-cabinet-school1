@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+psyspace_require_method('GET');
+try {
+    $pdo = psyspace_db();
+    $user = psyspace_require_auth($pdo);
+    psyspace_require_permission($pdo, $user, 'students.view');
+    psyspace_require_permission($pdo, $user, 'support.view');
+
+    $search = trim((string)($_GET['q'] ?? ''));
+    if (psyspace_text_length($search) > 100) {
+        psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
+    }
+
+    $sql = "SELECT s.id, s.display_name, s.birth_date, s.gender,
+                   h.class_id, c.name AS class_name,
+                   ss.id AS support_id, ss.status, ss.request_type,
+                   ss.start_date, ss.end_date
+            FROM student_support ss
+            INNER JOIN students s ON s.id = ss.student_id AND s.is_active = 1
+            INNER JOIN student_class_history h ON h.student_id = s.id AND h.end_date IS NULL
+            INNER JOIN classes c ON c.id = h.class_id AND c.is_active = 1
+            WHERE ss.status IN ('new', 'in_progress')
+              AND ss.id = (
+                SELECT MAX(ss2.id) FROM student_support ss2
+                WHERE ss2.student_id = s.id AND ss2.status IN ('new', 'in_progress')
+              )";
+    $params = [];
+    if (!psyspace_is_admin($user)) {
+        $sql .= ' AND EXISTS (
+            SELECT 1 FROM user_class_access a
+            WHERE a.user_id = :user_id AND a.class_id = h.class_id
+        )';
+        $params['user_id'] = (int)$user['id'];
+    }
+    if ($search !== '') {
+        $sql .= ' AND (s.display_name LIKE :search_name OR c.name LIKE :search_class OR ss.request_type LIKE :search_type)';
+        $like = '%' . $search . '%';
+        $params['search_name'] = $like;
+        $params['search_class'] = $like;
+        $params['search_type'] = $like;
+    }
+    $sql .= ' ORDER BY c.name, s.display_name, ss.id DESC LIMIT 300';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $items = $stmt->fetchAll();
+
+    psyspace_audit($pdo, $user, 'support.list', 'class', null);
+    psyspace_json(['ok' => true, 'students' => $items]);
+} catch (Throwable $e) {
+    error_log('[PsySpace] Support list failure: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
