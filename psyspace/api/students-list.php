@@ -16,7 +16,7 @@ try {
     if ($classId !== null) psyspace_require_class_access($pdo, $user, (int)$classId);
 
     $search = trim((string)($_GET['q'] ?? ''));
-    if (mb_strlen($search, 'UTF-8') > 100) psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
+    if (psyspace_text_length($search) > 100) psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
 
     $sql = 'SELECT s.id, s.display_name, s.birth_date, s.gender, h.class_id, c.name AS class_name
             FROM students s
