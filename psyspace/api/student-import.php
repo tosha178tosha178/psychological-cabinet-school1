@@ -8,6 +8,8 @@ try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
     psyspace_require_csrf_header();
+    psyspace_require_permission($pdo, $user, 'classes.view');
+    psyspace_require_permission($pdo, $user, 'students.create');
     psyspace_require_permission($pdo, $user, 'imports.run');
 
     $classId = filter_var($_POST['class_id'] ?? null, FILTER_VALIDATE_INT);
