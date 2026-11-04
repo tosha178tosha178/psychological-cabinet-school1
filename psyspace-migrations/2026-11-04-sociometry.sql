@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS sociometry_sessions (
   expires_at DATETIME NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_public_token (public_token),
-  KEY idx_sociometry_class (class_id,status),
+  KEY idx_sociometry_class (class_id,status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sociometry_responses (
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS sociometry_responses (
   submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_response (session_id,student_id),
-  KEY idx_sociometry_response_student (student_id),
+  KEY idx_sociometry_response_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS sociometry_choices (
@@ -31,5 +31,5 @@ CREATE TABLE IF NOT EXISTS sociometry_choices (
   chosen_student_id BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_sociometry_choice (response_id,question_code,chosen_student_id),
-  KEY idx_sociometry_chosen_student (chosen_student_id,question_code),
+  KEY idx_sociometry_chosen_student (chosen_student_id,question_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
