@@ -498,7 +498,15 @@
                 <button class="primary-btn" type="submit">Создать сотрудника</button>
               </form>
             </div>
-            <div class="admin-panel"><h3>Журнал действий</h3><p>Последние операции в кабинете. Содержимое карточек учащихся и контакты в журнал не записываются.</p><div id="auditList" class="mini-list"></div></div>
+            <div class="admin-panel"><h3>Классы и учебный год</h3><p>Добавляйте классы, открывайте или закрывайте их для работы. Класс с активными учащимися нельзя архивировать.</p>
+              <form id="createClassForm" class="inline-form">
+                <div class="form-field"><label for="newClassName">Название класса</label><input id="newClassName" maxlength="50" placeholder="5А" required></div>
+                <div class="form-field"><label for="newClassYear">Учебный год</label><input id="newClassYear" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" value="2026-2027" required></div>
+                <button class="secondary-btn" type="submit">Добавить класс</button>
+              </form>
+              <div id="adminClassList" class="mini-list"></div>
+            </div>
+                        <div class="admin-panel"><h3>Журнал действий</h3><p>Последние операции в кабинете. Содержимое карточек учащихся и контакты в журнал не записываются.</p><div id="auditList" class="mini-list"></div></div>
           </div>
         </div>
       </section>
@@ -1054,6 +1062,7 @@
       });
       if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
       renderAdminChecks();
+      renderAdminClasses();
       loadAudit();
       setStatus("adminAccessStatus","Пользователей: " + psyspaceAdminData.users.length + " · классов: " + psyspaceAdminData.classes.length);
     } catch (error) {
@@ -1106,6 +1115,55 @@
       toggle.dataset.userId = String(user.id);
     }
   }
+
+  function renderAdminClasses() {
+    if (!psyspaceAdminData) return;
+    const list = byId("adminClassList");
+    list.replaceChildren();
+    (psyspaceAdminData.classes || []).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "mini-row";
+      const title = document.createElement("strong");
+      title.textContent = item.name + " · " + item.academic_year;
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = Number(item.is_active) ? "danger-btn" : "secondary-btn";
+      action.textContent = Number(item.is_active) ? "Закрыть" : "Открыть";
+      action.addEventListener("click",async () => {
+        const nextAction = Number(item.is_active) ? "deactivate" : "activate";
+        if (!confirm(nextAction === "deactivate" ? "Закрыть класс? Это возможно только если в нём нет активных учащихся." : "Снова открыть класс?")) return;
+        try {
+          await apiRequest("api/admin-classes.php",{method:"PATCH",body:JSON.stringify({class_id:Number(item.id),action:nextAction})});
+          await loadAdminPanel();
+        } catch (error) {
+          alert(error.status === 409 ? "Класс нельзя закрыть, пока в нём числятся активные учащиеся." : "Не удалось изменить статус класса.");
+        }
+      });
+      row.append(title,action);
+      list.append(row);
+    });
+    if (!psyspaceAdminData.classes.length) {
+      const empty = document.createElement("div");
+      empty.className = "data-status";
+      empty.textContent = "Классы ещё не добавлены.";
+      list.append(empty);
+    }
+  }
+
+  byId("createClassForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    try {
+      await apiRequest("api/admin-classes.php",{method:"POST",body:JSON.stringify({
+        name:byId("newClassName").value.trim(),
+        academic_year:byId("newClassYear").value.trim()
+      })});
+      byId("newClassName").value = "";
+      await loadAdminPanel();
+      alert("Класс добавлен. Теперь назначьте его сотрудникам при необходимости.");
+    } catch (error) {
+      alert(error.status === 409 ? "Такой класс уже есть в выбранном учебном году." : "Не удалось добавить класс. Проверьте название и формат учебного года.");
+    }
+  });
 
   byId("adminUserSelect").addEventListener("change",renderAdminChecks);
   byId("saveAccessButton").addEventListener("click",async () => {
