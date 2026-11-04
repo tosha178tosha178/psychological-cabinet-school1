@@ -66,7 +66,7 @@ try {
          INNER JOIN student_class_history h ON h.student_id = s.id AND h.end_date IS NULL
          WHERE s.is_active = 1 AND h.class_id = :class_id
            AND s.display_name = :display_name
-           AND ((s.birth_date IS NULL AND :birth_date IS NULL) OR s.birth_date = :birth_date)
+           AND ((s.birth_date IS NULL AND :birth_date_null IS NULL) OR s.birth_date = :birth_date_match)
          LIMIT 1'
     );
     $insertStudent = $pdo->prepare(
@@ -118,7 +118,8 @@ try {
         $duplicate->execute([
             'class_id' => (int)$classId,
             'display_name' => $name,
-            'birth_date' => $birthDate
+            'birth_date_null' => $birthDate,
+            'birth_date_match' => $birthDate
         ]);
         if ($duplicate->fetchColumn()) {
             $skipped++;
@@ -143,7 +144,7 @@ try {
     );
     $log->execute([
         'user_id' => (int)$user['id'],
-        'source_name' => mb_substr(basename((string)$file['name']), 0, 255, 'UTF-8'),
+        'source_name' => 'CSV import',
         'total_rows' => $total,
         'added_rows' => $added,
         'skipped_rows' => $skipped,
