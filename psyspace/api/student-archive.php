@@ -2,11 +2,55 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
-psyspace_require_method('POST');
-psyspace_check_same_origin();
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST');
+    psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+}
+if ($method === 'POST') psyspace_check_same_origin();
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+
+    if ($method === 'GET') {
+        psyspace_require_permission($pdo, $user, 'students.view');
+        psyspace_require_permission($pdo, $user, 'students.archive');
+        $search = trim((string)($_GET['q'] ?? ''));
+        if (psyspace_text_length($search) > 100) {
+            psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
+        }
+        $sql = 'SELECT s.id, s.display_name, s.birth_date, s.gender,
+                       h.class_id, c.name AS class_name, h.end_date AS archived_on
+                FROM students s
+                INNER JOIN student_class_history h ON h.student_id = s.id
+                INNER JOIN classes c ON c.id = h.class_id
+                WHERE s.is_active = 0
+                  AND h.id = (
+                    SELECT MAX(h2.id) FROM student_class_history h2
+                    WHERE h2.student_id = s.id
+                  )';
+        $params = [];
+        if (!psyspace_is_admin($user)) {
+            $sql .= ' AND EXISTS (
+                SELECT 1 FROM user_class_access a
+                WHERE a.user_id = :user_id AND a.class_id = h.class_id
+            )';
+            $params['user_id'] = (int)$user['id'];
+        }
+        if ($search !== '') {
+            $sql .= ' AND (s.display_name LIKE :search OR c.name LIKE :search_class)';
+            $like = '%' . $search . '%';
+            $params['search'] = $like;
+            $params['search_class'] = $like;
+        }
+        $sql .= ' ORDER BY h.end_date DESC, s.display_name LIMIT 300';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $students = $stmt->fetchAll();
+        psyspace_audit($pdo, $user, 'students.archive.list', 'class', null);
+        psyspace_json(['ok' => true, 'students' => $students]);
+    }
+
     psyspace_require_csrf_header();
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
