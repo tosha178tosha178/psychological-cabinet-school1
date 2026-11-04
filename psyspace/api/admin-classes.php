@@ -43,6 +43,14 @@ try {
     $check->execute(['id' => (int)$classId]);
     if (!$check->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
 
+    $pdo->beginTransaction();
+    $lockClass = $pdo->prepare('SELECT id FROM classes WHERE id = :id FOR UPDATE');
+    $lockClass->execute(['id' => (int)$classId]);
+    if (!$lockClass->fetchColumn()) {
+        $pdo->rollBack();
+        psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
+    }
+
     if ($action === 'deactivate') {
         $students = $pdo->prepare(
             'SELECT COUNT(*)
@@ -51,11 +59,13 @@ try {
              WHERE s.is_active = 1 AND h.class_id = :class_id'
         );
         $students->execute(['class_id' => (int)$classId]);
-        if ((int)$students->fetchColumn() > 0) psyspace_json(['ok' => false, 'error' => 'class_has_active_students'], 409);
+        if ((int)$students->fetchColumn() > 0) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'class_has_active_students'], 409);
+        }
     }
 
     $active = $action === 'activate' ? 1 : 0;
-    $pdo->beginTransaction();
     $stmt = $pdo->prepare('UPDATE classes SET is_active = :active WHERE id = :id');
     $stmt->execute(['active' => $active, 'id' => (int)$classId]);
     psyspace_audit($pdo, $admin, 'class.' . $action, 'class', (int)$classId);
