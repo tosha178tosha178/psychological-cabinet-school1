@@ -11,6 +11,7 @@ try {
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
+    psyspace_require_permission($pdo, $user, 'students.view');
     psyspace_require_permission($pdo, $user, 'students.archive');
     psyspace_require_student_access($pdo, $user, (int)$studentId);
     $pdo->beginTransaction();
