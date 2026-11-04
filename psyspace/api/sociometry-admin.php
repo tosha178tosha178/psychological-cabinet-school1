@@ -31,14 +31,21 @@ try{
      INNER JOIN students chosen ON chosen.id=ch.chosen_student_id
      WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name'
    );$choices->execute(['id'=>(int)$sessionId]);
-   $byResponse=[];
-   foreach($choices->fetchAll() as $choice)$byResponse[(int)$choice['response_id']][$choice['question_code']][]=['student_id'=>(int)$choice['chosen_student_id'],'name'=>$choice['chosen_name']];
+   $byResponse=[];$summary=[];
+   foreach($choices->fetchAll() as $choice){
+    $responseKey=(int)$choice['response_id'];$question=$choice['question_code'];$studentKey=(int)$choice['chosen_student_id'];
+    $byResponse[$responseKey][$question][]=['student_id'=>$studentKey,'name'=>$choice['chosen_name']];
+    if(!isset($summary[$question][$studentKey]))$summary[$question][$studentKey]=['student_id'=>$studentKey,'name'=>$choice['chosen_name'],'count'=>0];
+    $summary[$question][$studentKey]['count']++;
+   }
    foreach($rows as &$row){$row['answers']=[];foreach(['seat_positive','seat_negative','birthday_positive','birthday_negative'] as $q)$row['answers'][$q]=$byResponse[(int)$row['id']][$q]??[];}
    unset($row);
+   foreach($summary as $question=>&$items){$items=array_values($items);usort($items,static fn($a,$b)=>$b['count']<=>$a['count']);}
+   unset($items);
    $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
    $count->execute(['class_id'=>(int)$classId]);
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
-   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'responses'=>$rows]);
+   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'summary'=>$summary,'responses'=>$rows]);
   }
   $stmt=$pdo->prepare(
    'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.public_token,
