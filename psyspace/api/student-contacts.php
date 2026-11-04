@@ -33,13 +33,14 @@ try {
     $pdo->beginTransaction();
     if (($input['action'] ?? 'add') === 'delete') {
         $contactId = filter_var($input['contact_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!$contactId || $contactId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_contact'], 400);
+        if (!$contactId || $contactId < 1) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'invalid_contact'], 400); }
         $stmt = $pdo->prepare('DELETE FROM student_contacts WHERE id = :contact_id AND student_id = :student_id');
         $stmt->execute(['contact_id' => (int)$contactId, 'student_id' => (int)$studentId]);
     } else {
         $type = $input['contact_type'] ?? '';
         $value = trim((string)($input['contact_value'] ?? ''));
         if (!in_array($type, ['home_phone', 'parent_phone', 'other'], true) || $value === '' || psyspace_text_length($value) > 100) {
+            $pdo->rollBack();
             psyspace_json(['ok' => false, 'error' => 'invalid_contact'], 400);
         }
         $stmt = $pdo->prepare('INSERT INTO student_contacts (student_id, contact_type, contact_value) VALUES (:student_id, :type, :value)');
