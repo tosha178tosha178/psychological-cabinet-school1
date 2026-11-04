@@ -558,6 +558,7 @@
 
   function showPage(name) {
     if (!pageNames[name]) return;
+    if (name === "audit" && !hasPermission("audit.view")) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
     if (name === "students" && (!hasPermission("classes.view") || !hasPermission("students.view"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
@@ -567,7 +568,7 @@
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
     if (name === "settings") loadAdminPanel();
-    if (name === "audit" && !hasPermission("audit.view")) return;\n    if (name === "audit") loadAudit("auditPageList");
+    if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
   }
 
