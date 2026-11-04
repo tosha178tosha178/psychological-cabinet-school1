@@ -29,6 +29,7 @@ try {
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     $supportId = filter_var($input['support_id'] ?? null, FILTER_VALIDATE_INT);
+    if (isset($input['support_id']) && $input['support_id'] !== null && $input['support_id'] !== '' && (!$supportId || $supportId < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_support'], 400);
     $status = $input['status'] ?? 'new';
     $requestType = trim((string)($input['request_type'] ?? ''));
     $startDate = $input['start_date'] ?? null;
@@ -62,7 +63,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $check = $pdo->prepare('SELECT 1 FROM student_support WHERE id = :id AND student_id = :student_id');
             $check->execute(['id' => (int)$supportId, 'student_id' => (int)$studentId]);
-            if (!$check->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
+            if (!$check->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'not_found'], 404); }
         }
     } else {
         $stmt = $pdo->prepare('INSERT INTO student_support (student_id, status, request_type, start_date, end_date, responsible_user_id) VALUES (:student_id, :status, :request_type, :start_date, :end_date, :responsible_user_id)');
