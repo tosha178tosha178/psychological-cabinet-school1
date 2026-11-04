@@ -419,6 +419,10 @@
             <div class="form-field"><label for="studentNotesField">Рабочие заметки</label><textarea id="studentNotesField" maxlength="10000"></textarea></div>
             <div class="admin-actions"><button class="primary-btn" id="saveStudentButton" type="submit">Сохранить</button><button class="danger-btn" id="archiveStudentButton" type="button" hidden>Архивировать учащегося</button></div>
           </form>
+          <div class="dialog-section" id="transferControls" hidden>
+            <h3>Перевод в другой класс</h3>
+            <div class="inline-form"><div class="form-field"><label for="transferClassSelect">Новый класс</label><select id="transferClassSelect"></select></div><button class="secondary-btn" id="transferStudentButton" type="button">Перевести</button></div>
+          </div>
           <div class="dialog-section" id="contactsSection" hidden>
             <h3>Контактные данные</h3><div id="contactsList" class="mini-list"></div>
             <form id="contactForm" class="inline-form">
@@ -808,6 +812,17 @@
     byId("contactsList").replaceChildren();
     byId("supportList").replaceChildren();
     byId("studentDialog").hidden = false;
+    byId("transferControls").hidden = !studentId || !hasPermission("students.update");
+    byId("transferClassSelect").replaceChildren();
+    if (studentId && hasPermission("students.update")) {
+      psyspaceClasses.filter(item => Number(item.id) !== Number(psyspaceSelectedClass.id)).forEach(item => {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = item.name;
+        byId("transferClassSelect").append(option);
+      });
+      if (!byId("transferClassSelect").options.length) byId("transferControls").hidden = true;
+    }
 
     if (studentId) {
       try {
@@ -853,6 +868,22 @@
       alert(error.status === 403 ? "Недостаточно прав для сохранения." : "Не удалось сохранить карточку. Проверьте заполнение полей.");
     } finally {
       byId("saveStudentButton").disabled = false;
+    }
+  });
+
+  byId("transferStudentButton").addEventListener("click",async () => {
+    if (!psyspaceActiveStudent) return;
+    const targetClassId = Number(byId("transferClassSelect").value);
+    if (!targetClassId || !confirm("Перевести учащегося в выбранный класс? История классов сохранится.")) return;
+    try {
+      await apiRequest("api/student-transfer.php",{method:"POST",body:JSON.stringify({
+        student_id:Number(psyspaceActiveStudent.id),class_id:targetClassId
+      })});
+      closeStudentDialog();
+      await loadStudents();
+      alert("Учащийся переведён. История классов сохранена.");
+    } catch (error) {
+      alert("Не удалось выполнить перевод. Проверьте доступ к обоим классам.");
     }
   });
 
