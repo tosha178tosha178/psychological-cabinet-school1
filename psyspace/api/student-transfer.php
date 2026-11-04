@@ -43,7 +43,7 @@ try {
     sort($lockIds);
     $classLocks = $pdo->prepare('SELECT id FROM classes WHERE id IN (?, ?) AND is_active = 1 ORDER BY id FOR UPDATE');
     $classLocks->execute($lockIds);
-    if (count($classLocks->fetchAll()) !== 2 || !psyspace_user_has_class_access($pdo, $user, (int)$current[0]['class_id'])) {
+    if (count($classLocks->fetchAll()) !== 2 || !psyspace_user_has_class_access($pdo, $user, (int)$current[0]['class_id']) || !psyspace_user_has_class_access($pdo, $user, (int)$targetClassId)) {
         $pdo->rollBack();
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
