@@ -30,6 +30,7 @@ try {
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
     psyspace_require_student_access($pdo, $user, (int)$studentId);
+    $pdo->beginTransaction();
     if (($input['action'] ?? 'add') === 'delete') {
         $contactId = filter_var($input['contact_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$contactId || $contactId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_contact'], 400);
@@ -45,8 +46,10 @@ try {
         $stmt->execute(['student_id' => (int)$studentId, 'type' => $type, 'value' => $value]);
     }
     psyspace_audit($pdo, $user, 'contacts.manage', 'student', (int)$studentId);
+    $pdo->commit();
     psyspace_json(['ok' => true]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('[PsySpace] Contacts API failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
 }
