@@ -398,6 +398,11 @@
           <input class="search" id="studentSearch" placeholder="Поиск по ФИО…" aria-label="Поиск учащихся">
           <button class="primary-btn" id="addStudentButton" type="button" hidden>Добавить учащегося</button>
         </div>
+        <form id="studentImportForm" class="admin-panel" hidden>
+          <h3>Импорт списка из CSV</h3>
+          <p>Файл CSV до 5 МБ. Столбцы: ФИО (обязательно), Дата рождения, Пол, Заметки. Поддерживаются разделители ; и ,; кодировки UTF-8 и Windows-1251. Дубли в выбранном классе будут пропущены.</p>
+          <div class="inline-form"><div class="form-field"><label for="studentCsvFile">CSV-файл</label><input id="studentCsvFile" type="file" accept=".csv,text/csv" required></div><button class="secondary-btn" type="submit">Импортировать</button></div>
+        </form>
         <div class="data-table-wrap" id="studentsTableWrap"><div class="data-status" id="studentsListStatus">Выберите класс.</div></div>
       </section>
       <div class="student-overlay" id="studentDialog" hidden>
@@ -705,6 +710,7 @@
     loading.textContent = "Загружаем каталог…";
     wrap.append(loading);
     byId("addStudentButton").hidden = !hasPermission("students.create");
+    byId("studentImportForm").hidden = !hasPermission("imports.run");
     try {
       const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
       const query = byId("studentSearch").value.trim();
@@ -747,6 +753,30 @@
       wrap.replaceChildren(message);
     }
   }
+
+  byId("studentImportForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    if (!psyspaceSelectedClass) return;
+    const file = byId("studentCsvFile").files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("class_id",String(psyspaceSelectedClass.id));
+    formData.append("csv_file",file);
+    try {
+      const response = await fetch("api/student-import.php",{
+        method:"POST",credentials:"same-origin",cache:"no-store",
+        headers:{"Accept":"application/json","X-CSRF-TOKEN":psyspaceCsrfToken},
+        body:formData
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "import_failed");
+      byId("studentImportForm").reset();
+      alert("Импорт завершён. Добавлено: " + data.added_rows + "; пропущено: " + data.skipped_rows + "; ошибок: " + data.error_rows + ".");
+      loadStudents();
+    } catch (error) {
+      alert("Не удалось выполнить импорт. Проверьте CSV-файл и разрешения сотрудника.");
+    }
+  });
 
   byId("studentSearch").addEventListener("keydown",event => {
     if (event.key === "Enter") loadStudents();
