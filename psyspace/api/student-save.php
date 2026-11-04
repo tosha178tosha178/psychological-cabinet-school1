@@ -32,6 +32,7 @@ try {
     psyspace_require_class_access($pdo, $user, (int)$classId);
 
     if ($action === 'create') {
+        psyspace_require_permission($pdo, $user, 'classes.view');
         psyspace_require_permission($pdo, $user, 'students.create');
         $pdo->beginTransaction();
         $stmt = $pdo->prepare('INSERT INTO students (display_name, birth_date, gender, is_active, notes) VALUES (:name, :birth_date, :gender, 1, :notes)');
@@ -49,6 +50,7 @@ try {
         psyspace_json(['ok' => true, 'student_id' => $studentId], 201);
     }
 
+    psyspace_require_permission($pdo, $user, 'students.view');
     psyspace_require_permission($pdo, $user, 'students.update');
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
