@@ -40,6 +40,20 @@ jobs:
           test -f psyspace/api/auth/login.php
           test -f psyspace/api/auth/me.php
           test -f psyspace/api/auth/logout.php
+          test -f psyspace/api/permissions.php
+          test -f psyspace/api/my-access.php
+          test -f psyspace/api/classes-list.php
+          test -f psyspace/api/admin-access.php
+          test -f psyspace/api/admin-users.php
+          test -f psyspace/api/students-list.php
+          test -f psyspace/api/student-item.php
+          test -f psyspace/api/student-save.php
+          test -f psyspace/api/student-archive.php
+          test -f psyspace/api/student-transfer.php
+          test -f psyspace/api/student-contacts.php
+          test -f psyspace/api/student-support.php
+          test -f psyspace/api/student-import.php
+          test -f psyspace/api/audit-list.php
           test -f psyspace/api/.htaccess
           test ! -f psyspace/api/config.php
           echo "Source folder: psyspace/"
@@ -57,6 +71,19 @@ jobs:
         run: |
           set -euo pipefail
           find psyspace -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Validate inline JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('psyspace/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          if (scripts.length !== 1) throw new Error('Expected one inline application script');
+          fs.writeFileSync('/tmp/psyspace-inline.js', scripts[0][1]);
+          NODE
+          node --check /tmp/psyspace-inline.js
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
