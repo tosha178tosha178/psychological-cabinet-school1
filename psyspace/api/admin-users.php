@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['POST', 'PATCH'], true)) {
+    header('Allow: POST, PATCH');
+    psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+}
+psyspace_check_same_origin();
+try {
+    $pdo = psyspace_db();
+    $admin = psyspace_require_auth($pdo);
+    if (!psyspace_is_admin($admin)) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    psyspace_require_csrf_header();
+    $input = psyspace_read_json();
+
+    if ($method === 'POST') {
+        $login = trim((string)($input['login'] ?? ''));
+        $fullName = trim((string)($input['full_name'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+        $role = $input['role'] ?? 'psychologist';
+        if (!preg_match('/^[A-Za-z0-9._-]{3,100}$/', $login) ||
+            $fullName === '' || mb_strlen($fullName, 'UTF-8') > 200 ||
+            strlen($password) < 14 || strlen($password) > 4096 ||
+            !in_array($role, ['psychologist', 'assistant'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_user_data'], 400);
+        }
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare('INSERT INTO users (login, password_hash, full_name, role, is_active) VALUES (:login, :password_hash, :full_name, :role, 1)');
+        try {
+            $stmt->execute(['login' => $login, 'password_hash' => $hash, 'full_name' => $fullName, 'role' => $role]);
+        } catch (PDOException $e) {
+            if ((string)$e->getCode() === '23000') psyspace_json(['ok' => false, 'error' => 'login_exists'], 409);
+            throw $e;
+        }
+        $newId = (int)$pdo->lastInsertId();
+        psyspace_audit($pdo, $admin, 'user.create', 'user', $newId);
+        psyspace_json(['ok' => true, 'user_id' => $newId], 201);
+    }
+
+    $targetId = filter_var($input['user_id'] ?? null, FILTER_VALIDATE_INT);
+    $action = $input['action'] ?? '';
+    if (!$targetId || $targetId < 1 || !in_array($action, ['activate', 'deactivate'], true)) {
+        psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+    }
+    if ((int)$targetId === (int)$admin['id']) {
+        psyspace_json(['ok' => false, 'error' => 'cannot_change_own_account'], 400);
+    }
+    $targetStmt = $pdo->prepare('SELECT id, role FROM users WHERE id = :id LIMIT 1');
+    $targetStmt->execute(['id' => (int)$targetId]);
+    $target = $targetStmt->fetch();
+    if (!$target || $target['role'] === 'admin') psyspace_json(['ok' => false, 'error' => 'target_not_manageable'], 400);
+
+    $active = $action === 'activate' ? 1 : 0;
+    $stmt = $pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id');
+    $stmt->execute(['active' => $active, 'id' => (int)$targetId]);
+    psyspace_audit($pdo, $admin, 'user.' . $action, 'user', (int)$targetId);
+    psyspace_json(['ok' => true]);
+} catch (Throwable $e) {
+    error_log('[PsySpace] User administration failure: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
