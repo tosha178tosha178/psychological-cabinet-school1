@@ -51,7 +51,7 @@ try {
     foreach ($headers as $index => $header) {
         $key = strtolower(trim((string)$header));
         $key = preg_replace('/\s+/u', ' ', $key);
-        if (in_array($key, ['фио', 'ФИО', 'ф.и.о.', 'Ф.И.О.', 'фио учащегося', 'ФИО учащегося', 'display_name', 'name'], true)) $map['display_name'] = $index;
+        if (in_array($key, ['фио', 'ФИО', 'ф.и.о.', 'Ф.И.О.', 'фио учащегося', 'ФИО учащегося', 'имя на экране', 'Имя на экране', 'display_name', 'name'], true)) $map['display_name'] = $index;
         if (in_array($key, ['дата рождения', 'Дата рождения', 'ДАТА РОЖДЕНИЯ', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
         if (in_array($key, ['пол', 'Пол', 'ПОЛ', 'gender'], true)) $map['gender'] = $index;
         if (in_array($key, ['заметки', 'Заметки', 'ЗАМЕТКИ', 'notes'], true)) $map['notes'] = $index;
