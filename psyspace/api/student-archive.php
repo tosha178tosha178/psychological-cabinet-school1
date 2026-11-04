@@ -24,6 +24,7 @@ try {
     $pdo->commit();
     psyspace_json(['ok' => true]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('[PsySpace] Student archive failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
 }
