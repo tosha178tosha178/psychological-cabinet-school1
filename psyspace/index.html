@@ -495,75 +495,122 @@
 </div>
 <script>
   const pageNames = {
-    home: "Главная", profile: "Профиль пользователя", students: "Учащиеся и сопровождение", "class-5a": "Класс 5А", "class-5b": "Класс 5Б", "class-6a": "Класс 6А", "class-6b": "Класс 6Б", "class-7a": "Класс 7А", "class-7b": "Класс 7Б", "class-8a": "Класс 8А", "class-8b": "Класс 8Б", "class-9a": "Класс 9А", "class-9b": "Класс 9Б", "class-10": "Класс 10", "class-11": "Класс 11", diagnostics: "Психодиагностика",
-    consultations: "Консультирование", development: "Коррекционная работа",
-    prevention: "Профилактика", events: "Занятия и мероприятия",
-    calendar: "Планирование и календарь", documents: "Документы и журналы",
-    reports: "Отчётность и аналитика", library: "Методическая библиотека",
-    assistant: "ИИ-помощник", settings: "Настройки кабинета"
+    home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
+    "class-catalog":"Каталог класса", diagnostics:"Психодиагностика", consultations:"Консультирование",
+    development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
+    calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
+    library:"Методическая библиотека", assistant:"ИИ-помощник", settings:"Настройки кабинета"
   };
+
+  let psyspaceCsrfToken = "";
+  let psyspaceCurrentUser = null;
+  let psyspaceAccess = {permissions:[], class_ids:[]};
+  let psyspaceClasses = [];
+  let psyspaceSelectedClass = null;
+  let psyspaceActiveStudent = null;
+  let psyspaceAdminData = null;
+
+  const byId = id => document.getElementById(id);
+  const hasPermission = code => psyspaceCurrentUser && psyspaceCurrentUser.role === "admin"
+    ? true : psyspaceAccess.permissions.includes(code);
+
+  async function apiRequest(url, options = {}) {
+    const headers = Object.assign({"Accept":"application/json"}, options.headers || {});
+    const method = (options.method || "GET").toUpperCase();
+    if (["POST","PUT","PATCH","DELETE"].includes(method)) {
+      headers["Content-Type"] = "application/json";
+      headers["X-CSRF-TOKEN"] = psyspaceCsrfToken;
+    }
+    const response = await fetch(url, Object.assign({
+      credentials:"same-origin", cache:"no-store", headers
+    }, options));
+    let data = {};
+    try { data = await response.json(); } catch (e) {}
+    if (!response.ok || !data.ok) {
+      const error = new Error(data.error || "request_failed");
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
   function showPage(name) {
     if (!pageNames[name]) return;
+    if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
+    if (name === "students" && (!hasPermission("classes.view") || !hasPermission("students.view"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
-    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === (name.startsWith("class-") ? "students" : name)));
-    document.getElementById("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name];
-    document.getElementById("sidebar").classList.remove("open");
-    window.scrollTo({top: 0, behavior: "smooth"});
+    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === name));
+    byId("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name];
+    byId("sidebar").classList.remove("open");
+    window.scrollTo({top:0, behavior:"smooth"});
+    if (name === "students") loadClasses();
+    if (name === "settings") loadAdminPanel();
+    if (name === "class-catalog") loadStudents();
   }
-  document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
-  document.getElementById("mobileMenu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
-  document.getElementById("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date());
 
-  const profileAction = document.getElementById("profileAction");
-  const profileDropdown = document.getElementById("profileDropdown");
-  const profileMenuWrap = document.getElementById("profileMenuWrap");
-  const logoutAction = document.getElementById("logoutAction");
-  let psyspaceCsrfToken = "";
+  document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
+  byId("mobileMenu").addEventListener("click", () => byId("sidebar").classList.toggle("open"));
+  byId("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+
+  const profileAction = byId("profileAction");
+  const profileDropdown = byId("profileDropdown");
+  const profileMenuWrap = byId("profileMenuWrap");
+  const logoutAction = byId("logoutAction");
 
   function closeProfileMenu() {
     profileDropdown.hidden = true;
-    profileAction.setAttribute("aria-expanded", "false");
+    profileAction.setAttribute("aria-expanded","false");
   }
-
   profileAction.addEventListener("click", () => {
     const willOpen = profileDropdown.hidden;
     profileDropdown.hidden = !willOpen;
-    profileAction.setAttribute("aria-expanded", String(willOpen));
+    profileAction.setAttribute("aria-expanded",String(willOpen));
   });
-
   document.addEventListener("click", event => {
     if (!profileMenuWrap.contains(event.target)) closeProfileMenu();
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeProfileMenu();
+    if (event.key === "Escape") {
+      closeProfileMenu();
+      closeStudentDialog();
+    }
   });
+
+  function applyAccessUI() {
+    const studentNav = document.querySelector('.nav button[data-page="students"]');
+    const settingsNav = document.querySelector('.nav button[data-page="settings"]');
+    if (studentNav) studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
+    if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
+    const privacy = document.querySelector(".privacy-mini span");
+    if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
+  }
 
   async function initializePsyspaceAuth() {
     try {
-      const response = await fetch("api/auth/me.php", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Accept": "application/json" }
-      });
+      const response = await fetch("api/auth/me.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
       const data = await response.json();
       if (!response.ok || !data.ok || !data.user) {
         window.location.replace("login.html?reason=session");
         return;
       }
       psyspaceCsrfToken = data.csrf_token || "";
+      psyspaceCurrentUser = data.user;
+      const access = await apiRequest("api/my-access.php");
+      psyspaceAccess = {permissions:access.permissions || [],class_ids:access.class_ids || []};
       const name = data.user.full_name || data.user.login || "Профиль";
       const login = data.user.login || "";
       const initial = Array.from(name.trim())[0] || "П";
-      document.getElementById("profileLabel").textContent = name;
-      document.getElementById("profileAvatar").textContent = initial;
-      document.getElementById("dropdownUserName").textContent = name;
-      document.getElementById("dropdownUserLogin").textContent = login;
-      document.getElementById("profilePageName").textContent = name;
-      document.getElementById("profilePageLogin").textContent = "Логин: " + login;
-      document.getElementById("profilePageAvatar").textContent = initial;
-      document.getElementById("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
+      byId("profileLabel").textContent = name;
+      byId("profileAvatar").textContent = initial;
+      byId("dropdownUserName").textContent = name;
+      byId("dropdownUserLogin").textContent = login;
+      byId("profilePageName").textContent = name;
+      byId("profilePageLogin").textContent = "Логин: " + login;
+      byId("profilePageAvatar").textContent = initial;
+      byId("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
+      applyAccessUI();
       document.body.classList.remove("auth-pending");
+      if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
     } catch (error) {
       window.location.replace("login.html?reason=connection");
     }
@@ -577,14 +624,10 @@
     }
     logoutAction.disabled = true;
     try {
-      const response = await fetch("api/auth/logout.php", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({ csrf_token: psyspaceCsrfToken })
+      const response = await fetch("api/auth/logout.php",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({csrf_token:psyspaceCsrfToken})
       });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error("logout_failed");
@@ -595,13 +638,492 @@
     }
   });
 
+  function setStatus(id, message) {
+    const node = byId(id);
+    if (node) node.textContent = message;
+  }
+
+  async function loadClasses() {
+    if (!hasPermission("classes.view") || !hasPermission("students.view")) return;
+    try {
+      const data = await apiRequest("api/classes-list.php");
+      psyspaceClasses = data.classes || [];
+      const grid = byId("classesGrid");
+      grid.replaceChildren();
+      byId("classCount").textContent = String(psyspaceClasses.length) + " классов";
+      if (!psyspaceClasses.length) {
+        setStatus("classAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
+        return;
+      }
+      setStatus("classAccessNotice","Показаны только классы, к которым у вашей учётной записи есть доступ.");
+      psyspaceClasses.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "class-card";
+        const icon = document.createElement("span");
+        icon.className = "class-card-icon";
+        icon.textContent = "♧";
+        const title = document.createElement("strong");
+        title.textContent = item.name;
+        const desc = document.createElement("span");
+        desc.textContent = "Открыть каталог класса";
+        const arrow = document.createElement("span");
+        arrow.className = "class-card-arrow";
+        arrow.textContent = "↗";
+        button.append(icon,title,desc,arrow);
+        button.addEventListener("click",() => openClassCatalog(item));
+        grid.append(button);
+      });
+    } catch (error) {
+      setStatus("classAccessNotice",error.status === 403 ? "У вашей учётной записи нет разрешения на просмотр классов." : "Не удалось загрузить список классов. Попробуйте обновить страницу.");
+    }
+  }
+
+  function openClassCatalog(classItem) {
+    psyspaceSelectedClass = classItem;
+    byId("currentClassTitle").textContent = "Класс " + classItem.name;
+    byId("studentSearch").value = "";
+    showPage("class-catalog");
+  }
+
+  function makeCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+    row.append(cell);
+    return cell;
+  }
+
+  async function loadStudents() {
+    if (!psyspaceSelectedClass) {
+      setStatus("studentsListStatus","Выберите класс.");
+      return;
+    }
+    const wrap = byId("studentsTableWrap");
+    wrap.replaceChildren();
+    const loading = document.createElement("div");
+    loading.className = "data-status";
+    loading.textContent = "Загружаем каталог…";
+    wrap.append(loading);
+    byId("addStudentButton").hidden = !hasPermission("students.create");
+    try {
+      const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
+      const query = byId("studentSearch").value.trim();
+      if (query) params.set("q",query);
+      const data = await apiRequest("api/students-list.php?" + params.toString());
+      const students = data.students || [];
+      if (!students.length) {
+        const empty = document.createElement("div");
+        empty.className = "data-status";
+        empty.textContent = query ? "По запросу ничего не найдено." : "В этом классе пока нет активных записей учащихся.";
+        wrap.replaceChildren(empty);
+        return;
+      }
+      const table = document.createElement("table");
+      table.className = "data-table";
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      ["ФИО учащегося","Дата рождения","Пол"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headRow.append(th);
+      });
+      thead.append(headRow);
+      const tbody = document.createElement("tbody");
+      students.forEach(student => {
+        const row = document.createElement("tr");
+        row.dataset.studentId = String(student.id);
+        makeCell(row,student.display_name);
+        makeCell(row,student.birth_date);
+        makeCell(row,student.gender);
+        row.addEventListener("click",() => openStudentDialog(Number(student.id)));
+        tbody.append(row);
+      });
+      table.append(thead,tbody);
+      wrap.replaceChildren(table);
+    } catch (error) {
+      const message = document.createElement("div");
+      message.className = "data-status";
+      message.textContent = error.status === 403 ? "Доступ к этому классу или списку учащихся запрещён." : "Не удалось загрузить каталог учащихся.";
+      wrap.replaceChildren(message);
+    }
+  }
+
+  byId("studentSearch").addEventListener("keydown",event => {
+    if (event.key === "Enter") loadStudents();
+  });
+  byId("addStudentButton").addEventListener("click",() => openStudentDialog(null));
+  byId("closeStudentDialog").addEventListener("click",closeStudentDialog);
+  byId("studentDialog").addEventListener("click",event => {
+    if (event.target === byId("studentDialog")) closeStudentDialog();
+  });
+
+  function closeStudentDialog() {
+    const dialog = byId("studentDialog");
+    if (dialog) dialog.hidden = true;
+    psyspaceActiveStudent = null;
+  }
+
+  async function openStudentDialog(studentId) {
+    if (!psyspaceSelectedClass) return;
+    psyspaceActiveStudent = null;
+    byId("studentForm").reset();
+    byId("studentIdField").value = "";
+    byId("studentClassField").value = String(psyspaceSelectedClass.id);
+    byId("studentClassField").value = String(psyspaceSelectedClass.id);
+    byId("studentDialogTitle").textContent = studentId ? "Карточка учащегося" : "Новый учащийся";
+    byId("archiveStudentButton").hidden = !studentId || !hasPermission("students.archive");
+    byId("saveStudentButton").hidden = studentId ? !hasPermission("students.update") : !hasPermission("students.create");
+    byId("contactsSection").hidden = !(hasPermission("contacts.view") || hasPermission("contacts.manage"));
+    byId("supportSection").hidden = !(hasPermission("support.view") || hasPermission("support.manage"));
+    byId("contactsList").replaceChildren();
+    byId("supportList").replaceChildren();
+    byId("studentDialog").hidden = false;
+
+    if (studentId) {
+      try {
+        const data = await apiRequest("api/student-item.php?id=" + encodeURIComponent(studentId));
+        const student = data.student;
+        psyspaceActiveStudent = student;
+        byId("studentIdField").value = String(student.id);
+        byId("studentClassField").value = String(student.class_id);
+        byId("studentNameField").value = student.display_name || "";
+        byId("studentBirthField").value = student.birth_date || "";
+        byId("studentGenderField").value = student.gender || "Не указан";
+        byId("studentNotesField").value = student.notes || "";
+        if (hasPermission("contacts.view")) loadContacts(student.id);
+        if (hasPermission("support.view")) loadSupport(student.id);
+      } catch (error) {
+        alert("Не удалось открыть карточку. Возможно, доступ к классу был отозван.");
+        closeStudentDialog();
+      }
+    } else {
+      byId("contactsSection").hidden = true;
+      byId("supportSection").hidden = true;
+    }
+  }
+
+  byId("studentForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    const id = byId("studentIdField").value;
+    const payload = {
+      action:id ? "update" : "create",
+      student_id:id ? Number(id) : null,
+      class_id:Number(byId("studentClassField").value),
+      display_name:byId("studentNameField").value.trim(),
+      birth_date:byId("studentBirthField").value || null,
+      gender:byId("studentGenderField").value,
+      notes:byId("studentNotesField").value.trim()
+    };
+    byId("saveStudentButton").disabled = true;
+    try {
+      await apiRequest("api/student-save.php",{method:"POST",body:JSON.stringify(payload)});
+      closeStudentDialog();
+      await loadStudents();
+    } catch (error) {
+      alert(error.status === 403 ? "Недостаточно прав для сохранения." : "Не удалось сохранить карточку. Проверьте заполнение полей.");
+    } finally {
+      byId("saveStudentButton").disabled = false;
+    }
+  });
+
+  byId("archiveStudentButton").addEventListener("click",async () => {
+    const id = Number(byId("studentIdField").value);
+    if (!id || !confirm("Переместить запись учащегося в архив? История и связанные данные сохранятся.")) return;
+    try {
+      await apiRequest("api/student-archive.php",{method:"POST",body:JSON.stringify({student_id:id})});
+      closeStudentDialog();
+      await loadStudents();
+    } catch (error) {
+      alert("Не удалось архивировать запись. Возможно, права доступа изменились.");
+    }
+  });
+
+  const contactLabels = {home_phone:"Домашний телефон",parent_phone:"Телефон родителя",other:"Другое"};
+  async function loadContacts(studentId) {
+    try {
+      const data = await apiRequest("api/student-contacts.php?student_id=" + encodeURIComponent(studentId));
+      const list = byId("contactsList");
+      list.replaceChildren();
+      (data.contacts || []).forEach(contact => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const label = document.createElement("strong");
+        label.textContent = (contactLabels[contact.contact_type] || "Контакт") + ": " + contact.contact_value;
+        row.append(label);
+        if (hasPermission("contacts.manage")) {
+          const remove = document.createElement("button");
+          remove.className = "danger-btn";
+          remove.type = "button";
+          remove.textContent = "Удалить";
+          remove.addEventListener("click",async () => {
+            if (!confirm("Удалить этот контакт?")) return;
+            await apiRequest("api/student-contacts.php",{method:"POST",body:JSON.stringify({action:"delete",student_id:studentId,contact_id:Number(contact.id)})});
+            loadContacts(studentId);
+          });
+          row.append(remove);
+        }
+        list.append(row);
+      });
+      if (!data.contacts.length) {
+        const empty = document.createElement("div");
+        empty.className = "data-status";
+        empty.textContent = "Контактные данные не добавлены.";
+        list.append(empty);
+      }
+      byId("contactForm").hidden = !hasPermission("contacts.manage");
+    } catch (error) {
+      setStatus("contactsList","Контактные данные недоступны.");
+    }
+  }
+
+  byId("contactForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    if (!psyspaceActiveStudent) return;
+    try {
+      await apiRequest("api/student-contacts.php",{method:"POST",body:JSON.stringify({
+        student_id:Number(psyspaceActiveStudent.id),
+        contact_type:byId("contactTypeField").value,
+        contact_value:byId("contactValueField").value.trim()
+      })});
+      byId("contactValueField").value = "";
+      loadContacts(psyspaceActiveStudent.id);
+    } catch (error) {
+      alert("Не удалось сохранить контакт. Проверьте разрешения.");
+    }
+  });
+
+  const supportLabels = {new:"Новый",in_progress:"В работе",completed:"Завершён",archived:"Архивирован"};
+  async function loadSupport(studentId) {
+    try {
+      const data = await apiRequest("api/student-support.php?student_id=" + encodeURIComponent(studentId));
+      const list = byId("supportList");
+      list.replaceChildren();
+      (data.support || []).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const label = document.createElement("strong");
+        label.textContent = (item.request_type || "Сопровождение") + " · " + (supportLabels[item.status] || item.status);
+        const date = document.createElement("span");
+        date.textContent = [item.start_date,item.end_date].filter(Boolean).join(" — ") || "Без дат";
+        row.append(label,date);
+        if (hasPermission("support.manage")) {
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "secondary-btn";
+          edit.textContent = "Изменить";
+          edit.addEventListener("click",() => {
+            byId("supportIdField").value = String(item.id);
+            byId("supportTypeField").value = item.request_type || "";
+            byId("supportStatusField").value = item.status;
+            byId("supportStartField").value = item.start_date || "";
+            byId("supportEndField").value = item.end_date || "";
+          });
+          row.append(edit);
+        }
+        list.append(row);
+      });
+      if (!data.support.length) {
+        const empty = document.createElement("div");
+        empty.className = "data-status";
+        empty.textContent = "Записи сопровождения отсутствуют.";
+        list.append(empty);
+      }
+      byId("supportForm").hidden = !hasPermission("support.manage");
+    } catch (error) {
+      setStatus("supportList","Сведения о сопровождении недоступны.");
+    }
+  }
+
+  byId("supportForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    if (!psyspaceActiveStudent) return;
+    try {
+      await apiRequest("api/student-support.php",{method:"POST",body:JSON.stringify({
+        student_id:Number(psyspaceActiveStudent.id),
+        support_id:byId("supportIdField").value ? Number(byId("supportIdField").value) : null,
+        request_type:byId("supportTypeField").value.trim(),
+        status:byId("supportStatusField").value,
+        start_date:byId("supportStartField").value || null,
+        end_date:byId("supportEndField").value || null
+      })});
+      byId("supportIdField").value = "";
+      byId("supportForm").reset();
+      loadSupport(psyspaceActiveStudent.id);
+    } catch (error) {
+      alert("Не удалось сохранить сведения о сопровождении. Проверьте даты и разрешения.");
+    }
+  });
+
+  const permissionLabels = {
+    "classes.view":"Просмотр назначенных классов",
+    "students.view":"Просмотр списка и карточек учащихся",
+    "students.create":"Добавление учащихся",
+    "students.update":"Редактирование карточек",
+    "students.archive":"Архивирование учащихся",
+    "contacts.view":"Просмотр контактов",
+    "contacts.manage":"Управление контактами",
+    "support.view":"Просмотр сопровождения",
+    "support.manage":"Управление сопровождением",
+    "imports.run":"Импорт учащихся",
+    "audit.view":"Просмотр журнала действий"
+  };
+
+  async function loadAdminPanel() {
+    if (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin") return;
+    try {
+      psyspaceAdminData = await apiRequest("api/admin-access.php");
+      const select = byId("adminUserSelect");
+      const previous = select.value;
+      select.replaceChildren();
+      (psyspaceAdminData.users || []).filter(user => user.role !== "admin").forEach(user => {
+        const option = document.createElement("option");
+        option.value = String(user.id);
+        option.textContent = user.full_name + " · " + (user.role === "assistant" ? "ассистент" : "психолог") + (Number(user.is_active) ? "" : " · отключён");
+        select.append(option);
+      });
+      if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+      renderAdminChecks();
+      loadAudit();
+      setStatus("adminAccessStatus","Пользователей: " + psyspaceAdminData.users.length + " · классов: " + psyspaceAdminData.classes.length);
+    } catch (error) {
+      setStatus("adminAccessStatus","Не удалось загрузить административные данные.");
+    }
+  }
+
+  function renderAdminChecks() {
+    if (!psyspaceAdminData) return;
+    const userId = Number(byId("adminUserSelect").value);
+    const user = psyspaceAdminData.users.find(item => Number(item.id) === userId);
+    const granted = new Set(psyspaceAdminData.permissions.filter(item => Number(item.user_id) === userId).map(item => item.permission_code));
+    const assigned = new Set(psyspaceAdminData.class_access.filter(item => Number(item.user_id) === userId).map(item => Number(item.class_id)));
+    const permissionWrap = byId("adminPermissionChecks");
+    const classWrap = byId("adminClassChecks");
+    permissionWrap.replaceChildren();
+    classWrap.replaceChildren();
+    Object.keys(permissionLabels).forEach(code => {
+      const label = document.createElement("label");
+      label.className = "check-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = code;
+      input.checked = granted.has(code);
+      input.disabled = !user || !Number(user.is_active);
+      const text = document.createElement("span");
+      text.textContent = permissionLabels[code];
+      label.append(input,text);
+      permissionWrap.append(label);
+    });
+    (psyspaceAdminData.classes || []).forEach(item => {
+      const label = document.createElement("label");
+      label.className = "check-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = String(item.id);
+      input.checked = assigned.has(Number(item.id));
+      input.disabled = !user || !Number(user.is_active) || !Number(item.is_active);
+      const text = document.createElement("span");
+      text.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "") + (!Number(item.is_active) ? " · архив" : "");
+      label.append(input,text);
+      classWrap.append(label);
+    });
+    byId("saveAccessButton").disabled = !user || !Number(user.is_active);
+    const toggle = byId("toggleUserButton");
+    toggle.hidden = !user;
+    if (user) {
+      toggle.textContent = Number(user.is_active) ? "Отключить учётную запись" : "Включить учётную запись";
+      toggle.dataset.action = Number(user.is_active) ? "deactivate" : "activate";
+      toggle.dataset.userId = String(user.id);
+    }
+  }
+
+  byId("adminUserSelect").addEventListener("change",renderAdminChecks);
+  byId("saveAccessButton").addEventListener("click",async () => {
+    const userId = Number(byId("adminUserSelect").value);
+    if (!userId) return;
+    const permissions = Array.from(byId("adminPermissionChecks").querySelectorAll("input:checked")).map(input => input.value);
+    const classIds = Array.from(byId("adminClassChecks").querySelectorAll("input:checked")).map(input => Number(input.value));
+    byId("saveAccessButton").disabled = true;
+    try {
+      await apiRequest("api/admin-access.php",{method:"PUT",body:JSON.stringify({user_id:userId,permissions,class_ids:classIds})});
+      await loadAdminPanel();
+      byId("adminUserSelect").value = String(userId);
+      renderAdminChecks();
+      alert("Права и назначения классов сохранены.");
+    } catch (error) {
+      alert("Не удалось сохранить права. Проверьте выбранные значения.");
+    } finally {
+      byId("saveAccessButton").disabled = false;
+    }
+  });
+
+  byId("toggleUserButton").addEventListener("click",async () => {
+    const userId = Number(byId("toggleUserButton").dataset.userId);
+    const action = byId("toggleUserButton").dataset.action;
+    if (!userId || !action) return;
+    if (!confirm(action === "deactivate" ? "Отключить учётную запись сотрудника? Его текущие сеансы перестанут проходить проверку." : "Включить учётную запись сотрудника?")) return;
+    try {
+      await apiRequest("api/admin-users.php",{method:"PATCH",body:JSON.stringify({user_id:userId,action})});
+      await loadAdminPanel();
+      byId("adminUserSelect").value = String(userId);
+      renderAdminChecks();
+    } catch (error) {
+      alert("Не удалось изменить статус учётной записи.");
+    }
+  });
+
+  byId("createUserForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    const payload = {
+      full_name:byId("newUserName").value.trim(),
+      login:byId("newUserLogin").value.trim(),
+      role:byId("newUserRole").value,
+      password:byId("newUserPassword").value
+    };
+    try {
+      await apiRequest("api/admin-users.php",{method:"POST",body:JSON.stringify(payload)});
+      byId("createUserForm").reset();
+      await loadAdminPanel();
+      alert("Учётная запись создана. Теперь назначьте сотруднику разрешения и классы.");
+    } catch (error) {
+      alert(error.status === 409 ? "Этот логин уже занят." : "Не удалось создать учётную запись. Проверьте логин и пароль (не менее 14 символов).");
+    }
+  });
+
+  async function loadAudit() {
+    const list = byId("auditList");
+    list.replaceChildren();
+    try {
+      const data = await apiRequest("api/audit-list.php");
+      (data.events || []).forEach(event => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const title = document.createElement("strong");
+        title.textContent = (event.user_name || "Сотрудник") + " · " + event.action;
+        const meta = document.createElement("span");
+        meta.textContent = event.created_at || "";
+        row.append(title,meta);
+        list.append(row);
+      });
+      if (!data.events.length) {
+        const empty = document.createElement("div");
+        empty.className = "data-status";
+        empty.textContent = "Записей пока нет.";
+        list.append(empty);
+      }
+    } catch (error) {
+      setStatus("auditList","Журнал недоступен.");
+    }
+  }
+
   initializePsyspaceAuth();
 
-  document.getElementById("librarySearchBtn").addEventListener("click", () => {
-    const query = document.getElementById("librarySearch").value.trim();
+  byId("librarySearchBtn").addEventListener("click",() => {
+    const query = byId("librarySearch").value.trim();
     alert(query ? "Поиск будет доступен после подключения библиотеки к базе данных." : "Введите название материала или тему для поиска.");
   });
-  document.getElementById("librarySearch").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("librarySearchBtn").click(); });
+  byId("librarySearch").addEventListener("keydown",event => {
+    if (event.key === "Enter") byId("librarySearchBtn").click();
+  });
 
   async function loadPsyspacePlan() {
     const status = document.getElementById("psyspacePlanStatus");
