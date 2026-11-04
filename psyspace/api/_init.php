@@ -69,14 +69,49 @@ function psyspace_read_json(): array
 
 function psyspace_check_same_origin(): void
 {
-    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
     if ($origin === '') {
         return;
     }
-    $host = $_SERVER['HTTP_HOST'] ?? '';
-    $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
-    $expected = $scheme . '://' . $host;
-    if (!hash_equals($expected, $origin)) {
+
+    $allowedHosts = [
+        'xn--b1addnjtebn.xn--p1ai',
+        'древокоин.рф',
+    ];
+
+    $requestHost = strtolower(rtrim((string)($_SERVER['HTTP_HOST'] ?? ''), '.'));
+    $requestHost = (string)preg_replace('/:\\d+$/', '', $requestHost);
+    $requestHostAllowed = in_array($requestHost, $allowedHosts, true);
+
+    $https = isset($_SERVER['HTTPS'])
+        && $_SERVER['HTTPS'] !== ''
+        && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+
+    if (!$https || !$requestHostAllowed) {
+        psyspace_json(['ok' => false, 'error' => 'origin_not_allowed'], 403);
+    }
+
+    // Some browser privacy contexts send the opaque Origin value "null".
+    // Accept it only when Fetch Metadata confirms a same-origin request
+    // and the request host is the explicitly allowed PsySpace domain.
+    if (strtolower($origin) === 'null') {
+        $fetchSite = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+        if ($fetchSite !== 'same-origin') {
+            psyspace_json(['ok' => false, 'error' => 'origin_not_allowed'], 403);
+        }
+        return;
+    }
+
+    $parts = parse_url($origin);
+    $originScheme = is_array($parts) ? strtolower((string)($parts['scheme'] ?? '')) : '';
+    $originHost = is_array($parts) ? strtolower(rtrim((string)($parts['host'] ?? ''), '.')) : '';
+    $originPort = is_array($parts) ? ($parts['port'] ?? null) : null;
+
+    if (
+        $originScheme !== 'https'
+        || !in_array($originHost, $allowedHosts, true)
+        || ($originPort !== null && $originPort !== 443)
+    ) {
         psyspace_json(['ok' => false, 'error' => 'origin_not_allowed'], 403);
     }
 }
