@@ -13,9 +13,15 @@ try {
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
     psyspace_require_permission($pdo, $user, 'students.archive');
     psyspace_require_student_access($pdo, $user, (int)$studentId);
+    $pdo->beginTransaction();
     $stmt = $pdo->prepare('UPDATE students SET is_active = 0 WHERE id = :id AND is_active = 1');
     $stmt->execute(['id' => (int)$studentId]);
-    if ($stmt->rowCount() > 0) psyspace_audit($pdo, $user, 'student.archive', 'student', (int)$studentId);
+    if ($stmt->rowCount() > 0) {
+        $history = $pdo->prepare('UPDATE student_class_history SET end_date = CURRENT_DATE() WHERE student_id = :id AND end_date IS NULL');
+        $history->execute(['id' => (int)$studentId]);
+        psyspace_audit($pdo, $user, 'student.archive', 'student', (int)$studentId);
+    }
+    $pdo->commit();
     psyspace_json(['ok' => true]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Student archive failure: ' . $e->getMessage());
