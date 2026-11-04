@@ -27,15 +27,18 @@ try {
             psyspace_json(['ok' => false, 'error' => 'invalid_user_data'], 400);
         }
         $hash = password_hash($password, PASSWORD_DEFAULT);
+        $pdo->beginTransaction();
         $stmt = $pdo->prepare('INSERT INTO users (login, password_hash, full_name, role, is_active) VALUES (:login, :password_hash, :full_name, :role, 1)');
         try {
             $stmt->execute(['login' => $login, 'password_hash' => $hash, 'full_name' => $fullName, 'role' => $role]);
         } catch (PDOException $e) {
+            $pdo->rollBack();
             if ((string)$e->getCode() === '23000') psyspace_json(['ok' => false, 'error' => 'login_exists'], 409);
             throw $e;
         }
         $newId = (int)$pdo->lastInsertId();
         psyspace_audit($pdo, $admin, 'user.create', 'user', $newId);
+        $pdo->commit();
         psyspace_json(['ok' => true, 'user_id' => $newId], 201);
     }
 
@@ -53,11 +56,14 @@ try {
     if (!$target || $target['role'] === 'admin') psyspace_json(['ok' => false, 'error' => 'target_not_manageable'], 400);
 
     $active = $action === 'activate' ? 1 : 0;
+    $pdo->beginTransaction();
     $stmt = $pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id');
     $stmt->execute(['active' => $active, 'id' => (int)$targetId]);
     psyspace_audit($pdo, $admin, 'user.' . $action, 'user', (int)$targetId);
+    $pdo->commit();
     psyspace_json(['ok' => true]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('[PsySpace] User administration failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
 }
