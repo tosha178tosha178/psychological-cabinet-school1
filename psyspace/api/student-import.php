@@ -9,6 +9,7 @@ try {
     $user = psyspace_require_auth($pdo);
     psyspace_require_csrf_header();
     psyspace_require_permission($pdo, $user, 'classes.view');
+    psyspace_require_permission($pdo, $user, 'students.view');
     psyspace_require_permission($pdo, $user, 'students.create');
     psyspace_require_permission($pdo, $user, 'imports.run');
 
