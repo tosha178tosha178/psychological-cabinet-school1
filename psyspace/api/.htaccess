@@ -1,6 +1,6 @@
 Options -Indexes
 
-# Закрываем прямой HTTP-доступ к конфигурации и внутренним PHP-модулям.
-<FilesMatch "^(config\.php|config\.example\.php|db\.php)$">
+# Запрещаем прямой HTTP-доступ к конфигурации и внутренним PHP-модулям.
+<FilesMatch "^(config\.php|config\.example\.php|db\.php|_init\.php)$">
     Require all denied
 </FilesMatch>
