@@ -24,7 +24,7 @@ jobs:
       - name: Check out PsySpace branch
         uses: actions/checkout@v4
 
-      - name: Deploy PsySpace directory over encrypted FTPS
+      - name: Preview deployment without changing the server
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.REG_FTP_SERVER }}
@@ -34,8 +34,12 @@ jobs:
           port: 21
           local-dir: ./psyspace/
           server-dir: ./
+          dry-run: true
+          log-level: verbose
           exclude: |
             **/.git*
+            **/.git*/**
             **/.github*
+            **/node_modules/**
             **/config.php
             **/config.example.php
