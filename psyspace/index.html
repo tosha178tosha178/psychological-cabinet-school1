@@ -473,7 +473,25 @@
           </div>
         </div>
       </div>
-      <section class="page-view" id="page-diagnostics"><div class="page-intro"><h2>Психодиагностика</h2><p>Каталог диагностических методик и организация диагностической работы: от планирования и информирования до обработки результатов и подготовки профессиональных выводов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Каталог методик</strong><span>Название, авторство, возраст, назначение, ограничения и условия применения.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>План диагностики</strong><span>График, целевая группа, цель и основание проведения.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Протоколы и результаты</strong><span>Защищённое хранение результатов с разграничением доступа.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Обработка и интерпретация</strong><span>Расчёты по ключам методик и вспомогательные материалы для специалиста.</span><i class="status">Запланировано</i></div></div></section>
+      <section class="page-view" id="page-diagnostics">
+        <div class="page-intro"><h2>Психодиагностика</h2><p>Методики, тестирования по классам и защищённые результаты.</p></div>
+        <div class="panel" style="margin-bottom:18px">
+          <div class="panel-head"><div><h3>Классные папки</h3><p>В каждой папке хранятся тестирования и результаты выбранного класса.</p></div></div>
+          <div class="form-grid"><div class="form-field"><label for="sociometryClass">Выберите класс</label><select id="sociometryClass" class="field"><option value="">Загрузка классов…</option></select></div></div>
+          <div id="sociometryStatus" class="data-status">Для работы с методиками выберите класс.</div>
+          <div id="sociometryFolder" hidden>
+            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Папка класса</h3><p>Методики и история проведённых тестирований.</p></div></div>
+            <div class="planned-item" style="margin-bottom:16px"><strong>Социометрия</strong><span>Четыре вопроса о предпочтениях в совместной деятельности и общении. Ученик выбирает себя, затем до трёх одноклассников в каждом вопросе.</span></div>
+            <form id="sociometryCreateForm" class="form-grid">
+              <div class="form-field"><label for="sociometryTitle">Название тестирования</label><input id="sociometryTitle" class="field" maxlength="150" value="Социометрия"></div>
+              <div class="form-field"><label>&nbsp;</label><button class="primary-btn" type="submit">Создать тестирование и ссылку</button></div>
+            </form>
+            <div id="sociometrySessions" class="mini-list"></div>
+            <div id="sociometryResults" hidden></div>
+          </div>
+        </div>
+        <div class="planned-grid"><div class="planned-item"><strong>Каталог методик</strong><span>Здесь будут добавляться новые методики и параметры их проведения.</span><i class="status">Развивается</i></div><div class="planned-item"><strong>Протоколы и результаты</strong><span>Результаты доступны только сотрудникам с соответствующими разрешениями и доступом к классу.</span><i class="status">Защищённое хранение</i></div></div>
+      </section>
 
       <section class="page-view" id="page-consultations"><div class="page-intro"><h2>Консультирование</h2><p>Учёт профессиональной деятельности по консультированию учащихся, родителей, педагогов и администрации. Содержание консультаций должно храниться только в защищённом контуре и в объёме, необходимом для работы.</p></div><div class="planned-grid"><div class="planned-item"><strong>Консультации учащихся</strong><span>Учёт обращений, тем и дальнейших договорённостей.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Консультации родителей</strong><span>Запросы семьи, рекомендации и план взаимодействия.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Консультации педагогов</strong><span>Профессиональные запросы, рекомендации и сопровождение педагогов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Учёт нагрузки</strong><span>Количество консультаций и сводная статистика без раскрытия содержания.</span><i class="status">Запланировано</i></div></div></section>
 
@@ -592,6 +610,7 @@
     if (["students","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
     if (name === "student-support" && !hasPermission("support.view")) return;
     if (name === "student-archive" && !hasPermission("students.archive")) return;
+    if (name === "diagnostics" && !hasPermission("diagnostics.manage")) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === name));
     byId("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name];
@@ -604,6 +623,7 @@
     if (name === "settings") loadAdminPanel();
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
+    if (name === "diagnostics") loadSociometryClasses();
   }
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
@@ -674,6 +694,7 @@
       applyAccessUI();
       document.body.classList.remove("auth-pending");
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
+      if (hasPermission("diagnostics.manage")) loadSociometryClasses();
     } catch (error) {
       window.location.replace("login.html?reason=connection");
     }
@@ -1208,6 +1229,7 @@
     "support.view":"Просмотр сопровождения",
     "support.manage":"Управление сопровождением",
     "imports.run":"Импорт учащихся",
+    "diagnostics.manage":"Управление психодиагностикой",
     "audit.view":"Просмотр журнала действий"
   };
 
@@ -1413,6 +1435,165 @@
       setStatus(containerId,"Журнал недоступен.");
     }
   }
+
+  async function loadSociometryClasses() {
+    if (!hasPermission("diagnostics.manage") || !hasPermission("classes.view")) {
+      setStatus("sociometryStatus","Нет разрешения на управление психодиагностикой.");
+      return;
+    }
+    try {
+      const data = await apiRequest("api/classes-list.php");
+      psyspaceClasses = data.classes || [];
+      const select = byId("sociometryClass");
+      const previous = select.value;
+      select.replaceChildren();
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "Выберите класс";
+      select.append(empty);
+      psyspaceClasses.forEach(item => {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "");
+        select.append(option);
+      });
+      if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+      if (select.value) await loadSociometryFolder();
+      else setStatus("sociometryStatus","Выберите класс, чтобы открыть его папку с методиками.");
+    } catch (error) {
+      setStatus("sociometryStatus","Не удалось загрузить доступные классы.");
+    }
+  }
+
+  async function loadSociometryFolder() {
+    const classId = Number(byId("sociometryClass").value);
+    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
+    const folder = byId("sociometryFolder");
+    const results = byId("sociometryResults");
+    results.hidden = true;
+    results.replaceChildren();
+    if (!classId || !classItem) { folder.hidden = true; return; }
+    folder.hidden = false;
+    byId("sociometryFolderTitle").textContent = "Папка класса " + classItem.name;
+    setStatus("sociometryStatus","Загружаем тестирования класса…");
+    try {
+      const data = await apiRequest("api/sociometry-admin.php?class_id=" + encodeURIComponent(classId));
+      const wrap = byId("sociometrySessions");
+      wrap.replaceChildren();
+      if (!(data.sessions || []).length) {
+        const empty = document.createElement("div");
+        empty.className = "data-status";
+        empty.textContent = "В этой папке пока нет тестирований. Создайте первое тестирование «Социометрия».";
+        wrap.append(empty);
+      }
+      (data.sessions || []).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const info = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = item.title + " · " + (item.status === "open" ? "ссылка активна" : "закрыто");
+        const meta = document.createElement("span");
+        meta.textContent = "Ответили: " + item.response_count + " из " + item.students_total + " · до " + item.expires_at;
+        info.append(title,meta);
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.flexWrap = "wrap";
+        actions.style.gap = "8px";
+        const resultButton = document.createElement("button");
+        resultButton.type = "button"; resultButton.className = "secondary-btn"; resultButton.textContent = "Результаты";
+        resultButton.addEventListener("click",() => loadSociometryResults(classId,Number(item.id)));
+        actions.append(resultButton);
+        if (item.status === "open") {
+          const linkButton = document.createElement("button");
+          linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Ссылка ученикам";
+          linkButton.addEventListener("click",() => copySociometryLink(classId,Number(item.id)));
+          actions.append(linkButton);
+          const closeButton = document.createElement("button");
+          closeButton.type = "button"; closeButton.className = "danger-btn"; closeButton.textContent = "Закрыть";
+          closeButton.addEventListener("click",async () => {
+            if (!confirm("Закрыть сбор ответов? После этого ссылка перестанет работать.")) return;
+            try { await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id)})}); await loadSociometryFolder(); }
+            catch(e) { alert("Не удалось закрыть тестирование."); }
+          });
+          actions.append(closeButton);
+        }
+        row.append(info,actions); wrap.append(row);
+      });
+      setStatus("sociometryStatus","Папка класса открыта. Результаты и ссылки доступны ниже.");
+    } catch (error) {
+      setStatus("sociometryStatus","Не удалось открыть папку класса. Проверьте разрешения и наличие миграции БД.");
+    }
+  }
+
+  async function copySociometryLink(classId, sessionId) {
+    try {
+      const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId);
+      const item = (data.sessions || []).find(x => Number(x.id) === sessionId);
+      if (!item) throw new Error("not_found");
+      const url = new URL("sociometry.html",location.href);
+      const linkData = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
+      if (!linkData.ok) throw new Error("not_found");
+      const link = new URL("sociometry.html",location.href);
+      link.searchParams.set("token",item.public_token || "");
+      if (!item.public_token) {
+        alert("Ссылка будет показана в карточке создания тестирования. Если она не сохранена, создайте новое тестирование.");
+        return;
+      }
+      await navigator.clipboard.writeText(link.href);
+      alert("Ссылка скопирована.");
+    } catch (error) {
+      alert("Не удалось получить ссылку. Используйте ссылку, показанную сразу после создания тестирования.");
+    }
+  }
+
+  async function loadSociometryResults(classId, sessionId) {
+    const target = byId("sociometryResults");
+    target.hidden = false;
+    target.replaceChildren();
+    try {
+      const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
+      const title = document.createElement("h3");
+      title.textContent = "Результаты: " + data.session.title;
+      const summary = document.createElement("p");
+      summary.textContent = "Участников: " + data.responses.length + " из " + data.students_total;
+      target.append(title,summary);
+      const labels = {seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
+      data.responses.forEach(response => {
+        const card = document.createElement("div"); card.className = "planned-item";
+        const name = document.createElement("strong"); name.textContent = response.display_name;
+        card.append(name);
+        Object.keys(labels).forEach(key => {
+          const line = document.createElement("p");
+          line.textContent = labels[key] + ": " + (response.answers[key] || []).map(x => x.name).join(", ");
+          card.append(line);
+        });
+        target.append(card);
+      });
+      if (!data.responses.length) { const empty=document.createElement("p");empty.textContent="Ответов пока нет.";target.append(empty); }
+    } catch (error) {
+      const message=document.createElement("p");message.textContent="Не удалось загрузить результаты. Проверьте разрешения.";target.append(message);
+    }
+  }
+
+  byId("sociometryClass").addEventListener("change",loadSociometryFolder);
+  byId("sociometryCreateForm").addEventListener("submit",async event => {
+    event.preventDefault();
+    const classId=Number(byId("sociometryClass").value);
+    if(!classId)return;
+    try {
+      const data=await apiRequest("api/sociometry-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("sociometryTitle").value.trim()||"Социометрия"})});
+      const url=new URL("sociometry.html",location.href);url.searchParams.set("token",data.token);
+      const box=document.createElement("div");box.className="planned-item";
+      const heading=document.createElement("strong");heading.textContent="Тестирование создано. Ссылка для учеников:";
+      const anchor=document.createElement("a");anchor.href=url.href;anchor.target="_blank";anchor.rel="noopener";anchor.textContent=url.href;
+      const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать ссылку";
+      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url.href);alert("Ссылка скопирована.");}catch(e){prompt("Скопируйте ссылку:",url.href);}});
+      box.append(heading,anchor,copy);byId("sociometrySessions").prepend(box);
+      await loadSociometryFolder();
+    } catch(error) {
+      alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
+    }
+  });
 
   initializePsyspaceAuth();
 
