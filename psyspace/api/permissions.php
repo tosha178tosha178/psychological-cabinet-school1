@@ -8,6 +8,15 @@ declare(strict_types=1);
  * Все проверки выполняются по текущему состоянию БД на каждом запросе.
  */
 
+function psyspace_text_length(string $value): int
+{
+    if (function_exists('mb_strlen')) {
+        return mb_strlen($value, 'UTF-8');
+    }
+    $count = preg_match_all('/./us', $value);
+    return $count === false ? PHP_INT_MAX : $count;
+}
+
 function psyspace_permission_codes(): array
 {
     return [
