@@ -20,16 +20,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Upload PsySpace to the website subfolder
-    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && inputs.confirm_destination == 'yes'
+  validate:
+    name: Validate PsySpace without deployment
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out the clean PsySpace branch
         uses: actions/checkout@v4
 
-      - name: Verify source and destination
+      - name: Verify source files
         shell: bash
         run: |
           set -euo pipefail
@@ -60,10 +60,8 @@ jobs:
           test -f psyspace/api/audit-list.php
           test -f psyspace/api/.htaccess
           test ! -f psyspace/api/config.php
-          echo "Source folder: psyspace/"
-          echo "FTP destination: www/xn--b1addnjtebn.xn--p1ai/psyspace/"
-          echo "No server files will be deliberately deleted (dangerous-clean-slate=false)."
-          echo "Server config.php is excluded from upload."
+          test -f psyspace-migrations/2026-11-04-sociometry.sql
+          echo "Validation only: no FTP upload is performed in this job."
 
       - name: Set up PHP for syntax validation
         uses: shivammathur/setup-php@v2
@@ -83,11 +81,21 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('psyspace/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
           if (scripts.length !== 1) throw new Error('Expected one inline application script');
           fs.writeFileSync('/tmp/psyspace-inline.js', scripts[0][1]);
           NODE
           node --check /tmp/psyspace-inline.js
+
+  deploy:
+    name: Upload PsySpace to the website subfolder
+    needs: validate
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && inputs.confirm_destination == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the clean PsySpace branch
+        uses: actions/checkout@v4
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -110,4 +118,3 @@ jobs:
             **/api/config.example.php
             **/.ftp-deploy-sync-state.json
             **/.psyspace-clean-deploy-sync-state.json
-          log-level: standard
