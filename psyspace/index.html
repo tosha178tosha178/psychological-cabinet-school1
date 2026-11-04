@@ -302,6 +302,7 @@
       <button data-page="calendar"><span class="nav-icon">▣</span>Планирование и календарь</button>
       <button data-page="documents"><span class="nav-icon">▤</span>Документы и журналы</button>
       <button data-page="reports"><span class="nav-icon">▥</span>Отчётность и аналитика</button>
+      <button data-page="audit" hidden><span class="nav-icon">▤</span>Журнал действий</button>
       <button data-page="library"><span class="nav-icon">▧</span>Методическая библиотека</button>
     </nav>
     <div class="nav-label">Инструменты</div>
@@ -466,6 +467,10 @@
 
       <section class="page-view" id="page-assistant"><div class="page-intro"><h2>ИИ-помощник школьного психолога</h2><p>Будущий интеллектуальный инструмент для подготовки занятий, разработки упражнений, составления планов, памяток и черновиков документов. ИИ будет помогать специалисту, а не заменять его профессиональное решение.</p></div><div class="planned-grid"><div class="planned-item"><strong>Подготовка занятий</strong><span>Идеи и сценарии с учётом возраста, цели и продолжительности.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Методическая поддержка</strong><span>Подбор упражнений и структурирование профессиональных материалов.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Документы и отчёты</strong><span>Черновики планов, памяток и аналитических текстов для проверки специалистом.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Профессиональные ограничения</strong><span>Без самостоятельной постановки диагнозов и без автоматических решений о ребёнке.</span><i class="status">Обязательное правило</i></div></div><div class="notice">До настройки защищённого ИИ-контура не вводите в запросы имена, контакты, диагнозы и другие сведения, позволяющие определить конкретного учащегося.</div></section>
 
+      <section class="page-view" id="page-audit">
+        <div class="page-intro"><h2>Журнал действий</h2><p>История обращений к каталогу и изменений в PsySpace. Персональные сведения учащихся и содержимое карточек в журнал не записываются.</p></div>
+        <div id="auditPageList" class="mini-list"></div>
+      </section>
       <section class="page-view" id="page-profile">
         <div class="page-intro"><h2>Профиль пользователя</h2><p>Основные сведения об учётной записи, под которой выполнен вход в PsySpace.</p></div>
         <div class="panel profile-details">
@@ -508,7 +513,7 @@
     "class-catalog":"Каталог класса", diagnostics:"Психодиагностика", consultations:"Консультирование",
     development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
-    library:"Методическая библиотека", assistant:"ИИ-помощник", settings:"Настройки кабинета"
+    library:"Методическая библиотека", assistant:"ИИ-помощник", audit:"Журнал действий", settings:"Настройки кабинета"
   };
 
   let psyspaceCsrfToken = "";
@@ -554,6 +559,7 @@
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
     if (name === "settings") loadAdminPanel();
+    if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
   }
 
@@ -590,6 +596,8 @@
     const settingsNav = document.querySelector('.nav button[data-page="settings"]');
     if (studentNav) studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
+    const auditNav = document.querySelector('.nav button[data-page="audit"]');
+    if (auditNav) auditNav.hidden = !hasPermission("audit.view");
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
@@ -1150,8 +1158,8 @@
     }
   });
 
-  async function loadAudit() {
-    const list = byId("auditList");
+  async function loadAudit(containerId = "auditList") {
+    const list = byId(containerId);
     list.replaceChildren();
     try {
       const data = await apiRequest("api/audit-list.php");
@@ -1172,7 +1180,7 @@
         list.append(empty);
       }
     } catch (error) {
-      setStatus("auditList","Журнал недоступен.");
+      setStatus(containerId,"Журнал недоступен.");
     }
   }
 
