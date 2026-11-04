@@ -33,6 +33,7 @@ try {
 
     if ($action === 'create') {
         psyspace_require_permission($pdo, $user, 'classes.view');
+        psyspace_require_permission($pdo, $user, 'students.view');
         psyspace_require_permission($pdo, $user, 'students.create');
         $pdo->beginTransaction();
         $classLock = $pdo->prepare('SELECT id FROM classes WHERE id = :id AND is_active = 1 FOR UPDATE');
