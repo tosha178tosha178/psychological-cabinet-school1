@@ -816,7 +816,9 @@
     byId("archiveStudentButton").hidden = !studentId || !hasPermission("students.archive");
     byId("saveStudentButton").hidden = studentId ? !hasPermission("students.update") : !hasPermission("students.create");
     byId("contactsSection").hidden = !(hasPermission("contacts.view") || hasPermission("contacts.manage"));
+    byId("contactForm").hidden = !hasPermission("contacts.manage");
     byId("supportSection").hidden = !(hasPermission("support.view") || hasPermission("support.manage"));
+    byId("supportForm").hidden = !hasPermission("support.manage");
     byId("contactsList").replaceChildren();
     byId("supportList").replaceChildren();
     byId("studentDialog").hidden = false;
@@ -1149,9 +1151,13 @@
       password:byId("newUserPassword").value
     };
     try {
-      await apiRequest("api/admin-users.php",{method:"POST",body:JSON.stringify(payload)});
+      const created = await apiRequest("api/admin-users.php",{method:"POST",body:JSON.stringify(payload)});
       byId("createUserForm").reset();
       await loadAdminPanel();
+      if (created.user_id) {
+        byId("adminUserSelect").value = String(created.user_id);
+        renderAdminChecks();
+      }
       alert("Учётная запись создана. Теперь назначьте сотруднику разрешения и классы.");
     } catch (error) {
       alert(error.status === 409 ? "Этот логин уже занят." : "Не удалось создать учётную запись. Проверьте логин и пароль (не менее 14 символов).");
