@@ -21,7 +21,7 @@ try {
         $password = (string)($input['password'] ?? '');
         $role = $input['role'] ?? 'psychologist';
         if (!preg_match('/^[A-Za-z0-9._-]{3,100}$/', $login) ||
-            $fullName === '' || mb_strlen($fullName, 'UTF-8') > 200 ||
+            $fullName === '' || psyspace_text_length($fullName) > 200 ||
             strlen($password) < 14 || strlen($password) > 4096 ||
             !in_array($role, ['psychologist', 'assistant'], true)) {
             psyspace_json(['ok' => false, 'error' => 'invalid_user_data'], 400);
