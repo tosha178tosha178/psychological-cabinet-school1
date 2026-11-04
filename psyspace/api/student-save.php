@@ -35,6 +35,12 @@ try {
         psyspace_require_permission($pdo, $user, 'classes.view');
         psyspace_require_permission($pdo, $user, 'students.create');
         $pdo->beginTransaction();
+        $classLock = $pdo->prepare('SELECT id FROM classes WHERE id = :id AND is_active = 1 FOR UPDATE');
+        $classLock->execute(['id' => (int)$classId]);
+        if (!$classLock->fetchColumn()) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
         $stmt = $pdo->prepare('INSERT INTO students (display_name, birth_date, gender, is_active, notes) VALUES (:name, :birth_date, :gender, 1, :notes)');
         $stmt->execute([
             'name' => $name,
