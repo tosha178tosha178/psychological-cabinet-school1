@@ -477,7 +477,7 @@
         <div class="page-intro"><h2>Психодиагностика</h2><p>Методики, тестирования по классам и защищённые результаты.</p></div>
         <div class="panel" style="margin-bottom:18px">
           <div class="panel-head"><div><h3>Классные папки</h3><p>В каждой папке хранятся тестирования и результаты выбранного класса.</p></div></div>
-          <div class="form-grid"><div class="form-field"><label for="sociometryClass">Выберите класс</label><select id="sociometryClass" class="field"><option value="">Загрузка классов…</option></select></div></div>
+          <div id="sociometryClassFolders" class="class-grid" aria-label="Папки классов"></div><div class="form-grid"><div class="form-field"><label for="sociometryClass">Открытая папка класса</label><select id="sociometryClass" class="field"><option value="">Выберите класс</option></select></div></div>
           <div id="sociometryStatus" class="data-status">Для работы с методиками выберите класс.</div>
           <div id="sociometryFolder" hidden>
             <div class="panel-head"><div><h3 id="sociometryFolderTitle">Папка класса</h3><p>Методики и история проведённых тестирований.</p></div></div>
@@ -655,6 +655,8 @@
   });
 
   function applyAccessUI() {
+    const diagnosticsNav = document.querySelector('.nav button[data-page="diagnostics"]');
+    if (diagnosticsNav) diagnosticsNav.hidden = !hasPermission("diagnostics.manage");
     const studentNav = document.querySelector('.nav button[data-page="students"]');
     const settingsNav = document.querySelector('.nav button[data-page="settings"]');
     if (studentNav) studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
@@ -1444,6 +1446,8 @@
     try {
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
+      const folderGrid = byId("sociometryClassFolders");
+      folderGrid.replaceChildren();
       const select = byId("sociometryClass");
       const previous = select.value;
       select.replaceChildren();
@@ -1456,6 +1460,15 @@
         option.value = String(item.id);
         option.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "");
         select.append(option);
+        const card = document.createElement("button");
+        card.type = "button"; card.className = "class-card";
+        const icon = document.createElement("span"); icon.className = "class-card-icon"; icon.textContent = "▣";
+        const title = document.createElement("strong"); title.textContent = item.name;
+        const desc = document.createElement("span"); desc.textContent = "Папка психодиагностики";
+        const arrow = document.createElement("span"); arrow.className = "class-card-arrow"; arrow.textContent = "↗";
+        card.append(icon,title,desc,arrow);
+        card.addEventListener("click",() => { select.value = String(item.id); loadSociometryFolder(); });
+        folderGrid.append(card);
       });
       if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
       if (select.value) await loadSociometryFolder();
