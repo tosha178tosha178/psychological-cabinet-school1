@@ -55,6 +55,31 @@ try {
         $cleanPermissions[] = $code;
     }
     $cleanPermissions = array_values(array_unique($cleanPermissions));
+    $permissionSet = array_fill_keys($cleanPermissions, true);
+    $dependencies = [
+        'students.create' => ['classes.view', 'students.view'],
+        'students.update' => ['students.view'],
+        'students.archive' => ['students.view'],
+        'contacts.view' => ['students.view'],
+        'contacts.manage' => ['students.view', 'contacts.view'],
+        'support.view' => ['students.view'],
+        'support.manage' => ['students.view', 'support.view'],
+        'imports.run' => ['classes.view', 'students.view', 'students.create'],
+    ];
+    foreach ($dependencies as $permission => $required) {
+        if (isset($permissionSet[$permission])) {
+            foreach ($required as $dependency) {
+                if (!isset($permissionSet[$dependency])) {
+                    psyspace_json([
+                        'ok' => false,
+                        'error' => 'permission_dependency',
+                        'permission' => $permission,
+                        'requires' => $dependency
+                    ], 400);
+                }
+            }
+        }
+    }
 
     $cleanClasses = [];
     foreach ($classIds as $id) {
