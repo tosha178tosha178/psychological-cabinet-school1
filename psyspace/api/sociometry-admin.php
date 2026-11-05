@@ -77,7 +77,7 @@ try{
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
   }
-  $stmt=$pdo->prepare('SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.connections_open,CASE WHEN d.status=\\'open\\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC');
+  $stmt=$pdo->prepare('SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.connections_open,CASE WHEN d.status=\'open\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC');
   $stmt->execute(['class_id'=>(int)$classId]);psyspace_json(['ok'=>true,'sessions'=>$stmt->fetchAll()]);
  }
  $input=psyspace_read_json();
@@ -88,7 +88,7 @@ try{
   $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id');
   $count->execute(['id'=>(int)$classId]);if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
   $token=bin2hex(random_bytes(32));
-  $stmt=$pdo->prepare('INSERT INTO sociometry_sessions (class_id,created_by,title,public_token,status,expires_at,connections_open) VALUES (:class_id,:created_by,:title,:token,\\'open\\',DATE_ADD(NOW(),INTERVAL 30 DAY),1)');
+  $stmt=$pdo->prepare('INSERT INTO sociometry_sessions (class_id,created_by,title,public_token,status,expires_at,connections_open) VALUES (:class_id,:created_by,:title,:token,\'open\',DATE_ADD(NOW(),INTERVAL 30 DAY),1)');
   $stmt->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'title'=>$title,'token'=>$token]);
   $id=(int)$pdo->lastInsertId();psyspace_audit($pdo,$user,'sociometry.session.create','sociometry_session',$id);
   psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'sociometry.html?token='.$token],201);
@@ -130,7 +130,7 @@ try{
  if($action==='rotate_token'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
   $token=bin2hex(random_bytes(32));$pdo->beginTransaction();
-  $update=$pdo->prepare('UPDATE sociometry_sessions SET public_token=:token,connections_open=1 WHERE id=:id AND class_id=:class_id AND status=\\'open\\' AND expires_at>NOW()');
+  $update=$pdo->prepare('UPDATE sociometry_sessions SET public_token=:token,connections_open=1 WHERE id=:id AND class_id=:class_id AND status=\'open\' AND expires_at>NOW()');
   $update->execute(['token'=>$token,'id'=>(int)$sessionId,'class_id'=>$classId]);
   if($update->rowCount()!==1){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);}
   $pdo->prepare('DELETE FROM sociometry_connections WHERE session_id=:id')->execute(['id'=>(int)$sessionId]);
@@ -138,7 +138,7 @@ try{
   psyspace_json(['ok'=>true,'token'=>$token,'url'=>'sociometry.html?token='.$token]);
  }
  if($action!=='close')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
- $pdo->prepare('UPDATE sociometry_sessions SET status=\\'closed\\',connections_open=0 WHERE id=:id AND class_id=:class_id')->execute(['id'=>(int)$sessionId,'class_id'=>$classId]);
+ $pdo->prepare('UPDATE sociometry_sessions SET status=\'closed\',connections_open=0 WHERE id=:id AND class_id=:class_id')->execute(['id'=>(int)$sessionId,'class_id'=>$classId]);
  psyspace_audit($pdo,$user,'sociometry.session.close','sociometry_session',(int)$sessionId);psyspace_json(['ok'=>true]);
 }catch(Throwable $e){
  if(isset($pdo)&&$pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();
