@@ -303,7 +303,7 @@
 
 
     .socio-analysis{display:grid;gap:18px;margin-top:18px;color:var(--ink)}
-    .socio-analysis .socio-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .socio-analysis .socio-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}\n    .socio-analysis .socio-climate-hero{grid-template-columns:repeat(5,minmax(0,1fr))}
     .socio-analysis .socio-metric{background:linear-gradient(145deg,#fff,#f5faf6);border:1px solid #dce9df;border-radius:16px;padding:16px;min-width:0}
     .socio-analysis .socio-metric strong{display:block;font-size:30px;line-height:1.1;color:#286a48;font-weight:800}
     .socio-analysis .socio-metric span{display:block;color:var(--muted);font-size:12px;margin-top:7px}
@@ -340,7 +340,7 @@
     .socio-analysis .socio-person{border:1px solid #e1eae3;border-radius:12px;padding:12px;display:grid;gap:8px}
     .socio-analysis .socio-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .socio-analysis .socio-person p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-    @media(max-width:760px){.socio-analysis .socio-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.socio-analysis .socio-grid{grid-template-columns:1fr}}
+    @media(max-width:900px){.socio-analysis .socio-climate-hero{grid-template-columns:repeat(3,minmax(0,1fr))}}\n    @media(max-width:760px){.socio-analysis .socio-hero,.socio-analysis .socio-climate-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.socio-analysis .socio-grid{grid-template-columns:1fr}}
     @media(max-width:480px){.socio-analysis .socio-panel{padding:13px}.socio-analysis .socio-bar-item{grid-template-columns:minmax(90px,1fr) minmax(55px,1fr) 42px;gap:6px;font-size:11px}.socio-analysis .socio-metric{padding:12px}.socio-analysis .socio-metric strong{font-size:25px}}
   </style>
 </head>
@@ -1910,7 +1910,6 @@
       const inclusionStudents=students.filter(s=>s.responded&&positiveTotal(s.id)>0).length;
       const rejectionIndex=answered?Math.round(rejectionStudents/answered*100):0;
       const inclusionIndex=answered?Math.round(inclusionStudents/answered*100):0;
-      const integrationIndex=answered?Math.round((answered?Math.max(0,...[...mutualAdj.values()].map(set=>set.size>=0?1:0)):0)):0;
       const componentSizes=students.filter(s=>s.responded).map(s=>s.id);
       const climateVisited=new Set(),climateComponents=[];
       componentSizes.forEach(id=>{
@@ -1936,7 +1935,7 @@
       const climateIntro=document.createElement("div");climateIntro.className="socio-callout";
       climateIntro.textContent="Расчёт выполнен по "+answered+" ответившим учащимся. Проценты показывают долю участников или выборов, а не оценку психологического благополучия каждого ребёнка.";
       climatePanel.append(climateIntro);
-      const climateCards=document.createElement("div");climateCards.className="socio-hero";
+      const climateCards=document.createElement("div");climateCards.className="socio-hero socio-climate-hero";
       climateMetrics.forEach(m=>{
         const card=document.createElement("div");card.className="socio-metric";
         const strong=document.createElement("strong");strong.textContent=m.value+"%";
