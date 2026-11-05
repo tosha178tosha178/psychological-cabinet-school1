@@ -1518,7 +1518,7 @@
         actions.append(resultButton);
         if (item.status === "open") {
           const linkButton = document.createElement("button");
-          linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Ссылка ученикам";
+          linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
           linkButton.addEventListener("click",() => copySociometryLink(classId,Number(item.id)));
           actions.append(linkButton);
           const closeButton = document.createElement("button");
@@ -1539,20 +1539,24 @@
   }
 
   async function copySociometryLink(classId, sessionId) {
+    if (!confirm("Выпустить новую ссылку? Предыдущая ссылка сразу перестанет работать.")) return;
     try {
-      const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId);
-      const item = (data.sessions || []).find(x => Number(x.id) === sessionId);
-      if (!item) throw new Error("not_found");
+      const data = await apiRequest("api/sociometry-admin.php", {
+        method:"PATCH",
+        body:JSON.stringify({session_id:sessionId,action:"rotate_token"})
+      });
       const link = new URL("sociometry.html",location.href);
-      link.searchParams.set("token",item.public_token || "");
-      if (!item.public_token) {
-        alert("Ссылка будет показана в карточке создания тестирования. Если она не сохранена, создайте новое тестирование.");
-        return;
+      link.searchParams.set("token",data.token);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        alert("Новая ссылка скопирована. Предыдущая ссылка больше не действует.");
+      } catch (clipboardError) {
+        prompt("Скопируйте новую ссылку для учеников. Предыдущая ссылка больше не действует:",link.href);
       }
-      try { await navigator.clipboard.writeText(link.href); alert("Ссылка скопирована."); }
-      catch (clipboardError) { prompt("Скопируйте ссылку для учеников:",link.href); }
     } catch (error) {
-      alert("Не удалось получить ссылку. Обновите папку класса и повторите попытку.");
+      alert(error.message === "session_unavailable"
+        ? "Тестирование закрыто или срок его действия истёк."
+        : "Не удалось выпустить новую ссылку. Проверьте разрешения и повторите попытку.");
     }
   }
 
@@ -1612,8 +1616,9 @@
       const anchor=document.createElement("a");anchor.href=url.href;anchor.target="_blank";anchor.rel="noopener";anchor.textContent=url.href;
       const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать ссылку";
       copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url.href);alert("Ссылка скопирована.");}catch(e){prompt("Скопируйте ссылку:",url.href);}});
-      box.append(heading,anchor,copy);byId("sociometrySessions").prepend(box);
+      box.append(heading,anchor,copy);
       await loadSociometryFolder();
+      byId("sociometrySessions").prepend(box);
     } catch(error) {
       alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
     }
