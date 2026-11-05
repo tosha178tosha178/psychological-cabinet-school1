@@ -64,7 +64,7 @@ try{
   $roster=$pdo->prepare('SELECT s.id,s.display_name FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND p.pin_hash=:pin_hash AND s.is_active=1 AND h.class_id=:class_id AND p.used_at IS NULL LIMIT 1 FOR UPDATE');
   $pinHash=hash_hmac('sha256',$sessionId.':'.(int)0 .':'.$pin,$secret);
   // The PIN hash is keyed by its student id, so test the small class roster without exposing names.
-  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id');
+  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
   $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;
   foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);if(hash_equals((string)$row['pin_hash'],$expected)&&empty($row['used_at'])){$matchedId=(int)$row['student_id'];break;}}
   if(!$matchedId){
