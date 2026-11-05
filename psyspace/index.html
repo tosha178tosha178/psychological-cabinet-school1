@@ -494,7 +494,8 @@
         </div>
         <details class="classes-dropdown" id="diagnosticsClassesDropdown">
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённых тестирований.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="diagnosticsClassCount">—</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
-          <div class="form-field" style="padding:0 18px"><label for="sociometryClass">Открыть папку класса</label><select id="sociometryClass" class="field"><option value="">Выберите класс</option></select></div>
+          <select id="sociometryClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select>
+          <div class="classes-grid" id="diagnosticsClassFolders" style="padding:0 18px 18px"></div>
           <div id="sociometryStatus" class="data-status">Выберите класс, чтобы просмотреть результаты.</div>
           <div id="sociometryFolder" hidden style="padding:0 18px 18px">
             <div class="panel-head"><div><h3 id="sociometryFolderTitle">Результаты класса</h3><p>История проведённых тестирований и их результаты.</p></div></div>
@@ -508,7 +509,7 @@
         <div class="page-intro"><h2>Консультирование</h2><p>Результаты проведённых консультаций, сгруппированные по классам. Содержание записей доступно только в защищённом контуре.</p></div>
         <details class="classes-dropdown">
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённой консультационной работы.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="consultationsClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
-          <div class="form-field" style="padding:0 18px"><label for="consultationsClass">Открыть папку класса</label><select id="consultationsClass" class="field"><option value="">Выберите класс</option></select></div>
+          <select id="consultationsClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="consultationsClassFolders" style="padding:0 18px 18px"></div>
           <div id="consultationsFolder" class="class-empty"><div class="class-empty-icon">▤</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты консультаций.</p></div>
         </details>
       </section>
@@ -517,7 +518,7 @@
         <div class="page-intro"><h2>Коррекционно-развивающая работа</h2><p>Классные папки содержат только результаты фактически проведённых индивидуальных и групповых занятий.</p></div>
         <details class="classes-dropdown">
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги коррекционно-развивающей работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="developmentClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
-          <div class="form-field" style="padding:0 18px"><label for="developmentClass">Открыть папку класса</label><select id="developmentClass" class="field"><option value="">Выберите класс</option></select></div>
+          <select id="developmentClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="developmentClassFolders" style="padding:0 18px 18px"></div>
           <div id="developmentFolder" class="class-empty"><div class="class-empty-icon">♧</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты проведённых занятий.</p></div>
         </details>
       </section>
@@ -526,7 +527,7 @@
         <div class="page-intro"><h2>Профилактическая работа</h2><p>Классные папки предназначены для результатов проведённых профилактических мероприятий.</p></div>
         <details class="classes-dropdown">
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги профилактической работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="preventionClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
-          <div class="form-field" style="padding:0 18px"><label for="preventionClass">Открыть папку класса</label><select id="preventionClass" class="field"><option value="">Выберите класс</option></select></div>
+          <select id="preventionClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="preventionClassFolders" style="padding:0 18px 18px"></div>
           <div id="preventionFolder" class="class-empty"><div class="class-empty-icon">◇</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты профилактических мероприятий.</p></div>
         </details>
       </section>
@@ -1471,6 +1472,25 @@
     }
   }
 
+  function renderWorkClassButtons(targetId, selectId, onChoose) {
+    const target = byId(targetId);
+    const select = byId(selectId);
+    if (!target || !select) return;
+    target.replaceChildren();
+    psyspaceClasses.forEach(item => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "class-card";
+      button.innerHTML = '<span class="class-card-icon">▤</span><strong></strong><span>Открыть папку класса</span><span class="class-card-arrow">↗</span>';
+      button.querySelector("strong").textContent = item.name;
+      button.addEventListener("click", () => {
+        select.value = String(item.id);
+        onChoose(item);
+      });
+      target.append(button);
+    });
+  }
+
   async function loadSociometryClasses() {
     if (!hasPermission("diagnostics.manage") || !hasPermission("classes.view")) {
       setStatus("sociometryStatus","Нет разрешения на управление психодиагностикой.");
@@ -1499,6 +1519,10 @@
       const previousCreate = byId("sociometryCreateClass").value;
       fillSelect("sociometryClass", previousFolder);
       fillSelect("sociometryCreateClass", previousCreate);
+      renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async () => {
+        await loadSociometryFolder();
+        byId("sociometryFolder").hidden = false;
+      });
       setStatus("diagnosticsClassCount",String(psyspaceClasses.length) + " классов");
       if (byId("sociometryClass").value) await loadSociometryFolder();
       else {
@@ -1518,10 +1542,10 @@
         psyspaceClasses = data.classes || [];
       }
       [
-        ["consultationsClass","consultationsClassCount","consultationsFolder","результаты консультаций"],
-        ["developmentClass","developmentClassCount","developmentFolder","результаты проведённых занятий"],
-        ["preventionClass","preventionClassCount","preventionFolder","результаты профилактических мероприятий"]
-      ].forEach(([selectId,countId,folderId,description]) => {
+        ["consultationsClass","consultationsClassCount","consultationsFolder","результаты консультаций","consultationsClassFolders"],
+        ["developmentClass","developmentClassCount","developmentFolder","результаты проведённых занятий","developmentClassFolders"],
+        ["preventionClass","preventionClassCount","preventionFolder","результаты профилактических мероприятий","preventionClassFolders"]
+      ].forEach(([selectId,countId,folderId,description,gridId]) => {
         const select = byId(selectId);
         if (!select) return;
         const previous = select.value;
@@ -1538,6 +1562,14 @@
         });
         if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
         setStatus(countId,String(psyspaceClasses.length) + " классов");
+        renderWorkClassButtons(gridId,selectId,(item) => {
+          const folder = byId(folderId);
+          folder.innerHTML = "";
+          const icon = document.createElement("div"); icon.className = "class-empty-icon"; icon.textContent = "▤";
+          const title = document.createElement("h3"); title.textContent = "Папка класса " + item.name;
+          const message = document.createElement("p"); message.textContent = "Пока нет сохранённых записей: " + description + ".";
+          folder.append(icon,title,message);
+        });
         const folder = byId(folderId);
         if (select.value) {
           const item = psyspaceClasses.find(x => Number(x.id) === Number(select.value));
