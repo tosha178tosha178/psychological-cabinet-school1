@@ -631,6 +631,7 @@
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
     if (name === "diagnostics") loadSociometryClasses();
+    if (["consultations","development","prevention"].includes(name)) loadWorkClassFolders();
   }
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
@@ -1453,35 +1454,77 @@
     try {
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
-      const folderGrid = byId("sociometryClassFolders");
-      folderGrid.replaceChildren();
-      const select = byId("sociometryClass");
-      const previous = select.value;
-      select.replaceChildren();
-      const empty = document.createElement("option");
-      empty.value = "";
-      empty.textContent = "Выберите класс";
-      select.append(empty);
-      psyspaceClasses.forEach(item => {
-        const option = document.createElement("option");
-        option.value = String(item.id);
-        option.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "");
-        select.append(option);
-        const card = document.createElement("button");
-        card.type = "button"; card.className = "class-card";
-        const icon = document.createElement("span"); icon.className = "class-card-icon"; icon.textContent = "▣";
-        const title = document.createElement("strong"); title.textContent = item.name;
-        const desc = document.createElement("span"); desc.textContent = "Папка психодиагностики";
-        const arrow = document.createElement("span"); arrow.className = "class-card-arrow"; arrow.textContent = "↗";
-        card.append(icon,title,desc,arrow);
-        card.addEventListener("click",() => { select.value = String(item.id); loadSociometryFolder(); });
-        folderGrid.append(card);
-      });
-      if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
-      if (select.value) await loadSociometryFolder();
-      else setStatus("sociometryStatus","Выберите класс, чтобы открыть его папку с методиками.");
+      const fillSelect = (id, selectedValue = "") => {
+        const select = byId(id);
+        if (!select) return;
+        select.replaceChildren();
+        const empty = document.createElement("option");
+        empty.value = "";
+        empty.textContent = "Выберите класс";
+        select.append(empty);
+        psyspaceClasses.forEach(item => {
+          const option = document.createElement("option");
+          option.value = String(item.id);
+          option.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "");
+          select.append(option);
+        });
+        if (selectedValue && Array.from(select.options).some(option => option.value === selectedValue)) select.value = selectedValue;
+      };
+      const previousFolder = byId("sociometryClass").value;
+      const previousCreate = byId("sociometryCreateClass").value;
+      fillSelect("sociometryClass", previousFolder);
+      fillSelect("sociometryCreateClass", previousCreate);
+      setStatus("diagnosticsClassCount",String(psyspaceClasses.length) + " классов");
+      if (byId("sociometryClass").value) await loadSociometryFolder();
+      else {
+        byId("sociometryFolder").hidden = true;
+        setStatus("sociometryStatus","Выберите класс, чтобы открыть папку с результатами.");
+      }
     } catch (error) {
       setStatus("sociometryStatus","Не удалось загрузить доступные классы.");
+    }
+  }
+
+  async function loadWorkClassFolders() {
+    if (!hasPermission("classes.view")) return;
+    try {
+      if (!psyspaceClasses.length) {
+        const data = await apiRequest("api/classes-list.php");
+        psyspaceClasses = data.classes || [];
+      }
+      [
+        ["consultationsClass","consultationsClassCount","consultationsFolder","результаты консультаций"],
+        ["developmentClass","developmentClassCount","developmentFolder","результаты проведённых занятий"],
+        ["preventionClass","preventionClassCount","preventionFolder","результаты профилактических мероприятий"]
+      ].forEach(([selectId,countId,folderId,description]) => {
+        const select = byId(selectId);
+        if (!select) return;
+        const previous = select.value;
+        select.replaceChildren();
+        const empty = document.createElement("option");
+        empty.value = "";
+        empty.textContent = "Выберите класс";
+        select.append(empty);
+        psyspaceClasses.forEach(item => {
+          const option = document.createElement("option");
+          option.value = String(item.id);
+          option.textContent = item.name;
+          select.append(option);
+        });
+        if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+        setStatus(countId,String(psyspaceClasses.length) + " классов");
+        const folder = byId(folderId);
+        if (select.value) {
+          const item = psyspaceClasses.find(x => Number(x.id) === Number(select.value));
+          folder.innerHTML = "";
+          const icon = document.createElement("div"); icon.className = "class-empty-icon"; icon.textContent = "▤";
+          const title = document.createElement("h3"); title.textContent = "Папка класса " + item.name;
+          const message = document.createElement("p"); message.textContent = "Пока нет сохранённых записей: " + description + ".";
+          folder.append(icon,title,message);
+        }
+      });
+    } catch (error) {
+      ["consultationsFolder","developmentFolder","preventionFolder"].forEach(id => setStatus(id,"Не удалось загрузить список доступных классов."));
     }
   }
 
@@ -1693,9 +1736,13 @@
   }
 
   byId("sociometryClass").addEventListener("change",loadSociometryFolder);
+  byId("sociometryClass").addEventListener("change",loadSociometryFolder);
+  ["consultationsClass","developmentClass","preventionClass"].forEach(id => {
+    byId(id).addEventListener("change",() => loadWorkClassFolders());
+  });
   byId("sociometryCreateForm").addEventListener("submit",async event => {
     event.preventDefault();
-    const classId=Number(byId("sociometryClass").value);
+    const classId=Number(byId("sociometryCreateClass").value);
     if(!classId)return;
     try {
       const data=await apiRequest("api/sociometry-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("sociometryTitle").value.trim()||"Социометрия"})});
@@ -1706,8 +1753,8 @@
       const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать ссылку";
       copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url.href);alert("Ссылка скопирована.");}catch(e){prompt("Скопируйте ссылку:",url.href);}});
       box.append(heading,anchor,copy);
-      await loadSociometryFolder();
-      byId("sociometrySessions").prepend(box);
+      byId("sociometryCreatedLink").replaceChildren(box);
+      if (Number(byId("sociometryClass").value) === classId) await loadSociometryFolder();
     } catch(error) {
       alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
     }
