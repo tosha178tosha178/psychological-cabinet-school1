@@ -193,9 +193,9 @@ async function start(){
   const response=await fetch('api/sociometry-public.php?token='+encodeURIComponent(token),{cache:'no-store'});const meta=await response.json();
   if(!response.ok||!meta.ok)throw Error('session_unavailable');
   intro.textContent='Класс '+meta.class_name+' · '+meta.title+'. Для начала введи индивидуальный PIN-код.';
-  const saved=sessionStorage.getItem(storageKey())||'';
+  const saved=localStorage.getItem(storageKey())||'';
   const connected=await post({action:'connect',connection_token:saved});
-  connectionToken=connected.connection_token;sessionStorage.setItem(storageKey(),connectionToken);startHeartbeat();
+  connectionToken=connected.connection_token;localStorage.setItem(storageKey(),connectionToken);startHeartbeat();
   pinArea.hidden=false;pinInput.focus();
   setStatus('Подключение выполнено. Найди свой PIN-код у психолога.');
  }catch(error){
