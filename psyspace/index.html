@@ -313,11 +313,12 @@
     .pins-dialog .qr-dialog-head h2{font-size:clamp(20px,2vw,28px);margin:0}
     .pins-caption{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45;max-width:720px}
     .pins-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;overflow-y:auto;overflow-x:hidden;align-content:start;flex:1 1 auto;min-height:0;padding:2px 4px 8px}
-    .pin-card{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb}
-    .pin-card strong{font-size:14px;overflow-wrap:anywhere}.pin-card code{font-size:clamp(21px,2vw,27px);letter-spacing:3px;font-weight:900;color:#1d6741;white-space:nowrap}
-    .pin-card.used{opacity:.55}.pin-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    .pin-card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:128px;padding:13px 10px;border:1px solid var(--line);border-radius:13px;background:#fbfdfb;text-align:center}
+    .pin-card strong{display:block;width:100%;font-size:clamp(14px,1.35vw,17px);line-height:1.25;font-weight:800;overflow-wrap:anywhere;text-align:center}
+    .pin-card code{display:block;margin:auto 0;font-family:inherit;font-size:clamp(24px,2.25vw,31px);letter-spacing:4px;font-weight:900;color:#1d6741;white-space:nowrap}
+    .pin-card.used{opacity:.62}.pin-card small{display:block;margin-top:2px;color:var(--muted);font-size:11px;line-height:1.25;text-align:center}
     .pins-dialog .qr-actions{flex:0 0 auto;margin-top:0}
-    @media(max-width:600px){.pins-dialog{padding:14px;gap:12px}.pins-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pin-card{padding:9px 8px;gap:6px}.pin-card strong{font-size:11px}.pin-card code{font-size:15px;letter-spacing:1px}.pins-dialog .qr-close{padding:9px 10px}}
+    @media(max-width:600px){.pins-dialog{padding:14px;gap:12px}.pins-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pin-card{min-height:112px;padding:10px 6px;gap:7px}.pin-card strong{font-size:12px}.pin-card code{font-size:clamp(20px,5vw,25px);letter-spacing:2px}.pin-card small{font-size:10px}.pins-dialog .qr-close{padding:9px 10px}}
     @media print{body *{visibility:hidden!important}#sociometryPinsOverlay,#sociometryPinsOverlay *{visibility:visible!important}#sociometryPinsOverlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}#sociometryPinsOverlay[hidden]{display:block!important}.pins-dialog{width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;padding:0}.pins-dialog .qr-dialog-head button,.pins-dialog .qr-actions{display:none!important}.pins-list{grid-template-columns:repeat(3,1fr);overflow:visible}.pin-card{break-inside:avoid}}
     @media(max-width:520px){.qr-overlay{padding:12px}.qr-dialog{width:min(94vw,520px);max-height:94dvh;border-radius:18px;padding:16px;gap:12px}.qr-dialog-head{align-items:center}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(62vw,38dvh);height:min(62vw,38dvh)}}
 
@@ -2122,9 +2123,15 @@
       list.replaceChildren();
       (data.pins||[]).forEach(item=>{
         const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
-        const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=item.display_name;
-        const state=document.createElement("small");state.textContent=item.used?"Ответ уже отправлен":"Ожидает прохождения";identity.append(name,state);
-        const code=document.createElement("code");code.textContent=item.pin;card.append(identity,code);list.append(card);
+        const name=document.createElement("strong");
+        const fullName=String(item.display_name||"").trim().replace(/\\s+/g," ");
+        const parts=fullName.split(" ").filter(Boolean);
+        const surname=parts.shift()||"Ученик";
+        const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
+        name.textContent=initials?surname+" "+initials:surname;
+        const code=document.createElement("code");code.textContent=item.pin;
+        const state=document.createElement("small");state.textContent=item.used?"Ответ уже отправлен":"Ожидает прохождения";
+        card.append(name,code,state);list.append(card);
       });
       if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
     }catch(e){list.replaceChildren();const error=document.createElement("p");error.className="data-status";error.textContent="Не удалось получить PIN-коды. Проверьте миграцию базы данных и настройки кабинета.";list.append(error);}
