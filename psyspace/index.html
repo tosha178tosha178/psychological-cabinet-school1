@@ -1836,7 +1836,7 @@
       const directedPositive=responses.reduce((sum,r)=>sum+(r.answers?.seat_positive||[]).length+(r.answers?.birthday_positive||[]).length,0);
       const reciprocalPositive=mutualPairs.seat_positive*2+mutualPairs.birthday_positive*2;
       const reciprocity=directedPositive?Math.round(reciprocalPositive/directedPositive*100):0;
-      const noMutual=students.filter(s=>(mutualAdj.get(s.id)?.size||0)===0);
+      const noMutual=students.filter(s=>s.responded&&(mutualAdj.get(s.id)?.size||0)===0);
       const noPositive=students.filter(s=>positiveTotal(s.id)===0);
       const noResponse=students.filter(s=>!s.responded);
       const section=(title,subtitle)=>{
