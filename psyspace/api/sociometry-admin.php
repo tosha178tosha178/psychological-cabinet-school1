@@ -40,6 +40,16 @@ try{
   if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
+  if($sessionId&&($_GET['action']??'')==='pin_status'){
+   $sessionStmt=$pdo->prepare('SELECT id,class_id FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
+   $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$sessionStmt->fetch();
+   if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $completed=$pdo->prepare('SELECT COUNT(DISTINCT student_id) FROM sociometry_responses WHERE session_id=:id');
+   $completed->execute(['id'=>(int)$sessionId]);
+   $total=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
+   $total->execute(['class_id'=>(int)$classId]);
+   psyspace_json(['ok'=>true,'completed'=>(int)$completed->fetchColumn(),'students_total'=>(int)$total->fetchColumn()]);
+  }
   if($sessionId&&($_GET['action']??'')==='connection_status'){
    $sessionStmt=$pdo->prepare('SELECT id,class_id,status,connections_open FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$sessionStmt->fetch();
