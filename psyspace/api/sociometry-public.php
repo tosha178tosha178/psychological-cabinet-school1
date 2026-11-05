@@ -90,7 +90,7 @@ try{
   $answers[$question]=$ids;
  }
  $pdo->beginTransaction();
- $lock=$pdo->prepare('SELECT id FROM sociometry_sessions WHERE id=:id AND status=\\'open\\' AND expires_at>NOW() FOR UPDATE');
+ $lock=$pdo->prepare('SELECT id FROM sociometry_sessions WHERE id=:id AND status=\'open\' AND expires_at>NOW() FOR UPDATE');
  $lock->execute(['id'=>$sessionId]);if(!$lock->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404);}
  $connection=sociometry_connection($pdo,$sessionId,$connectionToken,true);
  if(!$connection||!(int)$connection['student_id']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_required'],403);}
