@@ -181,7 +181,7 @@ pinForm.addEventListener('submit',async event=>{
   intro.textContent='Код принят. Можно начинать тестирование.';
   setStatus('Начни с первого вопроса. Отвечай самостоятельно.','success');scrollToCurrentStep();
  }catch(error){
-  const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
+  const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
   setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
  }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
 });
