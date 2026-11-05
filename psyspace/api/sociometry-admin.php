@@ -7,6 +7,7 @@ if(!in_array($method,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PAT
 if($method!=='GET')psyspace_check_same_origin();
 try{
  $pdo=psyspace_db(); $user=psyspace_require_auth($pdo);
+ if($method!=='GET')psyspace_require_csrf_header();
  psyspace_require_permission($pdo,$user,'classes.view');
  psyspace_require_permission($pdo,$user,'students.view');
  psyspace_require_permission($pdo,$user,'diagnostics.manage');
@@ -48,7 +49,7 @@ try{
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'summary'=>$summary,'responses'=>$rows]);
   }
   $stmt=$pdo->prepare(
-   'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.public_token,
+   'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,
     (SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,
     (SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total
     FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC'
@@ -73,10 +74,23 @@ try{
  }
  $sessionId=filter_var($input['session_id']??null,FILTER_VALIDATE_INT);
  if(!$sessionId||$sessionId<1)psyspace_json(['ok'=>false,'error'=>'invalid_session'],400);
- $stmt=$pdo->prepare('SELECT class_id FROM sociometry_sessions WHERE id=:id');$stmt->execute(['id'=>(int)$sessionId]);$classId=(int)$stmt->fetchColumn();
- if(!$classId)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+ $stmt=$pdo->prepare('SELECT class_id,status,expires_at FROM sociometry_sessions WHERE id=:id');
+ $stmt->execute(['id'=>(int)$sessionId]);$session=$stmt->fetch();
+ if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+ $classId=(int)$session['class_id'];
  psyspace_require_class_access($pdo,$user,$classId);
- $pdo->prepare('UPDATE sociometry_sessions SET status=\'closed\' WHERE id=:id')->execute(['id'=>(int)$sessionId]);
+ $action=(string)($input['action']??'close');
+ if($action==='rotate_token'){
+  if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  $token=bin2hex(random_bytes(32));
+  $update=$pdo->prepare('UPDATE sociometry_sessions SET public_token=:token WHERE id=:id AND class_id=:class_id AND status=\'open\' AND expires_at>NOW()');
+  $update->execute(['token'=>$token,'id'=>(int)$sessionId,'class_id'=>$classId]);
+  if($update->rowCount()!==1)psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  psyspace_audit($pdo,$user,'sociometry.session.token.rotate','sociometry_session',(int)$sessionId);
+  psyspace_json(['ok'=>true,'token'=>$token,'url'=>'sociometry.html?token='.$token]);
+ }
+ if($action!=='close')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+ $pdo->prepare('UPDATE sociometry_sessions SET status=\'closed\' WHERE id=:id AND class_id=:class_id')->execute(['id'=>(int)$sessionId,'class_id'=>$classId]);
  psyspace_audit($pdo,$user,'sociometry.session.close','sociometry_session',(int)$sessionId);
  psyspace_json(['ok'=>true]);
 }catch(Throwable $e){
