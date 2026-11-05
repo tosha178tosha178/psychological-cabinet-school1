@@ -312,6 +312,9 @@
     .pins-dialog .qr-dialog-head{flex:0 0 auto;align-items:flex-start}
     .pins-dialog .qr-dialog-head h2{font-size:clamp(20px,2vw,28px);margin:0}
     .pins-caption{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45;max-width:720px}
+    .pins-header-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+    .pins-completion{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 12px;border:1px solid #cfe8d5;border-radius:10px;background:#edf8f0;color:#216b43;font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+    @media(max-width:600px){.pins-header-actions{gap:6px}.pins-completion{min-height:30px;padding:6px 7px;font-size:10px}}
     .pins-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px;overflow:hidden;align-content:stretch;flex:1 1 auto;min-height:0;padding:1px}
     .pin-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px 5px;border:1px solid var(--line);border-radius:9px;background:#fbfdfb;text-align:center;overflow:hidden}
     .pin-card strong{display:block;width:100%;font-size:clamp(12px,1.15vw,16px);line-height:1;font-weight:800;overflow-wrap:anywhere;text-align:center}
@@ -687,7 +690,7 @@
 </div>
 <div id="sociometryPinsOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryPinsTitle">
   <section class="pins-dialog">
-    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Индивидуальные PIN-коды</h2><p class="pins-caption">Показывайте каждому ученику только его код. Не выводите этот список на общий экран.</p></div><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div>
+    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Индивидуальные PIN-коды</h2><p class="pins-caption">Показывайте каждому ученику только его код. Не выводите этот список на общий экран.</p></div><div class="pins-header-actions"><span id="sociometryPinsCounter" class="pins-completion" role="status" aria-live="polite">Завершили: —/—</span><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div></div>
     <div id="sociometryPinsList" class="pins-list"></div>
     <div class="qr-actions"><button type="button" id="sociometryPinsPrint" class="primary-btn">Распечатать список для психолога</button></div>
   </section>
@@ -2141,8 +2144,9 @@
   const qrOverlay=byId("sociometryQrOverlay");
   const pinsOverlay=byId("sociometryPinsOverlay");
   let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null;
+  let sociometryPinsTimer=null,sociometryPinsClassId=0,sociometryPinsSessionId=0;
   function closeSociometryQr(){qrOverlay.hidden=true;if(sociometryQrTimer){clearInterval(sociometryQrTimer);sociometryQrTimer=null;}document.body.style.overflow=pinsOverlay.hidden?"": "hidden";}
-  function closeSociometryPins(){pinsOverlay.hidden=true;document.body.style.overflow=qrOverlay.hidden?"":"hidden";}
+  function closeSociometryPins(){pinsOverlay.hidden=true;if(sociometryPinsTimer){clearInterval(sociometryPinsTimer);sociometryPinsTimer=null;}document.body.style.overflow=qrOverlay.hidden?"":"hidden";}
   byId("sociometryQrClose").addEventListener("click",closeSociometryQr);
   byId("sociometryPinsClose").addEventListener("click",closeSociometryPins);
   qrOverlay.addEventListener("click",event=>{if(event.target===qrOverlay)closeSociometryQr();});
@@ -2161,17 +2165,32 @@
       byId("sociometryQrCloseConnections").textContent=open?"Закрыть подключение и перейти к PIN-кодам":"Подключение уже закрыто";
     }catch(e){byId("sociometryQrCounterText").textContent="Не удалось обновить счётчик. Повторяем запрос…";}
   }
+  async function refreshSociometryPinsCounter(){
+    if(!sociometryPinsSessionId||pinsOverlay.hidden)return;
+    try{
+      const url="api/sociometry-admin.php?class_id="+encodeURIComponent(sociometryPinsClassId)+"&session_id="+encodeURIComponent(sociometryPinsSessionId)+"&action=pin_status";
+      const data=await apiRequest(url);
+      byId("sociometryPinsCounter").textContent="Завершили: "+data.completed+"/"+data.students_total;
+    }catch(e){
+      byId("sociometryPinsCounter").textContent="Счётчик временно недоступен";
+    }
+  }
   async function openSociometryPins(classId,sessionId,title){
     const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="PIN-коды · "+(title||"Социометрия");
     const loading=document.createElement("p");loading.className="data-status";loading.textContent="Подготавливаем индивидуальные коды…";list.append(loading);
     pinsOverlay.hidden=false;document.body.style.overflow="hidden";
+    sociometryPinsClassId=Number(classId)||0;sociometryPinsSessionId=Number(sessionId)||0;
+    byId("sociometryPinsCounter").textContent="Завершили: —/—";
+    if(sociometryPinsTimer)clearInterval(sociometryPinsTimer);
+    refreshSociometryPinsCounter();
+    sociometryPinsTimer=setInterval(refreshSociometryPinsCounter,3000);
     try{
       const data=await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
       list.replaceChildren();
       (data.pins||[]).forEach(item=>{
         const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
         const name=document.createElement("strong");
-        const fullName=String(item.display_name||"").trim().replace(/\s+/g," ");
+        const fullName=String(item.display_name||"").trim().replace(/\\s+/g," ");
         const parts=fullName.split(" ").filter(Boolean);
         const surname=parts.shift()||"Ученик";
         const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
@@ -2181,6 +2200,7 @@
         card.append(name,code,state);list.append(card);
       });
       if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
+      refreshSociometryPinsCounter();
     }catch(e){list.replaceChildren();const error=document.createElement("p");error.className="data-status";error.textContent="Не удалось получить PIN-коды. Проверьте миграцию базы данных и настройки кабинета.";list.append(error);}
   }
   byId("sociometryPinsPrint").addEventListener("click",()=>window.print());
