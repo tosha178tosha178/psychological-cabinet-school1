@@ -1844,7 +1844,7 @@
     target.replaceChildren();
     byId("sociometryQrCopy").textContent="Скопировать ссылку";
     if(typeof QRCode==="undefined"){
-      target.textContent="Не удалось загрузить генератор QR-кода. Проверьте подключение к интернету и повторите создание ссылки.";
+      target.textContent="Генератор QR-кода не загрузился. Проверьте подключение к интернету и обновите страницу.";
     }else{
       new QRCode(target,{text:url,width:760,height:760,colorDark:"#102b24",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
     }
@@ -1862,8 +1862,33 @@
     try {
       const data=await apiRequest("api/sociometry-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("sociometryTitle").value.trim()||"Социометрия"})});
       const url=new URL("sociometry.html",location.href);url.searchParams.set("token",data.token);
-      openSociometryQr(url.href,byId("sociometryTitle").value.trim()||"Социометрия");
-      byId("sociometryCreatedLink").textContent="Тестирование создано. QR-код открыт в отдельном окне на этой странице.";
+      sociometryCreatedUrl=url.href;
+      const title=byId("sociometryTitle").value.trim()||"Социометрия";
+      const result=document.createElement("div");
+      result.className="planned-item";
+      result.style.display="grid";
+      result.style.gap="10px";
+      const label=document.createElement("strong");
+      label.textContent="Тестирование создано. Ссылка для учеников:";
+      const linkRow=document.createElement("div");
+      linkRow.style.display="flex";
+      linkRow.style.alignItems="center";
+      linkRow.style.flexWrap="wrap";
+      linkRow.style.gap="10px";
+      const anchor=document.createElement("a");
+      anchor.href=url.href;
+      anchor.target="_blank";
+      anchor.rel="noopener noreferrer";
+      anchor.textContent=url.href;
+      anchor.style.overflowWrap="anywhere";
+      const showQr=document.createElement("button");
+      showQr.type="button";
+      showQr.className="secondary-btn";
+      showQr.textContent="Показать QR-код";
+      showQr.addEventListener("click",()=>openSociometryQr(url.href,title));
+      linkRow.append(anchor,showQr);
+      result.append(label,linkRow);
+      byId("sociometryCreatedLink").replaceChildren(result);
       if (Number(byId("sociometryClass").value) === classId) await loadSociometryFolder();
     } catch(error) {
       alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
