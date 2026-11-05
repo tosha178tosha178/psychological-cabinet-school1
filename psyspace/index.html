@@ -1833,7 +1833,7 @@
         });
         mutualPairs[k]=pairs.size;
       });
-      const directedPositive=responses.reduce((sum,r)=>sum+(r.answers?.seat_positive||[]).length+(r.answers?.birthday_positive||[]).length,0);
+      const directedPositive=responses.reduce((sum,r)=>sum+["seat_positive","birthday_positive"].reduce((n,k)=>n+(r.answers?.[k]||[]).filter(x=>outgoing.has(Number(x.student_id))).length,0),0);
       const reciprocalPositive=mutualPairs.seat_positive*2+mutualPairs.birthday_positive*2;
       const reciprocity=directedPositive?Math.round(reciprocalPositive/directedPositive*100):0;
       const noMutual=students.filter(s=>s.responded&&(mutualAdj.get(s.id)?.size||0)===0);
