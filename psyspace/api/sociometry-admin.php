@@ -59,6 +59,7 @@ try{
   }
   $stmt=$pdo->prepare(
    'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,
+    CASE WHEN d.status='open' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,
     (SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,
     (SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total
     FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC'
