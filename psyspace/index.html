@@ -2124,7 +2124,7 @@
       (data.pins||[]).forEach(item=>{
         const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
         const name=document.createElement("strong");
-        const fullName=String(item.display_name||"").trim().replace(/\\s+/g," ");
+        const fullName=String(item.display_name||"").trim().replace(/\s+/g," ");
         const parts=fullName.split(" ").filter(Boolean);
         const surname=parts.shift()||"Ученик";
         const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
