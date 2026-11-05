@@ -295,7 +295,7 @@
     .qr-close{flex:0 0 auto;border:0;border-radius:12px;background:#edf5ef;color:var(--green-dark);padding:11px 17px;font-size:14px;font-weight:700}
     .qr-close:hover{background:#dcefe2}
     .qr-caption{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);text-align:center}
-    #sociometryQrCode{width:min(68vmin,500px);height:min(68vmin,500px);max-width:100%;aspect-ratio:1/1;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden}
+    #sociometryQrCode{width:min(54vmin,390px);height:min(54vmin,390px);max-width:100%;aspect-ratio:1/1;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden}
     #sociometryQrCode canvas{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain}
     #sociometryQrCode img{display:none!important}
     .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
@@ -310,7 +310,7 @@
     .pin-card strong{font-size:12px}.pin-card code{font-size:16px;letter-spacing:2px;font-weight:800;color:#1d6741}
     .pin-card.used{opacity:.55}.pin-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
     @media print{body *{visibility:hidden!important}#sociometryPinsOverlay,#sociometryPinsOverlay *{visibility:visible!important}#sociometryPinsOverlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}#sociometryPinsOverlay[hidden]{display:block!important}.pins-dialog{width:100%;max-height:none;overflow:visible;box-shadow:none;padding:0}.pins-dialog .qr-dialog-head button,.pins-dialog .qr-actions{display:none!important}.pins-list{grid-template-columns:repeat(2,1fr);overflow:visible}.pin-card{break-inside:avoid}}
-    @media(max-width:520px){.qr-overlay{padding:12px}.qr-dialog{width:min(94vw,520px);max-height:94dvh;border-radius:18px;padding:16px;gap:12px}.qr-dialog-head{align-items:center}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(76vw,58dvh);height:min(76vw,58dvh)}}
+    @media(max-width:520px){.qr-overlay{padding:12px}.qr-dialog{width:min(94vw,520px);max-height:94dvh;border-radius:18px;padding:16px;gap:12px}.qr-dialog-head{align-items:center}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(62vw,38dvh);height:min(62vw,38dvh)}}
 
 
     .socio-analysis{display:grid;gap:18px;margin-top:18px;color:var(--ink)}
@@ -1714,7 +1714,7 @@
         analysisButton.addEventListener("click",() => loadSociometryAnalysis(classId,Number(item.id)));
         actions.append(analysisButton);
         if (item.status === "open") {
-          if (item.public_token) {
+          if (item.public_token && Number(item.connections_open) === 1) {
             const qrButton = document.createElement("button");
             qrButton.type = "button"; qrButton.className = "secondary-btn"; qrButton.textContent = "Показать QR-код";
             qrButton.addEventListener("click",() => {
@@ -1723,11 +1723,11 @@
               openSociometryQr(link.href,item.title,Number(item.id),classId);
             });
             actions.append(qrButton);
-            const pinsButton=document.createElement("button");
-            pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
-            pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
-            actions.append(pinsButton);
           }
+          const pinsButton=document.createElement("button");
+          pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
+          pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
+          actions.append(pinsButton);
           const linkButton = document.createElement("button");
           linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
           linkButton.addEventListener("click",() => copySociometryLink(classId,Number(item.id)));
