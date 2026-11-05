@@ -77,7 +77,7 @@ try{
   $existing->execute(['session_id'=>$sessionId,'student_id'=>$matchedId]);
   if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
   $pdo->prepare('UPDATE sociometry_connections SET student_id=:student_id,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student_id'=>$matchedId,'id'=>(int)$connection['id']]);
-  $pdo->commit();psyspace_json(['ok'=>true,'identified'=>true]);
+  $pdo->commit();$roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);psyspace_json(['ok'=>true,'identified'=>true,'student_id'=>$matchedId,'students'=>$roster->fetchAll()]);
  }
  if($action!=='submit')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
  $questions=['seat_positive','seat_negative','birthday_positive','birthday_negative'];$answers=$input['answers']??null;
