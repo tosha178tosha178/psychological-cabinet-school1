@@ -287,6 +287,19 @@
     .socio-mutual-line{padding:9px 0;border-top:1px solid var(--line);font-size:11px;line-height:1.5}
     @media(max-width:520px){.socio-bar-row{grid-template-columns:minmax(90px,1fr) minmax(50px,1fr) 20px;gap:6px;font-size:10px}}
     @media(max-width:700px){.form-grid,.admin-layout,.check-grid{grid-template-columns:1fr}.student-dialog{padding:16px}.data-table{min-width:460px}}
+    .qr-overlay{position:fixed;inset:0;z-index:300;background:rgba(7,25,18,.88);display:grid;place-items:center;padding:2vh 2vw}
+    .qr-overlay[hidden]{display:none}
+    .qr-dialog{position:relative;width:96vw;height:96vh;max-width:1200px;background:#fff;border-radius:22px;padding:clamp(14px,2.5vw,30px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vh,16px);overflow:auto;box-shadow:0 24px 90px #0007}
+    .qr-dialog-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .qr-dialog-head h2{margin:0;font-size:clamp(18px,2.4vw,26px);color:var(--ink)}
+    .qr-close{flex:0 0 auto;border:0;border-radius:12px;background:#edf5ef;color:var(--green-dark);padding:11px 17px;font-size:14px;font-weight:700}
+    .qr-close:hover{background:#dcefe2}
+    .qr-caption{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);text-align:center}
+    #sociometryQrCode{width:min(78vmin,760px);height:min(78vmin,760px);min-width:220px;min-height:220px;display:grid;place-items:center;background:#fff;padding:8px}
+    #sociometryQrCode canvas,#sociometryQrCode img{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain}
+    .qr-link{max-width:90%;overflow-wrap:anywhere;text-align:center;color:var(--muted);font-size:11px}
+    .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    @media(max-width:520px){.qr-overlay{padding:0}.qr-dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:14px}.qr-dialog-head{align-items:flex-start}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(88vw,68vh);height:min(88vw,68vh);min-width:0;min-height:0}}
 
   </style>
 </head>
@@ -592,6 +605,19 @@
     </div>
   </main>
 </div>
+<div id="sociometryQrOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryQrTitle">
+  <section class="qr-dialog">
+    <div class="qr-dialog-head">
+      <h2 id="sociometryQrTitle">Ссылка на тестирование</h2>
+      <button type="button" id="sociometryQrClose" class="qr-close">Закрыть ✕</button>
+    </div>
+    <p class="qr-caption">Покажите этот QR-код ученикам или выведите его на экран для сканирования.</p>
+    <div id="sociometryQrCode" aria-label="QR-код для перехода к тестированию"></div>
+    <div id="sociometryQrLink" class="qr-link"></div>
+    <div class="qr-actions"><button type="button" id="sociometryQrCopy" class="secondary-btn">Скопировать ссылку</button></div>
+  </section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
@@ -1796,23 +1822,53 @@
   ["consultationsClass","developmentClass","preventionClass"].forEach(id => {
     byId(id).addEventListener("change",() => loadWorkClassFolders());
   });
+  const qrOverlay=byId("sociometryQrOverlay");
+  let sociometryCreatedUrl="";
+  function closeSociometryQr(){
+    qrOverlay.hidden=true;
+    document.body.style.overflow="";
+  }
+  byId("sociometryQrClose").addEventListener("click",closeSociometryQr);
+  qrOverlay.addEventListener("click",event=>{if(event.target===qrOverlay)closeSociometryQr();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!qrOverlay.hidden)closeSociometryQr();});
+  byId("sociometryQrCopy").addEventListener("click",async()=>{
+    if(!sociometryCreatedUrl)return;
+    try{await navigator.clipboard.writeText(sociometryCreatedUrl);byId("sociometryQrCopy").textContent="Ссылка скопирована";}
+    catch(e){prompt("Скопируйте ссылку:",sociometryCreatedUrl);}
+  });
+  function openSociometryQr(url,title){
+    sociometryCreatedUrl=url;
+    byId("sociometryQrTitle").textContent=title||"Ссылка на тестирование";
+    byId("sociometryQrLink").textContent=url;
+    const target=byId("sociometryQrCode");
+    target.replaceChildren();
+    byId("sociometryQrCopy").textContent="Скопировать ссылку";
+    if(typeof QRCode==="undefined"){
+      target.textContent="Не удалось загрузить генератор QR-кода. Проверьте подключение к интернету и повторите создание ссылки.";
+    }else{
+      new QRCode(target,{text:url,width:760,height:760,colorDark:"#102b24",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+    }
+    qrOverlay.hidden=false;
+    document.body.style.overflow="hidden";
+    byId("sociometryQrClose").focus();
+  }
+
   byId("sociometryCreateForm").addEventListener("submit",async event => {
     event.preventDefault();
     const classId=Number(byId("sociometryCreateClass").value);
     if(!classId)return;
+    const submitButton=event.submitter||byId("sociometryCreateForm").querySelector('button[type="submit"]');
+    if(submitButton)submitButton.disabled=true;
     try {
       const data=await apiRequest("api/sociometry-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("sociometryTitle").value.trim()||"Социометрия"})});
       const url=new URL("sociometry.html",location.href);url.searchParams.set("token",data.token);
-      const box=document.createElement("div");box.className="planned-item";
-      const heading=document.createElement("strong");heading.textContent="Тестирование создано. Ссылка для учеников:";
-      const anchor=document.createElement("a");anchor.href=url.href;anchor.target="_blank";anchor.rel="noopener";anchor.textContent=url.href;
-      const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать ссылку";
-      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url.href);alert("Ссылка скопирована.");}catch(e){prompt("Скопируйте ссылку:",url.href);}});
-      box.append(heading,anchor,copy);
-      byId("sociometryCreatedLink").replaceChildren(box);
+      openSociometryQr(url.href,byId("sociometryTitle").value.trim()||"Социометрия");
+      byId("sociometryCreatedLink").textContent="Тестирование создано. QR-код открыт в отдельном окне на этой странице.";
       if (Number(byId("sociometryClass").value) === classId) await loadSociometryFolder();
     } catch(error) {
       alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
+    } finally {
+      if(submitButton)submitButton.disabled=false;
     }
   });
 
