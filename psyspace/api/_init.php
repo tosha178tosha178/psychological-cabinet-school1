@@ -91,6 +91,8 @@ function psyspace_check_same_origin(): void
     $allowedHosts = [
         'xn--b1addnjtebn.xn--p1ai',
         'древокоин.рф',
+        'psysbor1.ru',
+        'www.psysbor1.ru',
     ];
 
     $requestHost = strtolower(rtrim((string)($_SERVER['HTTP_HOST'] ?? ''), '.'));
