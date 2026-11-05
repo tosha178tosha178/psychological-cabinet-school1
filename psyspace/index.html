@@ -1787,6 +1787,23 @@
               openSociometryQr(link.href,item.title,Number(item.id),classId);
             });
             actions.append(qrButton);
+          } else if (item.status === "open" && item.public_token) {
+            const reopenQrButton = document.createElement("button");
+            reopenQrButton.type = "button"; reopenQrButton.className = "secondary-btn"; reopenQrButton.textContent = "Снова открыть QR-код";
+            reopenQrButton.addEventListener("click",async () => {
+              reopenQrButton.disabled = true;
+              try {
+                await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
+                const link = new URL("sociometry.html",location.href);
+                link.searchParams.set("token",item.public_token);
+                await loadSociometryFolder();
+                openSociometryQr(link.href,item.title,Number(item.id),classId);
+              } catch(e) {
+                alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");
+                reopenQrButton.disabled = false;
+              }
+            });
+            actions.append(reopenQrButton);
           }
           const pinsButton=document.createElement("button");
           pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
