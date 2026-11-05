@@ -299,6 +299,17 @@
     #sociometryQrCode canvas{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain}
     #sociometryQrCode img{display:none!important}
     .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    .qr-counter-wrap{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border:1px solid #dcebe0;border-radius:16px;background:#f5faf6;min-width:min(100%,310px)}
+    .qr-counter{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#dff4e5,#9bd7ae);border:5px solid #fff;box-shadow:0 0 0 1px #b9dfc5;color:#155b38;font-size:21px;font-weight:850;font-variant-numeric:tabular-nums}
+    .qr-counter-wrap strong,.qr-counter-wrap span{display:block}.qr-counter-wrap strong{font-size:13px;color:#214d34}.qr-counter-wrap span{font-size:11px;color:var(--muted);margin-top:4px}
+    .qr-state{margin:0;color:#39704c;font-size:11px;font-weight:700}
+    .pins-dialog{width:min(94vw,760px);max-height:90dvh;overflow:auto;background:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 90px #0007}
+    .pins-caption{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.5;max-width:480px}
+    .pins-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto}
+    .pin-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb}
+    .pin-card strong{font-size:12px}.pin-card code{font-size:16px;letter-spacing:2px;font-weight:800;color:#1d6741}
+    .pin-card.used{opacity:.55}.pin-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    @media print{body *{visibility:hidden!important}#sociometryPinsOverlay,#sociometryPinsOverlay *{visibility:visible!important}#sociometryPinsOverlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}#sociometryPinsOverlay[hidden]{display:block!important}.pins-dialog{width:100%;max-height:none;overflow:visible;box-shadow:none;padding:0}.pins-dialog .qr-dialog-head button,.pins-dialog .qr-actions{display:none!important}.pins-list{grid-template-columns:repeat(2,1fr);overflow:visible}.pin-card{break-inside:avoid}}
     @media(max-width:520px){.qr-overlay{padding:12px}.qr-dialog{width:min(94vw,520px);max-height:94dvh;border-radius:18px;padding:16px;gap:12px}.qr-dialog-head{align-items:center}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(76vw,58dvh);height:min(76vw,58dvh)}}
 
 
@@ -652,9 +663,18 @@
       <h2 id="sociometryQrTitle">Ссылка на тестирование</h2>
       <button type="button" id="sociometryQrClose" class="qr-close">Закрыть ✕</button>
     </div>
-    <p class="qr-caption">Покажите этот QR-код ученикам или выведите его на экран для сканирования.</p>
+    <p class="qr-caption">Выведите QR-код на экран. Ученики подключаются со своих телефонов.</p>
+    <div class="qr-counter-wrap"><div id="sociometryQrCounter" class="qr-counter">0/0</div><div><strong id="sociometryQrCounterTitle">Подключились</strong><span id="sociometryQrCounterText">Ожидаем подключения учеников</span></div></div>
     <div id="sociometryQrCode" aria-label="QR-код для перехода к тестированию"></div>
-    <div class="qr-actions"><button type="button" id="sociometryQrCopy" class="secondary-btn">Скопировать ссылку</button></div>
+    <p id="sociometryQrState" class="qr-state">Подключение открыто</p>
+    <div class="qr-actions"><button type="button" id="sociometryQrCopy" class="secondary-btn">Скопировать ссылку</button><button type="button" id="sociometryQrCloseConnections" class="primary-btn">Закрыть подключение и перейти к PIN-кодам</button></div>
+  </section>
+</div>
+<div id="sociometryPinsOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryPinsTitle">
+  <section class="pins-dialog">
+    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Индивидуальные PIN-коды</h2><p class="pins-caption">Показывайте каждому ученику только его код. Не выводите этот список на общий экран.</p></div><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div>
+    <div id="sociometryPinsList" class="pins-list"></div>
+    <div class="qr-actions"><button type="button" id="sociometryPinsPrint" class="primary-btn">Распечатать список для психолога</button></div>
   </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -1700,9 +1720,13 @@
             qrButton.addEventListener("click",() => {
               const link = new URL("sociometry.html",location.href);
               link.searchParams.set("token",item.public_token);
-              openSociometryQr(link.href,item.title);
+              openSociometryQr(link.href,item.title,Number(item.id),classId);
             });
             actions.append(qrButton);
+            const pinsButton=document.createElement("button");
+            pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
+            pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
+            actions.append(pinsButton);
           }
           const linkButton = document.createElement("button");
           linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
@@ -2054,33 +2078,64 @@
     byId(id).addEventListener("change",() => loadWorkClassFolders());
   });
   const qrOverlay=byId("sociometryQrOverlay");
-  let sociometryCreatedUrl="";
-  function closeSociometryQr(){
-    qrOverlay.hidden=true;
-    document.body.style.overflow="";
-  }
+  const pinsOverlay=byId("sociometryPinsOverlay");
+  let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null;
+  function closeSociometryQr(){qrOverlay.hidden=true;if(sociometryQrTimer){clearInterval(sociometryQrTimer);sociometryQrTimer=null;}document.body.style.overflow=pinsOverlay.hidden?"": "hidden";}
+  function closeSociometryPins(){pinsOverlay.hidden=true;document.body.style.overflow=qrOverlay.hidden?"":"hidden";}
   byId("sociometryQrClose").addEventListener("click",closeSociometryQr);
+  byId("sociometryPinsClose").addEventListener("click",closeSociometryPins);
   qrOverlay.addEventListener("click",event=>{if(event.target===qrOverlay)closeSociometryQr();});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!qrOverlay.hidden)closeSociometryQr();});
-  byId("sociometryQrCopy").addEventListener("click",async()=>{
-    if(!sociometryCreatedUrl)return;
-    try{await navigator.clipboard.writeText(sociometryCreatedUrl);byId("sociometryQrCopy").textContent="Ссылка скопирована";}
-    catch(e){prompt("Скопируйте ссылку:",sociometryCreatedUrl);}
+  pinsOverlay.addEventListener("click",event=>{if(event.target===pinsOverlay)closeSociometryPins();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(!pinsOverlay.hidden)closeSociometryPins();else if(!qrOverlay.hidden)closeSociometryQr();}});
+  byId("sociometryQrCopy").addEventListener("click",async()=>{if(!sociometryCreatedUrl)return;try{await navigator.clipboard.writeText(sociometryCreatedUrl);byId("sociometryQrCopy").textContent="Ссылка скопирована";}catch(e){prompt("Скопируйте ссылку:",sociometryCreatedUrl);}});
+  async function refreshSociometryConnections(){
+    if(!sociometryQrSessionId||qrOverlay.hidden)return;
+    try{
+      const data=await apiRequest("api/sociometry-admin.php?class_id="+sociometryQrClassId+"&session_id="+sociometryQrSessionId+"&action=connection_status");
+      byId("sociometryQrCounter").textContent=data.connected+"/"+data.students_total;
+      byId("sociometryQrCounterText").textContent=data.connected+" из "+data.students_total+" устройств класса активно подключены";
+      const open=!!data.connections_open;
+      byId("sociometryQrState").textContent=open?"Подключение открыто · счётчик обновляется автоматически":"Подключение закрыто · можно переходить к PIN-кодам";
+      byId("sociometryQrCloseConnections").disabled=!open;
+      byId("sociometryQrCloseConnections").textContent=open?"Закрыть подключение и перейти к PIN-кодам":"Подключение уже закрыто";
+    }catch(e){byId("sociometryQrCounterText").textContent="Не удалось обновить счётчик. Повторяем запрос…";}
+  }
+  async function openSociometryPins(classId,sessionId,title){
+    const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="PIN-коды · "+(title||"Социометрия");
+    const loading=document.createElement("p");loading.className="data-status";loading.textContent="Подготавливаем индивидуальные коды…";list.append(loading);
+    pinsOverlay.hidden=false;document.body.style.overflow="hidden";
+    try{
+      const data=await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
+      list.replaceChildren();
+      (data.pins||[]).forEach(item=>{
+        const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
+        const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=item.display_name;
+        const state=document.createElement("small");state.textContent=item.used?"Ответ уже отправлен":"Ожидает прохождения";identity.append(name,state);
+        const code=document.createElement("code");code.textContent=item.pin;card.append(identity,code);list.append(card);
+      });
+      if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
+    }catch(e){list.replaceChildren();const error=document.createElement("p");error.className="data-status";error.textContent="Не удалось получить PIN-коды. Проверьте миграцию базы данных и настройки кабинета.";list.append(error);}
+  }
+  byId("sociometryPinsPrint").addEventListener("click",()=>window.print());
+  byId("sociometryQrCloseConnections").addEventListener("click",async()=>{
+    if(!sociometryQrSessionId)return;
+    const button=byId("sociometryQrCloseConnections");button.disabled=true;
+    try{
+      await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sociometryQrSessionId,action:"close_connections"})});
+      await refreshSociometryConnections();const classId=sociometryQrClassId,sessionId=sociometryQrSessionId,title=byId("sociometryQrTitle").textContent;
+      closeSociometryQr();await openSociometryPins(classId,sessionId,title);
+    }catch(e){alert("Не удалось закрыть подключение. Попробуйте ещё раз.");button.disabled=false;}
   });
-  function openSociometryQr(url,title){
-    sociometryCreatedUrl=url;
+  function openSociometryQr(url,title,sessionId=0,classId=0){
+    sociometryCreatedUrl=url;sociometryQrSessionId=Number(sessionId)||0;sociometryQrClassId=Number(classId)||0;
     byId("sociometryQrTitle").textContent=title||"Ссылка на тестирование";
-    const target=byId("sociometryQrCode");
-    target.replaceChildren();
-    byId("sociometryQrCopy").textContent="Скопировать ссылку";
-    if(typeof QRCode==="undefined"){
-      target.textContent="Генератор QR-кода не загрузился. Проверьте подключение к интернету и обновите страницу.";
-    }else{
-      new QRCode(target,{text:url,width:500,height:500,colorDark:"#102b24",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
-    }
-    qrOverlay.hidden=false;
-    document.body.style.overflow="hidden";
-    byId("sociometryQrClose").focus();
+    const target=byId("sociometryQrCode");target.replaceChildren();byId("sociometryQrCopy").textContent="Скопировать ссылку";
+    if(typeof QRCode==="undefined"){target.textContent="Генератор QR-кода не загрузился. Проверьте подключение к интернету и обновите страницу.";}
+    else new QRCode(target,{text:url,width:500,height:500,colorDark:"#102b24",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+    qrOverlay.hidden=false;document.body.style.overflow="hidden";byId("sociometryQrClose").focus();
+    byId("sociometryQrCounter").textContent="0/0";byId("sociometryQrCounterText").textContent="Загружаем число подключений…";
+    if(sociometryQrTimer)clearInterval(sociometryQrTimer);
+    refreshSociometryConnections();sociometryQrTimer=setInterval(refreshSociometryConnections,3000);
   }
 
   byId("sociometryCreateForm").addEventListener("submit",async event => {
@@ -2115,7 +2170,7 @@
       showQr.type="button";
       showQr.className="secondary-btn";
       showQr.textContent="Показать QR-код";
-      showQr.addEventListener("click",()=>openSociometryQr(url.href,title));
+      showQr.addEventListener("click",()=>openSociometryQr(url.href,title,Number(data.session_id),classId));
       linkRow.append(anchor,showQr);
       result.append(label,linkRow);
       byId("sociometryCreatedLink").replaceChildren(result);
