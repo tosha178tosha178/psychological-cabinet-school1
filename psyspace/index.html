@@ -574,7 +574,7 @@
           <div class="classes-grid" id="diagnosticsClassFolders" style="padding:0 18px 18px"></div>
           <div id="sociometryStatus" class="data-status">Выберите класс, чтобы просмотреть результаты.</div>
           <div id="sociometryFolder" hidden style="padding:0 18px 18px">
-            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Результаты класса</h3><p>История проведённых тестирований и их результаты.</p></div></div>
+            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Результаты класса</h3><p>История проведённых тестирований и их результаты.</p></div><button id="clearDiagnosticsWork" class="danger-btn" type="button">Очистить работу</button></div>
             <div id="sociometrySessions" class="mini-list"></div>
             <div id="sociometryResults" hidden></div>
           </div>
@@ -760,6 +760,12 @@
     if (name === "diagnostics") loadSociometryClasses();
     if (["consultations","development","prevention"].includes(name)) loadWorkClassFolders();
   }
+
+  byId("clearDiagnosticsWork").addEventListener("click", () => {
+    const classId = Number(byId("sociometryClass").value);
+    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, loadSociometryFolder);
+  });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   byId("mobileMenu").addEventListener("click", () => byId("sidebar").classList.toggle("open"));
@@ -1635,6 +1641,46 @@
     }
   }
 
+  async function clearClassWork(section, classId, className, onSuccess) {
+    if (!classId || !className) return;
+    const sectionNames = {
+      diagnostics: "психодиагностике",
+      consultations: "консультированию",
+      development: "коррекционной работе",
+      prevention: "профилактике"
+    };
+    const sectionName = sectionNames[section];
+    if (!sectionName) return;
+    const confirmed = window.confirm(
+      "Очистить работу в разделе «" + sectionName + "» для класса " + className + "?\\n\\n" +
+      "Будут удалены все сохранённые тестирования и результаты только этого класса в текущем разделе. Отменить удаление будет нельзя."
+    );
+    if (!confirmed) return;
+    try {
+      const data = await apiRequest("api/work-clear.php", {
+        method: "POST",
+        body: JSON.stringify({section, class_id: classId})
+      });
+      window.alert("Готово. Удалено записей: " + Number(data.deleted || 0) + ".");
+      if (typeof onSuccess === "function") await onSuccess();
+    } catch (error) {
+      if (error.message === "section_not_ready") {
+        window.alert("В разделе «" + sectionName + "» пока нет подключённого хранилища записей. Поэтому удалять пока нечего. Кнопка уже предусмотрена; очистка заработает после подключения сохранения этой работы.");
+      } else {
+        window.alert("Не удалось очистить папку класса. Данные не были изменены. Проверьте разрешения и подключение к базе данных.");
+      }
+    }
+  }
+
+  function makeWorkClearButton(section, classId, className, onSuccess) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "danger-btn";
+    button.textContent = "Очистить работу";
+    button.addEventListener("click", () => clearClassWork(section, classId, className, onSuccess));
+    return button;
+  }
+
   async function loadWorkClassFolders() {
     if (!hasPermission("classes.view")) return;
     try {
@@ -1669,7 +1715,7 @@
           const icon = document.createElement("div"); icon.className = "class-empty-icon"; icon.textContent = "▤";
           const title = document.createElement("h3"); title.textContent = "Папка класса " + item.name;
           const message = document.createElement("p"); message.textContent = "Пока нет сохранённых записей: " + description + ".";
-          folder.append(icon,title,message);
+          folder.append(icon,title,message,makeWorkClearButton(folderId === "consultationsFolder" ? "consultations" : (folderId === "developmentFolder" ? "development" : "prevention"), Number(item.id), item.name));
         });
         const folder = byId(folderId);
         if (select.value) {
@@ -1678,7 +1724,7 @@
           const icon = document.createElement("div"); icon.className = "class-empty-icon"; icon.textContent = "▤";
           const title = document.createElement("h3"); title.textContent = "Папка класса " + item.name;
           const message = document.createElement("p"); message.textContent = "Пока нет сохранённых записей: " + description + ".";
-          folder.append(icon,title,message);
+          folder.append(icon,title,message,makeWorkClearButton(folderId === "consultationsFolder" ? "consultations" : (folderId === "developmentFolder" ? "development" : "prevention"), Number(item.id), item.name));
         }
       });
     } catch (error) {
