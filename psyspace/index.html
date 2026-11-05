@@ -1900,6 +1900,98 @@
       questions.forEach(q=>{const line=document.createElement("div");line.className="socio-bar-item";const name=document.createElement("span");name.className="socio-bar-name";name.textContent=q.label;const track=document.createElement("div");track.className="socio-track";const fill=document.createElement("div");fill.className="socio-fill";fill.style.width=(Math.min(100,mutualPairs[q.key]/Math.max(1,students.length*(students.length-1)/2)*100))+"%";fill.style.background=q.kind==="positive"?"#39885e":"#c17b70";track.append(fill);const value=document.createElement("span");value.className="socio-bar-value";value.textContent=mutualPairs[q.key]+" пар";line.append(name,track,value);mutualPanel.append(line);});
       addText(mutualPanel,"p","Коэффициент взаимности положительных выборов: "+reciprocity+"% от всех положительных выборов между ответившими участниками. Это описательный показатель, а не нормативная оценка сплочённости.","socio-subtitle");
       wrap.append(mutualPanel);
+      // Авторские описательные индексы психологического климата PsySpace.
+      // Пороговые диапазоны — рабочие ориентиры пилотной версии, не психометрические нормы.
+      const positiveSelections=responses.reduce((sum,r)=>sum+(r.answers?.seat_positive||[]).length+(r.answers?.birthday_positive||[]).length,0);
+      const negativeSelections=responses.reduce((sum,r)=>sum+(r.answers?.seat_negative||[]).length+(r.answers?.birthday_negative||[]).length,0);
+      const allSelections=positiveSelections+negativeSelections;
+      const positiveDirection=allSelections?Math.round(positiveSelections/allSelections*100):0;
+      const rejectionStudents=students.filter(s=>s.responded&&negativeTotal(s.id)>0).length;
+      const inclusionStudents=students.filter(s=>s.responded&&positiveTotal(s.id)>0).length;
+      const rejectionIndex=answered?Math.round(rejectionStudents/answered*100):0;
+      const inclusionIndex=answered?Math.round(inclusionStudents/answered*100):0;
+      const integrationIndex=answered?Math.round((answered?Math.max(0,...[...mutualAdj.values()].map(set=>set.size>=0?1:0)):0)):0;
+      const componentSizes=students.filter(s=>s.responded).map(s=>s.id);
+      const climateVisited=new Set(),climateComponents=[];
+      componentSizes.forEach(id=>{
+        if(climateVisited.has(id))return;
+        const stack=[id],component=[];climateVisited.add(id);
+        while(stack.length){const current=stack.pop();component.push(current);(mutualAdj.get(current)||[]).forEach(next=>{if(byId.get(next)?.responded&&!climateVisited.has(next)){climateVisited.add(next);stack.push(next);}});}
+        climateComponents.push(component);
+      });
+      const largestComponent=climateComponents.reduce((m,g)=>Math.max(m,g.length),0);
+      const groupIntegration=answered?Math.round(largestComponent/answered*100):0;
+      const climateMetrics=[
+        {label:"Положительная направленность",value:positiveDirection,description:"Доля положительных выборов среди всех сделанных выборов",good:"high"},
+        {label:"Взаимность симпатий",value:reciprocity,description:"Доля взаимных положительных выборов среди положительных выборов",good:"high"},
+        {label:"Распространённость отрицательных выборов",value:rejectionIndex,description:"Доля ответивших, получивших хотя бы один отрицательный выбор",good:"low"},
+        {label:"Социальная включённость",value:inclusionIndex,description:"Доля ответивших, получивших хотя бы один положительный выбор",good:"high"},
+        {label:"Групповая интеграция",value:groupIntegration,description:"Доля ответивших в крупнейшей компоненте взаимных положительных связей",good:"high"}
+      ];
+      const climateBand=m=>{
+        if(m.good==="low")return m.value<=20?{label:"Низкий уровень признака",tone:"high"}:m.value<=35?{label:"Умеренный уровень",tone:"low"}:{label:"Повышенный уровень",tone:"none"};
+        return m.value>=(m.label==="Положительная направленность"?60:m.label==="Взаимность симпатий"?40:m.label==="Социальная включённость"?80:70)?{label:"Выраженный показатель",tone:"high"}:m.value>=(m.label==="Положительная направленность"?45:m.label==="Взаимность симпатий"?25:m.label==="Социальная включённость"?60:40)?{label:"Умеренный показатель",tone:"low"}:{label:"Низкий показатель",tone:"none"};
+      };
+      const climatePanel=section("Психологический климат класса","Социометрические признаки межличностного климата по четырём вопросам. Пять индексов PsySpace являются авторскими описательными показателями и не заменяют отдельную диагностику субъективного комфорта, безопасности и доверия.");
+      const climateIntro=document.createElement("div");climateIntro.className="socio-callout";
+      climateIntro.textContent="Расчёт выполнен по "+answered+" ответившим учащимся. Проценты показывают долю участников или выборов, а не оценку психологического благополучия каждого ребёнка.";
+      climatePanel.append(climateIntro);
+      const climateCards=document.createElement("div");climateCards.className="socio-hero";
+      climateMetrics.forEach(m=>{
+        const card=document.createElement("div");card.className="socio-metric";
+        const strong=document.createElement("strong");strong.textContent=m.value+"%";
+        const label=document.createElement("span");label.textContent=m.label;
+        const desc=document.createElement("span");desc.textContent=m.description;desc.style.fontSize="11px";desc.style.lineHeight="1.45";
+        card.append(strong,label,desc);climateCards.append(card);
+      });
+      climatePanel.append(climateCards);
+      const climateBars=document.createElement("div");climateBars.className="socio-bar-list";climateBars.style.marginTop="16px";
+      climateMetrics.forEach(m=>{
+        const row=document.createElement("div");row.className="socio-bar-item";
+        const name=document.createElement("span");name.className="socio-bar-name";name.textContent=m.label;
+        const track=document.createElement("div");track.className="socio-track";
+        const fill=document.createElement("div");fill.className="socio-fill";fill.style.width=m.value+"%";fill.style.background=m.good==="low"?"#c17b70":"#39885e";track.append(fill);
+        const value=document.createElement("span");value.className="socio-bar-value";value.textContent=m.value+"%";
+        row.append(name,track,value);climateBars.append(row);
+      });
+      climatePanel.append(climateBars);
+      const differentiation=document.createElement("div");differentiation.className="socio-callout";differentiation.style.marginTop="14px";
+      differentiation.textContent="Социальная дифференциация: выявлено "+groups.length+" объединений из двух и более учащихся по взаимным положительным связям; крупнейшее объединение включает "+largestComponent+" из "+answered+" ответивших ("+groupIntegration+"%). Взаимные отрицательные пары: "+(mutualPairs.seat_negative+mutualPairs.birthday_negative)+".";
+      climatePanel.append(differentiation);
+      const tensionCount=mutualPairs.seat_negative+mutualPairs.birthday_negative;
+      const positiveBand=climateBand(climateMetrics[0]), reciprocityBand=climateBand(climateMetrics[1]), rejectionBand=climateBand(climateMetrics[2]), inclusionBand=climateBand(climateMetrics[3]), integrationBand=climateBand(climateMetrics[4]);
+      let climateTitle,climateText;
+      if(rejectionIndex>35||tensionCount>=Math.max(2,Math.ceil(answered*0.15))){
+        climateTitle="Социометрические признаки межличностной напряжённости";
+        climateText="В ответах заметна распространённость отрицательных выборов и/или взаимных отрицательных пар. Это основание внимательнее изучить отдельные взаимодействия, но не доказательство конфликта или травли.";
+      }else if(inclusionIndex<60||groupIntegration<40){
+        climateTitle="Признаки социальной разобщённости";
+        climateText="По взаимным положительным связям не все ответившие включены в крупнейшее объединение либо часть учащихся не получает положительных выборов. Следует изучить доступность контактов и взаимодействие между группами.";
+      }else if(positiveDirection>=60&&reciprocity>=40&&rejectionIndex<=20&&inclusionIndex>=80&&groupIntegration>=70){
+        climateTitle="Преимущественно благоприятная структура межличностных отношений";
+        climateText="Преобладают положительные выборы, заметна их взаимность, большинство ответивших получают положительные выборы и включены в связанную сеть. Это благоприятные социометрические признаки, но не полная оценка психологического климата.";
+      }else{
+        climateTitle="Неоднородная структура межличностных отношений";
+        climateText="Показатели сочетают благоприятные и требующие внимания особенности. Возможны различия между микрогруппами и отдельными учащимися; полезно дополнить социометрию наблюдением и анонимной анкетой.";
+      }
+      const climateConclusion=document.createElement("div");climateConclusion.className="socio-group";climateConclusion.style.marginTop="14px";
+      addText(climateConclusion,"strong",climateTitle);
+      addText(climateConclusion,"p",climateText);
+      climatePanel.append(climateConclusion);
+      const recommendations=[];
+      if(rejectionIndex>20||tensionCount>0)recommendations.push("Понаблюдать за ситуациями, в которых возникают отрицательные выборы; не обсуждать их публично и не приписывать детям ярлыки.");
+      if(inclusionIndex<80||noPositive.length)recommendations.push("Продумать безопасные форматы парной и групповой работы, чтобы у детей появлялись дополнительные возможности для позитивного взаимодействия.");
+      if(groupIntegration<70||groups.length>1)recommendations.push("Планировать совместные задания между микрогруппами, не разрушая уже существующие поддерживающие связи.");
+      if(reciprocity<40)recommendations.push("Наблюдать за взаимностью контактов и поддерживать навыки сотрудничества, обращения за помощью и включения сверстников.");
+      if(!recommendations.length)recommendations.push("Поддерживать сложившиеся позитивные связи и периодически отслеживать динамику отношений в классе.");
+      const recBox=document.createElement("div");recBox.className="socio-group";recBox.style.marginTop="12px";
+      addText(recBox,"strong","Рекомендации психолога");
+      recommendations.forEach(t=>addText(recBox,"p","• "+t));
+      climatePanel.append(recBox);
+      const climateLimits=document.createElement("p");climateLimits.className="socio-subtitle";climateLimits.style.marginTop="12px";
+      climateLimits.textContent="Рабочие ориентиры пилотной версии: положительная направленность — 60% и выше; взаимность — 40% и выше; распространённость отрицательных выборов — до 20%; включённость — 80% и выше; групповая интеграция — 70% и выше. Эти пороги не являются стандартизированными нормами и требуют эмпирической проверки. При малом числе ответов или неполном охвате вывод особенно предварительный.";
+      climatePanel.append(climateLimits);
+      wrap.append(climatePanel);
       const compare=section("Учебные и личные отношения","Сопоставляем число положительных выборов, полученных в двух разных ситуациях. «Выше среднего» означает выше среднего значения по классу в соответствующем вопросе.");
       const seatMean=mean(students.map(s=>incoming.seat_positive.get(s.id)||0)), birthdayMean=mean(students.map(s=>incoming.birthday_positive.get(s.id)||0));
       const compareBuckets=[{label:"Выше среднего в обеих ситуациях",count:0},{label:"Преимущественно учебные предпочтения",count:0},{label:"Преимущественно личные симпатии",count:0},{label:"Ниже среднего в обеих ситуациях",count:0}];
