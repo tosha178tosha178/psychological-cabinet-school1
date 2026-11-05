@@ -279,6 +279,13 @@
     .mini-list{display:grid;gap:7px;margin-top:10px}
     .mini-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:11px}
     .mini-row span{color:var(--muted)}
+    .socio-bar-row{display:grid;grid-template-columns:minmax(105px,1.2fr) minmax(65px,2fr) 22px;gap:8px;align-items:center;margin:7px 0;font-size:11px}
+    .socio-bar-label{overflow-wrap:anywhere;color:var(--ink)}
+    .socio-bar-track{height:11px;background:#edf3ee;border-radius:20px;overflow:hidden}
+    .socio-bar-fill{height:100%;background:#39885e;border-radius:20px}
+    .socio-bar-row b{text-align:right;font-variant-numeric:tabular-nums}
+    .socio-mutual-line{padding:9px 0;border-top:1px solid var(--line);font-size:11px;line-height:1.5}
+    @media(max-width:520px){.socio-bar-row{grid-template-columns:minmax(90px,1fr) minmax(50px,1fr) 20px;gap:6px;font-size:10px}}
     @media(max-width:700px){.form-grid,.admin-layout,.check-grid{grid-template-columns:1fr}.student-dialog{padding:16px}.data-table{min-width:460px}}
 
   </style>
@@ -1516,6 +1523,10 @@
         resultButton.type = "button"; resultButton.className = "secondary-btn"; resultButton.textContent = "Результаты";
         resultButton.addEventListener("click",() => loadSociometryResults(classId,Number(item.id)));
         actions.append(resultButton);
+        const analysisButton = document.createElement("button");
+        analysisButton.type = "button"; analysisButton.className = "secondary-btn"; analysisButton.textContent = "Социометрический анализ";
+        analysisButton.addEventListener("click",() => loadSociometryAnalysis(classId,Number(item.id)));
+        actions.append(analysisButton);
         if (item.status === "open") {
           const linkButton = document.createElement("button");
           linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
@@ -1600,6 +1611,84 @@
       if (!data.responses.length) { const empty=document.createElement("p");empty.textContent="Ответов пока нет.";target.append(empty); }
     } catch (error) {
       const message=document.createElement("p");message.textContent="Не удалось загрузить результаты. Проверьте разрешения.";target.append(message);
+    }
+  }
+
+  async function loadSociometryAnalysis(classId, sessionId) {
+    const target = byId("sociometryResults");
+    target.hidden = false; target.replaceChildren();
+    const loading=document.createElement("p"); loading.className="data-status"; loading.textContent="Пересчитываем анализ по актуальным ответам…"; target.append(loading);
+    try {
+      const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
+      target.replaceChildren();
+      const responses=Array.isArray(data.responses)?data.responses:[];
+      const roster=Array.isArray(data.class_students)?data.class_students:[];
+      const total=Number(data.students_total)||roster.length, answered=responses.length, coverage=total?Math.round(answered/total*100):0;
+      const heading=document.createElement("h3"); heading.textContent="Социометрический анализ · "+data.session.title;
+      const intro=document.createElement("p"); intro.className="data-status";
+      intro.textContent=(answered<total?"Предварительный анализ. ":"Анализ по всем полученным ответам. ")+"Учащихся в классе: "+total+"; ответили: "+answered+"; охват: "+coverage+"%.";
+      const note=document.createElement("p"); note.className="data-status";
+      note.textContent="Расчёт обновлён сейчас. Учитываются только отправленные ответы. Учащиеся без ответа отмечены как «нет данных» и не считаются отвергнутыми или изолированными. Результаты предназначены для профессионального анализа психологом и не являются диагнозом или характеристикой личности.";
+      target.append(heading,intro,note);
+      const controls=document.createElement("div"); controls.className="data-toolbar";
+      const recalc=document.createElement("button"); recalc.type="button"; recalc.className="secondary-btn"; recalc.textContent="Пересчитать по новым ответам";
+      recalc.addEventListener("click",()=>loadSociometryAnalysis(classId,sessionId));
+      const raw=document.createElement("button"); raw.type="button"; raw.className="secondary-btn"; raw.textContent="Показать индивидуальные ответы";
+      raw.addEventListener("click",()=>loadSociometryResults(classId,sessionId)); controls.append(recalc,raw); target.append(controls);
+      const labels={seat_positive:"Положительные выборы · совместная работа",seat_negative:"Отрицательные выборы · совместная работа",birthday_positive:"Положительные выборы · общение",birthday_negative:"Отрицательные выборы · общение"};
+      const names=new Map(roster.map(x=>[Number(x.id),x.display_name]));
+      const incoming={}; Object.keys(labels).forEach(k=>incoming[k]=new Map());
+      responses.forEach(response=>Object.keys(labels).forEach(k=>(response.answers&&response.answers[k]||[]).forEach(choice=>{
+        const id=Number(choice.student_id); incoming[k].set(id,(incoming[k].get(id)||0)+1); if(!names.has(id)) names.set(id,choice.name);
+      })));
+      const chart=document.createElement("section"); chart.className="admin-panel";
+      const chartTitle=document.createElement("h3"); chartTitle.textContent="Распределение полученных выборов";
+      const chartIntro=document.createElement("p"); chartIntro.textContent="Число выборов от ответивших участников. Четыре вопроса показаны раздельно, без смешивания положительных и отрицательных выборов.";
+      chart.append(chartTitle,chartIntro);
+      Object.keys(labels).forEach(k=>{
+        const title=document.createElement("strong"); title.textContent=labels[k]; title.style.display="block"; title.style.margin="16px 0 9px"; chart.append(title);
+        const values=Array.from(names.entries()).map(([id,name])=>({id,name,count:incoming[k].get(id)||0,responded:roster.some(s=>Number(s.id)===id&&(s.responded===1||s.responded==="1"))}));
+        values.sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"ru")); const max=Math.max(1,...values.map(x=>x.count));
+        values.forEach(item=>{
+          const row=document.createElement("div"); row.className="socio-bar-row";
+          const label=document.createElement("span"); label.className="socio-bar-label"; label.textContent=item.name+(item.responded?"":" · нет ответа");
+          const track=document.createElement("div"); track.className="socio-bar-track"; const fill=document.createElement("div"); fill.className="socio-bar-fill"; fill.style.width=(item.count/max*100)+"%"; track.append(fill);
+          const value=document.createElement("b"); value.textContent=String(item.count); row.append(label,track,value); chart.append(row);
+        });
+      });
+      target.append(chart);
+      const byStudent=new Map(responses.map(r=>[Number(r.student_id),r]));
+      const mutual={};
+      Object.keys(labels).forEach(k=>{
+        const pairs=new Set();
+        responses.forEach(r=>{
+          const from=Number(r.student_id);
+          (r.answers&&r.answers[k]||[]).forEach(choice=>{
+            const to=Number(choice.student_id), other=byStudent.get(to);
+            if(other&&(other.answers&&other.answers[k]||[]).some(x=>Number(x.student_id)===from)) pairs.add(Math.min(from,to)+":"+Math.max(from,to));
+          });
+        });
+        mutual[k]=pairs.size;
+      });
+      const mutualPanel=document.createElement("section"); mutualPanel.className="admin-panel";
+      const mt=document.createElement("h3"); mt.textContent="Взаимные выборы";
+      const mp=document.createElement("p"); mp.textContent="Пара считается взаимной, только если оба ученика прошли тестирование и выбрали друг друга в одном и том же вопросе.";
+      mutualPanel.append(mt,mp);
+      Object.keys(labels).forEach(k=>{const line=document.createElement("div");line.className="socio-mutual-line";const strong=document.createElement("strong");strong.textContent=labels[k]+": ";const span=document.createElement("span");span.textContent=mutual[k]+" взаимных пар";line.append(strong,span);mutualPanel.append(line);});
+      target.append(mutualPanel);
+      const report=document.createElement("section"); report.className="admin-panel";
+      const rt=document.createElement("h3"); rt.textContent="Краткое текстовое описание"; report.append(rt);
+      const p=document.createElement("p"); p.textContent=answered===0?"Ответов пока нет. Содержательная интерпретация станет возможна после начала тестирования.":"Получено "+answered+" комплект(а) ответов из "+total+". Это срез мнений только ответивших учеников; показатели могут измениться по мере участия остальных."; report.append(p);
+      const topDescription=(k,label)=>{
+        const arr=Array.from(incoming[k].entries()).sort((a,b)=>b[1]-a[1]); if(!arr.length||arr[0][1]===0)return label+": положительных выборов пока нет.";
+        const top=arr.filter(x=>x[1]===arr[0][1]).map(x=>names.get(x[0])).filter(Boolean);
+        return label+": больше всего выборов ("+arr[0][1]+") получили "+top.join(", ")+". Это только описание текущего распределения ответов, не оценка личностных качеств.";
+      };
+      ["seat_positive","birthday_positive"].forEach((k,i)=>{const line=document.createElement("p");line.textContent=topDescription(k,i===0?"В контексте совместной работы":"В контексте общения");report.append(line);});
+      const missing=roster.filter(s=>!(s.responded===1||s.responded==="1")).length;
+      const absent=document.createElement("p"); absent.textContent="Нет ответов от "+missing+" учащихся."; report.append(absent); target.append(report);
+    } catch(error) {
+      target.replaceChildren(); const message=document.createElement("p"); message.className="data-status"; message.textContent="Не удалось построить анализ. Проверьте права доступа и актуальность базы данных."; target.append(message);
     }
   }
 
