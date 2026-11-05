@@ -1694,6 +1694,16 @@
         analysisButton.addEventListener("click",() => loadSociometryAnalysis(classId,Number(item.id)));
         actions.append(analysisButton);
         if (item.status === "open") {
+          if (item.public_token) {
+            const qrButton = document.createElement("button");
+            qrButton.type = "button"; qrButton.className = "secondary-btn"; qrButton.textContent = "Показать QR-код";
+            qrButton.addEventListener("click",() => {
+              const link = new URL("sociometry.html",location.href);
+              link.searchParams.set("token",item.public_token);
+              openSociometryQr(link.href,item.title);
+            });
+            actions.append(qrButton);
+          }
           const linkButton = document.createElement("button");
           linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
           linkButton.addEventListener("click",() => copySociometryLink(classId,Number(item.id)));
