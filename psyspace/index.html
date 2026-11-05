@@ -1839,6 +1839,11 @@
       const noMutual=students.filter(s=>s.responded&&(mutualAdj.get(s.id)?.size||0)===0);
       const noPositive=students.filter(s=>positiveTotal(s.id)===0);
       const noResponse=students.filter(s=>!s.responded);
+      // Группы рассчитываем до климатического блока: он использует их количество.
+      const mutualGroups=[];
+      const groupsVisited=new Set();
+      students.forEach(s=>{if(groupsVisited.has(s.id))return;const stack=[s.id],component=[];groupsVisited.add(s.id);while(stack.length){const id=stack.pop();component.push(id);(mutualAdj.get(id)||[]).forEach(next=>{if(!groupsVisited.has(next)){groupsVisited.add(next);stack.push(next);}});}if(component.length>1)mutualGroups.push(component);});
+      mutualGroups.sort((a,b)=>b.length-a.length);
       const section=(title,subtitle)=>{
         const el=document.createElement("section");el.className="socio-panel";
         const h=document.createElement("h4");h.textContent=title;el.append(h);
@@ -1955,7 +1960,7 @@
       });
       climatePanel.append(climateBars);
       const differentiation=document.createElement("div");differentiation.className="socio-callout";differentiation.style.marginTop="14px";
-      differentiation.textContent="Социальная дифференциация: выявлено "+groups.length+" объединений из двух и более учащихся по взаимным положительным связям; крупнейшее объединение включает "+largestComponent+" из "+answered+" ответивших ("+groupIntegration+"%). Взаимные отрицательные пары: "+(mutualPairs.seat_negative+mutualPairs.birthday_negative)+".";
+      differentiation.textContent="Социальная дифференциация: выявлено "+mutualGroups.length+" объединений из двух и более учащихся по взаимным положительным связям; крупнейшее объединение включает "+largestComponent+" из "+answered+" ответивших ("+groupIntegration+"%). Взаимные отрицательные пары: "+(mutualPairs.seat_negative+mutualPairs.birthday_negative)+".";
       climatePanel.append(differentiation);
       const tensionCount=mutualPairs.seat_negative+mutualPairs.birthday_negative;
       const positiveBand=climateBand(climateMetrics[0]), reciprocityBand=climateBand(climateMetrics[1]), rejectionBand=climateBand(climateMetrics[2]), inclusionBand=climateBand(climateMetrics[3]), integrationBand=climateBand(climateMetrics[4]);
@@ -1999,9 +2004,7 @@
       compareBuckets.forEach((b,i)=>{const row=document.createElement("div");row.className="socio-bar-item";const name=document.createElement("span");name.className="socio-bar-name";name.textContent=b.label;const track=document.createElement("div");track.className="socio-track";const fill=document.createElement("div");fill.className="socio-fill";fill.style.width=(total?b.count/total*100:0)+"%";fill.style.background=compareColors[i];track.append(fill);const value=document.createElement("span");value.className="socio-bar-value";value.textContent=b.count+" чел.";row.append(name,track,value);compareList.append(row);});
       compare.append(compareList);wrap.append(compare);
       const groupsPanel=section("Микрогруппы и взаимные связи","Группы сформированы по цепочкам взаимных положительных выборов в учебной и/или личной ситуации. Это предварительные объединения связей, а не доказательство устойчивой дружеской компании.");
-      const visited=new Set(),groups=[];
-      students.forEach(s=>{if(visited.has(s.id))return;const stack=[s.id],component=[];visited.add(s.id);while(stack.length){const id=stack.pop();component.push(id);(mutualAdj.get(id)||[]).forEach(next=>{if(!visited.has(next)){visited.add(next);stack.push(next);}});}if(component.length>1)groups.push(component);});
-      groups.sort((a,b)=>b.length-a.length);
+      const groups=mutualGroups;
       const groupGrid=document.createElement("div");groupGrid.className="socio-groups";
       groups.forEach((ids,i)=>{const card=document.createElement("div");card.className="socio-group";const namesLine=ids.map(id=>byId.get(id)?.name||"Ученик").join(", ");addText(card,"strong","Объединение "+(i+1)+" · "+ids.length+" чел.");addText(card,"p",namesLine);groupGrid.append(card);});
       if(!groups.length)addText(groupGrid,"p","Пока не выявлено объединений из двух и более участников с взаимными положительными выборами.");
