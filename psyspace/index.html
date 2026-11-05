@@ -289,20 +289,24 @@
     @media(max-width:700px){.form-grid,.admin-layout,.check-grid{grid-template-columns:1fr}.student-dialog{padding:16px}.data-table{min-width:460px}}
     .qr-overlay{position:fixed;inset:0;z-index:300;background:rgba(7,25,18,.88);display:grid;place-items:center;padding:16px}
     .qr-overlay[hidden]{display:none}
-    .qr-dialog{position:relative;width:min(92vw,620px);max-height:92dvh;background:#fff;border-radius:22px;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;box-shadow:0 24px 90px #0007}
+    .qr-dialog{position:relative;width:min(94vw,1120px);max-height:94dvh;background:#fff;border-radius:24px;padding:clamp(18px,2.4vw,30px);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;overflow:auto;box-shadow:0 24px 90px #0007}
     .qr-dialog-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px}
-    .qr-dialog-head h2{margin:0;font-size:clamp(18px,2.4vw,26px);color:var(--ink)}
+    .qr-dialog-head h2{margin:0;font-size:clamp(20px,2.4vw,28px);color:var(--ink)}
     .qr-close{flex:0 0 auto;border:0;border-radius:12px;background:#edf5ef;color:var(--green-dark);padding:11px 17px;font-size:14px;font-weight:700}
     .qr-close:hover{background:#dcefe2}
-    .qr-caption{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);text-align:center}
-    #sociometryQrCode{width:min(54vmin,390px);height:min(54vmin,390px);max-width:100%;aspect-ratio:1/1;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden}
+    .qr-caption{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);text-align:left}
+    .qr-main-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.85fr);align-items:center;gap:clamp(18px,4vw,52px);width:100%}
+    .qr-code-side{display:flex;justify-content:center;align-items:center;min-width:0}
+    #sociometryQrCode{width:min(68vmin,620px,100%);height:auto;aspect-ratio:1/1;max-width:100%;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden}
     #sociometryQrCode canvas{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain}
     #sociometryQrCode img{display:none!important}
+    .qr-info-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:0;padding:24px 18px;border:1px solid #dcebe0;border-radius:22px;background:linear-gradient(145deg,#f8fcf9,#edf7f0);text-align:center}
     .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-    .qr-counter-wrap{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border:1px solid #dcebe0;border-radius:16px;background:#f5faf6;min-width:min(100%,310px)}
-    .qr-counter{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#dff4e5,#9bd7ae);border:5px solid #fff;box-shadow:0 0 0 1px #b9dfc5;color:#155b38;font-size:21px;font-weight:850;font-variant-numeric:tabular-nums}
-    .qr-counter-wrap strong,.qr-counter-wrap span{display:block}.qr-counter-wrap strong{font-size:13px;color:#214d34}.qr-counter-wrap span{font-size:11px;color:var(--muted);margin-top:4px}
-    .qr-state{margin:0;color:#39704c;font-size:11px;font-weight:700}
+    .qr-counter-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;padding:10px;border:0;background:transparent}
+    .qr-counter{width:clamp(132px,18vw,220px);height:clamp(132px,18vw,220px);border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#dff4e5,#9bd7ae);border:8px solid #fff;box-shadow:0 0 0 2px #b9dfc5,0 12px 32px #286a481c;color:#155b38;font-size:clamp(38px,5vw,64px);font-weight:900;font-variant-numeric:tabular-nums}
+    .qr-counter-wrap strong,.qr-counter-wrap span{display:block}.qr-counter-wrap strong{font-size:clamp(18px,2vw,24px);color:#214d34}.qr-counter-wrap span{font-size:clamp(13px,1.3vw,16px);color:var(--muted);margin-top:6px;line-height:1.45}
+    .qr-state{margin:0;color:#39704c;font-size:13px;font-weight:700;text-align:center}
+    @media(max-width:680px){.qr-dialog{width:min(96vw,560px);max-height:96dvh;padding:16px;gap:12px}.qr-main-layout{grid-template-columns:1fr;gap:12px}.qr-code-side{order:0}#sociometryQrCode{width:min(66vw,42dvh,340px)}.qr-info-side{order:1;padding:12px;gap:8px}.qr-counter-wrap{flex-direction:row;gap:12px;padding:0}.qr-counter{width:88px;height:88px;font-size:27px;border-width:5px}.qr-counter-wrap strong{font-size:15px}.qr-counter-wrap span{font-size:11px;margin-top:3px}.qr-state{font-size:11px}}
     #sociometryPinsOverlay{position:fixed;inset:0;padding:0;align-items:stretch;justify-content:stretch}
     .pins-dialog{width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#fff;border-radius:0;padding:clamp(16px,2.2vw,30px);display:flex;flex-direction:column;gap:16px;box-shadow:none}
     .pins-dialog .qr-dialog-head{flex:0 0 auto;align-items:flex-start}
@@ -310,7 +314,7 @@
     .pins-caption{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45;max-width:720px}
     .pins-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px;overflow-y:auto;overflow-x:hidden;align-content:start;flex:1 1 auto;min-height:0;padding:2px 4px 8px}
     .pin-card{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb}
-    .pin-card strong{font-size:13px;overflow-wrap:anywhere}.pin-card code{font-size:17px;letter-spacing:2px;font-weight:800;color:#1d6741;white-space:nowrap}
+    .pin-card strong{font-size:14px;overflow-wrap:anywhere}.pin-card code{font-size:clamp(21px,2vw,27px);letter-spacing:3px;font-weight:900;color:#1d6741;white-space:nowrap}
     .pin-card.used{opacity:.55}.pin-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
     .pins-dialog .qr-actions{flex:0 0 auto;margin-top:0}
     @media(max-width:600px){.pins-dialog{padding:14px;gap:12px}.pins-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pin-card{padding:9px 8px;gap:6px}.pin-card strong{font-size:11px}.pin-card code{font-size:15px;letter-spacing:1px}.pins-dialog .qr-close{padding:9px 10px}}
@@ -669,9 +673,13 @@
       <button type="button" id="sociometryQrClose" class="qr-close">Закрыть ✕</button>
     </div>
     <p class="qr-caption">Выведите QR-код на экран. Ученики подключаются со своих телефонов.</p>
-    <div class="qr-counter-wrap"><div id="sociometryQrCounter" class="qr-counter">0/0</div><div><strong id="sociometryQrCounterTitle">Подключились</strong><span id="sociometryQrCounterText">Ожидаем подключения учеников</span></div></div>
-    <div id="sociometryQrCode" aria-label="QR-код для перехода к тестированию"></div>
-    <p id="sociometryQrState" class="qr-state">Подключение открыто</p>
+    <div class="qr-main-layout">
+      <div class="qr-code-side"><div id="sociometryQrCode" aria-label="QR-код для перехода к тестированию"></div></div>
+      <div class="qr-info-side">
+        <div class="qr-counter-wrap"><div id="sociometryQrCounter" class="qr-counter">0/0</div><div><strong id="sociometryQrCounterTitle">Подключились</strong><span id="sociometryQrCounterText">Ожидаем подключения учеников</span></div></div>
+        <p id="sociometryQrState" class="qr-state">Подключение открыто</p>
+      </div>
+    </div>
     <div class="qr-actions"><button type="button" id="sociometryQrCopy" class="secondary-btn">Скопировать ссылку</button><button type="button" id="sociometryQrCloseConnections" class="primary-btn">Закрыть подключение и перейти к PIN-кодам</button></div>
   </section>
 </div>
