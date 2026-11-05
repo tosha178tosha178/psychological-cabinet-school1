@@ -90,11 +90,12 @@ const defs=[
   ['birthday_negative','Кого бы ты не позвал на день рождения?']
 ];
 let students=[];
+let selectedStudentId=0;
 let currentStep=0;
 let submitting=false;
 const answers=Object.fromEntries(defs.map(([key])=>[key,[]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const selectedSelf=()=>Number(document.getElementById('self')?.value||0);
+const selectedSelf=()=>selectedStudentId;
 function setStatus(message,type=''){
   status.textContent=message;
   status.className='status'+(type?' '+type:'');
@@ -114,9 +115,9 @@ function renderStep(){
     const select=document.createElement('select');select.id='self';select.className='field';select.setAttribute('aria-label','Выбери своё имя');
     const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выбери своё имя из списка';select.append(placeholder);
     students.forEach(student=>{const option=document.createElement('option');option.value=String(student.id);option.textContent=student.display_name;select.append(option);});
-    select.value=String(window.sociometrySelfId||'');
+    select.value=String(selectedStudentId||'');
     select.addEventListener('change',()=>{
-      window.sociometrySelfId=Number(select.value)||0;
+      selectedStudentId=Number(select.value)||0;
       const me=selectedSelf();
       defs.forEach(([key])=>{answers[key]=answers[key].filter(id=>id!==me);});
       setStatus(me?'Хорошо. Теперь можно перейти к первому вопросу.':'Выбери своё имя, чтобы продолжить.');
