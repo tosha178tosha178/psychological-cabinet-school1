@@ -131,6 +131,13 @@ try{
   psyspace_audit($pdo,$user,'sociometry.session.pins.view','sociometry_session',(int)$sessionId);
   psyspace_json(['ok'=>true,'pins'=>$items]);
  }
+ if($action==='open_connections'){
+  if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  $update=$pdo->prepare('UPDATE sociometry_sessions SET connections_open=1 WHERE id=:id AND class_id=:class_id AND status=\'open\' AND expires_at>NOW()');
+  $update->execute(['id'=>(int)$sessionId,'class_id'=>$classId]);
+  psyspace_audit($pdo,$user,'sociometry.session.connections.reopen','sociometry_session',(int)$sessionId);
+  psyspace_json(['ok'=>true]);
+ }
  if($action==='close_connections'){
   if($session['status']!=='open')psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
   $pdo->prepare('UPDATE sociometry_sessions SET connections_open=0 WHERE id=:id AND class_id=:class_id')->execute(['id'=>(int)$sessionId,'class_id'=>$classId]);
