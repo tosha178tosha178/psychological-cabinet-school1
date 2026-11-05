@@ -73,6 +73,9 @@ try{
    $pdo->commit();psyspace_json(['ok'=>false,'error'=>$blocked?'pin_temporarily_blocked':'invalid_pin'], $blocked?429:400);
   }
   if($connection['student_id']&&(int)$connection['student_id']!==$matchedId){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_already_bound'],409);}
+  $other=$pdo->prepare('SELECT id FROM sociometry_connections WHERE session_id=:session_id AND student_id=:student_id AND id<>:connection_id AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND) LIMIT 1 FOR UPDATE');
+  $other->execute(['session_id'=>$sessionId,'student_id'=>$matchedId,'connection_id'=>(int)$connection['id']]);
+  if($other->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_in_use'],409);}
   $existing=$pdo->prepare('SELECT id FROM sociometry_responses WHERE session_id=:session_id AND student_id=:student_id');
   $existing->execute(['session_id'=>$sessionId,'student_id'=>$matchedId]);
   if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
