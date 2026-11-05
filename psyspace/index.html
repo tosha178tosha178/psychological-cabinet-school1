@@ -1571,7 +1571,7 @@
       if (!(data.sessions || []).length) {
         const empty = document.createElement("div");
         empty.className = "data-status";
-        empty.textContent = "В этой папке пока нет тестирований. Создайте первое тестирование «Социометрия».";
+        empty.textContent = "В этой папке пока нет результатов. Чтобы начать тестирование, откройте каталог методик выше.";
         wrap.append(empty);
       }
       (data.sessions || []).forEach(item => {
@@ -1760,7 +1760,6 @@
     }
   }
 
-  byId("sociometryClass").addEventListener("change",loadSociometryFolder);
   byId("sociometryClass").addEventListener("change",loadSociometryFolder);
   ["consultationsClass","developmentClass","preventionClass"].forEach(id => {
     byId(id).addEventListener("change",() => loadWorkClassFolders());
