@@ -1750,7 +1750,7 @@
   }
 
   async function copySociometryLink(classId, sessionId) {
-    if (!confirm("Выпустить новую ссылку? Предыдущая ссылка сразу перестанет работать.")) return;
+    if (!confirm("Выпустить новую ссылку? Старая ссылка и текущие подключения перестанут работать. Уже отправленные ответы сохранятся, а подключение класса начнётся заново.")) return;
     try {
       const data = await apiRequest("api/sociometry-admin.php", {
         method:"PATCH",
@@ -2123,7 +2123,7 @@
     try{
       await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sociometryQrSessionId,action:"close_connections"})});
       await refreshSociometryConnections();const classId=sociometryQrClassId,sessionId=sociometryQrSessionId,title=byId("sociometryQrTitle").textContent;
-      closeSociometryQr();await openSociometryPins(classId,sessionId,title);
+      closeSociometryQr();await loadSociometryFolder();await openSociometryPins(classId,sessionId,title);
     }catch(e){alert("Не удалось закрыть подключение. Попробуйте ещё раз.");button.disabled=false;}
   });
   function openSociometryQr(url,title,sessionId=0,classId=0){
