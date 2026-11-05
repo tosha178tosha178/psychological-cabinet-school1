@@ -671,9 +671,9 @@
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
     const auditNav = document.querySelector('.nav button[data-page="audit"]');
     if (auditNav) auditNav.hidden = !hasPermission("audit.view");
-    document.querySelectorAll(".student-shortcuts [data-page=\"student-cards\"]").forEach(el => el.hidden = !(hasPermission("classes.view") && hasPermission("students.view")));
-    document.querySelectorAll(".student-shortcuts [data-page=\"student-support\"]").forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("support.view")));
-    document.querySelectorAll(".student-shortcuts [data-page=\"student-archive\"]").forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("students.archive")));
+    document.querySelectorAll(".student-shortcuts [data-page="student-cards"]").forEach(el => el.hidden = !(hasPermission("classes.view") && hasPermission("students.view")));
+    document.querySelectorAll(".student-shortcuts [data-page="student-support"]").forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("support.view")));
+    document.querySelectorAll(".student-shortcuts [data-page="student-archive"]").forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("students.archive")));
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
