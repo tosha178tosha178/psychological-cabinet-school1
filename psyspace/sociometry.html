@@ -140,7 +140,7 @@ function renderStep(){
           answers[key].push(id);
         }else answers[key]=answers[key].filter(value=>value!==id);
         const count=answers[key].length;
-        countLabel.textContent=count+' из 3 выбрано';
+        countValue.textContent=count+' из 3 выбрано';
         updateNavigation();
         setStatus(count?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':'Выбери хотя бы одного одноклассника.');
       });
