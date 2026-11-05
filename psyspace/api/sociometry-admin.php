@@ -43,10 +43,19 @@ try{
    unset($row);
    foreach($summary as $question=>&$items){$items=array_values($items);usort($items,static fn($a,$b)=>$b['count']<=>$a['count']);}
    unset($items);
+   $roster=$pdo->prepare(
+    'SELECT s.id,s.display_name,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded
+     FROM students s
+     INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL
+     LEFT JOIN sociometry_responses r ON r.student_id=s.id AND r.session_id=:session_id
+     WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name'
+   );
+   $roster->execute(['session_id'=>(int)$sessionId,'class_id'=>(int)$classId]);
+   $classStudents=$roster->fetchAll();
    $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
    $count->execute(['class_id'=>(int)$classId]);
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
-   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'summary'=>$summary,'responses'=>$rows]);
+   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
   }
   $stmt=$pdo->prepare(
    'SELECT d.id,d.title,d.status,d.created_at,d.expires_at,
