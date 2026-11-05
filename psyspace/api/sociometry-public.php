@@ -61,17 +61,16 @@ try{
   if(!$connection){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);}
   if($connection['blocked_until']&&strtotime((string)$connection['blocked_until'])>time()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_temporarily_blocked'],429);}
   $secret=sociometry_public_secret();$pin=(string)$input['pin'];
-  $roster=$pdo->prepare('SELECT s.id,s.display_name FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND p.pin_hash=:pin_hash AND s.is_active=1 AND h.class_id=:class_id AND p.used_at IS NULL LIMIT 1 FOR UPDATE');
-  $pinHash=hash_hmac('sha256',$sessionId.':'.(int)0 .':'.$pin,$secret);
   // The PIN hash is keyed by its student id, so test the small class roster without exposing names.
   $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
-  $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;
-  foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);if(hash_equals((string)$row['pin_hash'],$expected)&&empty($row['used_at'])){$matchedId=(int)$row['student_id'];break;}}
+  $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;$matchedUsed=false;
+  foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);if(hash_equals((string)$row['pin_hash'],$expected)){$matchedId=(int)$row['student_id'];$matchedUsed=!empty($row['used_at']);break;}}
   if(!$matchedId){
    $attempts=(int)$connection['pin_attempts']+1;$blocked=$attempts>=8?date('Y-m-d H:i:s',time()+300):null;
    $pdo->prepare('UPDATE sociometry_connections SET pin_attempts=:attempts,blocked_until=:blocked,last_seen_at=NOW() WHERE id=:id')->execute(['attempts'=>$attempts,'blocked'=>$blocked,'id'=>(int)$connection['id']]);
    $pdo->commit();psyspace_json(['ok'=>false,'error'=>$blocked?'pin_temporarily_blocked':'invalid_pin'], $blocked?429:400);
   }
+  if($matchedUsed){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
   if($connection['student_id']&&(int)$connection['student_id']!==$matchedId){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_already_bound'],409);}
   $other=$pdo->prepare('SELECT id FROM sociometry_connections WHERE session_id=:session_id AND student_id=:student_id AND id<>:connection_id AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND) LIMIT 1 FOR UPDATE');
   $other->execute(['session_id'=>$sessionId,'student_id'=>$matchedId,'connection_id'=>(int)$connection['id']]);
