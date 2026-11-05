@@ -1697,7 +1697,7 @@
         row.className = "mini-row";
         const info = document.createElement("div");
         const title = document.createElement("strong");
-        title.textContent = item.title + " · " + (item.status === "open" ? "ссылка активна" : "закрыто");
+        title.textContent = item.title + " · " + (item.status !== "open" ? "закрыто" : (Number(item.connections_open) === 1 ? "подключение открыто" : "QR закрыт · PIN-коды доступны"));
         const meta = document.createElement("span");
         meta.textContent = "Ответили: " + item.response_count + " из " + item.students_total + " · до " + item.expires_at;
         info.append(title,meta);
