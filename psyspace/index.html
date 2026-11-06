@@ -3061,7 +3061,7 @@
     if (opened) {
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
-      byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
+      byId("diagnosticsFolderContext").textContent="Открыта папка выбранного класса";
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Выбрать класс",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
