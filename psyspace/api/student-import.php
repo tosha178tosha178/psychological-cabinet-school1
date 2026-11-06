@@ -288,8 +288,6 @@ try {
         'added_rows' => $added,
         'matched_rows' => $matched,
         'skipped_rows' => $skipped,
-        'missing_rows' => count($missingNames),
-        'missing_students' => $missingNames,
         'added_students' => $addedNames,
         'error_rows' => $errors,
         'removed_rows' => count($archivedNames),
