@@ -756,16 +756,6 @@
     #page-home>.stats>.stat .stat-top{position:relative;z-index:1}
     #page-home>.stats>.stat .stat-value{font-size:29px;color:#456d50}
     #page-home>.stats>.stat .stat-foot{max-width:230px;line-height:1.5}
-    #recentlyOpenedPanel{margin-top:22px}
-    #recentlyOpenedPanel .panel-head{align-items:center;gap:12px}
-    #recentlyOpenedPanel .recent-toggle{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
-    #recentlyOpenedPanel .recent-toggle-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
-    #recentlyOpenedPanel .recent-toggle-copy h3{margin:0}
-    #recentlyOpenedPanel .recent-toggle-copy p{margin:0}
-    #recentlyOpenedPanel .recent-chevron{flex:0 0 auto;color:#64856b;font-size:20px;transition:transform .18s ease}
-    #recentlyOpenedPanel .recent-toggle[aria-expanded="true"] .recent-chevron{transform:rotate(180deg)}
-    #recentItems{gap:9px}
-    #recentItems[hidden]{display:none!important}
     #psyspacePlan{margin-top:18px}
     #psyspacePlanTitle{font-size:16px;letter-spacing:-.2px}
     #page-home>.section-head:has(+.modules){margin-top:32px}
@@ -796,7 +786,6 @@
       #page-home>.modules{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
       #page-home>.modules>.module{min-height:155px;padding:14px}
       #page-home>.bottom-grid{grid-template-columns:1fr;gap:12px}
-      #recentlyOpenedPanel{padding:15px}
     }
     @media(max-width:420px){
       #page-home>.stats{grid-template-columns:1fr 1fr}
@@ -1073,8 +1062,6 @@
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
-        <section class="recent-panel panel" id="recentlyOpenedPanel"><div class="panel-head"><button type="button" class="recent-toggle" id="toggleRecentItems" aria-expanded="false" aria-controls="recentItems"><span class="recent-toggle-copy"><h3>Недавно открывали</h3><p>Быстрый возврат к последним разделам и классам на этом устройстве.</p></span><span class="recent-chevron" aria-hidden="true">⌄</span></button><button type="button" class="secondary-btn" id="clearRecentItems">Очистить</button></div><div class="recent-items" id="recentItems" hidden><div class="data-status">История появится после перехода между разделами.</div></div></section>
-
         <section class="plan-section panel" id="psyspacePlan" aria-labelledby="psyspacePlanTitle">
           <h3 id="psyspacePlanTitle">План развития платформы</h3>
           <p class="panel-intro">Структура базы данных, правила импорта и этапы подключения списка учащихся.</p>
@@ -1398,7 +1385,6 @@
 
   const breadcrumbParents={"class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
-  let psyspaceRecentKey="psyspace_recent_navigation",psyspaceRecentItems=[];
   let psyspaceRouteKey="psyspace_route";
   function savePsyspaceRoute(patch={}){
     try{
@@ -1476,25 +1462,6 @@
     }
     else parts.push({label:pageNames[name]});
     renderBreadcrumb(parts);
-  }
-  function saveRecentNavigation(item){
-    if(!item||!item.label)return;const safe={page:item.page,label:String(item.label).slice(0,120),kind:item.kind||"page",classId:item.classId?Number(item.classId):null};
-    psyspaceRecentItems=[safe,...psyspaceRecentItems.filter(x=>!(x.page===safe.page&&x.classId===safe.classId))].slice(0,8);
-    try{localStorage.setItem(psyspaceRecentKey,JSON.stringify(psyspaceRecentItems));}catch(e){}renderRecentNavigation();
-  }
-  function renderRecentNavigation(){
-    const wrap=byId("recentItems");if(!wrap)return;wrap.replaceChildren();
-    if(!psyspaceRecentItems.length){const e=document.createElement("div");e.className="data-status";e.textContent="История появится после перехода между разделами.";wrap.append(e);return;}
-    psyspaceRecentItems.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="recent-item";
-      const ic=document.createElement("span");ic.className="recent-item-icon";ic.textContent=item.kind==="class"?"👥":"↗";
-      const body=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
-      title.textContent=item.label;sub.textContent=item.kind==="class"?"Класс · каталог учащихся":"Раздел Психологический кабинет МБОУ СОШ 1";body.append(title,sub);b.append(ic,body);
-      b.addEventListener("click",async()=>{if(item.kind==="class"){if(!canSearchStudents())return;try{const d=await apiRequest("api/classes-list.php");psyspaceClasses=d.classes||[];const found=psyspaceClasses.find(x=>Number(x.id)===Number(item.classId));if(found)openClassWorkspace(found);else showPage("students");}catch(e){showPage("students");}}else showPage(item.page);});wrap.append(b);
-    });
-  }
-  function initializeRecentNavigation(){
-    const userKey=psyspaceCurrentUser?.id||psyspaceCurrentUser?.login||"user";psyspaceRecentKey="psyspace_recent_navigation_"+String(userKey).replace(/[^a-zA-Z0-9_-]/g,"_");
-    try{const parsed=JSON.parse(localStorage.getItem(psyspaceRecentKey)||"[]");psyspaceRecentItems=Array.isArray(parsed)?parsed.filter(x=>x&&pageNames[x.page]&&(x.kind!=="class"||Number.isFinite(Number(x.classId)))):[];}catch(e){psyspaceRecentItems=[];}renderRecentNavigation();
   }
   function canSearchStudents(){return hasPermission("classes.view")&&hasPermission("students.view");}
   function addSearchResult(wrap,icon,title,description,onChoose){
@@ -1593,7 +1560,6 @@
     let activeNavPage=breadcrumbParents[name]||name;while(breadcrumbParents[activeNavPage])activeNavPage=breadcrumbParents[activeNavPage];
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
     renderPageBreadcrumb(name);
-    if(name!=="class-catalog")saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
     savePsyspaceRoute({page:name,view:"main",classId:null});
     byId("sidebar").classList.remove("open");
     byId("sidebarBackdrop").classList.remove("visible");
@@ -1779,7 +1745,6 @@
       byId("profilePageAvatar").textContent = initial;
       byId("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
       applyAccessUI();
-      initializeRecentNavigation();
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Главная"}]);
       await restorePsyspaceRoute();
       document.body.classList.remove("auth-pending");
@@ -1856,7 +1821,6 @@
 
   function openClassWorkspace(classItem) {
     psyspaceSelectedClass=classItem;
-    saveRecentNavigation({page:"class-workspace",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
     byId("classWorkspaceTitle").textContent="Класс "+classItem.name;
     byId("backToClassWorkspaceFromCatalog").textContent="← "+classItem.name;
     byId("backToClassWorkspaceFromCards").textContent="← "+classItem.name;
@@ -2152,8 +2116,6 @@
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
   byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch();});
   byId("globalSearchInput").addEventListener("focus",()=>{if(byId("globalSearchInput").value.trim().length>=2)runGlobalSearch();});
-  byId("toggleRecentItems").addEventListener("click",()=>{const button=byId("toggleRecentItems"),items=byId("recentItems"),expanded=button.getAttribute("aria-expanded")==="true";button.setAttribute("aria-expanded",String(!expanded));items.hidden=expanded;});
-  byId("clearRecentItems").addEventListener("click",()=>{psyspaceRecentItems=[];try{localStorage.removeItem(psyspaceRecentKey);}catch(e){}renderRecentNavigation();});
   document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{if(event.key==="Escape")closeGlobalSearch();});
   document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();byId("globalSearchInput").focus();byId("globalSearchInput").select();}});
