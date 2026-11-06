@@ -752,8 +752,15 @@
     #page-home>.stats>.stat .stat-value{font-size:29px;color:#456d50}
     #page-home>.stats>.stat .stat-foot{max-width:230px;line-height:1.5}
     #recentlyOpenedPanel{margin-top:22px}
-    #recentlyOpenedPanel .panel-head{align-items:center}
+    #recentlyOpenedPanel .panel-head{align-items:center;gap:12px}
+    #recentlyOpenedPanel .recent-toggle{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+    #recentlyOpenedPanel .recent-toggle-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+    #recentlyOpenedPanel .recent-toggle-copy h3{margin:0}
+    #recentlyOpenedPanel .recent-toggle-copy p{margin:0}
+    #recentlyOpenedPanel .recent-chevron{flex:0 0 auto;color:#64856b;font-size:20px;transition:transform .18s ease}
+    #recentlyOpenedPanel .recent-toggle[aria-expanded="true"] .recent-chevron{transform:rotate(180deg)}
     #recentItems{gap:9px}
+    #recentItems[hidden]{display:none!important}
     #psyspacePlan{margin-top:18px}
     #psyspacePlanTitle{font-size:16px;letter-spacing:-.2px}
     #page-home>.section-head:has(+.modules){margin-top:32px}
@@ -1049,7 +1056,7 @@
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
-        <section class="recent-panel panel" id="recentlyOpenedPanel"><div class="panel-head"><div><h3>Недавно открывали</h3><p>Быстрый возврат к последним разделам и классам на этом устройстве.</p></div><button type="button" class="secondary-btn" id="clearRecentItems">Очистить</button></div><div class="recent-items" id="recentItems"><div class="data-status">История появится после перехода между разделами.</div></div></section>
+        <section class="recent-panel panel" id="recentlyOpenedPanel"><div class="panel-head"><button type="button" class="recent-toggle" id="toggleRecentItems" aria-expanded="false" aria-controls="recentItems"><span class="recent-toggle-copy"><h3>Недавно открывали</h3><p>Быстрый возврат к последним разделам и классам на этом устройстве.</p></span><span class="recent-chevron" aria-hidden="true">⌄</span></button><button type="button" class="secondary-btn" id="clearRecentItems">Очистить</button></div><div class="recent-items" id="recentItems" hidden><div class="data-status">История появится после перехода между разделами.</div></div></section>
 
         <section class="plan-section panel" id="psyspacePlan" aria-labelledby="psyspacePlanTitle">
           <h3 id="psyspacePlanTitle">План развития платформы</h3>
@@ -1997,6 +2004,7 @@
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
   byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch();});
   byId("globalSearchInput").addEventListener("focus",()=>{if(byId("globalSearchInput").value.trim().length>=2)runGlobalSearch();});
+  byId("toggleRecentItems").addEventListener("click",()=>{const button=byId("toggleRecentItems"),items=byId("recentItems"),expanded=button.getAttribute("aria-expanded")==="true";button.setAttribute("aria-expanded",String(!expanded));items.hidden=expanded;});
   byId("clearRecentItems").addEventListener("click",()=>{psyspaceRecentItems=[];try{localStorage.removeItem(psyspaceRecentKey);}catch(e){}renderRecentNavigation();});
   document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{if(event.key==="Escape")closeGlobalSearch();});
