@@ -122,8 +122,7 @@ function psyspace_import_read_xlsx(string $path): array {
         // to the textual date format already accepted by the existing CSV importer.
         $headerMap = [];
         foreach ($rows[0] as $index => $header) {
-            $key = mb_strtolower(trim((string)$header), 'UTF-8');
-            $key = preg_replace('/\\s+/u', ' ', $key);
+            $key = psyspace_import_header_key((string)$header);
             if (in_array($key, ['дата рождения', 'birth_date', 'birthdate'], true)) $headerMap['birth_date'] = $index;
         }
         if (isset($headerMap['birth_date'])) {
@@ -141,6 +140,20 @@ function psyspace_import_read_xlsx(string $path): array {
     } finally {
         $zip->close();
     }
+}
+
+
+function psyspace_import_header_key(string $header): string {
+    $header = trim($header);
+    if (function_exists('mb_strtolower')) {
+        $header = mb_strtolower($header, 'UTF-8');
+    } else {
+        $upper = ['А','Б','В','Г','Д','Е','Ё','Ж','З','И','Й','К','Л','М','Н','О','П','Р','С','Т','У','Ф','Х','Ц','Ч','Ш','Щ','Ъ','Ы','Ь','Э','Ю','Я'];
+        $lower = ['а','б','в','г','д','е','ё','ж','з','и','й','к','л','м','н','о','п','р','с','т','у','ф','х','ц','ч','ш','щ','ъ','ы','ь','э','ю','я'];
+        $header = strtr($header, array_combine($upper, $lower));
+    }
+    $normalized = preg_replace('/\\s+/u', ' ', $header);
+    return is_string($normalized) ? $normalized : $header;
 }
 
 function psyspace_import_name_key(string $name): string {
@@ -223,8 +236,7 @@ try {
 
     $map = [];
     foreach ($headers as $index => $header) {
-        $key = strtolower(trim((string)$header));
-        $key = preg_replace('/\\s+/u', ' ', $key);
+        $key = psyspace_import_header_key((string)$header);
         if (in_array($key, ['фио', 'ф.и.о.', 'фио учащегося', 'имя на экране', 'display_name', 'name'], true)) $map['display_name'] = $index;
         if (in_array($key, ['дата рождения', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
         if (in_array($key, ['пол', 'gender'], true)) $map['gender'] = $index;
