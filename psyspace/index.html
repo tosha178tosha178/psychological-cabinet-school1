@@ -1498,7 +1498,7 @@
       if(["student-support","student-support-class"].includes(name)&&!hasPermission("support.view"))return false;
       if(name==="student-archive"&&!hasPermission("students.archive"))return false;
       if(name==="diagnostics"&&!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return false;
-      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics"].includes(name))return false;return true;
+      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name))return false;return true;
     }).forEach(name=>{if(pageNames[name].toLocaleLowerCase("ru").includes(normalized))results.push({type:"page",title:pageNames[name],description:"Раздел Психологический кабинет МБОУ СОШ 1",action:()=>showPage(name)});});
     document.querySelectorAll(".page-view .planned-item").forEach(card=>{
       const page=card.closest(".page-view");const pageName=page?.id?.replace("page-","");
@@ -1565,7 +1565,7 @@
   function showPage(name) {
     if (!pageNames[name]) return;
     if (name === "audit" && !hasPermission("audit.view")) return;
-    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics"].includes(name)) return;
+    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
@@ -1590,9 +1590,14 @@
     if (name === "settings") loadAdminPanel();
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
-    if (name === "diagnostics") { closeDiagnosticsCatalog(); loadSociometryClasses(); }
+    if (name === "diagnostics") {
+      if (psyspaceCurrentUser?.role === "class_teacher") openDiagnosticsClassCatalog();
+      else closeDiagnosticsCatalog();
+      loadSociometryClasses();
+    }
     if (["consultations","development","prevention"].includes(name)) {
-      closeWorkClassCatalog(name);
+      if (psyspaceCurrentUser?.role === "class_teacher") openWorkClassCatalog(name);
+      else closeWorkClassCatalog(name);
       loadWorkClassFolders();
     }
   }
@@ -1673,9 +1678,31 @@
     const sociometryCreateForm = byId("sociometryCreateForm");
     const clearDiagnosticsWork = byId("clearDiagnosticsWork");
     if (sociometryCreateForm) sociometryCreateForm.hidden = !canManageSociometry;
+    const diagnosticsCatalogButton = byId("openDiagnosticsCatalog");
+    if (diagnosticsCatalogButton) diagnosticsCatalogButton.hidden = isClassTeacher;
+    if (isClassTeacher) {
+      byId("diagnosticsLanding").hidden = true;
+      byId("diagnosticsMethodsDropdown").hidden = true;
+      byId("diagnosticsClassesDropdown").hidden = false;
+      byId("diagnosticsPageIntro").hidden = true;
+      const diagnosticsBack = byId("backFromDiagnosticsClasses")?.parentElement;
+      if (diagnosticsBack) diagnosticsBack.hidden = true;
+      const diagnosticsTitle = byId("diagnosticsClassesDropdown").querySelector(".page-intro h2");
+      if (diagnosticsTitle) diagnosticsTitle.textContent = "Мой класс";
+      ["consultations","development","prevention"].forEach(section => {
+        byId(section+"Landing").hidden = true;
+        byId(section+"ClassesDropdown").hidden = false;
+        const intro = document.querySelector("#page-"+section+" .page-intro");
+        if (intro) intro.hidden = true;
+        const back = byId("backFrom"+section[0].toUpperCase()+section.slice(1)+"Folders")?.parentElement;
+        if (back) back.hidden = true;
+        const title = byId(section+"ClassesDropdown").querySelector(".page-intro h2");
+        if (title) title.textContent = "Мой класс";
+      });
+    }
     if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !canManageSociometry;
     if (isClassTeacher) {
-      const allowedPages = new Set(["home","students","class-list","diagnostics"]);
+      const allowedPages = new Set(["home","students","class-list","diagnostics","consultations","development","prevention"]);
       document.querySelectorAll(".nav [data-page], .module[data-page]").forEach(el => {
         el.hidden = !allowedPages.has(el.dataset.page);
       });
@@ -2679,15 +2706,15 @@
     const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=true;
     root.hidden=false;
     root.open=true;
-    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:"Выбрать класс"}]);
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
   }
   function closeWorkClassCatalog(section) {
     savePsyspaceRoute({page:section,view:"main",classId:null});
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     root.hidden=true;
-    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=false;
-    byId(section+"Landing").hidden=false;
+    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=psyspaceCurrentUser?.role === "class_teacher";
+    byId(section+"Landing").hidden=psyspaceCurrentUser?.role === "class_teacher";
     const select=byId(section+"Class"); if(select)select.value="";
     const folder=byId(section+"Folder"); if(folder)folder.hidden=true;
     const summary=root.querySelector(":scope > summary"); if(summary)summary.hidden=false;
@@ -2711,11 +2738,12 @@
     if (!opened) {
       const select=byId(config.select);
       if (select) select.value="";
-      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:"Выбрать класс"}]);
+      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
     }
   }
 
   function openDiagnosticsCatalog() {
+    if (psyspaceCurrentUser?.role === "class_teacher") { openDiagnosticsClassCatalog(); return; }
     savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
@@ -2733,8 +2761,8 @@
     byId("sociometryClass").value="";
     byId("sociometryFolder").hidden=true;
     byId("sociometryResults").hidden=true;
-    byId("diagnosticsLanding").hidden=false;
-    byId("diagnosticsPageIntro").hidden=false;
+    byId("diagnosticsLanding").hidden=psyspaceCurrentUser?.role === "class_teacher";
+    byId("diagnosticsPageIntro").hidden=psyspaceCurrentUser?.role === "class_teacher";
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
   function openDiagnosticsClassCatalog() {
@@ -2764,10 +2792,11 @@
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
-      if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Выбрать класс"}]);
+      if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
     }
   }
   function openDiagnosticsSociometry() {
+    if (psyspaceCurrentUser?.role === "class_teacher") return;
     if (!hasPermission("diagnostics.view") && !hasPermission("diagnostics.manage")) return;
     savePsyspaceRoute({page:"diagnostics",view:"sociometry",classId:null});
     byId("diagnosticsMethodsDropdown").hidden=true;
@@ -2861,7 +2890,7 @@
       if (byId("sociometryClass").value) { await loadSociometryFolder(); setDiagnosticsFolderView(true); }
       else {
         setDiagnosticsFolderView(false);
-        setStatus("sociometryStatus","Выберите класс, чтобы открыть папку с результатами.");
+        setStatus("sociometryStatus",isClassTeacher ? "Откройте папку своего класса, чтобы посмотреть завершённые результаты." : "Выберите класс, чтобы открыть папку с результатами.");
       }
     } catch (error) {
       setStatus("sociometryStatus","Не удалось загрузить доступные классы.");
@@ -2944,7 +2973,8 @@
           const icon=document.createElement("div"); icon.className="class-empty-icon"; icon.textContent="▤";
           const title=document.createElement("h3"); title.textContent="Папка класса "+item.name;
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
-          folder.append(icon,title,message,makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
+          folder.append(icon,title,message);
+          if (psyspaceCurrentUser?.role !== "class_teacher") folder.append(makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
           setWorkFolderView(section,true);
           if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section]),page:section,onClick:()=>{byId(selectId).value="";showPage(section);}},{label:item.name}]);
         };
@@ -2981,7 +3011,7 @@
       if (!(data.sessions || []).length) {
         const empty = document.createElement("div");
         empty.className = "data-status";
-        empty.textContent = "В этой папке пока нет результатов. Чтобы начать тестирование, откройте каталог методик выше.";
+        empty.textContent = psyspaceCurrentUser?.role === "class_teacher" ? "Завершённых тестирований пока нет." : "В этой папке пока нет результатов. Чтобы начать тестирование, откройте каталог методик выше.";
         wrap.append(empty);
       }
       (data.sessions || []).forEach(item => {
