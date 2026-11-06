@@ -768,6 +768,7 @@
 
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
+    const canManageSociometry = hasPermission("diagnostics.manage");
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
     if (classItem) clearClassWork("diagnostics", classId, classItem.name, loadSociometryFolder);
   });
@@ -804,6 +805,11 @@
     const diagnosticsNav = document.querySelector('.nav button[data-page="diagnostics"]');
     if (diagnosticsNav) diagnosticsNav.hidden = !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"));
     const isClassTeacher = !!psyspaceCurrentUser && psyspaceCurrentUser.role === "class_teacher";
+    const canManageSociometry = hasPermission("diagnostics.manage");
+    const sociometryCreateForm = byId("sociometryCreateForm");
+    const clearDiagnosticsWork = byId("clearDiagnosticsWork");
+    if (sociometryCreateForm) sociometryCreateForm.hidden = !canManageSociometry;
+    if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !canManageSociometry;
     if (isClassTeacher) {
       const allowedPages = new Set(["home","students","diagnostics"]);
       document.querySelectorAll(".nav [data-page], .module[data-page]").forEach(el => {
@@ -1818,6 +1824,7 @@
         wrap.append(empty);
       }
       (data.sessions || []).forEach(item => {
+        if (!canManageSociometry && item.status !== "closed") return;
         const row = document.createElement("div");
         row.className = "mini-row";
         const info = document.createElement("div");
@@ -1840,7 +1847,7 @@
         analysisButton.type = "button"; analysisButton.className = "secondary-btn"; analysisButton.textContent = "Социометрический анализ";
         analysisButton.addEventListener("click",() => loadSociometryAnalysis(classId,Number(item.id)));
         actions.append(analysisButton);
-        if (item.status === "open" && psyspaceCurrentUser?.role !== "class_teacher") {
+        if (item.status === "open" && canManageSociometry) {
           const pinsButton=document.createElement("button");
           pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
           pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
