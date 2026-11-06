@@ -1918,6 +1918,7 @@
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     byId(section+"Landing").hidden=true;
+    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=true;
     root.hidden=false;
     root.open=true;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:"Классные папки"}]);
@@ -1926,6 +1927,7 @@
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     root.hidden=true;
+    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=false;
     byId(section+"Landing").hidden=false;
     const select=byId(section+"Class"); if(select)select.value="";
     const folder=byId(section+"Folder"); if(folder)folder.hidden=true;
@@ -1967,6 +1969,9 @@
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
+    byId("sociometryClass").value="";
+    byId("sociometryFolder").hidden=true;
+    byId("sociometryResults").hidden=true;
     byId("diagnosticsLanding").hidden=false;
     byId("diagnosticsPageIntro").hidden=false;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
