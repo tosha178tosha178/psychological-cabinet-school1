@@ -375,6 +375,29 @@
     .folder-screen{animation:folderEnter .16s ease-out}
     @keyframes folderEnter{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
     @media(prefers-reduced-motion:reduce){.folder-screen{animation:none}}
+
+    /* Быстрый поиск, цепочка навигации и недавние разделы */
+    .topbar{gap:18px}.crumb{display:flex;align-items:center;gap:7px;min-width:0;flex:1;flex-wrap:wrap}
+    .crumb-item{border:0;background:transparent;color:var(--muted);padding:4px 0;font:inherit;font-size:12px;cursor:pointer}.crumb-item:hover{color:var(--green);text-decoration:underline}
+    .crumb-current{color:var(--ink);font-weight:700;font-size:12px}.crumb-separator{color:#a8b5ac;font-size:11px}
+    .global-search{position:relative;flex:0 1 300px;min-width:190px}.global-search form{display:flex;align-items:center;gap:7px;background:#f7faf7;border:1px solid var(--line);border-radius:11px;padding:0 8px;height:39px}
+    .global-search form>span{font-size:20px;color:var(--muted)}.global-search input{border:0;outline:0;background:transparent;min-width:0;width:100%;font:inherit;font-size:12px;color:var(--ink)}
+    .global-search form button{border:0;background:var(--green);color:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+    .global-search-results{position:absolute;top:calc(100% + 8px);right:0;width:min(440px,calc(100vw - 28px));max-height:min(65vh,520px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 42px #183b2520;padding:8px;z-index:30}.global-search-results[hidden]{display:none}
+    .global-search-caption{padding:8px 10px 5px;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+    .global-search-result{display:flex;width:100%;align-items:flex-start;gap:10px;padding:10px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer;color:var(--ink)}.global-search-result:hover{background:#f1f7f2}
+    .global-search-result-icon{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;background:#edf5ef;color:var(--green);border-radius:8px}
+    .global-search-result strong{display:block;font-size:12px;line-height:1.4}.global-search-result small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
+    .global-search-empty{padding:16px 10px;color:var(--muted);font-size:12px;line-height:1.5}
+    .recent-panel{margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+    .recent-panel .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.recent-panel .panel-head h3{margin:0 0 4px;font-size:16px}
+    .recent-panel .panel-head p{margin:0;color:var(--muted);font-size:11px}.recent-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
+    .recent-item{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:11px;background:#fff;text-align:left;cursor:pointer}
+    .recent-item:hover{border-color:#a9cbb5;background:#f8fbf8}.recent-item-icon{width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;background:#edf5ef;color:var(--green)}
+    .recent-item strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    @media(max-width:900px){.topbar{padding:0 20px}.today{display:none}.global-search{flex-basis:240px}}
+    @media(max-width:760px){.topbar{height:auto;min-height:64px;padding:10px 14px;flex-wrap:wrap}.crumb{order:3;flex-basis:100%;font-size:11px}.top-actions{margin-left:auto}.global-search{min-width:0;flex-basis:clamp(150px,45vw,260px)}.global-search form{height:36px}.global-search form button{padding:6px 8px}.recent-items{grid-template-columns:1fr 1fr}}
+    @media(max-width:480px){.global-search{flex-basis:160px}.global-search input{font-size:11px}.global-search form button{font-size:10px}.recent-panel{padding:13px}.recent-items{grid-template-columns:1fr}}
   </style>
 </head>
 <body class="auth-pending">
@@ -416,8 +439,9 @@
   <main class="main">
     <header class="topbar">
       <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню">☰</button>
-      <div class="crumb" id="breadcrumb">Рабочее пространство / Главная</div>
+      <div class="crumb" id="breadcrumb" aria-label="Навигационная цепочка"></div>
       <div class="top-actions">
+        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Найти в PsySpace…" aria-label="Глобальный поиск"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-label="Результаты поиска"></div></div>
         <div class="today" id="today"></div>
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
@@ -450,7 +474,7 @@
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
-
+        <section class="recent-panel panel" id="recentlyOpenedPanel"><div class="panel-head"><div><h3>Недавно открывали</h3><p>Быстрый возврат к последним разделам и классам на этом устройстве.</p></div><button type="button" class="secondary-btn" id="clearRecentItems">Очистить</button></div><div class="recent-items" id="recentItems"><div class="data-status">История появится после перехода между разделами.</div></div></section>
 
         <section class="plan-section panel" id="psyspacePlan" aria-labelledby="psyspacePlanTitle">
           <h3 id="psyspacePlanTitle">План развития PsySpace</h3>
@@ -727,6 +751,93 @@
   let psyspaceAdminData = null;
 
   const byId = id => document.getElementById(id);
+
+  const breadcrumbParents={"class-catalog":"students","student-cards":"students","student-support":"students","student-archive":"students"};
+  let psyspaceRecentKey="psyspace_recent_navigation",psyspaceRecentItems=[];
+  function renderBreadcrumb(parts){
+    const wrap=byId("breadcrumb");if(!wrap)return;wrap.replaceChildren();
+    parts.forEach((part,index)=>{if(index){const sep=document.createElement("span");sep.className="crumb-separator";sep.textContent="›";wrap.append(sep);}
+      if(part.page&&index<parts.length-1){const b=document.createElement("button");b.type="button";b.className="crumb-item";b.textContent=part.label;b.addEventListener("click",()=>showPage(part.page));wrap.append(b);}
+      else{const span=document.createElement("span");span.className="crumb-current";span.textContent=part.label;wrap.append(span);}});
+  }
+  function renderPageBreadcrumb(name){
+    const parent=breadcrumbParents[name],parts=[{label:"Рабочее пространство",page:"home"}];
+    if(parent)parts.push({label:pageNames[parent],page:parent});
+    parts.push({label:name==="class-catalog"&&psyspaceSelectedClass?psyspaceSelectedClass.name:pageNames[name]});renderBreadcrumb(parts);
+  }
+  function saveRecentNavigation(item){
+    if(!item||!item.label)return;const safe={page:item.page,label:String(item.label).slice(0,120),kind:item.kind||"page",classId:item.classId?Number(item.classId):null};
+    psyspaceRecentItems=[safe,...psyspaceRecentItems.filter(x=>!(x.page===safe.page&&x.classId===safe.classId))].slice(0,8);
+    try{localStorage.setItem(psyspaceRecentKey,JSON.stringify(psyspaceRecentItems));}catch(e){}renderRecentNavigation();
+  }
+  function renderRecentNavigation(){
+    const wrap=byId("recentItems");if(!wrap)return;wrap.replaceChildren();
+    if(!psyspaceRecentItems.length){const e=document.createElement("div");e.className="data-status";e.textContent="История появится после перехода между разделами.";wrap.append(e);return;}
+    psyspaceRecentItems.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="recent-item";
+      const ic=document.createElement("span");ic.className="recent-item-icon";ic.textContent=item.kind==="class"?"♧":"↗";
+      const body=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
+      title.textContent=item.label;sub.textContent=item.kind==="class"?"Класс · каталог учащихся":"Раздел PsySpace";body.append(title,sub);b.append(ic,body);
+      b.addEventListener("click",async()=>{if(item.kind==="class"){if(!canSearchStudents())return;try{const d=await apiRequest("api/classes-list.php");psyspaceClasses=d.classes||[];const found=psyspaceClasses.find(x=>Number(x.id)===Number(item.classId));if(found)openClassCatalog(found);else showPage("students");}catch(e){showPage("students");}}else showPage(item.page);});wrap.append(b);
+    });
+  }
+  function initializeRecentNavigation(){
+    const userKey=psyspaceCurrentUser?.id||psyspaceCurrentUser?.login||"user";psyspaceRecentKey="psyspace_recent_navigation_"+String(userKey).replace(/[^a-zA-Z0-9_-]/g,"_");
+    try{const parsed=JSON.parse(localStorage.getItem(psyspaceRecentKey)||"[]");psyspaceRecentItems=Array.isArray(parsed)?parsed.filter(x=>x&&pageNames[x.page]&&(x.kind!=="class"||Number.isFinite(Number(x.classId)))):[];}catch(e){psyspaceRecentItems=[];}renderRecentNavigation();
+  }
+  function canSearchStudents(){return hasPermission("classes.view")&&hasPermission("students.view");}
+  function addSearchResult(wrap,icon,title,description,onChoose){
+    const b=document.createElement("button");b.type="button";b.className="global-search-result";b.setAttribute("role","option");
+    const mark=document.createElement("span");mark.className="global-search-result-icon";mark.textContent=icon;
+    const body=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=title;small.textContent=description||"";body.append(strong,small);b.append(mark,body);b.addEventListener("click",onChoose);wrap.append(b);
+  }
+  function closeGlobalSearch(){byId("globalSearchResults").hidden=true;}
+  async function runGlobalSearch(){
+    const query=byId("globalSearchInput").value.trim(),wrap=byId("globalSearchResults");wrap.replaceChildren();wrap.hidden=false;
+    if(query.length<2){const h=document.createElement("div");h.className="global-search-empty";h.textContent="Введите не менее двух символов для поиска.";wrap.append(h);return;}
+    const loading=document.createElement("div");loading.className="global-search-empty";loading.textContent="Ищем по доступным разделам…";wrap.append(loading);
+    const normalized=query.toLocaleLowerCase("ru"),results=[];
+    Object.keys(pageNames).filter(name=>{
+      if(name==="audit"&&!hasPermission("audit.view"))return false;
+      if(name==="settings"&&psyspaceCurrentUser?.role!=="admin")return false;
+      if(["student-cards","student-support","student-archive","class-catalog"].includes(name)&&!hasPermission("students.view"))return false;
+      if(name==="student-support"&&!hasPermission("support.view"))return false;
+      if(name==="student-archive"&&!hasPermission("students.archive"))return false;
+      if(name==="diagnostics"&&!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return false;
+      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-catalog","diagnostics"].includes(name))return false;return true;
+    }).forEach(name=>{if(pageNames[name].toLocaleLowerCase("ru").includes(normalized))results.push({type:"page",title:pageNames[name],description:"Раздел PsySpace",action:()=>showPage(name)});});
+    if(canSearchStudents()){
+      try{
+        const [cd,sd]=await Promise.all([apiRequest("api/classes-list.php"),apiRequest("api/students-list.php?q="+encodeURIComponent(query))]);
+        const classes=cd.classes||[];psyspaceClasses=classes;
+        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть каталог учащихся",action:()=>openClassCatalog(item)}));
+        (sd.students||[]).slice(0,12).forEach(student=>{
+          const cl=classes.find(x=>Number(x.id)===Number(student.class_id));
+          results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||cl?.name||"класс"),action:()=>{
+            const item=cl||{id:Number(student.class_id),name:student.class_name||"Класс"};
+            if(psyspaceCurrentUser?.role==="class_teacher"){psyspaceSelectedClass=item;showPage("class-catalog");byId("studentSearch").value=student.display_name;loadStudents();}
+            else openStudentDialog(Number(student.id));
+          }});
+        });
+        if(hasPermission("diagnostics.view")||hasPermission("diagnostics.manage")){
+          const sessionResults=await Promise.allSettled(classes.map(item=>apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(item.id)).then(d=>({item,sessions:d.sessions||[]}))));
+          sessionResults.forEach(result=>{if(result.status!=="fulfilled")return;result.value.sessions.filter(x=>(x.title||"").toLocaleLowerCase("ru").includes(normalized)).forEach(session=>{
+            results.push({type:"session",title:session.title,description:"Тестирование · "+result.value.item.name,action:async()=>{
+              showPage("diagnostics");byId("sociometryClass").value=String(result.value.item.id);await loadSociometryFolder();setDiagnosticsFolderView(true);await loadSociometryResults(Number(result.value.item.id),Number(session.id));
+            }});
+          });});
+        }
+      }catch(error){if(!results.length){wrap.replaceChildren();const e=document.createElement("div");e.className="global-search-empty";e.textContent=error.status===403?"Поиск ограничен разрешениями вашей учётной записи.":"Не удалось выполнить поиск. Попробуйте ещё раз.";wrap.append(e);return;}}
+    }
+    wrap.replaceChildren();
+    [["page","Разделы"],["class","Классы"],["student","Учащиеся"],["session","Тестирования"]].forEach(([type,label])=>{
+      const items=results.filter(x=>x.type===type);if(!items.length)return;const cap=document.createElement("div");cap.className="global-search-caption";cap.textContent=label;wrap.append(cap);
+      items.slice(0,12).forEach(item=>addSearchResult(wrap,type==="page"?"▤":type==="class"?"♧":type==="student"?"♙":"◉",item.title,item.description,async()=>{closeGlobalSearch();await item.action();}));
+    });
+    if(!results.length){const e=document.createElement("div");e.className="global-search-empty";e.textContent="Ничего не найдено в доступных разделах. Поиск документов появится после подключения каталога файлов.";wrap.append(e);}
+    else{const n=document.createElement("div");n.className="global-search-empty";n.textContent="Результаты учитывают права доступа. Содержимое документов появится после подключения их каталога.";wrap.append(n);}
+  }
+
+
   const hasPermission = code => psyspaceCurrentUser && psyspaceCurrentUser.role === "admin"
     ? true : psyspaceAccess.permissions.includes(code);
 
@@ -761,8 +872,10 @@
     if (name === "student-archive" && !hasPermission("students.archive")) return;
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
-    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === name));
-    byId("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name] + (name === "class-catalog" && psyspaceSelectedClass ? " / " + psyspaceSelectedClass.name : "");
+    const activeNavPage=breadcrumbParents[name]||name;
+    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
+    renderPageBreadcrumb(name);
+    saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
     byId("sidebar").classList.remove("open");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
@@ -871,6 +984,8 @@
       byId("profilePageAvatar").textContent = initial;
       byId("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
       applyAccessUI();
+      initializeRecentNavigation();
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Главная"}]);
       document.body.classList.remove("auth-pending");
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
       if (hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) loadSociometryClasses();
@@ -944,6 +1059,7 @@
 
   function openClassCatalog(classItem) {
     psyspaceSelectedClass = classItem;
+    saveRecentNavigation({page:"class-catalog",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
     byId("currentClassTitle").textContent = "Класс " + classItem.name;
     byId("studentSearch").value = "";
     showPage("class-catalog");
@@ -1175,6 +1291,11 @@
   byId("studentCardsSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentCards(); });
   byId("studentSupportSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentSupportCatalog(); });
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
+  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch();});
+  byId("globalSearchInput").addEventListener("focus",()=>{if(byId("globalSearchInput").value.trim().length>=2)runGlobalSearch();});
+  byId("clearRecentItems").addEventListener("click",()=>{psyspaceRecentItems=[];try{localStorage.removeItem(psyspaceRecentKey);}catch(e){}renderRecentNavigation();});
+  document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
+  byId("globalSearchInput").addEventListener("keydown",event=>{if(event.key==="Escape")closeGlobalSearch();});
 
   byId("studentImportForm").addEventListener("submit",async event => {
     event.preventDefault();
@@ -1754,7 +1875,7 @@
     if (!opened) {
       const select=byId(config.select);
       if (select) select.value="";
-      if (byId("page-"+section)?.classList.contains("active")) byId("breadcrumb").textContent="Рабочее пространство / "+config.title;
+      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title}]);
     }
   }
 
@@ -1771,10 +1892,10 @@
     if (opened) {
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
       byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
-      byId("breadcrumb").textContent="Рабочее пространство / Психодиагностика"+(selected ? " / "+selected.name : "");
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:selected ? selected.name : "Класс"}]);
     } else {
       byId("sociometryClass").value="";
-      byId("breadcrumb").textContent="Рабочее пространство / Психодиагностика";
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
     }
   }
 
@@ -1936,7 +2057,7 @@
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
           folder.append(icon,title,message,makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
           setWorkFolderView(section,true);
-          if (byId("page-"+section)?.classList.contains("active")) byId("breadcrumb").textContent="Рабочее пространство / "+({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section])+" / "+item.name;
+          if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section]),page:section},{label:item.name}]);
         };
         renderWorkClassButtons(gridId,selectId,openFolder);
         if(select.value) {
