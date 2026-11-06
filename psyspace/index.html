@@ -768,7 +768,6 @@
 
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
-    const canManageSociometry = hasPermission("diagnostics.manage");
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
     if (classItem) clearClassWork("diagnostics", classId, classItem.name, loadSociometryFolder);
   });
@@ -1804,6 +1803,7 @@
 
   async function loadSociometryFolder() {
     const classId = Number(byId("sociometryClass").value);
+    const canManageSociometry = hasPermission("diagnostics.manage");
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
     const folder = byId("sociometryFolder");
     const results = byId("sociometryResults");
