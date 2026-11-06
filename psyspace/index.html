@@ -180,6 +180,11 @@
     .classes-dropdown > .classes-grid { padding:0 18px 18px; }
     .classes-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
     .student-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; margin:20px 0 24px; }
+    .school-students-total { display:flex; align-items:center; gap:14px; margin:16px 0 4px; padding:15px 18px; max-width:360px; background:linear-gradient(120deg,#fff 0%,#f0f8f2 100%); border:1px solid #d9eade; border-radius:15px; box-shadow:0 3px 14px #183d2808; }
+    .school-students-total-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:13px; background:#e2f2e7; font-size:21px; }
+    .school-students-total-copy { display:grid; gap:3px; }
+    .school-students-total-copy strong { color:var(--green-dark); font-size:25px; line-height:1.05; font-weight:800; }
+    .school-students-total-copy small { color:var(--muted); font-size:11px; }
     .student-shortcuts .class-card { min-height:108px; cursor:pointer; }
     @media(max-width:900px){.student-shortcuts{grid-template-columns:1fr}}
     .class-card { position:relative; min-height:126px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:17px; text-align:left; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #183d2808; transition:border-color .18s,transform .18s,box-shadow .18s; }
@@ -1186,6 +1191,7 @@
 
       <section class="page-view" id="page-students">
         <div class="page-intro"><h2>Учащиеся и психологическое сопровождение</h2><p>Защищённый раздел для работы с каталогом учащихся, индивидуальным сопровождением и историей обучения.</p></div>
+        <div class="school-students-total" id="schoolStudentsTotal" aria-live="polite"><span class="school-students-total-icon">👥</span><span class="school-students-total-copy"><strong id="schoolStudentsTotalValue">—</strong><small id="schoolStudentsTotalLabel">Загружаем количество учащихся…</small></span></div>
         <div class="student-shortcuts" aria-label="Разделы работы с учащимися">
           <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">🏫</span><strong>Выбрать класс</strong><span>Открыть рабочее пространство выбранного класса</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" type="button" data-page="student-support"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Сопровождение учащихся всех доступных классов</span><span class="class-card-arrow">↗</span></button>
@@ -1885,11 +1891,26 @@
     if (node) node.textContent = message;
   }
 
+  async function loadSchoolStudentsCount() {
+    const value=byId("schoolStudentsTotalValue");
+    const label=byId("schoolStudentsTotalLabel");
+    if(!value||!label)return;
+    try{
+      const data=await apiRequest("api/students-count.php");
+      value.textContent=Number(data.total||0).toLocaleString("ru-RU");
+      label.textContent=data.scope==="school"?"Всего учащихся в школе":"Учащихся в доступных классах";
+    }catch(error){
+      value.textContent="—";
+      label.textContent="Количество временно недоступно";
+    }
+  }
+
   async function loadClasses() {
     if (!hasPermission("classes.view") || !hasPermission("students.view")) return;
     try {
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
+      loadSchoolStudentsCount();
       const grid = byId("classesGrid");
       const teacherGrid = byId("teacherClassesGrid");
       grid.replaceChildren();
