@@ -1539,6 +1539,8 @@
     if(name!=="class-catalog")saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
     savePsyspaceRoute({page:name,view:"main",classId:null});
     byId("sidebar").classList.remove("open");
+    byId("sidebarBackdrop").classList.remove("visible");
+    byId("mobileMenu").setAttribute("aria-expanded","false");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
     if (name === "student-cards") loadStudentCards();
