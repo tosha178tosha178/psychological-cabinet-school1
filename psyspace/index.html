@@ -3066,6 +3066,10 @@
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
+      renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async()=>{
+        await loadSociometryFolder();
+        setDiagnosticsFolderView(true);
+      });
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
     }
   }
@@ -3233,7 +3237,11 @@
           savePsyspaceRoute({page:section,view:"work-folder",classId:Number(item.id)});
           const folder=byId(folderId);
           folder.replaceChildren();
-          folder.append(makeFolderBackButton(()=>{savePsyspaceRoute({page:section,view:"folders",classId:null});setWorkFolderView(section,false);}));
+          folder.append(makeFolderBackButton(()=>{
+            savePsyspaceRoute({page:section,view:"folders",classId:null});
+            setWorkFolderView(section,false);
+            renderWorkClassButtons(gridId,selectId,openFolder);
+          }));
           const icon=document.createElement("div"); icon.className="class-empty-icon"; icon.textContent="▤";
           const title=document.createElement("h3"); title.textContent="Папка класса "+item.name;
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
