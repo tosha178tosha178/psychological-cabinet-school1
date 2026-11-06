@@ -924,15 +924,62 @@
       .top-actions{margin-left:auto}
     }
 
+
+    /* Брендовая плашка бокового меню */
+    .brand{
+      width:100%;min-height:66px;display:flex;align-items:center;gap:13px;
+      padding:8px 10px 20px;margin:0;border:0;border-radius:15px;
+      color:#edf8f0;background:transparent;text-align:left;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .brand:hover{background:#ffffff0b}
+    .brand:focus-visible{outline:2px solid #a8dfba;outline-offset:3px}
+    .brand-mark{
+      position:relative;width:48px;height:48px;flex:0 0 48px;
+      display:grid;place-items:center;border-radius:16px;
+      color:#123b2a;background:linear-gradient(145deg,#e0f8e7 0%,#a7e2ba 48%,#70c58f 100%);
+      border:1px solid #e4ffeb99;font-family:Georgia,"Times New Roman",serif;
+      font-size:29px;font-weight:700;line-height:1;
+      box-shadow:0 7px 19px #071c154d,inset 0 1px 0 #ffffffb8;
+    }
+    .brand-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+    .brand-name{
+      display:block;color:#f4fff7;font-family:Georgia,"Times New Roman",serif;
+      font-size:17px;font-weight:700;line-height:1.15;letter-spacing:.1px;
+      text-align:left;white-space:normal;
+    }
+    .brand-sub{
+      display:block;color:#a9cdb7;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      font-size:9px;font-weight:750;line-height:1.25;letter-spacing:1.05px;
+      text-align:left;
+    }
+    .sidebar-backdrop{display:none}
+    @media(max-width:760px){
+      .sidebar{z-index:120}
+      .sidebar-backdrop{
+        display:block;position:fixed;inset:0;z-index:119;
+        background:rgba(5,19,13,.48);opacity:0;visibility:hidden;
+        pointer-events:none;transition:opacity .2s ease,visibility .2s ease;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .sidebar-backdrop.visible{opacity:1;visibility:visible;pointer-events:auto}
+      .sidebar .brand{min-height:70px;padding:7px 9px 21px;gap:13px}
+      .sidebar .brand-mark{width:49px;height:49px;flex-basis:49px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .sidebar-backdrop{transition:none}
+    }
+
 </style>
 </head>
 <body class="auth-pending">
 <div class="app">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
   <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-mark">Ψ</div>
-      <div><div class="brand-name">МБОУ «СОШ № 1»</div><div class="brand-sub">Психологический кабинет</div></div>
-    </div>
+    <button class="brand" id="brandHome" type="button" aria-label="Перейти на главную PsySpace">
+      <span class="brand-mark" aria-hidden="true">Ψ</span>
+      <span class="brand-copy"><span class="brand-name">МБОУ «СОШ № 1»</span><span class="brand-sub">ПСИХОЛОГИЧЕСКИЙ КАБИНЕТ</span></span>
+    </button>
     <div class="nav-label">Рабочее пространство</div>
     <nav class="nav" aria-label="Главная навигация">
       <button class="active" data-page="home"><span class="nav-icon">⌂</span>Главная</button>
@@ -1533,7 +1580,22 @@
   });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
-  byId("mobileMenu").addEventListener("click", () => byId("sidebar").classList.toggle("open"));
+  const sidebar = byId("sidebar");
+  const sidebarBackdrop = byId("sidebarBackdrop");
+  function closeSidebar() {
+    sidebar.classList.remove("open");
+    sidebarBackdrop.classList.remove("visible");
+    byId("mobileMenu").setAttribute("aria-expanded","false");
+  }
+  function toggleSidebar() {
+    const willOpen = !sidebar.classList.contains("open");
+    sidebar.classList.toggle("open",willOpen);
+    sidebarBackdrop.classList.toggle("visible",willOpen);
+    byId("mobileMenu").setAttribute("aria-expanded",String(willOpen));
+  }
+  byId("mobileMenu").addEventListener("click",toggleSidebar);
+  sidebarBackdrop.addEventListener("click",closeSidebar);
+  byId("brandHome").addEventListener("click",() => showPage("home"));
   byId("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 
   const profileAction = byId("profileAction");
