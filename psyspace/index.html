@@ -1097,6 +1097,8 @@
           <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">🏫</span><strong>Выбрать класс</strong><span>Открыть рабочее пространство выбранного класса</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" type="button" data-page="student-support"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Сопровождение учащихся всех доступных классов</span><span class="class-card-arrow">↗</span></button>
         </div>
+        <div class="notice" id="teacherClassAccessNotice" hidden>Загружаем доступные классы…</div>
+        <div class="classes-grid" id="teacherClassesGrid" hidden></div>
       </section>
       <section class="page-view" id="page-class-list">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
@@ -1105,7 +1107,7 @@
         <div class="classes-grid" id="classesGrid"></div>
       </section>
       <section class="page-view" id="page-class-workspace">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-list">← Выбрать класс</button></div>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-list" id="classWorkspaceBackButton">← Выбрать класс</button></div>
         <div class="page-intro"><h2 id="classWorkspaceTitle">Рабочее пространство класса</h2><p>Все разделы ниже относятся только к выбранному классу.</p></div>
         <div class="classes-grid class-workspace-grid" id="classWorkspaceFolders">
           <button class="class-card" id="openClassStudentList" type="button"><span class="class-card-icon">👥</span><strong>Список учеников</strong><span>Активный состав выбранного класса</span><span class="class-card-arrow">↗</span></button>
@@ -1375,7 +1377,8 @@
 
   let psyspaceCsrfToken = "";
   let psyspaceCurrentUser = null;
-  let psyspaceAccess = {permissions:[], class_ids:[]};
+  let psyspaceAccess = {role:"",permissions:[], class_ids:[]};
+  const isClassTeacher = () => psyspaceCurrentUser?.role === "class_teacher" || psyspaceAccess.role === "class_teacher";
   let psyspaceClasses = [];
   let psyspaceSelectedClass = null;
   let psyspaceActiveStudent = null;
@@ -1451,7 +1454,7 @@
       else{const span=document.createElement("span");span.className="crumb-current";span.textContent=part.label;wrap.append(span);}});
   }
   function renderPageBreadcrumb(name){
-    const parent=name==="student-support-class"?psyspaceSupportReturnPage:breadcrumbParents[name];
+    const parent=name==="student-support-class"?psyspaceSupportReturnPage:(name==="class-workspace"&&isClassTeacher()?"students":breadcrumbParents[name]);
     const parts=[{label:"Рабочее пространство",page:"home"}];
     if(parent)parts.push({label:pageNames[parent],page:parent});
     if(name==="class-workspace"&&psyspaceSelectedClass)parts.push({label:psyspaceSelectedClass.name});
@@ -1565,7 +1568,7 @@
     byId("sidebarBackdrop").classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
     window.scrollTo({top:0, behavior:"smooth"});
-    if (name === "class-list") loadClasses();
+    if (name === "class-list" || (name === "students" && isClassTeacher())) loadClasses();
     if (name === "student-support") loadStudentSupportFolders();
     if (name === "student-cards") loadStudentCards();
     if (name === "student-support-class") loadStudentSupportCatalog();
@@ -1661,14 +1664,14 @@
   function applyAccessUI() {
     const diagnosticsNav = document.querySelector('.nav button[data-page="diagnostics"]');
     if (diagnosticsNav) diagnosticsNav.hidden = !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"));
-    const isClassTeacher = !!psyspaceCurrentUser && psyspaceCurrentUser.role === "class_teacher";
+    const isTeacher = isTeacher();
     const canManageSociometry = hasPermission("diagnostics.manage");
     const sociometryCreateForm = byId("sociometryCreateForm");
     const clearDiagnosticsWork = byId("clearDiagnosticsWork");
     if (sociometryCreateForm) sociometryCreateForm.hidden = !canManageSociometry;
     const diagnosticsCatalogButton = byId("openDiagnosticsCatalog");
-    if (diagnosticsCatalogButton) diagnosticsCatalogButton.hidden = isClassTeacher;
-    if (isClassTeacher) {
+    if (diagnosticsCatalogButton) diagnosticsCatalogButton.hidden = isTeacher;
+    if (isTeacher) {
       byId("diagnosticsLanding").hidden = true;
       byId("diagnosticsMethodsDropdown").hidden = true;
       byId("diagnosticsClassesDropdown").hidden = false;
@@ -1689,7 +1692,7 @@
       });
     }
     if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !canManageSociometry;
-    if (isClassTeacher) {
+    if (isTeacher) {
       const allowedPages = new Set(["home","students","class-list","diagnostics","consultations","development","prevention"]);
       document.querySelectorAll(".nav [data-page], .module[data-page]").forEach(el => {
         el.hidden = !allowedPages.has(el.dataset.page);
@@ -1699,18 +1702,21 @@
     const settingsNav = document.querySelector('.nav button[data-page="settings"]');
     if (studentNav) {
       studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
-      if (isClassTeacher && studentNav.lastChild) studentNav.lastChild.textContent = "Мой класс";
+      if (isTeacher && studentNav.lastChild) studentNav.lastChild.textContent = "Мой класс";
     }
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
     const auditNav = document.querySelector('.nav button[data-page="audit"]');
     if (auditNav) auditNav.hidden = !hasPermission("audit.view");
-    byId("openClassStudentCards").hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
+    byId("openClassStudentCards").hidden = isTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
     byId("openClassStudentSupport").hidden = !(hasPermission("students.view") && hasPermission("support.view"));
     byId("openClassStudentArchive").hidden = !(hasPermission("students.view") && hasPermission("students.archive"));
-    byId("studentSupportSearch").placeholder=isClassTeacher?"Поиск по ФИО…":"Поиск по ФИО или запросу…";
+    byId("studentSupportSearch").placeholder=isTeacher?"Поиск по ФИО…":"Поиск по ФИО или запросу…";
     const chooseClassShortcut=byId("page-students").querySelector('[data-page="class-list"]');
     const supportShortcut=byId("page-students").querySelector('[data-page="student-support"]');
-    if(chooseClassShortcut)chooseClassShortcut.hidden=!(hasPermission("classes.view")&&hasPermission("students.view"));
+    if(chooseClassShortcut)chooseClassShortcut.hidden=isTeacher||!(hasPermission("classes.view")&&hasPermission("students.view"));
+    const teacherNotice=byId("teacherClassAccessNotice"),teacherGrid=byId("teacherClassesGrid");
+    if(teacherNotice)teacherNotice.hidden=!isTeacher;
+    if(teacherGrid)teacherGrid.hidden=!isTeacher;
     if(supportShortcut)supportShortcut.hidden=!(hasPermission("students.view")&&hasPermission("support.view"));
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
@@ -1732,7 +1738,7 @@
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
       const access = await accessResponse.json();
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
-      psyspaceAccess = {permissions:access.permissions || [],class_ids:access.class_ids || []};
+      psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
       const name = data.user.full_name || data.user.login || "Профиль";
       const login = data.user.login || "";
       const initial = Array.from(name.trim())[0] || "П";
@@ -1788,14 +1794,18 @@
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
       const grid = byId("classesGrid");
+      const teacherGrid = byId("teacherClassesGrid");
       grid.replaceChildren();
+      if(teacherGrid)teacherGrid.replaceChildren();
       const classCount = byId("classCount");
       if (classCount) classCount.textContent = String(psyspaceClasses.length) + " классов";
       if (!psyspaceClasses.length) {
         setStatus("classAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
+        setStatus("teacherClassAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
         return;
       }
       setStatus("classAccessNotice","Показаны только классы, к которым у вашей учётной записи есть доступ.");
+      setStatus("teacherClassAccessNotice","Выберите один из назначенных вам классов.");
       psyspaceClasses.forEach(item => {
         const button = document.createElement("button");
         button.type = "button";
@@ -1813,14 +1823,23 @@
         button.append(icon,title,desc,arrow);
         button.addEventListener("click",() => openClassWorkspace(item));
         grid.append(button);
+        if(isClassTeacher()&&teacherGrid){
+          const directButton=button.cloneNode(true);
+          directButton.addEventListener("click",() => openClassWorkspace(item));
+          teacherGrid.append(directButton);
+        }
       });
     } catch (error) {
-      setStatus("classAccessNotice",error.status === 403 ? "У вашей учётной записи нет разрешения на просмотр классов." : "Не удалось загрузить список классов. Попробуйте обновить страницу.");
+      const message=error.status === 403 ? "У вашей учётной записи нет разрешения на просмотр классов." : "Не удалось загрузить список классов. Попробуйте обновить страницу.";
+      setStatus("classAccessNotice",message);
+      setStatus("teacherClassAccessNotice",message);
     }
   }
 
   function openClassWorkspace(classItem) {
     psyspaceSelectedClass=classItem;
+    const workspaceBack=byId("classWorkspaceBackButton");
+    if(workspaceBack){workspaceBack.dataset.page=isClassTeacher()?"students":"class-list";workspaceBack.textContent=isClassTeacher()?"← Мои классы":"← Выбрать класс";}
     byId("classWorkspaceTitle").textContent="Класс "+classItem.name;
     byId("backToClassWorkspaceFromCatalog").textContent="← "+classItem.name;
     byId("backToClassWorkspaceFromCards").textContent="← "+classItem.name;
