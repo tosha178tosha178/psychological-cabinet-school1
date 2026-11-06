@@ -10,6 +10,14 @@ try {
         $permissions = psyspace_permission_codes();
         $stmt = $pdo->query('SELECT id FROM classes WHERE is_active = 1');
         $classIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    } elseif (($user['role'] ?? '') === 'psychologist') {
+        // Психолог работает со всеми активными классами без индивидуальных привязок.
+        $stmt = $pdo->prepare('SELECT permission_code FROM user_permissions WHERE user_id = :id ORDER BY permission_code');
+        $stmt->execute(['id' => (int)$user['id']]);
+        $permissions = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $permissions = array_merge($permissions, ['classes.view', 'students.view', 'contacts.view', 'support.view', 'diagnostics.view']);
+        $stmt = $pdo->query('SELECT id FROM classes WHERE is_active = 1');
+        $classIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     } else {
         $stmt = $pdo->prepare('SELECT permission_code FROM user_permissions WHERE user_id = :id ORDER BY permission_code');
         $stmt->execute(['id' => (int)$user['id']]);
