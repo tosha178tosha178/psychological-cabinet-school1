@@ -46,11 +46,16 @@ try {
         $params['class_id'] = (int)$classId;
     }
     if ($search !== '') {
-        $sql .= ' AND (s.display_name LIKE :search_name OR c.name LIKE :search_class OR ss.request_type LIKE :search_type)';
         $like = '%' . $search . '%';
-        $params['search_name'] = $like;
-        $params['search_class'] = $like;
-        $params['search_type'] = $like;
+        if (($user['role'] ?? '') === 'class_teacher') {
+            $sql .= ' AND s.display_name LIKE :search_name';
+            $params['search_name'] = $like;
+        } else {
+            $sql .= ' AND (s.display_name LIKE :search_name OR c.name LIKE :search_class OR ss.request_type LIKE :search_type)';
+            $params['search_name'] = $like;
+            $params['search_class'] = $like;
+            $params['search_type'] = $like;
+        }
     }
     $sql .= ' ORDER BY c.name, s.display_name, ss.id DESC LIMIT 300';
     $stmt = $pdo->prepare($sql);
