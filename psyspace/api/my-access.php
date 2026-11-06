@@ -18,7 +18,10 @@ try {
         $stmt->execute(['id' => (int)$user['id']]);
         $classIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
-    psyspace_json(['ok' => true, 'role' => $user['role'], 'permissions' => $permissions, 'class_ids' => $classIds]);
+    if (($user['role'] ?? '') === 'class_teacher' && count($classIds) === 1) {
+        $permissions[] = 'support.view';
+    }
+    psyspace_json(['ok' => true, 'role' => $user['role'], 'permissions' => array_values(array_unique($permissions)), 'class_ids' => $classIds]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Current access failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
