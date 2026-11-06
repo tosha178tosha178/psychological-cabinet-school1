@@ -211,6 +211,9 @@
     .notice { margin-top:18px; padding:12px 14px; background:#fff8e9; border:1px solid #f1e4c8; border-radius:11px; color:#79643e; font-size:11px; line-height:1.55; }
     .footer { margin-top:30px; padding-top:15px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; color:#9aa69e; font-size:10px; }
     .mobile-menu { display:none; border:0; background:transparent; font-size:22px; color:var(--ink); }
+    .topbar-home { display:none; width:34px; height:34px; flex:0 0 34px; place-items:center; border:0; border-radius:11px; color:#143c2c; background:linear-gradient(145deg,#c9f0d6,#78c99a); font-size:19px; font-weight:800; box-shadow:0 3px 10px #071c1520; }
+    .topbar-home:active { transform:scale(.96); }
+    .topbar-home:focus-visible { outline:3px solid #b9dfc2; outline-offset:3px; }
     @media(max-width:1100px) {
       .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .modules { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -222,6 +225,7 @@
       .main { margin-left:0; }
       .topbar { height:60px; padding:0 16px; }
       .mobile-menu { display:block; }
+      .topbar-home { display:grid; }
       .crumb { margin-right:auto; margin-left:10px; }
       .today { display:none; }
       .content { padding:20px 15px 35px; }
@@ -1101,7 +1105,8 @@
 
   <main class="main">
     <header class="topbar">
-      <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню">☰</button>
+      <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню" aria-expanded="false">☰</button>
+      <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
       
       <div class="top-actions">
         <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Найти в Психологический кабинет МБОУ СОШ 1…" aria-label="Глобальный поиск"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-label="Результаты поиска"></div></div>
@@ -1719,6 +1724,10 @@
   byId("brandHome").addEventListener("click",() => {
     // При переходе по логотипу всегда открываем главную после полной перезагрузки.
     // Сначала обновляем сохранённый маршрут, чтобы восстановление не вернуло прежний раздел.
+    savePsyspaceRoute({page:"home",view:"main",classId:null});
+    window.location.reload();
+  });
+  byId("topbarHome").addEventListener("click",() => {
     savePsyspaceRoute({page:"home",view:"main",classId:null});
     window.location.reload();
   });
