@@ -727,6 +727,24 @@
     .sociometry-session-detail{margin-top:8px;padding-top:4px}
     .sociometry-session-detail>.panel-head{margin:8px 0 12px}
     #sociometrySessionActions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}
+    #sociometrySessionActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+    .sociometry-action-group{padding:16px;border:1px solid #e2ebe4;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf8);box-shadow:0 4px 15px rgba(35,65,45,.035)}
+    .sociometry-action-group-head{margin:0 0 12px}
+    .sociometry-action-group-head h4{margin:0 0 4px;color:#315d40;font-size:14px;font-weight:800}
+    .sociometry-action-group-head p{margin:0;color:#7a897e;font-size:11px;line-height:1.5}
+    .sociometry-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .sociometry-action-card{min-width:0;min-height:76px;display:flex;align-items:center;gap:11px;padding:12px;text-align:left;border:1px solid #e1eae3;border-radius:13px;background:#fff;color:#304b38;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+    .sociometry-action-card:hover{background:#f5faf6;border-color:#b9d6c0;box-shadow:0 4px 13px rgba(35,95,52,.08);transform:translateY(-1px)}
+    .sociometry-action-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#edf6ef;font-size:19px}
+    .sociometry-action-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:4px}
+    .sociometry-action-copy strong{font-size:12px;line-height:1.35;color:#315b3e}
+    .sociometry-action-copy small{font-size:10px;line-height:1.4;color:#78877d;font-weight:450}
+    .sociometry-action-arrow{flex:0 0 auto;color:#83a18a;font-size:23px;line-height:1}
+    .sociometry-action-card.is-danger{border-color:#f0d9d6;background:#fffafa}
+    .sociometry-action-card.is-danger .sociometry-action-icon{background:#fff0ed}
+    .sociometry-action-card.is-danger .sociometry-action-copy strong,.sociometry-action-card.is-danger .sociometry-action-arrow{color:#a84e45}
+    .sociometry-action-card.is-danger:hover{border-color:#e6b9b3;background:#fff5f3}
+    @media(max-width:560px){.sociometry-action-grid{grid-template-columns:1fr}.sociometry-action-group{padding:13px}.sociometry-action-card{min-height:68px}}
     #sociometrySessionStatus{display:inline-flex;margin-bottom:8px}
     .sociometry-status-active{color:#287647;background:#e8f5eb;border-color:#cce5d2}
     .sociometry-status-complete{color:#69766d;background:#f0f3f0;border-color:#e0e6e1}
@@ -3358,21 +3376,41 @@
     byId("sociometrySessionStatus").className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
     byId("sociometrySessionMeta").textContent=formatSociometryStartDate(item.created_at)+" · Ответили: "+item.response_count+" из "+item.students_total+" учащихся";
     actions.replaceChildren();
-    const addAction=(label,handler,kind="secondary-btn")=>{
-      const button=document.createElement("button");button.type="button";button.className=kind;button.textContent=label;
-      button.addEventListener("click",handler);actions.append(button);return button;
+    actions.className="sociometry-actions-layout";
+    const groups={};
+    const getGroup=(key,title,subtitle)=>{
+      if(groups[key])return groups[key];
+      const section=document.createElement("section");section.className="sociometry-action-group";
+      const head=document.createElement("div");head.className="sociometry-action-group-head";
+      const heading=document.createElement("h4");heading.textContent=title;
+      const note=document.createElement("p");note.textContent=subtitle;
+      head.append(heading,note);
+      const grid=document.createElement("div");grid.className="sociometry-action-grid";
+      section.append(head,grid);actions.append(section);groups[key]=grid;return grid;
     };
-    addAction("Посмотреть результаты",()=>loadSociometryResults(classId,Number(item.id)));
-    addAction("Социометрический анализ",()=>loadSociometryAnalysis(classId,Number(item.id)));
+    const addAction=(groupKey,groupTitle,groupSubtitle,icon,label,description,handler,kind="")=>{
+      const grid=getGroup(groupKey,groupTitle,groupSubtitle);
+      const button=document.createElement("button");button.type="button";
+      button.className="sociometry-action-card"+(kind==="danger"?" is-danger":"");
+      const symbol=document.createElement("span");symbol.className="sociometry-action-icon";symbol.textContent=icon;
+      const copy=document.createElement("span");copy.className="sociometry-action-copy";
+      const title=document.createElement("strong");title.textContent=label;
+      const detail=document.createElement("small");detail.textContent=description;
+      copy.append(title,detail);
+      const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
+      button.append(symbol,copy,arrow);button.addEventListener("click",handler);grid.append(button);return button;
+    };
+    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id)));
+    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id)));
     if(isOpen && canManage){
-      addAction("PIN-коды",()=>openSociometryPins(classId,Number(item.id),item.title));
+      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
       if(item.public_token && Number(item.connections_open)===1){
-        addAction("Показать QR-код",()=>{
+        addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>{
           const link=new URL("sociometry.html",location.href);link.searchParams.set("token",item.public_token);
           openSociometryQr(link.href,item.title,Number(item.id),classId);
         });
       }else if(item.public_token){
-        addAction("Снова открыть QR-код",async()=>{
+        addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Снова открыть QR-код","Возобновить приём ответов по ссылке",async()=>{
           try{
             await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
             const link=new URL("sociometry.html",location.href);link.searchParams.set("token",item.public_token);
@@ -3380,12 +3418,12 @@
           }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
         });
       }
-      addAction("Перевыпустить ссылку",()=>copySociometryLink(classId,Number(item.id)));
-      addAction("Завершить тестирование",async()=>{
+      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copySociometryLink(classId,Number(item.id)));
+      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
         if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
         try{await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id)})});await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}
         catch(e){alert("Не удалось завершить тестирование.");}
-      },"danger-btn");
+      },"danger");
     }
   }
 
