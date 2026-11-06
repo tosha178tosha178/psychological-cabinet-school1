@@ -595,7 +595,7 @@
         </div>
       </div>
       <section class="page-view" id="page-diagnostics">
-        <div class="page-intro"><h2>Психодиагностика</h2><p>Каталог методик отдельно от классных папок. В папках классов хранятся только результаты проведённых тестирований.</p></div>
+        <div class="page-intro" id="diagnosticsPageIntro"><h2>Психодиагностика</h2><p>Каталог методик отдельно от классных папок. В папках классов хранятся только результаты проведённых тестирований.</p></div>
         <details class="classes-dropdown" id="diagnosticsMethodsDropdown">
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Каталог методик</strong><small>Выберите методику, чтобы открыть её отдельный экран.</small></span><span class="classes-dropdown-meta"><span class="muted-tag">1 методика</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
           <div class="classes-grid" id="diagnosticsMethodFolders" style="padding:0 18px 18px">
@@ -902,7 +902,7 @@
     if (name === "settings") loadAdminPanel();
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
-    if (name === "diagnostics") loadSociometryClasses();
+    if (name === "diagnostics") { closeDiagnosticsSociometry(); loadSociometryClasses(); }
     if (["consultations","development","prevention"].includes(name)) loadWorkClassFolders();
   }
 
@@ -1925,12 +1925,13 @@
     if (!hasPermission("diagnostics.view") && !hasPermission("diagnostics.manage")) return;
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
+    byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodScreen").hidden=false;
     if (psyspaceCurrentUser?.role === "class_teacher") byId("sociometryCreateForm").hidden=true;
     renderBreadcrumb([
       {label:"Рабочее пространство",page:"home"},
       {label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsSociometry},
-      {label:"Каталог методик",onClick:closeDiagnosticsSociometry},
+      {label:"Каталог методик",page:"diagnostics",onClick:closeDiagnosticsSociometry},
       {label:"Социометрия"}
     ]);
   }
@@ -1939,6 +1940,7 @@
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
     byId("diagnosticsClassesDropdown").hidden=false;
+    byId("diagnosticsPageIntro").hidden=false;
     byId("diagnosticsMethodsDropdown").open=true;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
