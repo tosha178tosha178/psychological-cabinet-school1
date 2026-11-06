@@ -396,7 +396,10 @@
     .recent-panel .panel-head p{margin:0;color:var(--muted);font-size:11px}.recent-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
     .recent-item{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:11px;background:#fff;text-align:left;cursor:pointer}
     .recent-item:hover{border-color:#a9cbb5;background:#f8fbf8}.recent-item-icon{width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;border-radius:9px;background:#edf5ef;color:var(--green)}
-    .recent-item strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    .recent-item strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .direction-entry-grid{margin:4px 0 18px}
+    .direction-entry-grid .class-card{min-height:132px}
+.recent-item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
     @media(max-width:900px){.topbar{padding:0 20px}.today{display:none}.global-search{flex-basis:240px}}
     @media(max-width:760px){.topbar{height:auto;min-height:64px;padding:10px 14px;flex-wrap:wrap}.crumb{order:3;flex-basis:100%;font-size:11px}.top-actions{margin-left:auto}.global-search{min-width:0;flex-basis:clamp(150px,45vw,260px)}.global-search form{height:36px}.global-search form button{padding:6px 8px}.recent-items{grid-template-columns:1fr 1fr}}
     @media(max-width:480px){.global-search{flex-basis:160px}.global-search input{font-size:11px}.global-search form button{font-size:10px}.recent-panel{padding:13px}.recent-items{grid-template-columns:1fr}}
@@ -595,8 +598,13 @@
         </div>
       </div>
       <section class="page-view" id="page-diagnostics">
-        <div class="page-intro" id="diagnosticsPageIntro"><h2>Психодиагностика</h2><p>Каталог методик отдельно от классных папок. В папках классов хранятся только результаты проведённых тестирований.</p></div>
-        <details class="classes-dropdown" id="diagnosticsMethodsDropdown">
+        <div class="page-intro" id="diagnosticsPageIntro"><h2>Психодиагностика</h2><p>Методики и результаты диагностической работы.</p></div>
+        <div class="classes-grid direction-entry-grid" id="diagnosticsLanding">
+          <button class="class-card" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">▤</span><strong>Каталог методик</strong><span>Все доступные диагностические методики</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">♧</span><strong>Классные папки</strong><span>Результаты проведённых тестирований</span><span class="class-card-arrow">↗</span></button>
+        </div>
+        <details class="classes-dropdown" id="diagnosticsMethodsDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button><span class="folder-context">Каталог методик</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Каталог методик</strong><small>Выберите методику, чтобы открыть её отдельный экран.</small></span><span class="classes-dropdown-meta"><span class="muted-tag">1 методика</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
           <div class="classes-grid" id="diagnosticsMethodFolders" style="padding:0 18px 18px">
             <button class="class-card" id="openSociometryMethod" type="button">
@@ -615,7 +623,8 @@
           </form>
           <div id="sociometryCreatedLink" class="mini-list" aria-live="polite"></div>
         </div>
-        <details class="classes-dropdown" id="diagnosticsClassesDropdown">
+        <details class="classes-dropdown" id="diagnosticsClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsClasses" type="button">← Психодиагностика</button><span class="folder-context">Классные папки</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённых тестирований.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="diagnosticsClassCount">—</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
           <select id="sociometryClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select>
           <div class="classes-grid" id="diagnosticsClassFolders" style="padding:0 18px 18px"></div>
@@ -630,8 +639,12 @@
       </section>
 
       <section class="page-view" id="page-consultations">
-        <div class="page-intro"><h2>Консультирование</h2><p>Результаты проведённых консультаций, сгруппированные по классам. Содержание записей доступно только в защищённом контуре.</p></div>
-        <details class="classes-dropdown" id="consultationsClassesDropdown">
+        <div class="page-intro"><h2>Консультирование</h2><p>Планирование и результаты индивидуальной и групповой консультационной работы.</p></div>
+        <div class="classes-grid direction-entry-grid" id="consultationsLanding">
+          <button class="class-card" id="openConsultationsFolders" type="button"><span class="class-card-icon">☏</span><strong>Журнал консультаций</strong><span>Классные папки и результаты консультационной работы</span><span class="class-card-arrow">↗</span></button>
+        </div>
+        <details class="classes-dropdown" id="consultationsClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromConsultationsFolders" type="button">← Консультирование</button><span class="folder-context">Журнал консультаций</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённой консультационной работы.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="consultationsClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
           <select id="consultationsClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="consultationsClassFolders" style="padding:0 18px 18px"></div>
           <div id="consultationsFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">▤</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты консультаций.</p></div>
@@ -639,8 +652,12 @@
       </section>
 
       <section class="page-view" id="page-development">
-        <div class="page-intro"><h2>Коррекционно-развивающая работа</h2><p>Классные папки содержат только результаты фактически проведённых индивидуальных и групповых занятий.</p></div>
-        <details class="classes-dropdown" id="developmentClassesDropdown">
+        <div class="page-intro"><h2>Коррекционно-развивающая работа</h2><p>Направление коррекционно-развивающей деятельности и учёт проведённых занятий.</p></div>
+        <div class="classes-grid direction-entry-grid" id="developmentLanding">
+          <button class="class-card" id="openDevelopmentFolders" type="button"><span class="class-card-icon">✳</span><strong>Классные папки</strong><span>Результаты индивидуальных и групповых занятий</span><span class="class-card-arrow">↗</span></button>
+        </div>
+        <details class="classes-dropdown" id="developmentClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDevelopmentFolders" type="button">← Коррекционно-развивающая работа</button><span class="folder-context">Классные папки</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги коррекционно-развивающей работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="developmentClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
           <select id="developmentClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="developmentClassFolders" style="padding:0 18px 18px"></div>
           <div id="developmentFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">♧</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты проведённых занятий.</p></div>
@@ -648,8 +665,12 @@
       </section>
 
       <section class="page-view" id="page-prevention">
-        <div class="page-intro"><h2>Профилактическая работа</h2><p>Классные папки предназначены для результатов проведённых профилактических мероприятий.</p></div>
-        <details class="classes-dropdown" id="preventionClassesDropdown">
+        <div class="page-intro"><h2>Профилактическая работа</h2><p>Направление профилактической деятельности и учёт проведённых мероприятий.</p></div>
+        <div class="classes-grid direction-entry-grid" id="preventionLanding">
+          <button class="class-card" id="openPreventionFolders" type="button"><span class="class-card-icon">♡</span><strong>Классные папки</strong><span>Результаты профилактической работы по классам</span><span class="class-card-arrow">↗</span></button>
+        </div>
+        <details class="classes-dropdown" id="preventionClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromPreventionFolders" type="button">← Профилактическая работа</button><span class="folder-context">Классные папки</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги профилактической работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="preventionClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
           <select id="preventionClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="preventionClassFolders" style="padding:0 18px 18px"></div>
           <div id="preventionFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">◇</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты профилактических мероприятий.</p></div>
@@ -902,12 +923,25 @@
     if (name === "settings") loadAdminPanel();
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
-    if (name === "diagnostics") { closeDiagnosticsSociometry(); loadSociometryClasses(); }
-    if (["consultations","development","prevention"].includes(name)) loadWorkClassFolders();
+    if (name === "diagnostics") { closeDiagnosticsCatalog(); loadSociometryClasses(); }
+    if (["consultations","development","prevention"].includes(name)) {
+      closeWorkClassCatalog(name);
+      loadWorkClassFolders();
+    }
   }
 
+  byId("openDiagnosticsCatalog").addEventListener("click", openDiagnosticsCatalog);
+  byId("backFromDiagnosticsCatalog").addEventListener("click", closeDiagnosticsCatalog);
+  byId("openDiagnosticsClassCatalog").addEventListener("click", openDiagnosticsClassCatalog);
+  byId("backFromDiagnosticsClasses").addEventListener("click", closeDiagnosticsCatalog);
   byId("openSociometryMethod").addEventListener("click", openDiagnosticsSociometry);
   byId("backFromDiagnosticsMethod").addEventListener("click", closeDiagnosticsSociometry);
+  byId("openConsultationsFolders").addEventListener("click",()=>openWorkClassCatalog("consultations"));
+  byId("backFromConsultationsFolders").addEventListener("click",()=>closeWorkClassCatalog("consultations"));
+  byId("openDevelopmentFolders").addEventListener("click",()=>openWorkClassCatalog("development"));
+  byId("backFromDevelopmentFolders").addEventListener("click",()=>closeWorkClassCatalog("development"));
+  byId("openPreventionFolders").addEventListener("click",()=>openWorkClassCatalog("prevention"));
+  byId("backFromPreventionFolders").addEventListener("click",()=>closeWorkClassCatalog("prevention"));
 
   byId("backFromDiagnosticsFolder").addEventListener("click", () => {
     byId("sociometryFolder").hidden=true;
@@ -1879,6 +1913,26 @@
     }
   }
 
+  const workSectionTitles={consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"};
+  function openWorkClassCatalog(section) {
+    const root=byId(section+"ClassesDropdown");
+    if (!root) return;
+    byId(section+"Landing").hidden=true;
+    root.hidden=false;
+    root.open=true;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:"Классные папки"}]);
+  }
+  function closeWorkClassCatalog(section) {
+    const root=byId(section+"ClassesDropdown");
+    if (!root) return;
+    root.hidden=true;
+    byId(section+"Landing").hidden=false;
+    const select=byId(section+"Class"); if(select)select.value="";
+    const folder=byId(section+"Folder"); if(folder)folder.hidden=true;
+    const summary=root.querySelector(":scope > summary"); if(summary)summary.hidden=false;
+    const grid=byId(section+"ClassFolders"); if(grid)grid.hidden=false;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section]}]);
+  }
   function setWorkFolderView(section, opened) {
     const config = {
       consultations:{root:"consultationsClassesDropdown",grid:"consultationsClassFolders",folder:"consultationsFolder",select:"consultationsClass",title:"Консультирование"},
@@ -1896,10 +1950,36 @@
     if (!opened) {
       const select=byId(config.select);
       if (select) select.value="";
-      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title}]);
+      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:"Классные папки"}]);
     }
   }
 
+  function openDiagnosticsCatalog() {
+    byId("diagnosticsLanding").hidden=true;
+    byId("diagnosticsMethodsDropdown").hidden=false;
+    byId("diagnosticsMethodsDropdown").open=true;
+    byId("diagnosticsClassesDropdown").hidden=true;
+    byId("diagnosticsMethodScreen").hidden=true;
+    byId("diagnosticsPageIntro").hidden=true;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Каталог методик"}]);
+  }
+  function closeDiagnosticsCatalog() {
+    byId("diagnosticsMethodsDropdown").hidden=true;
+    byId("diagnosticsClassesDropdown").hidden=true;
+    byId("diagnosticsMethodScreen").hidden=true;
+    byId("diagnosticsLanding").hidden=false;
+    byId("diagnosticsPageIntro").hidden=false;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
+  }
+  function openDiagnosticsClassCatalog() {
+    byId("diagnosticsLanding").hidden=true;
+    byId("diagnosticsMethodsDropdown").hidden=true;
+    byId("diagnosticsClassesDropdown").hidden=false;
+    byId("diagnosticsClassesDropdown").open=true;
+    byId("diagnosticsMethodScreen").hidden=true;
+    byId("diagnosticsPageIntro").hidden=true;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
+  }
   function setDiagnosticsFolderView(opened) {
     const root=byId("diagnosticsClassesDropdown");
     if (!root) return;
@@ -1908,19 +1988,16 @@
     byId("diagnosticsClassFolders").hidden=opened;
     byId("sociometryStatus").hidden=opened;
     byId("sociometryFolder").hidden=!opened;
-    byId("diagnosticsMethodsDropdown").hidden=opened;
     root.open=true;
     if (opened) {
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
       byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:()=>{byId("sociometryClass").value="";showPage("diagnostics");}},{label:selected ? selected.name : "Класс"}]);
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Классные папки",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
     } else {
       byId("sociometryClass").value="";
-      byId("diagnosticsMethodsDropdown").hidden=false;
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
     }
   }
-
   function openDiagnosticsSociometry() {
     if (!hasPermission("diagnostics.view") && !hasPermission("diagnostics.manage")) return;
     byId("diagnosticsMethodsDropdown").hidden=true;
@@ -1928,21 +2005,15 @@
     byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodScreen").hidden=false;
     if (psyspaceCurrentUser?.role === "class_teacher") byId("sociometryCreateForm").hidden=true;
-    renderBreadcrumb([
-      {label:"Рабочее пространство",page:"home"},
-      {label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsSociometry},
-      {label:"Каталог методик",page:"diagnostics",onClick:closeDiagnosticsSociometry},
-      {label:"Социометрия"}
-    ]);
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeDiagnosticsSociometry},{label:"Социометрия"}]);
   }
-
   function closeDiagnosticsSociometry() {
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
-    byId("diagnosticsClassesDropdown").hidden=false;
-    byId("diagnosticsPageIntro").hidden=false;
+    byId("diagnosticsClassesDropdown").hidden=true;
+    byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodsDropdown").open=true;
-    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
   }
 
   function makeFolderBackButton(onBack) {
