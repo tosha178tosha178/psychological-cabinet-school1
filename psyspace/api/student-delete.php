@@ -20,9 +20,7 @@ try {
     psyspace_require_csrf_header();
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
-    $confirmName = trim((string)($input['confirm_name'] ?? ''));
-
-    if (!$studentId || $studentId < 1 || $confirmName === '' || psyspace_text_length($confirmName) > 200) {
+    if (!$studentId || $studentId < 1) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
 
@@ -43,11 +41,6 @@ try {
     if (!$student) {
         $pdo->rollBack();
         psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
-    }
-
-    if (!hash_equals((string)$student['display_name'], $confirmName)) {
-        $pdo->rollBack();
-        psyspace_json(['ok' => false, 'error' => 'confirmation_mismatch'], 400);
     }
 
     // Preserve the shared sociometry sessions and every other student's response.
