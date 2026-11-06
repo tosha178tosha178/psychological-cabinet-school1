@@ -704,6 +704,89 @@
       .socio-analysis .socio-metric strong{font-size:24px}
     }
 
+  
+    /* PsySpace home dashboard refinement: clear hierarchy and quick navigation */
+    #page-home{gap:0}
+    #page-home>.welcome{
+      position:relative;overflow:hidden;isolation:isolate;
+      padding:clamp(24px,3.2vw,38px);
+      background:linear-gradient(112deg,#214b37 0%,#2d6749 64%,#3a7955 100%);
+      box-shadow:0 16px 36px rgba(34,91,58,.13)
+    }
+    #page-home>.welcome:before{
+      content:"";position:absolute;z-index:-1;right:-55px;top:-105px;
+      width:310px;height:310px;border:1px solid rgba(255,255,255,.12);
+      border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)
+    }
+    #page-home>.welcome h1{max-width:760px;font-size:clamp(27px,3vw,36px)}
+    #page-home>.welcome p{max-width:820px;font-size:13px}
+    #page-home>.welcome .welcome-note{
+      display:inline-flex;max-width:100%;padding:10px 14px;
+      border:1px solid rgba(255,255,255,.17);border-radius:12px;
+      background:rgba(255,255,255,.09);line-height:1.5
+    }
+    #page-home>.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+    #page-home>.section-head p{max-width:650px;line-height:1.55}
+    #page-home>.stats{align-items:stretch}
+    #page-home>.stats>.stat{
+      position:relative;min-height:137px;display:flex;flex-direction:column;
+      justify-content:space-between;gap:12px;overflow:hidden;
+      border:1px solid #e1eae3;background:linear-gradient(150deg,#fff,#f9fbf9)
+    }
+    #page-home>.stats>.stat:after{
+      content:"";position:absolute;right:-21px;bottom:-34px;width:92px;height:92px;
+      border-radius:50%;background:rgba(104,151,116,.065)
+    }
+    #page-home>.stats>.stat .stat-top{position:relative;z-index:1}
+    #page-home>.stats>.stat .stat-value{font-size:29px;color:#456d50}
+    #page-home>.stats>.stat .stat-foot{max-width:230px;line-height:1.5}
+    #recentlyOpenedPanel{margin-top:22px}
+    #recentlyOpenedPanel .panel-head{align-items:center}
+    #recentItems{gap:9px}
+    #psyspacePlan{margin-top:18px}
+    #psyspacePlanTitle{font-size:16px;letter-spacing:-.2px}
+    #page-home>.section-head:has(+.modules){margin-top:32px}
+    #page-home>.modules{align-items:stretch}
+    #page-home>.modules>.module{
+      position:relative;min-height:164px;display:flex;flex-direction:column;
+      align-items:flex-start;text-align:left;gap:10px;padding:18px;
+      border:1px solid #e2eae3;background:#fff
+    }
+    #page-home>.modules>.module .module-top{width:100%;margin-bottom:1px}
+    #page-home>.modules>.module h3{max-width:94%;font-size:13px;line-height:1.4}
+    #page-home>.modules>.module p{margin-top:auto;line-height:1.55}
+    #page-home>.modules>.module[data-page="diagnostics"]{border-top:3px solid #829b87}
+    #page-home>.modules>.module[data-page="students"]{border-top:3px solid #739b80}
+    #page-home>.modules>.module[data-page="consultations"]{border-top:3px solid #78a6a1}
+    #page-home>.modules>.module[data-page="development"]{border-top:3px solid #c3a77b}
+    #page-home>.modules>.module[data-page="prevention"]{border-top:3px solid #8cae8d}
+    #page-home>.modules>.module.ai{background:linear-gradient(145deg,#fff,#f1f7f2);border-color:#dce9df}
+    #page-home>.bottom-grid{align-items:stretch;margin-top:22px}
+    #page-home>.bottom-grid>.panel{height:100%;min-width:0}
+    #page-home .privacy-callout{border-radius:13px;padding:15px;line-height:1.6}
+    @media(max-width:760px){
+      #page-home>.welcome{padding:23px 20px;border-radius:17px}
+      #page-home>.welcome:before{right:-175px;opacity:.6}
+      #page-home>.section-head{align-items:flex-start;flex-direction:column}
+      #page-home>.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      #page-home>.stats>.stat{min-height:125px;padding:14px}
+      #page-home>.modules{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      #page-home>.modules>.module{min-height:155px;padding:14px}
+      #page-home>.bottom-grid{grid-template-columns:1fr;gap:12px}
+      #recentlyOpenedPanel{padding:15px}
+    }
+    @media(max-width:420px){
+      #page-home>.stats{grid-template-columns:1fr 1fr}
+      #page-home>.stats>.stat .stat-top{font-size:11px}
+      #page-home>.stats>.stat .stat-foot{font-size:10px}
+      #page-home>.modules>.module{min-height:150px}
+      #page-home>.modules>.module h3{font-size:12px}
+      #page-home>.modules>.module p{font-size:10px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      #page-home>.modules>.module{transition:none}
+    }
+
   </style>
 </head>
 <body class="auth-pending">
