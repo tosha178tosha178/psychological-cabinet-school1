@@ -1103,7 +1103,7 @@
         <div class="classes-grid" id="classesGrid"></div>
       </section>
       <section class="page-view" id="page-class-catalog">
-        <div class="page-toolbar"><button class="secondary-btn" type="button" data-page="students">← К списку классов</button></div>
+        <div class="page-toolbar"><button class="secondary-btn" type="button" data-page="class-list">← К списку классов</button></div>
         <div class="page-intro"><h2 id="currentClassTitle">Каталог класса</h2><p>Список активных учащихся в выбранном классе. Данные загружаются с сервера после проверки прав.</p></div>
         <div class="data-toolbar">
           <input class="search" id="studentSearch" placeholder="Поиск по ФИО…" aria-label="Поиск учащихся">
@@ -1544,7 +1544,7 @@
     if (name === "student-archive" && !hasPermission("students.archive")) return;
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
-    const activeNavPage=breadcrumbParents[name]||name;
+    let activeNavPage=breadcrumbParents[name]||name;while(breadcrumbParents[activeNavPage])activeNavPage=breadcrumbParents[activeNavPage];
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
     renderPageBreadcrumb(name);
     if(name!=="class-catalog")saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
