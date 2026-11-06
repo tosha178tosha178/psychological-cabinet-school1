@@ -495,7 +495,7 @@
         </div>
         <form id="studentImportForm" class="admin-panel" hidden>
           <h3>Обновление состава класса из CSV</h3>
-          <p>Загрузите актуальный CSV (до 5 МБ). Столбцы: ФИО (обязательно), Дата рождения, Пол, Домашний телефон, Заметки. Новые учащиеся будут добавлены, уже имеющиеся — сохранены. Если прежний ученик отсутствует в файле, он останется в классе и не будет удалён или архивирован. Текущие тестирования не закрываются и не перезапускаются; новые PIN-коды появятся в списке после повторного открытия PIN-кодов активного тестирования. Поддерживаются разделители ; и ,; кодировки UTF-8 и Windows-1251.</p>
+          <p>Загрузите актуальный CSV (до 5 МБ). Столбцы: ФИО (обязательно), Дата рождения, Пол, Домашний телефон, Заметки. Новые учащиеся будут добавлены, уже имеющиеся — сохранены. а отсутствующие в CSV — архивированы и исчезнут из активного списка. Архивные карточки и результаты не удаляются. При ошибках или неоднозначных совпадениях импорт полностью отменяется, состав класса не меняется. Текущие тестирования не закрываются и не перезапускаются; новые PIN-коды появятся в списке после повторного открытия PIN-кодов активного тестирования. Поддерживаются разделители ; и ,; кодировки UTF-8 и Windows-1251.</p>
           <div class="inline-form"><div class="form-field"><label for="studentCsvFile">Новый CSV-файл</label><input id="studentCsvFile" type="file" accept=".csv,text/csv" required></div><button class="secondary-btn" type="submit">Обновить список</button></div>
           <div class="notice" id="studentImportResult" hidden></div>
         </form>
@@ -1132,7 +1132,7 @@
       if (!response.ok || !data.ok) throw new Error(data.error || "import_failed");
       byId("studentImportForm").reset();
       const addedNames = Array.isArray(data.added_students) ? data.added_students : [];
-      const missingNames = Array.isArray(data.missing_students) ? data.missing_students : [];
+      const archivedNames = Array.isArray(data.archived_students) ? data.archived_students : [];
       const formatNames = (names) => names.length
         ? names.slice(0,30).join(", ") + (names.length > 30 ? " … и ещё " + (names.length - 30) : "")
         : "нет";
@@ -1141,10 +1141,10 @@
         "Список обновлён.\n" +
         "Добавлено новых учащихся: " + data.added_rows + ".\n" +
         "Уже были в классе: " + data.matched_rows + ".\n" +
-        "Не найдены в новом CSV, но сохранены в классе: " + data.missing_rows + ".\n" +
+        "Архивировано (отсутствовали в CSV): " + (data.archived_rows ?? data.removed_rows ?? 0) + ".\n" +
         "Ошибок строк: " + data.error_rows + ".\n\n" +
         "Новые: " + formatNames(addedNames) + ".\n" +
-        "Отсутствуют в CSV (не удалены): " + formatNames(missingNames) + ".\n\n" +
+        "Архивированы: " + formatNames(archivedNames) + ".\n\n" +
         "Текущие тестирования не изменены. Для добавления PIN новым учащимся заново откройте список PIN-кодов нужного активного тестирования.";
       resultBox.style.whiteSpace = "pre-line";
       loadStudents();
@@ -1156,6 +1156,8 @@
         too_many_rows:"В одном файле допускается не более 2000 строк.",
         invalid_encoding:"Не удалось распознать кодировку CSV.",
         invalid_csv:"Не удалось прочитать CSV-файл.",
+        empty_roster:"В CSV нет ни одной строки с учащимся. Состав класса не изменён.",
+        invalid_roster:"В CSV есть ошибки или неоднозначные ФИО. Состав класса не изменён; исправьте файл и повторите импорт.",
         forbidden:"У вас нет доступа к выбранному классу."
       };
       alert(messages[error.message] || "Не удалось обновить список. Проверьте CSV-файл и разрешения сотрудника.");
