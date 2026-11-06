@@ -1364,9 +1364,16 @@
           <select id="sociometryClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select>
           <div class="classes-grid" id="diagnosticsClassFolders"></div>
           <div id="sociometryStatus" class="data-status">Выберите класс, чтобы просмотреть результаты.</div>
+          <div id="diagnosticsClassFolder" class="folder-screen" hidden style="padding:0 18px 18px">
+            <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsFolder" type="button">← Все классы</button><span class="folder-context" id="diagnosticsFolderContext">Открыта папка выбранного класса</span></div>
+            <div class="panel-head"><div><h3 id="diagnosticsClassFolderTitle">Папка класса</h3><p>Выберите методику, чтобы открыть текущие и завершённые тестирования.</p></div></div>
+            <div class="classes-grid direction-entry-grid" id="diagnosticsMethodFolders">
+              <button class="class-card" id="openDiagnosticsSociometryFolder" type="button"><span class="class-card-icon">📊</span><strong>Социометрия</strong><span>Текущие и завершённые социометрические тестирования класса</span><span class="class-card-arrow">↗</span></button>
+            </div>
+          </div>
           <div id="sociometryFolder" class="folder-screen" hidden style="padding:0 18px 18px">
-            <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsFolder" type="button">← Все классы</button><span class="folder-context" id="diagnosticsFolderContext"></span></div>
-            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Результаты класса</h3><p>История проведённых тестирований и их результаты.</p></div><button id="clearDiagnosticsWork" class="danger-btn" type="button">Очистить работу</button></div>
+            <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsSociometry" type="button">← Папка класса</button><span class="folder-context">Методика · Социометрия</span></div>
+            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Социометрия</h3><p>Текущие и завершённые тестирования и их результаты.</p></div><button id="clearDiagnosticsWork" class="danger-btn" type="button">Очистить работу</button></div>
             <div id="sociometrySessions" class="mini-list"></div>
             <div id="sociometryResults" hidden></div>
           </div>
@@ -1558,12 +1565,13 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
-      if(route.view==="classes"||route.view==="diagnostics-folder"){
+      if(route.view==="classes"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"){
         openDiagnosticsClassCatalog();
-        if(route.view==="diagnostics-folder"&&route.classId){
+        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder")&&route.classId){
           byId("sociometryClass").value=String(route.classId);
           await loadSociometryClasses();
           setDiagnosticsFolderView(true);
+          if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
         }
         return;
       }
@@ -1740,6 +1748,11 @@
     byId("sociometryResults").hidden=true;
     setDiagnosticsFolderView(false);
   });
+  byId("openDiagnosticsSociometryFolder").addEventListener("click",async () => {
+    await loadSociometryFolder();
+    setDiagnosticsMethodFolderView(true);
+  });
+  byId("backFromDiagnosticsSociometry").addEventListener("click",() => setDiagnosticsMethodFolderView(false));
 
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
@@ -3056,13 +3069,16 @@
     if (summary) summary.hidden=opened;
     byId("diagnosticsClassFolders").hidden=opened;
     byId("sociometryStatus").hidden=opened;
-    byId("sociometryFolder").hidden=!opened;
+    byId("diagnosticsClassFolder").hidden=!opened;
+    byId("sociometryFolder").hidden=true;
+    byId("sociometryResults").hidden=true;
     root.open=true;
     if (opened) {
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
       byId("diagnosticsFolderContext").textContent="Открыта папка выбранного класса";
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Выбрать класс",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
+      byId("diagnosticsClassFolderTitle").textContent="Папка класса "+(selected ? selected.name : "");
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
@@ -3071,6 +3087,20 @@
         setDiagnosticsFolderView(true);
       });
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+    }
+  }
+  function setDiagnosticsMethodFolderView(opened) {
+    const classId=Number(byId("sociometryClass").value)||null;
+    const selected=psyspaceClasses.find(item=>Number(item.id)===classId);
+    byId("diagnosticsClassFolder").hidden=opened;
+    byId("sociometryFolder").hidden=!opened;
+    if(opened){
+      savePsyspaceRoute({page:"diagnostics",view:"diagnostics-method-folder",classId});
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс",onClick:()=>setDiagnosticsMethodFolderView(false)},{label:"Социометрия"}]);
+    }else{
+      savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId});
+      byId("sociometryResults").hidden=true;
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
     }
   }
   function openDiagnosticsSociometry() {
@@ -3273,8 +3303,8 @@
     results.hidden = true;
     results.replaceChildren();
     if (!classId || !classItem) { folder.hidden = true; return; }
-    folder.hidden = false;
-    byId("sociometryFolderTitle").textContent = "Папка класса " + classItem.name;
+    folder.hidden = true;
+    byId("sociometryFolderTitle").textContent = "Социометрия · " + classItem.name;
     setStatus("sociometryStatus","Загружаем тестирования класса…");
     try {
       const data = await apiRequest("api/sociometry-admin.php?class_id=" + encodeURIComponent(classId));
