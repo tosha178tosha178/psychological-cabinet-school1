@@ -1775,7 +1775,8 @@
       psyspaceClasses = data.classes || [];
       const grid = byId("classesGrid");
       grid.replaceChildren();
-      byId("classCount").textContent = String(psyspaceClasses.length) + " классов";
+      const classCount = byId("classCount");
+      if (classCount) classCount.textContent = String(psyspaceClasses.length) + " классов";
       if (!psyspaceClasses.length) {
         setStatus("classAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
         return;
