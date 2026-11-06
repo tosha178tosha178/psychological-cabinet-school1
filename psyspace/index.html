@@ -819,7 +819,7 @@
           }});
         });
         if(hasPermission("diagnostics.view")||hasPermission("diagnostics.manage")){
-          const sessionResults=await Promise.allSettled(classes.map(item=>apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(item.id)).then(d=>({item,sessions:d.sessions||[]}))));
+          const sessionResults=[];for(let offset=0;offset<classes.length;offset+=5){const batch=await Promise.allSettled(classes.slice(offset,offset+5).map(item=>apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(item.id)).then(d=>({item,sessions:d.sessions||[]}))));sessionResults.push(...batch);}
           sessionResults.forEach(result=>{if(result.status!=="fulfilled")return;result.value.sessions.filter(x=>(x.title||"").toLocaleLowerCase("ru").includes(normalized)).forEach(session=>{
             results.push({type:"session",title:session.title,description:"Тестирование · "+result.value.item.name,action:async()=>{
               showPage("diagnostics");byId("sociometryClass").value=String(result.value.item.id);await loadSociometryFolder();setDiagnosticsFolderView(true);await loadSociometryResults(Number(result.value.item.id),Number(session.id));
