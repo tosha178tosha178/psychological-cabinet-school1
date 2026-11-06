@@ -1664,7 +1664,7 @@
   function applyAccessUI() {
     const diagnosticsNav = document.querySelector('.nav button[data-page="diagnostics"]');
     if (diagnosticsNav) diagnosticsNav.hidden = !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"));
-    const isTeacher = isTeacher();
+    const isTeacher = isClassTeacher();
     const canManageSociometry = hasPermission("diagnostics.manage");
     const sociometryCreateForm = byId("sociometryCreateForm");
     const clearDiagnosticsWork = byId("clearDiagnosticsWork");
