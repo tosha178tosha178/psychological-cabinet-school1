@@ -27,6 +27,15 @@
     [hidden] { display:none !important; }
     html { scroll-behavior: smooth; }
     body.auth-pending .app { visibility: hidden; }
+    body.auth-pending::before{
+      content:"";position:fixed;inset:0;z-index:9998;background:#f3f6f3;
+    }
+    body.auth-pending::after{
+      content:"Открываем PsySpace…";position:fixed;z-index:9999;left:50%;top:50%;
+      transform:translate(-50%,-50%);padding:18px 22px;border:1px solid #dce9df;
+      border-radius:16px;background:#fff;color:#315d43;font:600 14px/1.4 system-ui,sans-serif;
+      box-shadow:0 12px 35px rgba(25,61,43,.08);
+    }
     .profile-menu-wrap { position:relative; }
     .profile-trigger { border:0; background:transparent; color:inherit; cursor:pointer; }
     .profile-trigger:hover .avatar, .profile-trigger[aria-expanded="true"] .avatar { background:#d7efdf; }
@@ -1237,6 +1246,58 @@
 
   const breadcrumbParents={"class-catalog":"students","student-cards":"students","student-support":"students","student-archive":"students"};
   let psyspaceRecentKey="psyspace_recent_navigation",psyspaceRecentItems=[];
+  let psyspaceRouteKey="psyspace_route";
+  function savePsyspaceRoute(patch={}){
+    try{
+      const previous=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"{}");
+      const next=Object.assign({},previous,patch);
+      sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(next));
+    }catch(e){}
+  }
+  function readPsyspaceRoute(){
+    try{
+      const route=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"null");
+      return route&&typeof route==="object"?route:null;
+    }catch(e){return null;}
+  }
+  async function restorePsyspaceRoute(){
+    const route=readPsyspaceRoute();
+    if(!route||!pageNames[route.page])return;
+    const allowed=route.page;
+    if(allowed==="class-catalog"){
+      showPage("students");
+      await loadClasses();
+      const selected=psyspaceClasses.find(item=>Number(item.id)===Number(route.classId));
+      if(selected)openClassCatalog(selected);
+      return;
+    }
+    showPage(allowed);
+    if(allowed==="diagnostics"){
+      if(route.view==="methods"){openDiagnosticsCatalog();return;}
+      if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
+      if(route.view==="classes"||route.view==="diagnostics-folder"){
+        openDiagnosticsClassCatalog();
+        if(route.view==="diagnostics-folder"&&route.classId){
+          byId("sociometryClass").value=String(route.classId);
+          await loadSociometryClasses();
+          setDiagnosticsFolderView(true);
+        }
+        return;
+      }
+    }
+    if(["consultations","development","prevention"].includes(allowed)){
+      if(route.view==="folders"||route.view==="work-folder"){
+        openWorkClassCatalog(allowed);
+        await loadWorkClassFolders();
+        if(route.view==="work-folder"&&route.classId){
+          const select=byId(allowed+"Class");
+          if(select)select.value=String(route.classId);
+          await loadWorkClassFolders();
+        }
+        return;
+      }
+    }
+  }
   function renderBreadcrumb(parts){
     const wrap=byId("breadcrumb");if(!wrap)return;wrap.replaceChildren();
     parts.forEach((part,index)=>{if(index){const sep=document.createElement("span");sep.className="crumb-separator";sep.textContent="›";wrap.append(sep);}
@@ -1365,6 +1426,7 @@
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
     renderPageBreadcrumb(name);
     if(name!=="class-catalog")saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
+    savePsyspaceRoute({page:name,view:"main",classId:null});
     byId("sidebar").classList.remove("open");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
@@ -1467,6 +1529,7 @@
 
   async function initializePsyspaceAuth() {
     try {
+      const accessPromise = fetch("api/my-access.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
       const response = await fetch("api/auth/me.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
       const data = await response.json();
       if (!response.ok || !data.ok || !data.user) {
@@ -1475,7 +1538,10 @@
       }
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
-      const access = await apiRequest("api/my-access.php");
+      psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
+      const accessResponse = await accessPromise;
+      const access = await accessResponse.json();
+      if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {permissions:access.permissions || [],class_ids:access.class_ids || []};
       const name = data.user.full_name || data.user.login || "Профиль";
       const login = data.user.login || "";
@@ -1491,9 +1557,10 @@
       applyAccessUI();
       initializeRecentNavigation();
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Главная"}]);
+      await restorePsyspaceRoute();
       document.body.classList.remove("auth-pending");
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
-      if (hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) loadSociometryClasses();
+      if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
     } catch (error) {
       window.location.replace("login.html?reason=connection");
     }
@@ -1564,6 +1631,7 @@
 
   function openClassCatalog(classItem) {
     psyspaceSelectedClass = classItem;
+    savePsyspaceRoute({page:"class-catalog",view:"class",classId:Number(classItem.id)});
     saveRecentNavigation({page:"class-catalog",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
     byId("currentClassTitle").textContent = "Класс " + classItem.name;
     byId("studentSearch").value = "";
@@ -2366,6 +2434,7 @@
 
   const workSectionTitles={consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"};
   function openWorkClassCatalog(section) {
+    savePsyspaceRoute({page:section,view:"folders",classId:null});
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     byId(section+"Landing").hidden=true;
@@ -2375,6 +2444,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:"Классные папки"}]);
   }
   function closeWorkClassCatalog(section) {
+    savePsyspaceRoute({page:section,view:"main",classId:null});
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     root.hidden=true;
@@ -2408,6 +2478,7 @@
   }
 
   function openDiagnosticsCatalog() {
+    savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
     byId("diagnosticsMethodsDropdown").open=true;
@@ -2417,6 +2488,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Каталог методик"}]);
   }
   function closeDiagnosticsCatalog() {
+    savePsyspaceRoute({page:"diagnostics",view:"main",classId:null});
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
@@ -2428,6 +2500,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
   function openDiagnosticsClassCatalog() {
+    savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=false;
@@ -2446,6 +2519,7 @@
     byId("sociometryFolder").hidden=!opened;
     root.open=true;
     if (opened) {
+      savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
       byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Классные папки",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
@@ -2456,6 +2530,7 @@
   }
   function openDiagnosticsSociometry() {
     if (!hasPermission("diagnostics.view") && !hasPermission("diagnostics.manage")) return;
+    savePsyspaceRoute({page:"diagnostics",view:"sociometry",classId:null});
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
@@ -2464,6 +2539,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeDiagnosticsSociometry},{label:"Социометрия"}]);
   }
   function closeDiagnosticsSociometry() {
+    savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
     byId("diagnosticsClassesDropdown").hidden=true;
@@ -2622,6 +2698,7 @@
         if(previous && Array.from(select.options).some(option=>option.value===previous)) select.value=previous;
         setStatus(countId,String(psyspaceClasses.length)+" классов");
         const openFolder=(item)=>{
+          savePsyspaceRoute({page:section,view:"work-folder",classId:Number(item.id)});
           const folder=byId(folderId);
           folder.replaceChildren();
           folder.append(makeFolderBackButton(()=>setWorkFolderView(section,false)));
@@ -3232,6 +3309,8 @@
     }
   });
 
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
   initializePsyspaceAuth();
 
   byId("librarySearchBtn").addEventListener("click",() => {
