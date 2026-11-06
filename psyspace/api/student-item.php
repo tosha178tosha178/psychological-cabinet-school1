@@ -6,6 +6,9 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    if (($user['role'] ?? '') === 'class_teacher') {
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
     psyspace_require_permission($pdo, $user, 'students.view');
     $studentId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);

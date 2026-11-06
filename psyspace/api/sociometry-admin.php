@@ -31,11 +31,17 @@ if(!in_array($method,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PAT
 if($method!=='GET')psyspace_check_same_origin();
 try{
  $pdo=psyspace_db();$user=psyspace_require_auth($pdo);
- if($method!=='GET')psyspace_require_csrf_header();
+ if($method!=='GET'){
+  psyspace_require_csrf_header();
+  psyspace_require_permission($pdo,$user,'diagnostics.manage');
+ }
  psyspace_require_permission($pdo,$user,'classes.view');
  psyspace_require_permission($pdo,$user,'students.view');
- psyspace_require_permission($pdo,$user,'diagnostics.manage');
  if($method==='GET'){
+  if(!psyspace_user_has_permission($pdo,$user,'diagnostics.view') &&
+     !psyspace_user_has_permission($pdo,$user,'diagnostics.manage')){
+   psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+  }
   $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);
   if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
@@ -88,7 +94,12 @@ try{
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
   }
   $stmt=$pdo->prepare('SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.connections_open,CASE WHEN d.status=\'open\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM sociometry_sessions d WHERE d.class_id=:class_id ORDER BY d.id DESC');
-  $stmt->execute(['class_id'=>(int)$classId]);psyspace_json(['ok'=>true,'sessions'=>$stmt->fetchAll()]);
+  $stmt->execute(['class_id'=>(int)$classId]);$sessions=$stmt->fetchAll();
+  if(($user['role']??'')==='class_teacher'){
+   foreach($sessions as &$visibleSession)$visibleSession['public_token']=null;
+   unset($visibleSession);
+  }
+  psyspace_json(['ok'=>true,'sessions'=>$sessions]);
  }
  $input=psyspace_read_json();
  if($method==='POST'){

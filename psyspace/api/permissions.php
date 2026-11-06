@@ -31,6 +31,7 @@ function psyspace_permission_codes(): array
         'support.manage',
         'imports.run',
         'audit.view',
+        'diagnostics.view',
         'diagnostics.manage',
     ];
 }
@@ -52,6 +53,11 @@ function psyspace_user_has_permission(PDO $pdo, array $user, string $permissionC
 
     if (psyspace_is_admin($user)) {
         return true;
+    }
+
+    if (($user['role'] ?? '') === 'class_teacher' &&
+        !in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view'], true)) {
+        return false;
     }
 
     $stmt = $pdo->prepare(
@@ -98,6 +104,14 @@ function psyspace_user_has_class_access(PDO $pdo, array $user, int $classId): bo
         );
         $stmt->execute(['class_id' => $classId]);
         return (bool)$stmt->fetchColumn();
+    }
+
+    if (($user['role'] ?? '') === 'class_teacher') {
+        $assignedCount = $pdo->prepare('SELECT COUNT(*) FROM user_class_access WHERE user_id = :user_id');
+        $assignedCount->execute(['user_id' => (int)$user['id']]);
+        if ((int)$assignedCount->fetchColumn() !== 1) {
+            return false;
+        }
     }
 
     $stmt = $pdo->prepare(

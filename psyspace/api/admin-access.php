@@ -65,6 +65,7 @@ try {
         'support.view' => ['students.view'],
         'support.manage' => ['students.view', 'support.view'],
         'imports.run' => ['classes.view', 'students.view', 'students.create'],
+        'diagnostics.view' => ['classes.view', 'students.view'],
         'diagnostics.manage' => ['classes.view', 'students.view'],
     ];
     foreach ($dependencies as $permission => $required) {
@@ -89,6 +90,16 @@ try {
         $cleanClasses[] = (int)$value;
     }
     $cleanClasses = array_values(array_unique($cleanClasses));
+
+    if ($target['role'] === 'class_teacher') {
+        $requiredTeacherPermissions = ['classes.view', 'students.view', 'diagnostics.view'];
+        sort($requiredTeacherPermissions);
+        $actualTeacherPermissions = $cleanPermissions;
+        sort($actualTeacherPermissions);
+        if ($actualTeacherPermissions !== $requiredTeacherPermissions || count($cleanClasses) !== 1) {
+            psyspace_json(['ok' => false, 'error' => 'class_teacher_access_fixed'], 400);
+        }
+    }
 
     if ($cleanClasses) {
         $marks = implode(',', array_fill(0, count($cleanClasses), '?'));
