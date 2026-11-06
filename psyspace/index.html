@@ -1378,7 +1378,7 @@
   let psyspaceCsrfToken = "";
   let psyspaceCurrentUser = null;
   let psyspaceAccess = {role:"",permissions:[], class_ids:[]};
-  const isClassTeacher = () => psyspaceCurrentUser?.role === "class_teacher" || psyspaceAccess.role === "class_teacher";
+  const isClassTeacher = () => psyspaceCurrentUser?.role === "class_teacher" || psyspaceAccess.role === "class_teacher" || (!!psyspaceCurrentUser && !["admin","psychologist"].includes(psyspaceCurrentUser.role) && psyspaceAccess.class_ids.length === 1 && psyspaceAccess.permissions.includes("classes.view") && psyspaceAccess.permissions.includes("students.view"));
   let psyspaceClasses = [];
   let psyspaceSelectedClass = null;
   let psyspaceActiveStudent = null;
