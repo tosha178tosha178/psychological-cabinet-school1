@@ -1822,9 +1822,11 @@
         row.className = "mini-row";
         const info = document.createElement("div");
         const title = document.createElement("strong");
-        title.textContent = item.title + " · " + (item.status !== "open" ? "закрыто" : (psyspaceCurrentUser?.role === "class_teacher" ? "идёт сбор ответов" : (Number(item.connections_open) === 1 ? "подключение открыто" : "QR закрыт · PIN-коды доступны")));
+        title.textContent = item.title + " · " + (item.status !== "open" ? "завершено" : (psyspaceCurrentUser?.role === "class_teacher" ? "идёт сбор ответов" : (Number(item.connections_open) === 1 ? "подключение открыто" : "QR закрыт · PIN-коды доступны")));
         const meta = document.createElement("span");
-        meta.textContent = "Ответили: " + item.response_count + " из " + item.students_total + " · до " + item.expires_at;
+        meta.textContent = psyspaceCurrentUser?.role === "class_teacher"
+          ? "Ответов получено: " + item.response_count
+          : "Ответили: " + item.response_count + " из " + item.students_total + " · до " + item.expires_at;
         info.append(title,meta);
         const actions = document.createElement("div");
         actions.style.display = "flex";
@@ -1839,6 +1841,10 @@
         analysisButton.addEventListener("click",() => loadSociometryAnalysis(classId,Number(item.id)));
         actions.append(analysisButton);
         if (item.status === "open" && psyspaceCurrentUser?.role !== "class_teacher") {
+          const pinsButton=document.createElement("button");
+          pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
+          pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
+          actions.append(pinsButton);
           if (item.public_token && Number(item.connections_open) === 1) {
             const qrButton = document.createElement("button");
             qrButton.type = "button"; qrButton.className = "secondary-btn"; qrButton.textContent = "Показать QR-код";
@@ -1866,10 +1872,6 @@
             });
             actions.append(reopenQrButton);
           }
-          const pinsButton=document.createElement("button");
-          pinsButton.type="button";pinsButton.className="secondary-btn";pinsButton.textContent="PIN-коды";
-          pinsButton.addEventListener("click",()=>openSociometryPins(classId,Number(item.id),item.title));
-          actions.append(pinsButton);
           const linkButton = document.createElement("button");
           linkButton.type = "button"; linkButton.className = "secondary-btn"; linkButton.textContent = "Перевыпустить ссылку";
           linkButton.addEventListener("click",() => copySociometryLink(classId,Number(item.id)));
@@ -1885,7 +1887,9 @@
         }
         row.append(info,actions); wrap.append(row);
       });
-      setStatus("sociometryStatus","Папка класса открыта. Результаты и ссылки доступны ниже.");
+      setStatus("sociometryStatus",psyspaceCurrentUser?.role === "class_teacher"
+        ? "Показаны только завершённые тестирования. Текущий сбор ответов и служебные коды недоступны."
+        : "Папка класса открыта. Результаты и ссылки доступны ниже.");
     } catch (error) {
       setStatus("sociometryStatus","Не удалось открыть папку класса. Проверьте разрешения и наличие миграции БД.");
     }
