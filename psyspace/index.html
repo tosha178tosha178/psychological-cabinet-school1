@@ -494,9 +494,9 @@
           <button class="primary-btn" id="addStudentButton" type="button" hidden>Добавить учащегося</button>
         </div>
         <form id="studentImportForm" class="admin-panel" hidden>
-          <h3>Обновление состава класса из CSV</h3>
-          <p>Загрузите актуальный CSV (до 5 МБ). Столбцы: ФИО (обязательно), Дата рождения, Пол, Домашний телефон, Заметки. Новые учащиеся будут добавлены, уже имеющиеся — сохранены. а отсутствующие в CSV — архивированы и исчезнут из активного списка. Архивные карточки и результаты не удаляются. При ошибках или неоднозначных совпадениях импорт полностью отменяется, состав класса не меняется. Текущие тестирования не закрываются и не перезапускаются; новые PIN-коды появятся в списке после повторного открытия PIN-кодов активного тестирования. Поддерживаются разделители ; и ,; кодировки UTF-8 и Windows-1251.</p>
-          <div class="inline-form"><div class="form-field"><label for="studentCsvFile">Новый CSV-файл</label><input id="studentCsvFile" type="file" accept=".csv,text/csv" required></div><button class="secondary-btn" type="submit">Обновить список</button></div>
+          <h3>Обновление состава класса из Excel или CSV</h3>
+          <p>Загрузите актуальный файл Excel (.xlsx) или CSV (до 5 МБ). На первом листе в первой строке должен быть столбец «ФИО» (обязательно); также распознаются «Дата рождения», «Пол», «Домашний телефон» и «Заметки». Новые учащиеся будут добавлены, уже имеющиеся — сохранены, отсутствующие — архивированы. Архивные карточки и результаты не удаляются. При ошибках или неоднозначных совпадениях импорт полностью отменяется. Текущие тестирования не закрываются и не перезапускаются; PIN-коды новых учащихся появятся после повторного открытия списка PIN-кодов активного тестирования.</p>
+          <div class="inline-form"><div class="form-field"><label for="studentCsvFile">Файл Excel (.xlsx) или CSV</label><input id="studentCsvFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.csv,text/csv" required></div><button class="secondary-btn" type="submit">Обновить список</button></div>
           <div class="notice" id="studentImportResult" hidden></div>
         </form>
         <div class="data-table-wrap" id="studentsTableWrap"><div class="data-status" id="studentsListStatus">Выберите класс.</div></div>
@@ -1203,14 +1203,16 @@
       loadStudents();
     } catch (error) {
       const messages = {
-        file_required:"Выберите CSV-файл.",
-        invalid_file:"Файл должен быть CSV не более 5 МБ.",
+        file_required:"Выберите файл Excel (.xlsx) или CSV.",
+        invalid_file:"Файл должен быть Excel (.xlsx) или CSV не более 5 МБ.",
+        invalid_xlsx:"Не удалось прочитать Excel-файл. Сохраните его в формате .xlsx и повторите попытку.",
+        xlsx_not_supported:"На сервере пока не включена поддержка чтения Excel (.xlsx). Обратитесь к администратору хостинга.",
         name_column_required:"В таблице не найден обязательный столбец ФИО.",
         too_many_rows:"В одном файле допускается не более 2000 строк.",
         invalid_encoding:"Не удалось распознать кодировку CSV.",
         invalid_csv:"Не удалось прочитать CSV-файл.",
-        empty_roster:"В CSV нет ни одной строки с учащимся. Состав класса не изменён.",
-        invalid_roster:"В CSV есть ошибки или неоднозначные ФИО. Состав класса не изменён; исправьте файл и повторите импорт.",
+        empty_roster:"В файле нет ни одной строки с учащимся. Состав класса не изменён.",
+        invalid_roster:"В файле есть ошибки или неоднозначные ФИО. Состав класса не изменён; исправьте файл и повторите импорт.",
         forbidden:"У вас нет доступа к выбранному классу."
       };
       alert(messages[error.message] || "Не удалось обновить список. Проверьте CSV-файл и разрешения сотрудника.");
