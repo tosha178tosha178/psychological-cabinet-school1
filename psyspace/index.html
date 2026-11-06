@@ -544,6 +544,63 @@
       *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
     }
 
+  
+    /* Direction folders: recognizable accents within one calm design system */
+    .direction-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+    .direction-card,.method-card{
+      position:relative;isolation:isolate;overflow:hidden;min-height:164px;
+      padding:21px 22px 20px 22px;border-radius:19px;
+      border:1px solid var(--folder-border,#e3ebe4);
+      background:linear-gradient(145deg,#fff 0%,var(--folder-tint,#f7faf7) 100%);
+      box-shadow:0 5px 18px rgba(35,65,45,.045)
+    }
+    .direction-card:before,.method-card:before{
+      content:"";position:absolute;z-index:-1;width:150px;height:150px;
+      right:-55px;top:-72px;border-radius:50%;
+      background:var(--folder-orb,rgba(39,116,84,.07))
+    }
+    .direction-card:after,.method-card:after{
+      content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;
+      border-radius:0 5px 5px 0;background:var(--folder-accent,#287454)
+    }
+    .direction-card .class-card-icon,.method-card .class-card-icon{
+      width:46px;height:46px;border-radius:15px;
+      background:var(--folder-icon-bg,#eaf4ed);color:var(--folder-accent,#287454);
+      font-size:21px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.035)
+    }
+    .direction-card strong,.method-card strong{font-size:16px;letter-spacing:-.25px;margin-top:2px}
+    .direction-card>span:nth-of-type(2),.method-card>span:nth-of-type(2){
+      max-width:340px;font-size:12px;line-height:1.55;color:#718078
+    }
+    .direction-card .class-card-arrow,.method-card .class-card-arrow{
+      top:20px;right:21px;width:29px;height:29px;display:grid;place-items:center;
+      border-radius:10px;background:rgba(255,255,255,.82);color:var(--folder-accent,#287454);
+      font-size:15px
+    }
+    .direction-card:hover,.method-card:hover{
+      transform:translateY(-3px);border-color:var(--folder-border-hover,#bdd5c3);
+      box-shadow:0 13px 28px rgba(35,79,49,.09)
+    }
+    .direction-card--diagnostics{--folder-accent:#527b72;--folder-icon-bg:#e8f2ef;--folder-tint:#f4f8f6;--folder-orb:rgba(82,123,114,.10);--folder-border:#dce9e4;--folder-border-hover:#b8d2c7}
+    .direction-card--records{--folder-accent:#607b9a;--folder-icon-bg:#edf2f8;--folder-tint:#f5f7fa;--folder-orb:rgba(96,123,154,.10);--folder-border:#e0e7ef;--folder-border-hover:#c2d0df}
+    .direction-card--consultations{--folder-accent:#668b83;--folder-icon-bg:#edf5f2;--folder-tint:#f6faf8;--folder-orb:rgba(102,139,131,.10);--folder-border:#e0ebe6;--folder-border-hover:#c2d9ce}
+    .direction-card--development{--folder-accent:#9a8054;--folder-icon-bg:#f6f0e5;--folder-tint:#fbf8f1;--folder-orb:rgba(154,128,84,.10);--folder-border:#eee7d9;--folder-border-hover:#dfcfad}
+    .direction-card--prevention{--folder-accent:#66875f;--folder-icon-bg:#eef4e9;--folder-tint:#f7faf4;--folder-orb:rgba(102,135,95,.10);--folder-border:#e3ebdd;--folder-border-hover:#c9d9bd}
+    .method-card--sociometry{--folder-accent:#527b72;--folder-icon-bg:#e8f2ef;--folder-tint:#f5f9f6;--folder-orb:rgba(82,123,114,.10);--folder-border:#dce9e4;--folder-border-hover:#b8d2c7}
+    .classes-dropdown{overflow:hidden}
+    .classes-dropdown-summary{background:linear-gradient(90deg,#fff,#fbfdfb)}
+    .classes-dropdown[open]>.classes-dropdown-summary{border-bottom:1px solid var(--line)}
+    .folder-backbar{padding:3px 0 14px}
+    .folder-backbar .secondary-btn{background:#f8faf8}
+    .folder-screen{border-radius:17px}
+    @media(max-width:760px){
+      .direction-entry-grid{grid-template-columns:1fr;gap:11px}
+      .direction-card,.method-card{min-height:142px;padding:17px 18px}
+      .direction-card .class-card-icon,.method-card .class-card-icon{width:42px;height:42px}
+      .direction-card strong,.method-card strong{font-size:14px}
+      .direction-card>span:nth-of-type(2),.method-card>span:nth-of-type(2){font-size:11px}
+    }
+
   </style>
 </head>
 <body class="auth-pending">
@@ -741,14 +798,14 @@
       <section class="page-view" id="page-diagnostics">
         <div class="page-intro" id="diagnosticsPageIntro"><h2>Психодиагностика</h2><p>Методики и результаты диагностической работы.</p></div>
         <div class="classes-grid direction-entry-grid" id="diagnosticsLanding">
-          <button class="class-card" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">▤</span><strong>Каталог методик</strong><span>Все доступные диагностические методики</span><span class="class-card-arrow">↗</span></button>
-          <button class="class-card" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">♧</span><strong>Классные папки</strong><span>Результаты проведённых тестирований</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card direction-card direction-card--diagnostics" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">▤</span><strong>Каталог методик</strong><span>Все доступные диагностические методики</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card direction-card direction-card--records" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">♧</span><strong>Классные папки</strong><span>Результаты проведённых тестирований</span><span class="class-card-arrow">↗</span></button>
         </div>
         <details class="classes-dropdown" id="diagnosticsMethodsDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button><span class="folder-context">Каталог методик</span></div>
           <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Каталог методик</strong><small>Выберите методику, чтобы открыть её отдельный экран.</small></span><span class="classes-dropdown-meta"><span class="muted-tag">1 методика</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
           <div class="classes-grid" id="diagnosticsMethodFolders" style="padding:0 18px 18px">
-            <button class="class-card" id="openSociometryMethod" type="button">
+            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
             </button>
           </div>
@@ -782,7 +839,7 @@
       <section class="page-view" id="page-consultations">
         <div class="page-intro"><h2>Консультирование</h2><p>Планирование и результаты индивидуальной и групповой консультационной работы.</p></div>
         <div class="classes-grid direction-entry-grid" id="consultationsLanding">
-          <button class="class-card" id="openConsultationsFolders" type="button"><span class="class-card-icon">☏</span><strong>Журнал консультаций</strong><span>Классные папки и результаты консультационной работы</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card direction-card direction-card--consultations" id="openConsultationsFolders" type="button"><span class="class-card-icon">☏</span><strong>Журнал консультаций</strong><span>Классные папки и результаты консультационной работы</span><span class="class-card-arrow">↗</span></button>
         </div>
         <details class="classes-dropdown" id="consultationsClassesDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromConsultationsFolders" type="button">← Консультирование</button><span class="folder-context">Журнал консультаций</span></div>
@@ -795,7 +852,7 @@
       <section class="page-view" id="page-development">
         <div class="page-intro"><h2>Коррекционно-развивающая работа</h2><p>Направление коррекционно-развивающей деятельности и учёт проведённых занятий.</p></div>
         <div class="classes-grid direction-entry-grid" id="developmentLanding">
-          <button class="class-card" id="openDevelopmentFolders" type="button"><span class="class-card-icon">✳</span><strong>Классные папки</strong><span>Результаты индивидуальных и групповых занятий</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card direction-card direction-card--development" id="openDevelopmentFolders" type="button"><span class="class-card-icon">✳</span><strong>Классные папки</strong><span>Результаты индивидуальных и групповых занятий</span><span class="class-card-arrow">↗</span></button>
         </div>
         <details class="classes-dropdown" id="developmentClassesDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDevelopmentFolders" type="button">← Коррекционно-развивающая работа</button><span class="folder-context">Классные папки</span></div>
@@ -808,7 +865,7 @@
       <section class="page-view" id="page-prevention">
         <div class="page-intro"><h2>Профилактическая работа</h2><p>Направление профилактической деятельности и учёт проведённых мероприятий.</p></div>
         <div class="classes-grid direction-entry-grid" id="preventionLanding">
-          <button class="class-card" id="openPreventionFolders" type="button"><span class="class-card-icon">♡</span><strong>Классные папки</strong><span>Результаты профилактической работы по классам</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card direction-card direction-card--prevention" id="openPreventionFolders" type="button"><span class="class-card-icon">♡</span><strong>Классные папки</strong><span>Результаты профилактической работы по классам</span><span class="class-card-arrow">↗</span></button>
         </div>
         <details class="classes-dropdown" id="preventionClassesDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromPreventionFolders" type="button">← Профилактическая работа</button><span class="folder-context">Классные папки</span></div>
