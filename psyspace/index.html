@@ -787,6 +787,64 @@
       #page-home>.modules>.module{transition:none}
     }
 
+
+    /* PsySpace: prominent folder back navigation */
+    .folder-backbar{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      gap:8px;
+      margin:0 0 17px;
+      padding:2px 0 15px;
+      border-bottom:1px solid var(--line);
+    }
+    .folder-backbar .secondary-btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:10px;
+      min-height:44px;
+      padding:9px 16px 9px 13px;
+      border:1px solid #b8d9c3;
+      border-radius:12px;
+      background:linear-gradient(135deg,#edf8f0 0%,#e1f2e6 100%);
+      color:#174d35;
+      box-shadow:0 3px 10px rgba(30,95,58,.09);
+      font-size:13px;
+      font-weight:750;
+      line-height:1.25;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    }
+    .folder-backbar .secondary-btn::first-letter{
+      font-size:21px;
+      line-height:1;
+      font-weight:800;
+    }
+    .folder-backbar .secondary-btn:hover{
+      border-color:#83bd96;
+      background:linear-gradient(135deg,#e3f4e8 0%,#d3ebda 100%);
+      box-shadow:0 5px 15px rgba(30,95,58,.14);
+      transform:translateY(-1px);
+    }
+    .folder-backbar .secondary-btn:focus-visible{
+      outline:3px solid rgba(36,122,85,.28);
+      outline-offset:3px;
+    }
+    .folder-context{
+      padding-left:2px;
+      color:#64776b;
+      font-size:12px;
+      font-weight:650;
+    }
+    @media(max-width:760px){
+      .folder-backbar{gap:7px;margin-bottom:14px;padding-bottom:12px}
+      .folder-backbar .secondary-btn{min-height:46px;padding:10px 15px;font-size:13px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .folder-backbar .secondary-btn{transition:none}
+      .folder-backbar .secondary-btn:hover{transform:none}
+    }
+
   </style>
 </head>
 <body class="auth-pending">
