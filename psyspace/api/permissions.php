@@ -56,7 +56,7 @@ function psyspace_user_has_permission(PDO $pdo, array $user, string $permissionC
     }
 
     if (($user['role'] ?? '') === 'class_teacher') {
-        if (!in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view'], true)) {
+        if (!in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view', 'support.view'], true)) {
             return false;
         }
         // Fail closed: no class-teacher permission is valid unless exactly one
@@ -65,6 +65,9 @@ function psyspace_user_has_permission(PDO $pdo, array $user, string $permissionC
         $assignedCount->execute(['user_id' => (int)$user['id']]);
         if ((int)$assignedCount->fetchColumn() !== 1) {
             return false;
+        }
+        if ($permissionCode === 'support.view') {
+            return true;
         }
     }
 
