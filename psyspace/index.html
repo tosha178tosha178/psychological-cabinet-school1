@@ -601,6 +601,109 @@
       .direction-card>span:nth-of-type(2),.method-card>span:nth-of-type(2){font-size:11px}
     }
 
+  
+    /* PsySpace interior workspace polish: forms, records and analysis */
+    .panel-head{align-items:flex-start;gap:16px;margin-bottom:17px}
+    .panel-head h3{font-size:17px;letter-spacing:-.3px;color:#2b4034}
+    .panel-head p{max-width:650px;line-height:1.6}
+    #diagnosticsMethodScreen{
+      background:linear-gradient(180deg,#fff 0%,#fcfdfc 100%);
+      border-color:#dfe9e2;box-shadow:0 9px 28px rgba(35,65,45,.055)
+    }
+    #diagnosticsMethodScreen>.panel-head{
+      padding:2px 2px 14px;border-bottom:1px solid #e9efea
+    }
+    #diagnosticsMethodScreen>.planned-item{
+      position:relative;padding:17px 18px 17px 21px;
+      border:1px solid #e2ece4;border-radius:14px;
+      background:linear-gradient(110deg,#f4f8f4,#fbfcfa);
+      box-shadow:none
+    }
+    #diagnosticsMethodScreen>.planned-item:before{
+      content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+      border-radius:0 4px 4px 0;background:#6f9a79
+    }
+    #sociometryCreateForm{
+      padding:19px;border:1px solid #e4ece5;border-radius:15px;
+      background:#fff;gap:14px;align-items:end
+    }
+    #sociometryCreateForm .form-field{margin:0;min-width:0}
+    #sociometryCreateForm .form-field:last-child{grid-column:1/-1;margin-top:2px}
+    #sociometryCreateForm label{font-size:12px;color:#52675a}
+    #sociometryCreateForm input,#sociometryCreateForm select{
+      min-height:43px;padding:11px 12px;font-size:13px;background:#fbfdfb
+    }
+    #sociometryCreateForm .primary-btn{
+      min-height:43px;padding:11px 17px;font-size:12px
+    }
+    #sociometryCreatedLink{margin-top:14px}
+    #sociometryCreatedLink:empty{display:none}
+    #sociometryCreatedLink .mini-row{
+      padding:13px 14px;border-radius:12px;background:#f4f9f5;
+      border-color:#dce9df;line-height:1.5
+    }
+    .data-toolbar{align-items:center;padding:10px 0}
+    .data-toolbar .secondary-btn{min-height:36px}
+    .data-table-wrap{box-shadow:0 4px 16px rgba(35,65,45,.035)}
+    .data-table{font-size:12px}
+    .data-table th{font-size:10px;letter-spacing:.035em;text-transform:uppercase}
+    .data-table td{line-height:1.5}
+    .data-status{
+      margin:12px 0;padding:15px 16px;border:1px dashed #d7e4da;
+      border-radius:12px;background:#f8fbf8;line-height:1.6
+    }
+    #sociometrySessions{gap:10px;margin-top:14px}
+    #sociometrySessions .mini-row{
+      padding:13px 14px;border-radius:12px;background:#fff;
+      border-color:#e3ebe4;box-shadow:0 3px 12px rgba(35,65,45,.025);
+      line-height:1.5
+    }
+    #sociometrySessions .mini-row:hover{border-color:#c5d9c9;background:#fbfdfb}
+    #sociometryFolder>.panel-head{padding:0 0 13px;border-bottom:1px solid var(--line)}
+    #sociometryFolderTitle{font-size:18px}
+    #sociometryResults{padding-top:5px}
+    .socio-analysis{gap:15px}
+    .socio-analysis .socio-metric{
+      border-color:#e0eae2;border-radius:15px;
+      background:linear-gradient(145deg,#fff,#f7faf7);
+      box-shadow:0 4px 14px rgba(35,65,45,.035)
+    }
+    .socio-analysis .socio-metric strong{font-size:28px;color:#2d704d}
+    .socio-analysis .socio-metric span{line-height:1.45}
+    .socio-analysis .socio-panel{
+      border-color:#e3ebe4;border-radius:16px;padding:19px;
+      box-shadow:0 4px 16px rgba(35,65,45,.035)
+    }
+    .socio-analysis .socio-panel h4{font-size:15px;letter-spacing:-.2px}
+    .socio-analysis .socio-track{height:10px;background:#edf3ee}
+    .socio-analysis .socio-fill{background:linear-gradient(90deg,#6b9c78,#39885e)}
+    .socio-analysis .socio-subtitle{line-height:1.65}
+    .student-dialog{border:1px solid #e0e9e2}
+    .dialog-head{padding-bottom:13px;border-bottom:1px solid #e9efea}
+    .dialog-section{border-color:#e7eee8}
+    .check-item{background:#f8faf8;border-color:#e4ebe5;border-radius:11px;padding:11px}
+    .admin-panel{border-color:#e2ebe4;border-radius:15px;box-shadow:0 4px 15px rgba(35,65,45,.03)}
+    .mini-row{border-radius:11px;padding:11px 12px}
+    .inline-form .form-field input,.inline-form .form-field select{min-height:39px}
+    @media(max-width:760px){
+      .panel-head{flex-direction:column;align-items:stretch}
+      .panel-head>.danger-btn{align-self:flex-start}
+      #diagnosticsMethodScreen{padding:15px!important}
+      #sociometryCreateForm{grid-template-columns:1fr;padding:14px;gap:9px}
+      #sociometryCreateForm .form-field:last-child{grid-column:auto}
+      #sociometryCreateForm .primary-btn{width:100%}
+      .socio-analysis .socio-panel{padding:15px}
+      .student-dialog{padding:16px}
+      .check-grid{grid-template-columns:1fr}
+      .data-toolbar{gap:7px}
+    }
+    @media(max-width:480px){
+      #diagnosticsMethodScreen>.panel-head h3{font-size:16px}
+      .data-table{font-size:11px}
+      .socio-analysis .socio-metric{padding:12px}
+      .socio-analysis .socio-metric strong{font-size:24px}
+    }
+
   </style>
 </head>
 <body class="auth-pending">
