@@ -1448,11 +1448,15 @@
       else{const span=document.createElement("span");span.className="crumb-current";span.textContent=part.label;wrap.append(span);}});
   }
   function renderPageBreadcrumb(name){
-    const parent=breadcrumbParents[name],parts=[{label:"Рабочее пространство",page:"home"}];
+    const parent=name==="student-support-class"?psyspaceSupportReturnPage:breadcrumbParents[name];
+    const parts=[{label:"Рабочее пространство",page:"home"}];
     if(parent)parts.push({label:pageNames[parent],page:parent});
     if(name==="class-workspace"&&psyspaceSelectedClass)parts.push({label:psyspaceSelectedClass.name});
     else if(["class-catalog","student-cards","student-archive"].includes(name)&&psyspaceSelectedClass){parts.push({label:psyspaceSelectedClass.name,page:"class-workspace"});parts.push({label:pageNames[name]});}
-    else if(name==="student-support-class"&&psyspaceSelectedClass){parts.push({label:psyspaceSupportReturnPage==="class-workspace"?"Класс "+psyspaceSelectedClass.name:"Индивидуальное сопровождение",page:psyspaceSupportReturnPage});parts.push({label:"Сопровождение · "+psyspaceSelectedClass.name});}
+    else if(name==="student-support-class"&&psyspaceSelectedClass){
+      if(psyspaceSupportReturnPage==="class-workspace")parts.push({label:psyspaceSelectedClass.name,page:"class-workspace"});
+      parts.push({label:"Сопровождение · "+psyspaceSelectedClass.name});
+    }
     else parts.push({label:pageNames[name]});
     renderBreadcrumb(parts);
   }
@@ -2017,7 +2021,7 @@
         {label:"Класс",key:"class_label"}
       ],rows,openStudentFromCatalog);
     } catch (error) {
-      setStatus("studentCardsWrap",error.status === 403 ? "Доступ к общему каталогу запрещён." : "Не удалось загрузить карточки учащихся.");
+      setStatus("studentCardsWrap",error.status === 403 ? "Доступ к карточкам выбранного класса запрещён." : "Не удалось загрузить карточки учащихся.");
     }
   }
 
@@ -2063,7 +2067,7 @@
           {label:"Статус",key:"status_label"},
           {label:"Период",key:"dates"}
         ];
-      catalogTable("studentSupportWrap",supportHeaders,rows, null);
+      catalogTable("studentSupportWrap",supportHeaders,rows,psyspaceCurrentUser?.role==="class_teacher"?null:openStudentFromCatalog);
     } catch (error) {
       setStatus("studentSupportWrap",error.status === 403 ? "Нет разрешения на просмотр сопровождения." : "Не удалось загрузить список сопровождения.");
     }
