@@ -757,7 +757,7 @@
   function renderBreadcrumb(parts){
     const wrap=byId("breadcrumb");if(!wrap)return;wrap.replaceChildren();
     parts.forEach((part,index)=>{if(index){const sep=document.createElement("span");sep.className="crumb-separator";sep.textContent="›";wrap.append(sep);}
-      if(part.page&&index<parts.length-1){const b=document.createElement("button");b.type="button";b.className="crumb-item";b.textContent=part.label;b.addEventListener("click",()=>showPage(part.page));wrap.append(b);}
+      if(part.page&&index<parts.length-1){const b=document.createElement("button");b.type="button";b.className="crumb-item";b.textContent=part.label;b.addEventListener("click",()=>{if(typeof part.onClick==="function")part.onClick();else showPage(part.page);});wrap.append(b);}
       else{const span=document.createElement("span");span.className="crumb-current";span.textContent=part.label;wrap.append(span);}});
   }
   function renderPageBreadcrumb(name){
@@ -875,7 +875,7 @@
     const activeNavPage=breadcrumbParents[name]||name;
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
     renderPageBreadcrumb(name);
-    saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
+    if(name!=="class-catalog")saveRecentNavigation({page:name,label:pageNames[name],kind:"page"});
     byId("sidebar").classList.remove("open");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
@@ -1296,6 +1296,7 @@
   byId("clearRecentItems").addEventListener("click",()=>{psyspaceRecentItems=[];try{localStorage.removeItem(psyspaceRecentKey);}catch(e){}renderRecentNavigation();});
   document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{if(event.key==="Escape")closeGlobalSearch();});
+  document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();byId("globalSearchInput").focus();byId("globalSearchInput").select();}});
 
   byId("studentImportForm").addEventListener("submit",async event => {
     event.preventDefault();
@@ -1892,7 +1893,7 @@
     if (opened) {
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(byId("sociometryClass").value));
       byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:selected ? selected.name : "Класс"}]);
+      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:()=>{byId("sociometryClass").value="";showPage("diagnostics");}},{label:selected ? selected.name : "Класс"}]);
     } else {
       byId("sociometryClass").value="";
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
@@ -2057,7 +2058,7 @@
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
           folder.append(icon,title,message,makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
           setWorkFolderView(section,true);
-          if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section]),page:section},{label:item.name}]);
+          if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section]),page:section,onClick:()=>{byId(selectId).value="";showPage(section);}},{label:item.name}]);
         };
         renderWorkClassButtons(gridId,selectId,openFolder);
         if(select.value) {
