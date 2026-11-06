@@ -1983,7 +1983,7 @@
     byId("diagnosticsClassesDropdown").open=true;
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
-    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
+    setDiagnosticsFolderView(false);
   }
   function setDiagnosticsFolderView(opened) {
     const root=byId("diagnosticsClassesDropdown");
@@ -2000,7 +2000,7 @@
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Классные папки",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
     } else {
       byId("sociometryClass").value="";
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
+      if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
     }
   }
   function openDiagnosticsSociometry() {
