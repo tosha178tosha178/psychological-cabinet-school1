@@ -805,6 +805,12 @@
       if(name==="diagnostics"&&!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return false;
       if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-catalog","diagnostics"].includes(name))return false;return true;
     }).forEach(name=>{if(pageNames[name].toLocaleLowerCase("ru").includes(normalized))results.push({type:"page",title:pageNames[name],description:"Раздел PsySpace",action:()=>showPage(name)});});
+    document.querySelectorAll(".page-view .planned-item").forEach(card=>{
+      const page=card.closest(".page-view");const pageName=page?.id?.replace("page-","");
+      if(!pageName||!permittedPages.includes(pageName))return;
+      const title=card.querySelector("strong")?.textContent?.trim()||"";const description=card.querySelector("span")?.textContent?.trim()||"";
+      if((title+" "+description).toLocaleLowerCase("ru").includes(normalized))results.push({type:"resource",title,description:"Пункт раздела · "+pageNames[pageName],action:()=>{showPage(pageName);card.scrollIntoView({behavior:"smooth",block:"center"});}});
+    });
     if(canSearchStudents()){
       try{
         const [cd,sd]=await Promise.all([apiRequest("api/classes-list.php"),apiRequest("api/students-list.php?q="+encodeURIComponent(query))]);
@@ -829,7 +835,7 @@
       }catch(error){if(!results.length){wrap.replaceChildren();const e=document.createElement("div");e.className="global-search-empty";e.textContent=error.status===403?"Поиск ограничен разрешениями вашей учётной записи.":"Не удалось выполнить поиск. Попробуйте ещё раз.";wrap.append(e);return;}}
     }
     wrap.replaceChildren();
-    [["page","Разделы"],["class","Классы"],["student","Учащиеся"],["session","Тестирования"]].forEach(([type,label])=>{
+    [["page","Разделы"],["resource","Материалы и инструменты"],["class","Классы"],["student","Учащиеся"],["session","Тестирования"]].forEach(([type,label])=>{
       const items=results.filter(x=>x.type===type);if(!items.length)return;const cap=document.createElement("div");cap.className="global-search-caption";cap.textContent=label;wrap.append(cap);
       items.slice(0,12).forEach(item=>addSearchResult(wrap,type==="page"?"▤":type==="class"?"♧":type==="student"?"♙":"◉",item.title,item.description,async()=>{closeGlobalSearch();await item.action();}));
     });
