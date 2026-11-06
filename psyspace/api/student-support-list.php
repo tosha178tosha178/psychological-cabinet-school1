@@ -9,6 +9,12 @@ try {
     psyspace_require_permission($pdo, $user, 'students.view');
     psyspace_require_permission($pdo, $user, 'support.view');
 
+    $classId = isset($_GET['class_id']) ? filter_var($_GET['class_id'], FILTER_VALIDATE_INT) : null;
+    if (isset($_GET['class_id']) && (!$classId || $classId < 1)) {
+        psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
+    }
+    if ($classId !== null) psyspace_require_class_access($pdo, $user, (int)$classId);
+
     $search = trim((string)($_GET['q'] ?? ''));
     if (psyspace_text_length($search) > 100) {
         psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
@@ -35,6 +41,10 @@ try {
         )';
         $params['user_id'] = (int)$user['id'];
     }
+    if ($classId !== null) {
+        $sql .= ' AND h.class_id = :class_id';
+        $params['class_id'] = (int)$classId;
+    }
     if ($search !== '') {
         $sql .= ' AND (s.display_name LIKE :search_name OR c.name LIKE :search_class OR ss.request_type LIKE :search_type)';
         $like = '%' . $search . '%';
@@ -47,7 +57,7 @@ try {
     $stmt->execute($params);
     $items = $stmt->fetchAll();
 
-    psyspace_audit($pdo, $user, 'support.list', 'class', null);
+    psyspace_audit($pdo, $user, 'support.list', 'class', $classId !== null ? (int)$classId : null);
     psyspace_json(['ok' => true, 'students' => $items]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Support list failure: ' . $e->getMessage());
