@@ -986,6 +986,53 @@
       .sidebar-backdrop{transition:none}
     }
 
+
+    /* Единый заметный зелёный стиль навигационных стрелок */
+    .module-arrow,
+    .class-card-arrow {
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border:1px solid #b9dfc5;
+      border-radius:10px;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      color:#187346;
+      font-size:18px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 2px 7px rgba(30,116,69,.12);
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    }
+    .module:hover .module-arrow,
+    .class-card:hover .class-card-arrow {
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3);
+      border-color:#83c99a;
+      box-shadow:0 3px 10px rgba(30,116,69,.2);
+      transform:translateX(2px);
+    }
+    .direction-card .class-card-arrow,
+    .method-card .class-card-arrow {
+      color:#187346;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      border:1px solid #b9dfc5;
+    }
+    .classes-dropdown-chevron {
+      background:linear-gradient(145deg,#e8f8ed,#ccebd6);
+      border:1px solid #a9d9b8;
+      color:#176f43;
+      box-shadow:0 2px 8px rgba(30,116,69,.13);
+      font-weight:800;
+    }
+    .profile-chevron {
+      color:#18804b;
+      font-weight:800;
+      text-shadow:0 1px 2px rgba(24,128,75,.15);
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .module-arrow,.class-card-arrow { transition:none; }
+      .module:hover .module-arrow,.class-card:hover .class-card-arrow { transform:none; }
+    }
 </style>
 </head>
 <body class="auth-pending">
