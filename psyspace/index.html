@@ -1922,7 +1922,7 @@
   };
 
   function getClassLevel(item){
-    const match=String(item.name||"").match(/^\\s*(\\d{1,2})/);
+    const match=String(item.name||"").match(/^\s*(\d{1,2})/);
     if(!match)return null;
     const grade=Number(match[1]);
     return grade>=1&&grade<=4?"primary":grade>=5&&grade<=9?"middle":grade>=10&&grade<=11?"senior":null;
