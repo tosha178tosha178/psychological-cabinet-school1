@@ -1408,8 +1408,8 @@
         psyspaceSelectedClass=selected;
         if(allowed==="class-workspace")openClassWorkspace(selected);
         else if(allowed==="class-catalog")openClassCatalog(selected);
-        else if(allowed==="student-cards")showPage("student-cards");
-        else if(allowed==="student-archive")showPage("student-archive");
+        else if(allowed==="student-cards"){openClassWorkspace(selected);showPage("student-cards");savePsyspaceRoute({page:"student-cards",view:"class",classId:Number(selected.id)});}
+        else if(allowed==="student-archive"){openClassWorkspace(selected);showPage("student-archive");savePsyspaceRoute({page:"student-archive",view:"class",classId:Number(selected.id)});}
         else openStudentSupportClass(selected,route.returnPage==="class-workspace"?"class-workspace":"student-support");
       }
       return;
@@ -1688,6 +1688,10 @@
     byId("openClassStudentCards").hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
     byId("openClassStudentSupport").hidden = !(hasPermission("students.view") && hasPermission("support.view"));
     byId("openClassStudentArchive").hidden = !(hasPermission("students.view") && hasPermission("students.archive"));
+    const chooseClassShortcut=byId("page-students").querySelector('[data-page="class-list"]');
+    const supportShortcut=byId("page-students").querySelector('[data-page="student-support"]');
+    if(chooseClassShortcut)chooseClassShortcut.hidden=!(hasPermission("classes.view")&&hasPermission("students.view"));
+    if(supportShortcut)supportShortcut.hidden=!(hasPermission("students.view")&&hasPermission("support.view"));
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
@@ -1985,8 +1989,10 @@
     savePsyspaceRoute({page:"student-support-class",view:"class",classId:Number(classItem.id),returnPage:psyspaceSupportReturnPage});
   }
   byId("backFromStudentSupportClass").addEventListener("click",()=>{
-    if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass)showPage("class-workspace");
-    else showPage("student-support");
+    if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass){
+      showPage("class-workspace");
+      savePsyspaceRoute({page:"class-workspace",view:"class",classId:Number(psyspaceSelectedClass.id)});
+    }else showPage("student-support");
   });
   function openStudentFromCatalog(student) {
     const classItem = psyspaceClasses.find(item => Number(item.id) === Number(student.class_id));
