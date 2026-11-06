@@ -1632,11 +1632,11 @@
 
   function openClassCatalog(classItem) {
     psyspaceSelectedClass = classItem;
-    savePsyspaceRoute({page:"class-catalog",view:"class",classId:Number(classItem.id)});
     saveRecentNavigation({page:"class-catalog",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
     byId("currentClassTitle").textContent = "Класс " + classItem.name;
     byId("studentSearch").value = "";
     showPage("class-catalog");
+    savePsyspaceRoute({page:"class-catalog",view:"class",classId:Number(classItem.id)});
   }
 
   function makeCell(row, value) {
