@@ -725,6 +725,22 @@
     @media(max-width:420px){.sociometry-session-progress-badge{width:50px;height:50px;flex-basis:50px}.sociometry-session-progress-badge-inner{font-size:12px}}
     .sociometry-session-arrow{align-self:flex-end;margin-top:2px;color:#43825a;font-size:11px;font-weight:700}
     .sociometry-session-detail{margin-top:8px;padding-top:4px}
+    .sociometry-session-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+    .sociometry-overview-card{min-width:0;padding:15px 16px;border:1px solid #dfeae1;border-radius:15px;background:linear-gradient(145deg,#fff,#f7fbf8);box-shadow:0 4px 14px rgba(35,75,45,.045)}
+    .sociometry-overview-card.is-start{border-top:3px solid #76a985}
+    .sociometry-overview-card.is-end{border-top:3px solid #4c9b6b;background:linear-gradient(145deg,#f5fbf6,#fff)}
+    .sociometry-overview-card.is-pending{border-top:3px solid #9ab5a1}
+    .sociometry-overview-card.is-progress{border-top:3px solid #62a98b}
+    .sociometry-overview-label{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:#718076;font-size:10px;font-weight:800;letter-spacing:.045em;text-transform:uppercase}
+    .sociometry-overview-value{display:block;color:#315d40;font-size:15px;line-height:1.45;font-weight:850;overflow-wrap:anywhere}
+    .sociometry-overview-note{display:block;margin-top:5px;color:#819087;font-size:10px;line-height:1.45}
+    .sociometry-overview-card.is-end .sociometry-overview-value{color:#287647}
+    .sociometry-overview-card.is-progress .sociometry-overview-value{font-size:23px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+    .sociometry-overview-track{height:8px;margin-top:11px;overflow:hidden;border-radius:99px;background:#e8f0ea}
+    .sociometry-overview-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8bb99a,#39875d);transition:width .35s ease}
+    .sociometry-session-dates{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+    .sociometry-session-completed-date{color:#43815a;font-size:10px;line-height:1.45;font-weight:750}
+    @media(max-width:620px){.sociometry-session-overview{grid-template-columns:1fr;gap:9px}.sociometry-overview-card{padding:12px 14px}.sociometry-overview-card.is-progress .sociometry-overview-value{font-size:20px}}
     .sociometry-session-detail>.panel-head{margin:8px 0 12px}
     #sociometrySessionActions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}
     #sociometrySessionActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
@@ -1428,7 +1444,8 @@
             <div id="sociometrySessions" class="mini-list"></div>
             <section id="sociometrySessionDetail" class="sociometry-session-detail" hidden>
               <div class="folder-backbar"><button class="secondary-btn" id="backFromSociometrySession" type="button">← Все тестирования</button><span class="folder-context">Карточка тестирования · Социометрия</span></div>
-              <div class="panel-head"><div><span class="muted-tag" id="sociometrySessionStatus">Статус тестирования</span><h3 id="sociometrySessionTitle">Тестирование</h3><p id="sociometrySessionMeta">Дата начала</p></div></div>
+              <div class="panel-head"><div><span class="muted-tag" id="sociometrySessionStatus">Статус тестирования</span><h3 id="sociometrySessionTitle">Тестирование</h3></div></div>
+              <div id="sociometrySessionMeta" class="sociometry-session-overview" aria-label="Сведения о тестировании"></div>
               <div id="sociometrySessionActions" class="data-toolbar"></div>
               <div id="sociometryResults" hidden></div>
             </section>
@@ -3385,6 +3402,32 @@
     if (Number.isNaN(date.getTime())) return "Начато: " + String(value);
     return "Начато: " + date.toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
   }
+  function formatSociometryCompletionDate(value) {
+    if (!value) return "Дата завершения не сохранена";
+    const date = new Date(String(value).replace(" ","T"));
+    if (Number.isNaN(date.getTime())) return "Завершено: " + String(value);
+    return "Завершено: " + date.toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+  function renderSociometrySessionOverview(item,isOpen) {
+    const target=byId("sociometrySessionMeta");
+    if(!target)return;
+    target.replaceChildren();
+    const answered=Math.max(0,Number(item.response_count)||0);
+    const total=Math.max(0,Number(item.students_total)||0);
+    const percent=total?Math.min(100,Math.round(answered/total*100)):0;
+    const makeCard=(icon,label,value,note,kind)=>{
+      const card=document.createElement("div");card.className="sociometry-overview-card "+kind;
+      const heading=document.createElement("span");heading.className="sociometry-overview-label";heading.textContent=icon+" "+label;
+      const main=document.createElement("strong");main.className="sociometry-overview-value";main.textContent=value;
+      const caption=document.createElement("small");caption.className="sociometry-overview-note";caption.textContent=note;
+      card.append(heading,main,caption);target.append(card);return card;
+    };
+    makeCard("🟢","Начало",formatSociometryStartDate(item.created_at).replace(/^Начато:\s*/,""),"Дата и время запуска тестирования","is-start");
+    makeCard(isOpen?"⏳":"🏁","Завершение",isOpen?"Ещё идёт":formatSociometryCompletionDate(item.closed_at).replace(/^Завершено:\s*/,""),isOpen?"Сбор ответов продолжается":(item.closed_at?"Дата и время закрытия тестирования":"Для старых тестирований дата закрытия не записывалась"),isOpen?"is-pending":"is-end");
+    const progress=makeCard("👥","Участие учащихся",answered+" / "+total,percent+"% класса прошли тестирование","is-progress");
+    const track=document.createElement("div");track.className="sociometry-overview-track";track.setAttribute("role","progressbar");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax","100");track.setAttribute("aria-valuenow",String(percent));track.setAttribute("aria-label","Доля учащихся, прошедших тестирование");
+    const fill=document.createElement("div");fill.className="sociometry-overview-fill";fill.style.width=percent+"%";track.append(fill);progress.append(track);
+  }
 
   function openSociometrySessionDetail(classId,item) {
     const list=byId("sociometrySessions"),detail=byId("sociometrySessionDetail");
@@ -3395,7 +3438,7 @@
     byId("sociometrySessionTitle").textContent=item.title||"Социометрия";
     byId("sociometrySessionStatus").textContent=isOpen?"● Тестирование в работе":"✓ Тестирование завершено";
     byId("sociometrySessionStatus").className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
-    byId("sociometrySessionMeta").textContent=formatSociometryStartDate(item.created_at)+" · Ответили: "+item.response_count+" из "+item.students_total+" учащихся";
+    renderSociometrySessionOverview(item,isOpen);
     scrollToContentStart(detail);
     actions.replaceChildren();
     actions.className="sociometry-actions-layout";
@@ -3477,13 +3520,15 @@
           const status=document.createElement("small");status.className="sociometry-session-state";status.textContent=isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(method,status);
           const name=document.createElement("strong");name.className="sociometry-session-name";name.textContent=item.title||"Тестирование";
           const meta=document.createElement("span");meta.className="sociometry-session-card-meta";
-          const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(item.created_at);
+          const dates=document.createElement("span");dates.className="sociometry-session-dates";
+          const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(item.created_at);dates.append(date);
+          if(!isActive){const completedDate=document.createElement("span");completedDate.className="sociometry-session-completed-date";completedDate.textContent=formatSociometryCompletionDate(item.closed_at);dates.append(completedDate);}
           const answered=Math.max(0,Number(item.response_count)||0),total=Math.max(0,Number(item.students_total)||0);
           const progress=document.createElement("span");progress.className="sociometry-session-progress-badge";
           const percent=total?Math.min(100,answered/total*100):0;progress.style.setProperty("--progress",percent+"%");
           progress.setAttribute("role","img");progress.setAttribute("aria-label","Ответили: "+answered+" из "+total+" учащихся");
           const progressInner=document.createElement("span");progressInner.className="sociometry-session-progress-badge-inner";progressInner.textContent=answered+"/"+total;progress.append(progressInner);
-          meta.append(date,progress);
+          meta.append(dates,progress);
           const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";
           card.append(top,name,meta,arrow);section.append(card);
         });
