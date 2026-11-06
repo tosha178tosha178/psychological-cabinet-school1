@@ -26,6 +26,8 @@
     /* Не позволяем display:grid/flex переопределять HTML-атрибут hidden. */
     [hidden] { display:none !important; }
     html { scroll-behavior: smooth; }
+    /* Запрещаем pinch-to-zoom, сохраняя обычную прокрутку страницы. */
+    html, body { touch-action: pan-x pan-y; }
     body.auth-pending .app { visibility: hidden; }
     body.auth-pending::before{
       content:"";position:fixed;inset:0;z-index:9998;background:#f3f6f3;
@@ -3438,6 +3440,15 @@
       if(submitButton)submitButton.disabled=false;
     }
   });
+
+  // Дополнительная блокировка масштабирования двумя пальцами на iOS Safari.
+  // Обычная прокрутка одним пальцем остаётся доступной.
+  document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
+  document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
+  document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
+  document.addEventListener("touchmove", event => {
+    if (event.touches && event.touches.length > 1) event.preventDefault();
+  }, {passive:false});
 
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
