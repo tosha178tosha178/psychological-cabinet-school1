@@ -1751,7 +1751,7 @@
     if (!target) return;
     window.requestAnimationFrame(() => {
       if (!target.isConnected || target.getClientRects().length === 0) return;
-      const topbar=byId("topbar");
+      const topbar=document.querySelector(".topbar");
       const offset=(topbar ? topbar.getBoundingClientRect().height : 0)+12;
       const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
       window.scrollTo({top, left:0, behavior:"smooth"});
