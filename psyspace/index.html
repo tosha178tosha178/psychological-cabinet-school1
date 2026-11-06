@@ -1909,7 +1909,7 @@
         title.textContent = item.title + " · " + (item.status !== "open" ? "завершено" : (psyspaceCurrentUser?.role === "class_teacher" ? "идёт сбор ответов" : (Number(item.connections_open) === 1 ? "подключение открыто" : "QR закрыт · PIN-коды доступны")));
         const meta = document.createElement("span");
         meta.textContent = psyspaceCurrentUser?.role === "class_teacher"
-          ? "Ответов получено: " + item.response_count
+          ? "Ответили: " + item.response_count + " из " + item.students_total + " учащихся"
           : "Ответили: " + item.response_count + " из " + item.students_total + " · до " + item.expires_at;
         info.append(title,meta);
         const actions = document.createElement("div");
@@ -2024,6 +2024,23 @@
       refresh.textContent = "Обновить ответы";
       refresh.addEventListener("click", () => loadSociometryResults(classId,sessionId));
       target.append(refresh);
+      const rosterTitle = document.createElement("h3");
+      rosterTitle.textContent = "Кто прошёл тестирование";
+      target.append(rosterTitle);
+      const roster = Array.isArray(data.class_students) ? data.class_students : [];
+      const completed = roster.filter(student => student.responded === 1 || student.responded === "1").length;
+      const rosterSummary = document.createElement("p");
+      rosterSummary.textContent = "Завершили: " + completed + " из " + roster.length + " учащихся";
+      target.append(rosterSummary);
+      const rosterList = document.createElement("div");
+      rosterList.className = "planned-item";
+      roster.forEach(student => {
+        const line = document.createElement("p");
+        const responded = student.responded === 1 || student.responded === "1";
+        line.textContent = String(student.display_name || "Ученик") + " — " + (responded ? "ответ отправлен" : "ещё не прошёл");
+        rosterList.append(line);
+      });
+      target.append(rosterList);
       const labels = {seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
       const aggregateTitle = document.createElement("h3");
       aggregateTitle.textContent = "Сводка выборов по классу";
