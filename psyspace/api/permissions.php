@@ -55,9 +55,17 @@ function psyspace_user_has_permission(PDO $pdo, array $user, string $permissionC
         return true;
     }
 
-    if (($user['role'] ?? '') === 'class_teacher' &&
-        !in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view'], true)) {
-        return false;
+    if (($user['role'] ?? '') === 'class_teacher') {
+        if (!in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view'], true)) {
+            return false;
+        }
+        // Fail closed: no class-teacher permission is valid unless exactly one
+        // class is assigned. This also protects list endpoints without class_id.
+        $assignedCount = $pdo->prepare('SELECT COUNT(*) FROM user_class_access WHERE user_id = :user_id');
+        $assignedCount->execute(['user_id' => (int)$user['id']]);
+        if ((int)$assignedCount->fetchColumn() !== 1) {
+            return false;
+        }
     }
 
     $stmt = $pdo->prepare(
