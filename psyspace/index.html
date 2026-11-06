@@ -1494,11 +1494,11 @@
     Object.keys(pageNames).filter(name=>{
       if(name==="audit"&&!hasPermission("audit.view"))return false;
       if(name==="settings"&&psyspaceCurrentUser?.role!=="admin")return false;
-      if(["class-list","student-cards","student-support","student-archive","class-catalog"].includes(name)&&!hasPermission("students.view"))return false;
-      if(name==="student-support"&&!hasPermission("support.view"))return false;
+      if(["class-list","class-workspace","student-cards","student-support","student-support-class","student-archive","class-catalog"].includes(name)&&!hasPermission("students.view"))return false;
+      if(["student-support","student-support-class"].includes(name)&&!hasPermission("support.view"))return false;
       if(name==="student-archive"&&!hasPermission("students.archive"))return false;
       if(name==="diagnostics"&&!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return false;
-      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-catalog","diagnostics"].includes(name))return false;return true;
+      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics"].includes(name))return false;return true;
     }).forEach(name=>{if(pageNames[name].toLocaleLowerCase("ru").includes(normalized))results.push({type:"page",title:pageNames[name],description:"Раздел Психологический кабинет МБОУ СОШ 1",action:()=>showPage(name)});});
     document.querySelectorAll(".page-view .planned-item").forEach(card=>{
       const page=card.closest(".page-view");const pageName=page?.id?.replace("page-","");
@@ -1692,6 +1692,7 @@
     byId("openClassStudentCards").hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
     byId("openClassStudentSupport").hidden = !(hasPermission("students.view") && hasPermission("support.view"));
     byId("openClassStudentArchive").hidden = !(hasPermission("students.view") && hasPermission("students.archive"));
+    byId("studentSupportSearch").placeholder=isClassTeacher?"Поиск по ФИО…":"Поиск по ФИО или запросу…";
     const chooseClassShortcut=byId("page-students").querySelector('[data-page="class-list"]');
     const supportShortcut=byId("page-students").querySelector('[data-page="student-support"]');
     if(chooseClassShortcut)chooseClassShortcut.hidden=!(hasPermission("classes.view")&&hasPermission("students.view"));
