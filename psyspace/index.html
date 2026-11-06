@@ -1648,7 +1648,12 @@
   }
   byId("mobileMenu").addEventListener("click",toggleSidebar);
   sidebarBackdrop.addEventListener("click",closeSidebar);
-  byId("brandHome").addEventListener("click",() => showPage("home"));
+  byId("brandHome").addEventListener("click",() => {
+    // При переходе по логотипу всегда открываем главную после полной перезагрузки.
+    // Сначала обновляем сохранённый маршрут, чтобы восстановление не вернуло прежний раздел.
+    savePsyspaceRoute({page:"home",view:"main",classId:null});
+    window.location.reload();
+  });
   byId("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 
   const profileAction = byId("profileAction");
