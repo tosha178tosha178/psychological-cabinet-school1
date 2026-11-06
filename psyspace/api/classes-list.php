@@ -7,7 +7,7 @@ try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
     psyspace_require_permission($pdo, $user, 'classes.view');
-    if (psyspace_is_admin($user)) {
+    if (psyspace_is_admin($user) || ($user['role'] ?? '') === 'psychologist') {
         $stmt = $pdo->query('SELECT id, name, academic_year FROM classes WHERE is_active = 1 ORDER BY CAST(name AS UNSIGNED), name');
     } else {
         $stmt = $pdo->prepare('SELECT c.id, c.name, c.academic_year FROM classes c INNER JOIN user_class_access a ON a.class_id = c.id WHERE a.user_id = :user_id AND c.is_active = 1 ORDER BY CAST(c.name AS UNSIGNED), c.name');
