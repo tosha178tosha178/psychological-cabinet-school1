@@ -1203,7 +1203,16 @@
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
         <div class="page-intro"><h2>Выбрать класс</h2><p>Выберите класс, чтобы открыть его рабочее пространство и доступные разделы.</p></div>
         <div class="notice" id="classAccessNotice">Загружаем назначенные классы…</div>
-        <div class="classes-grid" id="classesGrid"></div>
+        <div class="classes-grid" id="classLevelFolders">
+          <button class="class-card" type="button" data-class-level="primary"><span class="class-card-icon">🌱</span><strong>Начальная школа</strong><span id="primaryClassCount">1–4 классы</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" type="button" data-class-level="middle"><span class="class-card-icon">📚</span><strong>Средняя школа</strong><span id="middleClassCount">5–9 классы</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" type="button" data-class-level="senior"><span class="class-card-icon">🎓</span><strong>Старшая школа</strong><span id="seniorClassCount">10–11 классы</span><span class="class-card-arrow">↗</span></button>
+        </div>
+        <div id="classLevelContents" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" type="button" id="classLevelBack">← Все уровни обучения</button></div>
+          <div class="page-intro"><h2 id="classLevelTitle">Классы</h2><p id="classLevelDescription">Выберите класс.</p></div>
+          <div class="classes-grid" id="classesGrid"></div>
+        </div>
       </section>
       <section class="page-view" id="page-class-workspace">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-list" id="classWorkspaceBackButton">← Выбрать класс</button></div>
@@ -1905,6 +1914,61 @@
     }
   }
 
+  let selectedClassLevel = null;
+  const classLevelDefinitions = {
+    primary:{title:"Начальная школа",description:"1–4 классы",countId:"primaryClassCount",min:1,max:4},
+    middle:{title:"Средняя школа",description:"5–9 классы",countId:"middleClassCount",min:5,max:9},
+    senior:{title:"Старшая школа",description:"10–11 классы",countId:"seniorClassCount",min:10,max:11}
+  };
+
+  function getClassLevel(item){
+    const match=String(item.name||"").match(/^\\s*(\\d{1,2})/);
+    if(!match)return null;
+    const grade=Number(match[1]);
+    return grade>=1&&grade<=4?"primary":grade>=5&&grade<=9?"middle":grade>=10&&grade<=11?"senior":null;
+  }
+
+  function showClassLevel(level){
+    const definition=classLevelDefinitions[level];
+    if(!definition)return;
+    selectedClassLevel=level;
+    byId("classLevelFolders").hidden=true;
+    byId("classLevelContents").hidden=false;
+    byId("classLevelTitle").textContent=definition.title;
+    byId("classLevelDescription").textContent=definition.description+" · выберите класс, чтобы открыть его рабочее пространство.";
+    const grid=byId("classesGrid");
+    grid.replaceChildren();
+    const items=psyspaceClasses.filter(item=>getClassLevel(item)===level);
+    if(!items.length){
+      setStatus("classAccessNotice","В этой категории пока нет доступных классов.");
+      return;
+    }
+    items.forEach(item=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="class-card";
+      const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="📁";
+      const title=document.createElement("strong");title.textContent=item.name;
+      const desc=document.createElement("span");desc.textContent="Открыть рабочее пространство класса";
+      const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+      button.append(icon,title,desc,arrow);
+      button.addEventListener("click",()=>openClassWorkspace(item));
+      grid.append(button);
+    });
+    setStatus("classAccessNotice","Показаны классы выбранной ступени обучения.");
+  }
+
+  function showClassLevels(){
+    selectedClassLevel=null;
+    byId("classLevelContents").hidden=true;
+    byId("classLevelFolders").hidden=false;
+    setStatus("classAccessNotice","Выберите ступень обучения.");
+  }
+
+  document.querySelectorAll("[data-class-level]").forEach(button=>{
+    button.addEventListener("click",()=>showClassLevel(button.dataset.classLevel));
+  });
+  byId("classLevelBack").addEventListener("click",showClassLevels);
+
   async function loadClasses() {
     if (!hasPermission("classes.view") || !hasPermission("students.view")) return;
     try {
@@ -1922,8 +1986,14 @@
         setStatus("teacherClassAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
         return;
       }
-      setStatus("classAccessNotice","Показаны только классы, к которым у вашей учётной записи есть доступ.");
+      setStatus("classAccessNotice","Выберите ступень обучения.");
       setStatus("teacherClassAccessNotice","Выберите один из назначенных вам классов.");
+      Object.entries(classLevelDefinitions).forEach(([level,definition])=>{
+        const count=psyspaceClasses.filter(item=>getClassLevel(item)===level).length;
+        const node=byId(definition.countId);
+        if(node)node.textContent=count+" "+(count===1?"класс":count>=2&&count<=4?"класса":"классов");
+      });
+      showClassLevels();
       psyspaceClasses.forEach(item => {
         const button = document.createElement("button");
         button.type = "button";
