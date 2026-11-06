@@ -20,11 +20,11 @@ try {
         psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
     }
 
-    $sql = "SELECT s.id, s.display_name, s.birth_date, s.gender,
-                   h.class_id, c.name AS class_name,
-                   ss.id AS support_id, ss.status, ss.request_type,
-                   ss.start_date, ss.end_date
-            FROM student_support ss
+    $select = 'SELECT s.id, s.display_name, h.class_id, c.name AS class_name';
+    if (($user['role'] ?? '') !== 'class_teacher') {
+        $select .= ', ss.id AS support_id, ss.status, ss.request_type, ss.start_date, ss.end_date';
+    }
+    $sql = $select . " FROM student_support ss
             INNER JOIN students s ON s.id = ss.student_id AND s.is_active = 1
             INNER JOIN student_class_history h ON h.student_id = s.id AND h.end_date IS NULL
             INNER JOIN classes c ON c.id = h.class_id AND c.is_active = 1
