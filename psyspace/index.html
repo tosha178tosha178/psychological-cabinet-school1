@@ -812,11 +812,14 @@
     }
     const studentNav = document.querySelector('.nav button[data-page="students"]');
     const settingsNav = document.querySelector('.nav button[data-page="settings"]');
-    if (studentNav) studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
+    if (studentNav) {
+      studentNav.hidden = !(hasPermission("classes.view") && hasPermission("students.view"));
+      if (isClassTeacher && studentNav.lastChild) studentNav.lastChild.textContent = "Мой класс";
+    }
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
     const auditNav = document.querySelector('.nav button[data-page="audit"]');
     if (auditNav) auditNav.hidden = !hasPermission("audit.view");
-    document.querySelectorAll('.student-shortcuts [data-page="student-cards"]').forEach(el => el.hidden = !(hasPermission("classes.view") && hasPermission("students.view")));
+    document.querySelectorAll('.student-shortcuts [data-page="student-cards"]').forEach(el => el.hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view")));
     document.querySelectorAll('.student-shortcuts [data-page="student-support"]').forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("support.view")));
     document.querySelectorAll('.student-shortcuts [data-page="student-archive"]').forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("students.archive")));
     const privacy = document.querySelector(".privacy-mini span");
