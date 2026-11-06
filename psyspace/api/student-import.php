@@ -82,7 +82,7 @@ try {
     $skipped = 0;
     $errors = 0;
     $seenKeys = [];
-    $presentKeys = [];
+    $matchedExistingIds = [];
     $addedNames = [];
     $pdo->beginTransaction();
 
@@ -94,8 +94,8 @@ try {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
 
-    // Existing active students are indexed by normalized full name. Missing CSV rows are
-    // reported only; they are deliberately not archived, deactivated, or removed.
+    // Existing active students are indexed by normalized full name. The CSV is the
+    // authoritative roster: after full validation, unmatched existing students are archived.
     $rosterStmt = $pdo->prepare(
         'SELECT s.id, s.display_name, s.birth_date
          FROM students s
@@ -147,8 +147,6 @@ try {
             $errors++;
             continue;
         }
-        $presentKeys[$nameKey] = true;
-
         $birthDate = isset($map['birth_date']) ? trim((string)($row[$map['birth_date']] ?? '')) : '';
         if ($birthDate !== '') {
             $date = DateTime::createFromFormat('!d.m.Y', $birthDate);
@@ -166,7 +164,8 @@ try {
         }
 
         if (isset($seenKeys[$nameKey])) {
-            $skipped++;
+            // Duplicate names in one CSV are ambiguous: reject the whole import.
+            $errors++;
             continue;
         }
         $seenKeys[$nameKey] = true;
@@ -180,12 +179,19 @@ try {
                 ));
                 if (count($sameBirthDate) === 1) {
                     $matched++;
+                    $matchedExistingIds[(int)$sameBirthDate[0]['id']] = true;
                 } else {
                     // Ambiguous same-name records are not silently duplicated or merged.
                     $errors++;
                 }
             } elseif (count($candidates) === 1) {
-                $matched++;
+                $candidate = $candidates[0];
+                if ($birthDate !== null && (string)($candidate['birth_date'] ?? '') !== $birthDate) {
+                    $errors++;
+                } else {
+                    $matched++;
+                    $matchedExistingIds[(int)$candidate['id']] = true;
+                }
             } else {
                 $errors++;
             }
@@ -227,11 +233,38 @@ try {
     }
     fclose($stream);
 
-    $missingNames = [];
+    // Never change the roster when the file is empty or contains invalid/ambiguous rows.
+    // The transaction also rolls back any students inserted while parsing this CSV.
+    if ($total < 1 || $errors > 0) {
+        $pdo->rollBack();
+        psyspace_json([
+            'ok' => false,
+            'error' => $total < 1 ? 'empty_roster' : 'invalid_roster',
+            'total_rows' => $total,
+            'error_rows' => $errors,
+            'message' => 'Состав класса не изменён: исправьте CSV и загрузите его повторно.'
+        ], 422);
+    }
+
+    // Archive, rather than delete, every previously active student not matched to a row.
+    // Student records, contacts, test answers, sociometry choices and PIN history remain intact.
+    $archiveStudent = $pdo->prepare(
+        'UPDATE students SET is_active = 0 WHERE id = :id AND is_active = 1'
+    );
+    $closeClassHistory = $pdo->prepare(
+        'UPDATE student_class_history
+         SET end_date = CURRENT_DATE()
+         WHERE student_id = :student_id AND class_id = :class_id AND end_date IS NULL'
+    );
+    $archivedNames = [];
     foreach ($originalRoster as $studentId => $displayName) {
-        if (!isset($presentKeys[psyspace_import_name_key($displayName)])) {
-            $missingNames[] = $displayName;
-        }
+        if (isset($matchedExistingIds[$studentId])) continue;
+        $archiveStudent->execute(['id' => $studentId]);
+        $closeClassHistory->execute([
+            'student_id' => $studentId,
+            'class_id' => (int)$classId
+        ]);
+        if ($archiveStudent->rowCount() > 0) $archivedNames[] = $displayName;
     }
 
     $log = $pdo->prepare(
@@ -259,7 +292,9 @@ try {
         'missing_students' => $missingNames,
         'added_students' => $addedNames,
         'error_rows' => $errors,
-        'removed_rows' => 0,
+        'removed_rows' => count($archivedNames),
+        'archived_rows' => count($archivedNames),
+        'archived_students' => $archivedNames,
         'ongoing_sessions_untouched' => true
     ]);
 } catch (Throwable $e) {
