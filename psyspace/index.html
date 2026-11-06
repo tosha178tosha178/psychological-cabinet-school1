@@ -971,7 +971,7 @@
       table.className = "data-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
-      ["ФИО учащегося","Дата рождения","Пол"].forEach(label => {
+      ["ФИО учащегося","Дата рождения","Пол",...(hasPermission("students.archive") ? ["Действия"] : [])].forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         headRow.append(th);
@@ -984,6 +984,28 @@
         makeCell(row,student.display_name);
         makeCell(row,student.birth_date);
         makeCell(row,student.gender);
+        if (hasPermission("students.archive")) {
+          const actions = document.createElement("td");
+          const archive = document.createElement("button");
+          archive.type = "button";
+          archive.className = "danger-btn";
+          archive.textContent = "В архив";
+          archive.addEventListener("click",async event => {
+            event.stopPropagation();
+            if (!confirm("Переместить учащегося «" + student.display_name + "» в архив? Карточка, история и результаты сохранятся.")) return;
+            archive.disabled = true;
+            try {
+              await apiRequest("api/student-archive.php",{method:"POST",body:JSON.stringify({student_id:Number(student.id)})});
+              await loadStudents();
+              alert("Учащийся перемещён в архив. Его карточка и результаты сохранены.");
+            } catch (error) {
+              archive.disabled = false;
+              alert("Не удалось архивировать учащегося. Проверьте права доступа и повторите попытку.");
+            }
+          });
+          actions.append(archive);
+          row.append(actions);
+        }
         if (psyspaceCurrentUser?.role !== "class_teacher") row.addEventListener("click",() => openStudentDialog(Number(student.id)));
         tbody.append(row);
       });
