@@ -762,6 +762,17 @@
     #page-home>.bottom-grid{align-items:stretch;margin-top:22px}
     #page-home>.bottom-grid>.panel{height:100%;min-width:0}
     #page-home .privacy-callout{border-radius:13px;padding:15px;line-height:1.6}
+    .security-folder-card{width:100%;height:100%;min-height:150px;border-top:3px solid #6f9c7a;background:linear-gradient(145deg,#fff 0%,#f1f7f2 100%)}
+    .security-folder-card .class-card-icon{width:42px;height:42px;font-size:21px}
+    .security-rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+    .security-rule{display:flex;gap:13px;align-items:flex-start;padding:17px;background:#fff;border:1px solid #e1eae3;border-radius:15px;box-shadow:0 3px 14px #183d2808}
+    .security-rule-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:#e8f4ec;color:#247a55;font-size:18px}
+    .security-rule-body strong{display:block;margin:1px 0 6px;color:#263d30;font-size:13px;line-height:1.4}
+    .security-rule-body p{margin:0;color:#718078;font-size:11.5px;line-height:1.65}
+    .security-important{margin-top:16px;padding:16px 18px;border:1px solid #eadfbe;border-radius:14px;background:#fffaf0;color:#705b31}
+    .security-important strong{display:block;margin-bottom:6px;font-size:12px}
+    .security-important p{margin:0;font-size:11.5px;line-height:1.65}
+    @media(max-width:760px){.security-rules-grid{grid-template-columns:1fr}.security-rule{padding:15px}}
     @media(max-width:760px){
       #page-home>.welcome{padding:23px 20px;border-radius:17px}
       #page-home>.welcome:before{right:-175px;opacity:.6}
@@ -1138,8 +1149,28 @@
 
         <div class="bottom-grid">
           <div class="panel"><h3>Ближайшие задачи</h3><p class="panel-intro">После запуска планировщика здесь появятся ваши рабочие задачи.</p><div class="empty-state"><div class="empty-icon">☼</div><strong>Пока нет добавленных задач</strong><span>Создадим планировщик и календарь на следующем этапе.</span></div></div>
-          <div class="panel"><h3>Защита информации</h3><p class="panel-intro">Важное правило работы с Психологический кабинет МБОУ СОШ 1.</p><div class="privacy-callout"><div class="shield">◈</div><div><strong>Сначала защита — затем данные</strong><p>Перед внесением реальных персональных данных убедитесь, что на хостинге включено резервное копирование базы и проверено восстановление. Доступ к каталогу уже защищён авторизацией, индивидуальными разрешениями и назначением классов.</p></div></div></div>
+          <button class="class-card security-folder-card" type="button" data-page="security"><span class="class-card-icon">🛡️</span><strong>Защита информации</strong><span>Правила безопасной работы с учётной записью, персональными данными учащихся и материалами кабинета.</span><span class="class-card-arrow">↗</span></button>
         </div>
+      </section>
+
+      <section class="page-view" id="page-security">
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="home">← Главная</button></div>
+        <div class="page-intro"><h2>Защита информации</h2><p>Правила безопасной работы в Психологическом кабинете МБОУ «СОШ № 1». Они помогают защитить учётные записи, персональные данные учащихся, результаты тестирований и рабочие материалы.</p></div>
+        <div class="privacy-callout" style="margin-bottom:18px"><div class="shield">◈</div><div><strong>Главный принцип: доступ только у тех, кому он действительно необходим</strong><p>Используйте кабинет только в рамках своих должностных обязанностей и предоставленных разрешений. Конфиденциальность данных зависит не только от настроек платформы, но и от действий каждого пользователя.</p></div></div>
+        <div class="section-head" style="margin-top:22px"><div><h2>Правила безопасной работы</h2><p>Пожалуйста, соблюдайте эти правила каждый раз при работе с кабинетом.</p></div></div>
+        <div class="security-rules-grid">
+          <article class="security-rule"><span class="security-rule-icon">🔐</span><div class="security-rule-body"><strong>1. Не передавайте логин и пароль</strong><p>Никому не сообщайте свои учётные данные — даже коллегам и руководителям. Не отправляйте пароль в мессенджерах, письмах и общих чатах. У каждого сотрудника должна быть собственная учётная запись.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">🗝️</span><div class="security-rule-body"><strong>2. Используйте надёжный пароль</strong><p>Создайте длинный уникальный пароль, который не используется на других сайтах. Не храните его на стикерах рядом с компьютером и не сохраняйте в общедоступных файлах. Если есть подозрение, что пароль стал известен другому человеку, сразу сообщите администратору и смените его.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">🚪</span><div class="security-rule-body"><strong>3. Завершайте работу на чужом или общем устройстве</strong><p>Не оставляйте открытый кабинет без присмотра. После работы выйдите из учётной записи и закройте браузер. Не соглашайтесь сохранять пароль на школьных компьютерах, которыми пользуются другие сотрудники.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">👁️</span><div class="security-rule-body"><strong>4. Открывайте только те данные, которые нужны для работы</strong><p>Просматривайте сведения только о тех классах и учащихся, к которым вам предоставлен доступ и которые необходимы для выполнения ваших обязанностей. Не пытайтесь обходить ограничения и не используйте чужую учётную запись.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">🧒</span><div class="security-rule-body"><strong>5. Берегите персональные данные учащихся</strong><p>Не копируйте ФИО, контакты, результаты диагностики, сведения о здоровье, семейной ситуации и сопровождении в личные заметки, таблицы и незащищённые документы. Не собирайте и не храните сведения, которые не нужны для конкретной рабочей задачи.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">💬</span><div class="security-rule-body"><strong>6. Не отправляйте данные в личные чаты и сторонние сервисы</strong><p>Не пересылайте карточки учащихся, результаты тестирований, скриншоты и документы через личные мессенджеры, социальные сети или не согласованные со школой облачные хранилища. Не вводите идентифицирующие сведения об учащихся в публичные ИИ-сервисы.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">📱</span><div class="security-rule-body"><strong>7. Следите за экраном и устройством</strong><p>Не оставляйте на экране открытые карточки и результаты при посторонних. Блокируйте компьютер, когда отходите. Не работайте с конфиденциальными сведениями на чужих или общедоступных устройствах и через неизвестные сети.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">🛑</span><div class="security-rule-body"><strong>8. Проверяйте ссылки и сообщения</strong><p>Открывайте кабинет по сохранённому адресу. Не переходите по подозрительным ссылкам и не вводите пароль на страницах, открытых из неожиданных писем или сообщений. Администратор не должен просить прислать ваш пароль.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">📤</span><div class="security-rule-body"><strong>9. Осторожно работайте с файлами и копиями</strong><p>Не скачивайте списки учащихся и отчёты на личные устройства без служебной необходимости и разрешения. Не оставляйте временные файлы, распечатки и выгрузки в общедоступных местах. Уничтожайте бумажные копии безопасным способом согласно правилам школы.</p></div></article>
+          <article class="security-rule"><span class="security-rule-icon">📣</span><div class="security-rule-body"><strong>10. Сразу сообщайте о подозрительных ситуациях</strong><p>Если вы заметили неизвестный вход, чужую активность, потеряли устройство, случайно отправили данные не тому адресату или открыли подозрительную ссылку — немедленно сообщите администратору кабинета и ответственному за информационную безопасность. Не пытайтесь скрыть инцидент или самостоятельно исправить следы.</p></div></article>
+        </div>
+        <div class="security-important"><strong>Важно помнить</strong><p>Психологические заключения, результаты диагностики и сведения о сопровождении особенно чувствительны. Не обсуждайте конкретных учащихся в присутствии посторонних. Передавайте информацию только уполномоченным лицам и только по установленным в школе каналам. Если сомневаетесь, можно ли передать или загрузить сведения, сначала уточните это у администратора.</p></div>
       </section>
 
       <section class="page-view" id="page-students">
@@ -1423,7 +1454,7 @@
     diagnostics:"Психодиагностика", consultations:"Консультирование",
     development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
-    library:"Методическая библиотека", assistant:"ИИ-помощник", audit:"Журнал действий", settings:"Настройки кабинета"
+    library:"Методическая библиотека", assistant:"ИИ-помощник", audit:"Журнал действий", security:"Защита информации", settings:"Настройки кабинета"
   };
 
   let psyspaceCsrfToken = "";
@@ -1437,7 +1468,7 @@
 
   const byId = id => document.getElementById(id);
 
-  const breadcrumbParents={"class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
+  const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
   let psyspaceRouteKey="psyspace_route";
   function savePsyspaceRoute(patch={}){
@@ -1603,7 +1634,7 @@
   function showPage(name) {
     if (!pageNames[name]) return;
     if (name === "audit" && !hasPermission("audit.view")) return;
-    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name)) return;
+    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","security","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
@@ -1744,7 +1775,7 @@
     }
     if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !canManageSociometry;
     if (isTeacher) {
-      const allowedPages = new Set(["home","students","class-list","diagnostics","consultations","development","prevention"]);
+      const allowedPages = new Set(["home","security","students","class-list","diagnostics","consultations","development","prevention"]);
       document.querySelectorAll(".nav [data-page], .module[data-page]").forEach(el => {
         el.hidden = !allowedPages.has(el.dataset.page);
       });
