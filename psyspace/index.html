@@ -1747,6 +1747,17 @@
     return data;
   }
 
+  function scrollToContentStart(target) {
+    if (!target) return;
+    window.requestAnimationFrame(() => {
+      if (!target.isConnected || target.getClientRects().length === 0) return;
+      const topbar=byId("topbar");
+      const offset=(topbar ? topbar.getBoundingClientRect().height : 0)+12;
+      const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
+      window.scrollTo({top, left:0, behavior:"smooth"});
+    });
+  }
+
   function showPage(name) {
     if (!pageNames[name]) return;
     if (name === "audit" && !hasPermission("audit.view")) return;
@@ -2054,7 +2065,7 @@
         const count=document.createElement("span");count.textContent=groups.get(def.key).length+" "+(options.countLabel||"классов");
         const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
         button.append(icon,title,count,arrow);
-        button.addEventListener("click",()=>renderLevel(def));
+        button.addEventListener("click",()=>{renderLevel(def);});
         target.append(button);
       });
       if(!(items||[]).length){
@@ -2085,6 +2096,7 @@
         grid.append(button);
       });
       panel.append(backbar,intro,grid);target.append(panel);
+      scrollToContentStart(panel);
     };
     renderLevels();
   }
@@ -2097,6 +2109,7 @@
     byId("classLevelContents").hidden=false;
     byId("classLevelTitle").textContent=definition.title;
     byId("classLevelDescription").textContent=definition.description+" · выберите класс, чтобы открыть его рабочее пространство.";
+    scrollToContentStart(byId("classLevelContents"));
     const grid=byId("classesGrid");
     grid.replaceChildren();
     const items=psyspaceClasses.filter(item=>getClassLevel(item)===level);
@@ -2122,6 +2135,7 @@
     selectedClassLevel=null;
     byId("classLevelContents").hidden=true;
     byId("classLevelFolders").hidden=false;
+    scrollToContentStart(byId("classLevelFolders"));
     setStatus("classAccessNotice","Выберите ступень обучения.");
   }
 
@@ -3088,6 +3102,9 @@
       const select=byId(config.select);
       if (select) select.value="";
       if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+      scrollToContentStart(grid);
+    } else {
+      scrollToContentStart(folder);
     }
   }
 
@@ -3141,6 +3158,7 @@
       byId("diagnosticsFolderContext").textContent="Открыта папка выбранного класса";
       byId("diagnosticsClassFolderTitle").textContent="Папка класса "+(selected ? selected.name : "");
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
+      scrollToContentStart(byId("diagnosticsClassFolder"));
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
@@ -3149,6 +3167,7 @@
         setDiagnosticsFolderView(true);
       });
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+      scrollToContentStart(byId("diagnosticsClassFolders"));
     }
   }
   function setDiagnosticsMethodFolderView(opened) {
@@ -3159,10 +3178,12 @@
     if(opened){
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-method-folder",classId});
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс",onClick:()=>setDiagnosticsMethodFolderView(false)},{label:"Социометрия"}]);
+      scrollToContentStart(byId("sociometryFolder"));
     }else{
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId});
       byId("sociometryResults").hidden=true;
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
+      scrollToContentStart(byId("diagnosticsClassFolder"));
     }
   }
   function openDiagnosticsSociometry() {
@@ -3375,6 +3396,7 @@
     byId("sociometrySessionStatus").textContent=isOpen?"● Тестирование в работе":"✓ Тестирование завершено";
     byId("sociometrySessionStatus").className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
     byId("sociometrySessionMeta").textContent=formatSociometryStartDate(item.created_at)+" · Ответили: "+item.response_count+" из "+item.students_total+" учащихся";
+    scrollToContentStart(detail);
     actions.replaceChildren();
     actions.className="sociometry-actions-layout";
     const groups={};
@@ -3501,6 +3523,7 @@
     const target = byId("sociometryResults");
     target.hidden = false;
     target.replaceChildren();
+    scrollToContentStart(target);
     try {
       const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
       const title = document.createElement("h3");
@@ -3572,6 +3595,7 @@
   async function loadSociometryAnalysis(classId, sessionId) {
     const target=byId("sociometryResults");
     target.hidden=false; target.replaceChildren();
+    scrollToContentStart(target);
     const loading=document.createElement("p"); loading.className="data-status"; loading.textContent="Формируем аналитическую панель по актуальным ответам…"; target.append(loading);
     try{
       const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
