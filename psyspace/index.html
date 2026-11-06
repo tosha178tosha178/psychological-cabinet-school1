@@ -1045,15 +1045,18 @@
           <button class="class-card direction-card direction-card--diagnostics" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">▤</span><strong>Каталог методик</strong><span>Все доступные диагностические методики</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card direction-card direction-card--records" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">♧</span><strong>Классные папки</strong><span>Результаты проведённых тестирований</span><span class="class-card-arrow">↗</span></button>
         </div>
-        <details class="classes-dropdown" id="diagnosticsMethodsDropdown" hidden>
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button><span class="folder-context">Каталог методик</span></div>
-          <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Каталог методик</strong><small>Выберите методику, чтобы открыть её отдельный экран.</small></span><span class="classes-dropdown-meta"><span class="muted-tag">1 методика</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
-          <div class="classes-grid" id="diagnosticsMethodFolders" style="padding:0 18px 18px">
+        <section class="diagnostics-methods-page" id="diagnosticsMethodsDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button></div>
+          <div class="page-intro">
+            <h2>Каталог методик</h2>
+            <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
+          </div>
+          <div class="classes-grid" id="diagnosticsMethodFolders">
             <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
             </button>
           </div>
-        </details>
+        </section>
         <div class="panel folder-screen" id="diagnosticsMethodScreen" hidden style="margin-bottom:18px;padding:18px">
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Социометрия</span></div>
           <div class="panel-head"><div><h3>Социометрия</h3><p>Готовая методика для изучения межличностных предпочтений и структуры отношений в классе.</p></div></div>
