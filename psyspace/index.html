@@ -180,6 +180,9 @@
     .classes-dropdown > .classes-grid { padding:0 18px 18px; }
     .classes-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
     #classLevelFolders { grid-template-columns:1fr; }
+    .class-level-picker { grid-template-columns:1fr !important; }
+    .class-level-content { grid-column:1 / -1; min-width:0; }
+    .class-level-inner { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
     .student-shortcuts { display:grid; grid-template-columns:1fr; gap:13px; margin:20px 0 24px; }
     .school-students-total { display:flex; align-items:center; gap:14px; margin:16px 0 4px; padding:15px 18px; max-width:360px; background:linear-gradient(120deg,#fff 0%,#f0f8f2 100%); border:1px solid #d9eade; border-radius:15px; box-shadow:0 3px 14px #183d2808; }
     .school-students-total-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:13px; background:#e2f2e7; font-size:21px; }
@@ -198,8 +201,8 @@
     .class-empty-icon { width:54px; height:54px; margin:0 auto 12px; display:grid; place-items:center; border-radius:16px; background:var(--green-soft); color:var(--green); font-size:25px; }
     .class-empty h3 { margin:0 0 7px; font-size:17px; }
     .class-empty p { margin:0; color:var(--muted); font-size:12px; }
-    @media(max-width:1000px) { .classes-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-    @media(max-width:760px) { .classes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .class-card { min-height:112px; padding:13px; } }
+    @media(max-width:1000px) { .classes-grid,.class-level-inner { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:760px) { .classes-grid,.class-level-inner { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .class-card { min-height:112px; padding:13px; } }
     .page-view { display:none; }
     .page-view.active { display:block; }
     /* Заголовочные панели разделов — статичные ориентиры, а не интерактивные карточки. */
@@ -1951,6 +1954,66 @@
     return grade>=1&&grade<=4?"primary":grade>=5&&grade<=9?"middle":grade>=10&&grade<=11?"senior":null;
   }
 
+  function renderCategorizedClassFolders(targetId, items, onChoose, options={}){
+    const target=byId(targetId);
+    if(!target)return;
+    const definitions=[
+      {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
+      {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
+      {key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},
+      {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
+    ];
+    const groups=new Map(definitions.map(item=>[item.key,[]]));
+    (items||[]).forEach(item=>{
+      const level=getClassLevel(item)||"other";
+      groups.get(level).push(item);
+    });
+    const renderLevels=()=>{
+      target.replaceChildren();
+      target.classList.add("class-level-picker");
+      definitions.filter(def=>groups.get(def.key).length).forEach(def=>{
+        const button=document.createElement("button");
+        button.type="button";button.className="class-card";
+        const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=def.icon;
+        const title=document.createElement("strong");title.textContent=def.title;
+        const count=document.createElement("span");count.textContent=groups.get(def.key).length+" "+(options.countLabel||"классов");
+        const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+        button.append(icon,title,count,arrow);
+        button.addEventListener("click",()=>renderLevel(def));
+        target.append(button);
+      });
+      if(!(items||[]).length){
+        const empty=document.createElement("div");empty.className="data-status";
+        empty.textContent=options.emptyText||"Нет доступных классов.";
+        target.append(empty);
+      }
+    };
+    const renderLevel=definition=>{
+      target.replaceChildren();
+      target.classList.remove("class-level-picker");
+      const panel=document.createElement("div");panel.className="class-level-content";
+      const backbar=document.createElement("div");backbar.className="folder-backbar";
+      const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все уровни обучения";
+      back.addEventListener("click",renderLevels);backbar.append(back);
+      const intro=document.createElement("div");intro.className="page-intro";
+      const heading=document.createElement("h2");heading.textContent=definition.title;
+      const description=document.createElement("p");description.textContent=definition.description+" · выберите нужный класс.";
+      intro.append(heading,description);
+      const grid=document.createElement("div");grid.className="class-level-inner";
+      groups.get(definition.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(item=>{
+        const button=document.createElement("button");button.type="button";button.className="class-card";
+        const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=options.classIcon||"📁";
+        const title=document.createElement("strong");title.textContent=item.name;
+        const desc=document.createElement("span");desc.textContent=options.itemDescription?options.itemDescription(item):"Открыть папку класса";
+        const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+        button.append(icon,title,desc,arrow);button.addEventListener("click",()=>onChoose(item));
+        grid.append(button);
+      });
+      panel.append(backbar,intro,grid);target.append(panel);
+    };
+    renderLevels();
+  }
+
   function showClassLevel(level){
     const definition=classLevelDefinitions[level];
     if(!definition)return;
@@ -2280,13 +2343,10 @@
         const entry=grouped.get(id)||{id,name:item.class_name||"Класс",count:0};entry.count++;grouped.set(id,entry);
       });
       if(!grouped.size){const empty=document.createElement("div");empty.className="data-status";empty.textContent="Сейчас нет учащихся с действующими записями индивидуального сопровождения в доступных классах.";wrap.append(empty);return;}
-      [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(item=>{
-        const button=document.createElement("button");button.type="button";button.className="class-card";
-        const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="🤝";
-        const title=document.createElement("strong");title.textContent=item.name;
-        const desc=document.createElement("span");desc.textContent=item.count+" учащ. на сопровождении";
-        const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
-        button.append(icon,title,desc,arrow);button.addEventListener("click",()=>openStudentSupportClass(item,"student-support"));wrap.append(button);
+      renderCategorizedClassFolders("studentSupportClassFolders",[...grouped.values()],item=>openStudentSupportClass(item,"student-support"),{
+        classIcon:"🤝",
+        itemDescription:item=>item.count+" учащ. на сопровождении",
+        emptyText:"Сейчас нет учащихся с действующими записями индивидуального сопровождения в доступных классах."
       });
     }catch(error){setStatus("studentSupportClassFolders",error.status===403?"Нет разрешения на просмотр сопровождения.":"Не удалось загрузить папки сопровождения.");}
   }
@@ -3046,22 +3106,12 @@
   }
 
   function renderWorkClassButtons(targetId, selectId, onChoose) {
-    const target = byId(targetId);
-    const select = byId(selectId);
-    if (!target || !select) return;
-    target.replaceChildren();
-    psyspaceClasses.forEach(item => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "class-card";
-      button.innerHTML = '<span class="class-card-icon">▤</span><strong></strong><span>Открыть папку класса</span><span class="class-card-arrow">↗</span>';
-      button.querySelector("strong").textContent = item.name;
-      button.addEventListener("click", () => {
-        select.value = String(item.id);
-        onChoose(item);
-      });
-      target.append(button);
-    });
+    const select=byId(selectId);
+    if(!byId(targetId)||!select)return;
+    renderCategorizedClassFolders(targetId,psyspaceClasses,item=>{
+      select.value=String(item.id);
+      onChoose(item);
+    },{classIcon:"▤",itemDescription:()=>"Открыть папку класса"});
   }
 
   async function loadSociometryClasses() {
