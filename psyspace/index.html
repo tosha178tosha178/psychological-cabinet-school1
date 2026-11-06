@@ -762,7 +762,7 @@
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
     document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === name));
-    byId("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name];
+    byId("breadcrumb").textContent = "Рабочее пространство / " + pageNames[name] + (name === "class-catalog" && psyspaceSelectedClass ? " / " + psyspaceSelectedClass.name : "");
     byId("sidebar").classList.remove("open");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "students") loadClasses();
@@ -1754,7 +1754,7 @@
     if (!opened) {
       const select=byId(config.select);
       if (select) select.value="";
-      byId("breadcrumb").textContent="Рабочее пространство / "+config.title;
+      if (byId("page-"+section)?.classList.contains("active")) byId("breadcrumb").textContent="Рабочее пространство / "+config.title;
     }
   }
 
@@ -1936,7 +1936,7 @@
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
           folder.append(icon,title,message,makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
           setWorkFolderView(section,true);
-          byId("breadcrumb").textContent="Рабочее пространство / "+({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section])+" / "+item.name;
+          if (byId("page-"+section)?.classList.contains("active")) byId("breadcrumb").textContent="Рабочее пространство / "+({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section])+" / "+item.name;
         };
         renderWorkClassButtons(gridId,selectId,openFolder);
         if(select.value) {
