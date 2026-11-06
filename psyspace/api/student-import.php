@@ -3,6 +3,146 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
 
+
+function psyspace_import_read_xlsx(string $path): array {
+    if (!class_exists('ZipArchive') || !function_exists('simplexml_load_string')) {
+        throw new RuntimeException('xlsx_not_supported');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) throw new RuntimeException('invalid_xlsx');
+
+    $readXml = static function (string $entry) use ($zip): SimpleXMLElement {
+        $stat = $zip->statName($entry);
+        if (!is_array($stat) || (int)($stat['size'] ?? 0) > 10485760) {
+            throw new RuntimeException('invalid_xlsx');
+        }
+        $contents = $zip->getFromName($entry);
+        if (!is_string($contents) || $contents === '') throw new RuntimeException('invalid_xlsx');
+        $xml = simplexml_load_string($contents, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOBLANKS);
+        if (!$xml instanceof SimpleXMLElement) throw new RuntimeException('invalid_xlsx');
+        return $xml;
+    };
+
+    try {
+        $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        $packageRelNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+
+        $sheetEntry = 'xl/worksheets/sheet1.xml';
+        if ($zip->locateName('xl/workbook.xml') !== false &&
+            $zip->locateName('xl/_rels/workbook.xml.rels') !== false) {
+            $workbook = $readXml('xl/workbook.xml');
+            $workbook->registerXPathNamespace('a', $mainNs);
+            $sheets = $workbook->xpath('//a:sheets/a:sheet');
+            if (is_array($sheets) && isset($sheets[0])) {
+                $attrs = $sheets[0]->attributes($relNs);
+                $relationshipId = (string)($attrs['id'] ?? '');
+                $relationships = $readXml('xl/_rels/workbook.xml.rels');
+                $relationships->registerXPathNamespace('p', $packageRelNs);
+                foreach (($relationships->xpath('//p:Relationship') ?: []) as $relationship) {
+                    $ra = $relationship->attributes();
+                    if ((string)($ra['Id'] ?? '') !== $relationshipId) continue;
+                    $target = str_replace('\\', '/', (string)($ra['Target'] ?? ''));
+                    $parts = [];
+                    foreach (explode('/', (str_starts_with($target, '/') ? ltrim($target, '/') : 'xl/' . $target)) as $part) {
+                        if ($part === '' || $part === '.') continue;
+                        if ($part === '..') array_pop($parts);
+                        else $parts[] = $part;
+                    }
+                    $resolved = implode('/', $parts);
+                    if ($resolved !== '') $sheetEntry = $resolved;
+                    break;
+                }
+            }
+        }
+
+        $sharedStrings = [];
+        if ($zip->locateName('xl/sharedStrings.xml') !== false) {
+            $sharedXml = $readXml('xl/sharedStrings.xml');
+            $sharedXml->registerXPathNamespace('a', $mainNs);
+            foreach (($sharedXml->xpath('//a:si') ?: []) as $item) {
+                $item->registerXPathNamespace('a', $mainNs);
+                $pieces = [];
+                foreach (($item->xpath('.//a:t') ?: []) as $textNode) $pieces[] = (string)$textNode;
+                $sharedStrings[] = implode('', $pieces);
+            }
+        }
+
+        $sheet = $readXml($sheetEntry);
+        $sheet->registerXPathNamespace('a', $mainNs);
+        $xmlRows = $sheet->xpath('//a:sheetData/a:row');
+        if (!is_array($xmlRows) || count($xmlRows) < 1 || count($xmlRows) > 2001) {
+            throw new RuntimeException('invalid_xlsx');
+        }
+
+        $rows = [];
+        foreach ($xmlRows as $xmlRow) {
+            $xmlRow->registerXPathNamespace('a', $mainNs);
+            $cells = $xmlRow->xpath('./a:c');
+            $row = [];
+            foreach (($cells ?: []) as $cell) {
+                $attrs = $cell->attributes();
+                $reference = strtoupper((string)($attrs['r'] ?? ''));
+                if (!preg_match('/^([A-Z]+)[0-9]+$/', $reference, $match)) continue;
+                $column = 0;
+                foreach (str_split($match[1]) as $letter) $column = $column * 26 + ord($letter) - 64;
+                $column--;
+                if ($column < 0 || $column > 99) throw new RuntimeException('invalid_xlsx');
+
+                $type = (string)($attrs['t'] ?? '');
+                $cellChildren = $cell->children($mainNs);
+                $value = isset($cellChildren->v) ? (string)$cellChildren->v : '';
+                if ($type === 's') {
+                    $index = (int)$value;
+                    $value = $sharedStrings[$index] ?? '';
+                } elseif ($type === 'inlineStr') {
+                    $inline = $cellChildren->is;
+                    $inlinePieces = [];
+                    if ($inline instanceof SimpleXMLElement) {
+                        $inline->registerXPathNamespace('a', $mainNs);
+                        foreach (($inline->xpath('.//a:t') ?: []) as $textNode) $inlinePieces[] = (string)$textNode;
+                    }
+                    $value = implode('', $inlinePieces);
+                } elseif ($type === 'b') {
+                    $value = $value === '1' ? 'Да' : 'Нет';
+                }
+                $row[$column] = $value;
+            }
+            if ($row) {
+                $maxColumn = max(array_keys($row));
+                if ($maxColumn > 99) throw new RuntimeException('invalid_xlsx');
+                $rows[] = array_map(static fn(int $i): string => (string)($row[$i] ?? ''), range(0, $maxColumn));
+            } else {
+                $rows[] = [''];
+            }
+        }
+        if (!$rows) throw new RuntimeException('invalid_xlsx');
+
+        // Excel stores real date cells as serial numbers. Convert the birth-date column
+        // to the textual date format already accepted by the existing CSV importer.
+        $headerMap = [];
+        foreach ($rows[0] as $index => $header) {
+            $key = mb_strtolower(trim((string)$header), 'UTF-8');
+            $key = preg_replace('/\\s+/u', ' ', $key);
+            if (in_array($key, ['дата рождения', 'birth_date', 'birthdate'], true)) $headerMap['birth_date'] = $index;
+        }
+        if (isset($headerMap['birth_date'])) {
+            $dateColumn = $headerMap['birth_date'];
+            for ($i = 1, $count = count($rows); $i < $count; $i++) {
+                $serial = trim((string)($rows[$i][$dateColumn] ?? ''));
+                if ($serial !== '' && is_numeric($serial) && (float)$serial >= 1 && (float)$serial <= 100000) {
+                    $days = (int)floor((float)$serial);
+                    $date = (new DateTimeImmutable('1899-12-30'))->modify('+' . $days . ' days');
+                    $rows[$i][$dateColumn] = $date->format('d.m.Y');
+                }
+            }
+        }
+        return $rows;
+    } finally {
+        $zip->close();
+    }
+}
+
 function psyspace_import_name_key(string $name): string {
     $name = trim($name);
     if (function_exists('mb_strtolower')) $name = mb_strtolower($name, 'UTF-8');
@@ -32,28 +172,48 @@ try {
         psyspace_json(['ok' => false, 'error' => 'file_required'], 400);
     }
     $file = $_FILES['csv_file'];
+    $extension = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK ||
         !is_uploaded_file((string)$file['tmp_name']) ||
         (int)$file['size'] < 1 || (int)$file['size'] > 5242880 ||
-        strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION)) !== 'csv') {
+        !in_array($extension, ['csv', 'xlsx'], true)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_file'], 400);
     }
 
-    $raw = file_get_contents((string)$file['tmp_name']);
-    if ($raw === false || $raw === '') psyspace_json(['ok' => false, 'error' => 'empty_file'], 400);
-    if (substr($raw, 0, 3) === "\xEF\xBB\xBF") $raw = substr($raw, 3);
-    if (!preg_match('//u', $raw)) {
-        if (!function_exists('iconv')) psyspace_json(['ok' => false, 'error' => 'encoding_not_supported'], 400);
-        $converted = iconv('Windows-1251', 'UTF-8//IGNORE', $raw);
-        if ($converted === false || !preg_match('//u', $converted)) psyspace_json(['ok' => false, 'error' => 'invalid_encoding'], 400);
-        $raw = $converted;
-    }
-
-    $firstLine = strtok($raw, "\r\n");
-    $delimiter = substr_count((string)$firstLine, ';') >= substr_count((string)$firstLine, ',') ? ';' : ',';
     $stream = fopen('php://temp', 'r+');
-    if ($stream === false) throw new RuntimeException('Cannot open CSV stream.');
-    fwrite($stream, $raw);
+    if ($stream === false) throw new RuntimeException('Cannot open import stream.');
+    if ($extension === 'xlsx') {
+        try {
+            $xlsxRows = psyspace_import_read_xlsx((string)$file['tmp_name']);
+        } catch (RuntimeException $xlsxError) {
+            fclose($stream);
+            psyspace_json(['ok' => false, 'error' => $xlsxError->getMessage() === 'xlsx_not_supported' ? 'xlsx_not_supported' : 'invalid_xlsx'], 400);
+        }
+        foreach ($xlsxRows as $xlsxRow) fputcsv($stream, $xlsxRow, ',', '"', '\\');
+        $delimiter = ',';
+    } else {
+        $raw = file_get_contents((string)$file['tmp_name']);
+        if ($raw === false || $raw === '') {
+            fclose($stream);
+            psyspace_json(['ok' => false, 'error' => 'empty_file'], 400);
+        }
+        if (substr($raw, 0, 3) === "\xEF\xBB\xBF") $raw = substr($raw, 3);
+        if (!preg_match('//u', $raw)) {
+            if (!function_exists('iconv')) {
+                fclose($stream);
+                psyspace_json(['ok' => false, 'error' => 'encoding_not_supported'], 400);
+            }
+            $converted = iconv('Windows-1251', 'UTF-8//IGNORE', $raw);
+            if ($converted === false || !preg_match('//u', $converted)) {
+                fclose($stream);
+                psyspace_json(['ok' => false, 'error' => 'invalid_encoding'], 400);
+            }
+            $raw = $converted;
+        }
+        $firstLine = strtok($raw, "\r\n");
+        $delimiter = substr_count((string)$firstLine, ';') >= substr_count((string)$firstLine, ',') ? ';' : ',';
+        fwrite($stream, $raw);
+    }
     rewind($stream);
     $headers = fgetcsv($stream, 0, $delimiter);
     if (!is_array($headers)) {
@@ -242,7 +402,7 @@ try {
             'error' => $total < 1 ? 'empty_roster' : 'invalid_roster',
             'total_rows' => $total,
             'error_rows' => $errors,
-            'message' => 'Состав класса не изменён: исправьте CSV и загрузите его повторно.'
+            'message' => 'Состав класса не изменён: исправьте файл и загрузите его повторно.'
         ], 422);
     }
 
@@ -273,7 +433,7 @@ try {
     );
     $log->execute([
         'user_id' => (int)$user['id'],
-        'source_name' => 'CSV roster update',
+        'source_name' => $extension === 'xlsx' ? 'Excel XLSX roster update' : 'CSV roster update',
         'total_rows' => $total,
         'added_rows' => $added,
         'skipped_rows' => $skipped + $matched,
