@@ -906,6 +906,24 @@
 
 
     @media(min-width:761px){.mobile-menu{display:none}}
+
+    /* Шапка как самостоятельный блок; цепочка навигации больше не отображается */
+    .topbar{
+      margin:12px 18px 0;
+      border:1px solid #cbded0;
+      border-bottom:1px solid #cbded0;
+      border-radius:17px;
+      box-shadow:0 5px 18px rgba(24,61,40,.075),inset 0 1px 0 rgba(255,255,255,.9);
+      position:sticky;
+      top:10px;
+      justify-content:flex-end;
+    }
+    .top-actions{margin-left:auto}
+    @media(max-width:760px){
+      .topbar{margin:8px 8px 0;padding:10px 11px;border-radius:15px;top:7px}
+      .top-actions{margin-left:auto}
+    }
+
 </style>
 </head>
 <body class="auth-pending">
@@ -947,7 +965,7 @@
   <main class="main">
     <header class="topbar">
       <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню">☰</button>
-      <div class="crumb" id="breadcrumb" aria-label="Навигационная цепочка"></div>
+      
       <div class="top-actions">
         <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Найти в PsySpace…" aria-label="Глобальный поиск"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-label="Результаты поиска"></div></div>
         <div class="today" id="today"></div>
