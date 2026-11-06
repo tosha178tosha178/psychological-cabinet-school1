@@ -704,8 +704,11 @@
     .sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
     .sociometry-session-card{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
     .sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
-    .sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f5fbf6,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite}
-    @keyframes sociometryActiveBorder{0%,100%{box-shadow:0 0 0 0 rgba(67,151,91,.12),0 3px 12px rgba(35,95,52,.04)}50%{box-shadow:0 0 0 4px rgba(67,151,91,.13),0 5px 19px rgba(35,115,62,.12)}}
+    .sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite}
+    @keyframes sociometryActiveBorder{
+      0%,100%{box-shadow:0 0 0 1px rgba(67,151,91,.22),0 0 0 3px rgba(67,151,91,.10),0 4px 14px rgba(35,95,52,.08),inset 0 0 0 1px rgba(67,151,91,.12),inset 0 0 10px rgba(67,151,91,.05)}
+      50%{box-shadow:0 0 0 2px rgba(67,151,91,.42),0 0 0 11px rgba(67,151,91,.20),0 7px 25px rgba(35,115,62,.19),inset 0 0 0 2px rgba(67,151,91,.28),inset 0 0 30px rgba(67,151,91,.20)}
+    }
     .sociometry-session-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .sociometry-method-label{color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em}
     .sociometry-session-state{font-size:9px;font-weight:850;letter-spacing:.06em;color:#6e7c71}
@@ -719,7 +722,7 @@
     #sociometrySessionStatus{display:inline-flex;margin-bottom:8px}
     .sociometry-status-active{color:#287647;background:#e8f5eb;border-color:#cce5d2}
     .sociometry-status-complete{color:#69766d;background:#f0f3f0;border-color:#e0e6e1}
-    @media(prefers-reduced-motion:reduce){.sociometry-session-card.is-active{animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.12)}}
+    @media(prefers-reduced-motion:reduce){.sociometry-session-card.is-active{animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,151,91,.10)}}
     #sociometryFolder>.panel-head{padding:0 0 13px;border-bottom:1px solid var(--line)}
     #sociometryFolderTitle{font-size:18px}
     #sociometryResults{padding-top:5px}
