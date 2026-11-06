@@ -698,7 +698,7 @@
       line-height:1.5
     }
     #sociometrySessions .mini-row:hover{border-color:#c5d9c9;background:#fbfdfb}
-    #sociometrySessions{display:flex;flex-direction:column;gap:22px}
+    #sociometrySessions{gap:22px}
     .sociometry-session-group{display:flex;flex-direction:column;gap:11px}
     .sociometry-session-group-title{margin:0;color:#344b3a;font-size:14px;font-weight:800}
     .sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
@@ -1679,7 +1679,7 @@
           const sessionResults=[];for(let offset=0;offset<classes.length;offset+=5){const batch=await Promise.allSettled(classes.slice(offset,offset+5).map(item=>apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(item.id)).then(d=>({item,sessions:d.sessions||[]}))));sessionResults.push(...batch);}
           sessionResults.forEach(result=>{if(result.status!=="fulfilled")return;result.value.sessions.filter(x=>(x.title||"").toLocaleLowerCase("ru").includes(normalized)).forEach(session=>{
             results.push({type:"session",title:session.title,description:"Тестирование · "+result.value.item.name,action:async()=>{
-              showPage("diagnostics");byId("sociometryClass").value=String(result.value.item.id);await loadSociometryFolder();setDiagnosticsFolderView(true);setDiagnosticsMethodFolderView(true);await loadSociometryResults(Number(result.value.item.id),Number(session.id));
+              showPage("diagnostics");byId("sociometryClass").value=String(result.value.item.id);await loadSociometryFolder();setDiagnosticsFolderView(true);setDiagnosticsMethodFolderView(true);const sessionItem=sociometrySessionCache.find(item=>Number(item.id)===Number(session.id));if(sessionItem)openSociometrySessionDetail(Number(result.value.item.id),sessionItem);await loadSociometryResults(Number(result.value.item.id),Number(session.id));
             }});
           });});
         }
@@ -3327,6 +3327,8 @@
     }
   }
 
+  let sociometrySessionCache=[];
+
   function formatSociometryStartDate(value) {
     if (!value) return "Дата начала не указана";
     const date = new Date(String(value).replace(" ","T"));
@@ -3363,14 +3365,14 @@
           try{
             await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
             const link=new URL("sociometry.html",location.href);link.searchParams.set("token",item.public_token);
-            await loadSociometryFolder();openSociometryQr(link.href,item.title,Number(item.id),classId);
+            await loadSociometryFolder();setDiagnosticsMethodFolderView(true);openSociometryQr(link.href,item.title,Number(item.id),classId);
           }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
         });
       }
       addAction("Перевыпустить ссылку",()=>copySociometryLink(classId,Number(item.id)));
       addAction("Завершить тестирование",async()=>{
         if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
-        try{await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id)})});await loadSociometryFolder();}
+        try{await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id)})});await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}
         catch(e){alert("Не удалось завершить тестирование.");}
       },"danger-btn");
     }
@@ -3389,6 +3391,7 @@
       const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId));
       const wrap=byId("sociometrySessions");wrap.replaceChildren();
       const sessions=data.sessions||[];
+      sociometrySessionCache=sessions;
       const active=sessions.filter(item=>item.status==="open").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
       const completed=sessions.filter(item=>item.status!=="open").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
       const makeSection=(title,items,isActive)=>{
