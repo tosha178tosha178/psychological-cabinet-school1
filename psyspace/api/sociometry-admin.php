@@ -76,9 +76,9 @@ try{
    $stmt=$pdo->prepare('SELECT id,class_id,title,status,created_at,expires_at FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$stmt->fetch();
    if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
-   if(!$canManageSociometry && $session['status']!=='closed'){
-    psyspace_json(['ok'=>false,'error'=>'results_not_final'],403);
-   }
+   // Просмотр результатов текущего тестирования разрешён всем сотрудникам
+   // с diagnostics.view и доступом к этому классу. Управляющие действия
+   // (QR, PIN, подключения и закрытие) ниже по-прежнему требуют diagnostics.manage.
    $responses=$pdo->prepare('SELECT r.id,r.student_id,s.display_name,r.submitted_at FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY s.display_name');
    $responses->execute(['id'=>(int)$sessionId]);$rows=$responses->fetchAll();
    $choices=$pdo->prepare('SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name');
@@ -100,7 +100,9 @@ try{
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
   }
-  $sessionFilter=!$canManageSociometry ? " AND d.status='closed'" : '';
+  // Классный руководитель видит и текущие, и завершённые тестирования.
+  // Секретный public_token ниже всё равно удаляется для пользователей без manage.
+  $sessionFilter='';
   $stmt=$pdo->prepare('SELECT d.id,d.title,d.status,d.created_at,d.expires_at,d.connections_open,CASE WHEN d.status=\'open\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM sociometry_sessions d WHERE d.class_id=:class_id'.$sessionFilter.' ORDER BY d.id DESC');
   $stmt->execute(['class_id'=>(int)$classId]);$sessions=$stmt->fetchAll();
   if(!$canManageSociometry){
