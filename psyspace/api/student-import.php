@@ -82,6 +82,7 @@ try {
     $skipped = 0;
     $errors = 0;
     $seenKeys = [];
+    $presentKeys = [];
     $addedNames = [];
     $pdo->beginTransaction();
 
@@ -146,6 +147,7 @@ try {
             $errors++;
             continue;
         }
+        $presentKeys[$nameKey] = true;
 
         $birthDate = isset($map['birth_date']) ? trim((string)($row[$map['birth_date']] ?? '')) : '';
         if ($birthDate !== '') {
@@ -227,7 +229,7 @@ try {
 
     $missingNames = [];
     foreach ($originalRoster as $studentId => $displayName) {
-        if (!isset($seenKeys[psyspace_import_name_key($displayName)])) {
+        if (!isset($presentKeys[psyspace_import_name_key($displayName)])) {
             $missingNames[] = $displayName;
         }
     }
