@@ -845,7 +845,13 @@
       .folder-backbar .secondary-btn:hover{transform:none}
     }
 
-  </style>
+  
+    /* Единый формат внутренних страниц разделов */
+    .diagnostics-classes-page,.work-classes-page{background:transparent;border:0;box-shadow:none;overflow:visible;margin:0;padding:0}
+    .diagnostics-classes-page>.page-intro,.work-classes-page>.page-intro{margin:0 0 16px}
+    .diagnostics-classes-page>.classes-grid,.work-classes-page>.classes-grid{margin:0}
+    .diagnostics-classes-page>.data-status{margin-top:12px}
+</style>
 </head>
 <body class="auth-pending">
 <div class="app">
@@ -1068,9 +1074,9 @@
           </form>
           <div id="sociometryCreatedLink" class="mini-list" aria-live="polite"></div>
         </div>
-        <details class="classes-dropdown" id="diagnosticsClassesDropdown" hidden>
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsClasses" type="button">← Психодиагностика</button><span class="folder-context">Классные папки</span></div>
-          <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённых тестирований.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="diagnosticsClassCount">—</span><span class="classes-dropdown-chevron" aria-hidden="true">⌄</span></span></summary>
+        <section class="diagnostics-classes-page" id="diagnosticsClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsClasses" type="button">← Психодиагностика</button></div>
+          <div class="page-intro"><h2>Классные папки</h2><p>Здесь собраны результаты проведённых психодиагностических тестирований по классам.</p><span class="muted-tag" id="diagnosticsClassCount">—</span></div>
           <select id="sociometryClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select>
           <div class="classes-grid" id="diagnosticsClassFolders" style="padding:0 18px 18px"></div>
           <div id="sociometryStatus" class="data-status">Выберите класс, чтобы просмотреть результаты.</div>
@@ -1088,9 +1094,9 @@
         <div class="classes-grid direction-entry-grid" id="consultationsLanding">
           <button class="class-card direction-card direction-card--consultations" id="openConsultationsFolders" type="button"><span class="class-card-icon">☏</span><strong>Журнал консультаций</strong><span>Классные папки и результаты консультационной работы</span><span class="class-card-arrow">↗</span></button>
         </div>
-        <details class="classes-dropdown" id="consultationsClassesDropdown" hidden>
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromConsultationsFolders" type="button">← Консультирование</button><span class="folder-context">Журнал консультаций</span></div>
-          <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Только результаты проведённой консультационной работы.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="consultationsClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
+        <section class="work-classes-page" id="consultationsClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromConsultationsFolders" type="button">← Консультирование</button></div>
+          <div class="page-intro"><h2>Классные папки</h2><p>Здесь собраны результаты индивидуальной и групповой консультационной работы по классам.</p><span class="muted-tag" id="consultationsClassCount">—</span></div>
           <select id="consultationsClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="consultationsClassFolders" style="padding:0 18px 18px"></div>
           <div id="consultationsFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">▤</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты консультаций.</p></div>
         </details>
@@ -1101,9 +1107,9 @@
         <div class="classes-grid direction-entry-grid" id="developmentLanding">
           <button class="class-card direction-card direction-card--development" id="openDevelopmentFolders" type="button"><span class="class-card-icon">✳</span><strong>Классные папки</strong><span>Результаты индивидуальных и групповых занятий</span><span class="class-card-arrow">↗</span></button>
         </div>
-        <details class="classes-dropdown" id="developmentClassesDropdown" hidden>
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromDevelopmentFolders" type="button">← Коррекционно-развивающая работа</button><span class="folder-context">Классные папки</span></div>
-          <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги коррекционно-развивающей работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="developmentClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
+        <section class="work-classes-page" id="developmentClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDevelopmentFolders" type="button">← Коррекционно-развивающая работа</button></div>
+          <div class="page-intro"><h2>Классные папки</h2><p>Здесь собраны итоги коррекционно-развивающей работы и проведённых занятий по классам.</p><span class="muted-tag" id="developmentClassCount">—</span></div>
           <select id="developmentClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="developmentClassFolders" style="padding:0 18px 18px"></div>
           <div id="developmentFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">♧</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты проведённых занятий.</p></div>
         </details>
@@ -1114,9 +1120,9 @@
         <div class="classes-grid direction-entry-grid" id="preventionLanding">
           <button class="class-card direction-card direction-card--prevention" id="openPreventionFolders" type="button"><span class="class-card-icon">♡</span><strong>Классные папки</strong><span>Результаты профилактической работы по классам</span><span class="class-card-arrow">↗</span></button>
         </div>
-        <details class="classes-dropdown" id="preventionClassesDropdown" hidden>
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromPreventionFolders" type="button">← Профилактическая работа</button><span class="folder-context">Классные папки</span></div>
-          <summary class="classes-dropdown-summary"><span class="classes-dropdown-title"><strong>Классные папки</strong><small>Итоги профилактической работы по классам.</small></span><span class="classes-dropdown-meta"><span class="muted-tag" id="preventionClassCount">—</span><span class="classes-dropdown-chevron">⌄</span></span></summary>
+        <section class="work-classes-page" id="preventionClassesDropdown" hidden>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromPreventionFolders" type="button">← Профилактическая работа</button></div>
+          <div class="page-intro"><h2>Классные папки</h2><p>Здесь собраны результаты проведённых профилактических мероприятий по классам.</p><span class="muted-tag" id="preventionClassCount">—</span></div>
           <select id="preventionClass" hidden aria-hidden="true"><option value="">Выберите класс</option></select><div class="classes-grid" id="preventionClassFolders" style="padding:0 18px 18px"></div>
           <div id="preventionFolder" class="class-empty folder-screen" hidden><div class="class-empty-icon">◇</div><h3>Выберите класс</h3><p>Здесь будут отображаться сохранённые результаты профилактических мероприятий.</p></div>
         </details>
