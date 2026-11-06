@@ -1529,8 +1529,10 @@
 
   async function initializePsyspaceAuth() {
     try {
-      const accessPromise = fetch("api/my-access.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
-      const response = await fetch("api/auth/me.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
+      const [response,accessResponse] = await Promise.all([
+        fetch("api/auth/me.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}}),
+        fetch("api/my-access.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}})
+      ]);
       const data = await response.json();
       if (!response.ok || !data.ok || !data.user) {
         window.location.replace("login.html?reason=session");
@@ -1539,7 +1541,6 @@
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
-      const accessResponse = await accessPromise;
       const access = await accessResponse.json();
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {permissions:access.permissions || [],class_ids:access.class_ids || []};
@@ -2524,6 +2525,7 @@
       byId("diagnosticsFolderContext").textContent=selected ? "Папка класса "+selected.name : "";
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Классные папки",onClick:()=>{byId("sociometryFolder").hidden=true;setDiagnosticsFolderView(false);}},{label:selected ? selected.name : "Класс"}]);
     } else {
+      savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Классные папки"}]);
     }
@@ -2701,7 +2703,7 @@
           savePsyspaceRoute({page:section,view:"work-folder",classId:Number(item.id)});
           const folder=byId(folderId);
           folder.replaceChildren();
-          folder.append(makeFolderBackButton(()=>setWorkFolderView(section,false)));
+          folder.append(makeFolderBackButton(()=>{savePsyspaceRoute({page:section,view:"folders",classId:null});setWorkFolderView(section,false);}));
           const icon=document.createElement("div"); icon.className="class-empty-icon"; icon.textContent="▤";
           const title=document.createElement("h3"); title.textContent="Папка класса "+item.name;
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
