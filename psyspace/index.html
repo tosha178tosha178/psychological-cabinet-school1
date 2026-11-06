@@ -1018,16 +1018,10 @@
             remove.addEventListener("click",async event => {
               event.stopPropagation();
               if (!confirm("ВНИМАНИЕ! Безвозвратно удалить учащегося «" + student.display_name + "»? Будут удалены его карточка, контакты, сопровождение, история, PIN-коды, ответы и выборы в социометрии. Само тестирование и данные остальных учащихся сохранятся. Отменить это действие будет невозможно.")) return;
-              const typedName = prompt("Для подтверждения введите ФИО учащегося полностью:\n" + student.display_name);
-              if (typedName !== student.display_name) {
-                if (typedName !== null) alert("ФИО не совпадает. Удаление отменено.");
-                return;
-              }
               remove.disabled = true;
               try {
                 await apiRequest("api/student-delete.php",{method:"POST",body:JSON.stringify({
-                  student_id:Number(student.id),
-                  confirm_name:typedName
+                  student_id:Number(student.id)
                 })});
                 await loadStudents();
                 alert("Запись учащегося и связанные с ним данные удалены безвозвратно.");
