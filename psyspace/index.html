@@ -1983,7 +1983,6 @@
     byId("studentSupportSearch").value="";
     showPage("student-support-class");
     savePsyspaceRoute({page:"student-support-class",view:"class",classId:Number(classItem.id),returnPage:psyspaceSupportReturnPage});
-    loadStudentSupportCatalog();
   }
   byId("backFromStudentSupportClass").addEventListener("click",()=>{
     if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass)showPage("class-workspace");
@@ -2050,12 +2049,15 @@
         dates:[item.start_date,item.end_date].filter(Boolean).join(" — ") || "—",
         request_label:item.request_type || "Не указан"
       }));
-      catalogTable("studentSupportWrap",[
-        {label:"ФИО учащегося",key:"display_name"},
-        {label:"Запрос",key:"request_label"},
-        {label:"Статус",key:"status_label"},
-        {label:"Период",key:"dates"}
-      ],rows,psyspaceCurrentUser?.role==="class_teacher"?null:openStudentFromCatalog);
+      const supportHeaders=psyspaceCurrentUser?.role==="class_teacher"
+        ? [{label:"ФИО учащегося",key:"display_name"}]
+        : [
+          {label:"ФИО учащегося",key:"display_name"},
+          {label:"Запрос",key:"request_label"},
+          {label:"Статус",key:"status_label"},
+          {label:"Период",key:"dates"}
+        ];
+      catalogTable("studentSupportWrap",supportHeaders,rows, null);
     } catch (error) {
       setStatus("studentSupportWrap",error.status === 403 ? "Нет разрешения на просмотр сопровождения." : "Не удалось загрузить список сопровождения.");
     }
