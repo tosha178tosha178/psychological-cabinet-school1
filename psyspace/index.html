@@ -177,7 +177,7 @@
     .classes-dropdown[open] .classes-dropdown-chevron { transform:rotate(180deg); }
     .classes-dropdown > .classes-grid { padding:0 18px 18px; }
     .classes-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
-    .student-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin:20px 0 24px; }
+    .student-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; margin:20px 0 24px; }
     .student-shortcuts .class-card { min-height:108px; cursor:pointer; }
     @media(max-width:900px){.student-shortcuts{grid-template-columns:1fr}}
     .class-card { position:relative; min-height:126px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:17px; text-align:left; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #183d2808; transition:border-color .18s,transform .18s,box-shadow .18s; }
@@ -1510,7 +1510,7 @@
       try{
         const [cd,sd]=await Promise.all([apiRequest("api/classes-list.php"),apiRequest("api/students-list.php?q="+encodeURIComponent(query))]);
         const classes=cd.classes||[];psyspaceClasses=classes;
-        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть каталог учащихся",action:()=>openClassWorkspace(item)}));
+        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть рабочее пространство класса",action:()=>openClassWorkspace(item)}));
         (sd.students||[]).slice(0,12).forEach(student=>{
           const cl=classes.find(x=>Number(x.id)===Number(student.class_id));
           results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||cl?.name||"класс"),action:()=>{
