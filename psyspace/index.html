@@ -1090,20 +1090,28 @@
       <section class="page-view" id="page-students">
         <div class="page-intro"><h2>Учащиеся и психологическое сопровождение</h2><p>Защищённый раздел для работы с каталогом учащихся, индивидуальным сопровождением и историей обучения.</p></div>
         <div class="student-shortcuts" aria-label="Разделы работы с учащимися">
-          <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">👥</span><strong>Список учащихся МБОУ «СОШ № 1»</strong><span>Назначенные классы и списки учащихся</span><span class="class-card-arrow">↗</span></button>
-          <button class="class-card" type="button" data-page="student-cards"><span class="class-card-icon">▤</span><strong>Карточки учащихся</strong><span>Общий каталог и поиск по всем доступным классам</span><span class="class-card-arrow">↗</span></button>
-          <button class="class-card" type="button" data-page="student-support"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Учащиеся с действующими запросами и планами работы</span><span class="class-card-arrow">↗</span></button>
-          <button class="class-card" type="button" data-page="student-archive"><span class="class-card-icon">▣</span><strong>Архив учащихся</strong><span>Завершённые записи и история зачисления</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">👥</span><strong>Выбрать класс</strong><span>Открыть рабочее пространство выбранного класса</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" type="button" data-page="student-support"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Сопровождение учащихся всех доступных классов</span><span class="class-card-arrow">↗</span></button>
         </div>
       </section>
       <section class="page-view" id="page-class-list">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← К разделу «Учащиеся и сопровождение»</button></div>
-        <div class="page-intro"><h2>Список учащихся МБОУ «СОШ № 1»</h2><p>Выберите назначенный вам класс, чтобы открыть список учащихся и работать с их карточками.</p></div>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
+        <div class="page-intro"><h2>Выбрать класс</h2><p>Выберите класс, чтобы открыть его рабочее пространство и доступные разделы.</p></div>
         <div class="notice" id="classAccessNotice">Загружаем назначенные классы…</div>
         <div class="classes-grid" id="classesGrid"></div>
       </section>
+      <section class="page-view" id="page-class-workspace">
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-list">← Выбрать класс</button></div>
+        <div class="page-intro"><h2 id="classWorkspaceTitle">Рабочее пространство класса</h2><p>Все разделы ниже относятся только к выбранному классу.</p></div>
+        <div class="classes-grid class-workspace-grid" id="classWorkspaceFolders">
+          <button class="class-card" id="openClassStudentList" type="button"><span class="class-card-icon">👥</span><strong>Список учеников</strong><span>Активный состав выбранного класса</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" id="openClassStudentCards" type="button"><span class="class-card-icon">▤</span><strong>Карточки учащихся</strong><span>Индивидуальные карточки выбранного класса</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" id="openClassStudentSupport" type="button"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Учащиеся этого класса на сопровождении</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" id="openClassStudentArchive" type="button"><span class="class-card-icon">▣</span><strong>Архив учащихся</strong><span>Архивные записи выбранного класса</span><span class="class-card-arrow">↗</span></button>
+        </div>
+      </section>
       <section class="page-view" id="page-class-catalog">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-list">← К списку классов</button></div>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-workspace" id="backToClassWorkspaceFromCatalog">← Класс</button></div>
         <div class="page-intro"><h2 id="currentClassTitle">Каталог класса</h2><p>Список активных учащихся в выбранном классе. Данные загружаются с сервера после проверки прав.</p></div>
         <div class="data-toolbar">
           <input class="search" id="studentSearch" placeholder="Поиск по ФИО…" aria-label="Поиск учащихся">
@@ -1118,20 +1126,25 @@
         <div class="data-table-wrap" id="studentsTableWrap"><div class="data-status" id="studentsListStatus">Выберите класс.</div></div>
       </section>
       <section class="page-view" id="page-student-cards">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← К разделу «Учащиеся»</button></div>
-        <div class="page-intro"><h2>Карточки учащихся</h2><p>Общий защищённый каталог учащихся всех классов, доступных вашей учётной записи.</p></div>
-        <form class="data-toolbar" id="studentCardsSearchForm"><input class="search" id="studentCardsSearch" placeholder="Поиск по ФИО или классу…" aria-label="Поиск в каталоге учащихся"><button class="secondary-btn" type="submit">Найти</button></form>
-        <div class="data-table-wrap" id="studentCardsWrap"><div class="data-status">Загружаем каталог…</div></div>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-workspace" id="backToClassWorkspaceFromCards">← Класс</button></div>
+        <div class="page-intro"><h2 id="studentCardsTitle">Карточки учащихся</h2><p>Индивидуальные карточки учащихся только выбранного класса.</p></div>
+        <form class="data-toolbar" id="studentCardsSearchForm"><input class="search" id="studentCardsSearch" placeholder="Поиск по ФИО…" aria-label="Поиск в карточках учащихся"><button class="secondary-btn" type="submit">Найти</button></form>
+        <div class="data-table-wrap" id="studentCardsWrap"><div class="data-status">Загружаем карточки…</div></div>
       </section>
       <section class="page-view" id="page-student-support">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← К разделу «Учащиеся»</button></div>
-        <div class="page-intro"><h2>Учащиеся на индивидуальном сопровождении</h2><p>Текущие запросы со статусом «Новый» или «В работе». История и детали доступны в карточке учащегося.</p></div>
-        <form class="data-toolbar" id="studentSupportSearchForm"><input class="search" id="studentSupportSearch" placeholder="Поиск по ФИО, классу или запросу…" aria-label="Поиск учащихся на сопровождении"><button class="secondary-btn" type="submit">Найти</button></form>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
+        <div class="page-intro"><h2>Индивидуальное сопровождение</h2><p>Выберите класс, чтобы посмотреть учащихся, находящихся на индивидуальном сопровождении. Отображаются только классы, к которым у вас есть доступ.</p></div>
+        <div class="classes-grid" id="studentSupportClassFolders"><div class="data-status">Загружаем классы…</div></div>
+      </section>
+      <section class="page-view" id="page-student-support-class">
+        <div class="folder-backbar"><button class="secondary-btn" type="button" id="backFromStudentSupportClass">← Назад</button></div>
+        <div class="page-intro"><h2 id="studentSupportClassTitle">Индивидуальное сопровождение</h2><p>Учащиеся выбранного класса с действующими запросами со статусом «Новый» или «В работе».</p></div>
+        <form class="data-toolbar" id="studentSupportSearchForm"><input class="search" id="studentSupportSearch" placeholder="Поиск по ФИО или запросу…" aria-label="Поиск учащихся на сопровождении"><button class="secondary-btn" type="submit">Найти</button></form>
         <div class="data-table-wrap" id="studentSupportWrap"><div class="data-status">Загружаем список…</div></div>
       </section>
       <section class="page-view" id="page-student-archive">
-        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← К разделу «Учащиеся»</button></div>
-        <div class="page-intro"><h2>Архив учащихся</h2><p>Архивные записи не удаляются: сохраняется история класса и дата завершения обучения в текущем каталоге.</p></div>
+        <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="class-workspace" id="backToClassWorkspaceFromArchive">← Класс</button></div>
+        <div class="page-intro"><h2 id="studentArchiveTitle">Архив учащихся</h2><p>Архивные записи выбранного класса не удаляются: сохраняется история обучения и дата завершения.</p></div>
         <form class="data-toolbar" id="studentArchiveSearchForm"><input class="search" id="studentArchiveSearch" placeholder="Поиск по ФИО или классу…" aria-label="Поиск в архиве учащихся"><button class="secondary-btn" type="submit">Найти</button></form>
         <div class="data-table-wrap" id="studentArchiveWrap"><div class="data-status">Загружаем архив…</div></div>
       </section>
@@ -1348,8 +1361,8 @@
 <script>
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
-    "class-list":"Список учащихся МБОУ «СОШ № 1»", "class-catalog":"Каталог класса", "student-cards":"Карточки учащихся",
-    "student-support":"Учащиеся на индивидуальном сопровождении", "student-archive":"Архив учащихся",
+    "class-list":"Выбрать класс", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
+    "student-support":"Индивидуальное сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
     diagnostics:"Психодиагностика", consultations:"Консультирование",
     development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
@@ -1366,7 +1379,8 @@
 
   const byId = id => document.getElementById(id);
 
-  const breadcrumbParents={"class-list":"students","class-catalog":"class-list","student-cards":"students","student-support":"students","student-archive":"students"};
+  const breadcrumbParents={"class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
+  let psyspaceSupportReturnPage="student-support";
   let psyspaceRecentKey="psyspace_recent_navigation",psyspaceRecentItems=[];
   let psyspaceRouteKey="psyspace_route";
   function savePsyspaceRoute(patch={}){
@@ -1386,11 +1400,18 @@
     const route=readPsyspaceRoute();
     if(!route||!pageNames[route.page])return;
     const allowed=route.page;
-    if(allowed==="class-catalog"){
+    if(["class-workspace","class-catalog","student-cards","student-archive","student-support-class"].includes(allowed)){
       showPage("students");
       await loadClasses();
       const selected=psyspaceClasses.find(item=>Number(item.id)===Number(route.classId));
-      if(selected)openClassCatalog(selected);
+      if(selected){
+        psyspaceSelectedClass=selected;
+        if(allowed==="class-workspace")openClassWorkspace(selected);
+        else if(allowed==="class-catalog")openClassCatalog(selected);
+        else if(allowed==="student-cards")showPage("student-cards");
+        else if(allowed==="student-archive")showPage("student-archive");
+        else openStudentSupportClass(selected,route.returnPage==="class-workspace"?"class-workspace":"student-support");
+      }
       return;
     }
     showPage(allowed);
@@ -1429,7 +1450,11 @@
   function renderPageBreadcrumb(name){
     const parent=breadcrumbParents[name],parts=[{label:"Рабочее пространство",page:"home"}];
     if(parent)parts.push({label:pageNames[parent],page:parent});
-    parts.push({label:name==="class-catalog"&&psyspaceSelectedClass?psyspaceSelectedClass.name:pageNames[name]});renderBreadcrumb(parts);
+    if(name==="class-workspace"&&psyspaceSelectedClass)parts.push({label:psyspaceSelectedClass.name});
+    else if(["class-catalog","student-cards","student-archive"].includes(name)&&psyspaceSelectedClass){parts.push({label:psyspaceSelectedClass.name,page:"class-workspace"});parts.push({label:pageNames[name]});}
+    else if(name==="student-support-class"&&psyspaceSelectedClass){parts.push({label:psyspaceSupportReturnPage==="class-workspace"?"Класс "+psyspaceSelectedClass.name:"Индивидуальное сопровождение",page:psyspaceSupportReturnPage});parts.push({label:"Сопровождение · "+psyspaceSelectedClass.name});}
+    else parts.push({label:pageNames[name]});
+    renderBreadcrumb(parts);
   }
   function saveRecentNavigation(item){
     if(!item||!item.label)return;const safe={page:item.page,label:String(item.label).slice(0,120),kind:item.kind||"page",classId:item.classId?Number(item.classId):null};
@@ -1443,7 +1468,7 @@
       const ic=document.createElement("span");ic.className="recent-item-icon";ic.textContent=item.kind==="class"?"👥":"↗";
       const body=document.createElement("span"),title=document.createElement("strong"),sub=document.createElement("small");
       title.textContent=item.label;sub.textContent=item.kind==="class"?"Класс · каталог учащихся":"Раздел Психологический кабинет МБОУ СОШ 1";body.append(title,sub);b.append(ic,body);
-      b.addEventListener("click",async()=>{if(item.kind==="class"){if(!canSearchStudents())return;try{const d=await apiRequest("api/classes-list.php");psyspaceClasses=d.classes||[];const found=psyspaceClasses.find(x=>Number(x.id)===Number(item.classId));if(found)openClassCatalog(found);else showPage("students");}catch(e){showPage("students");}}else showPage(item.page);});wrap.append(b);
+      b.addEventListener("click",async()=>{if(item.kind==="class"){if(!canSearchStudents())return;try{const d=await apiRequest("api/classes-list.php");psyspaceClasses=d.classes||[];const found=psyspaceClasses.find(x=>Number(x.id)===Number(item.classId));if(found)openClassWorkspace(found);else showPage("students");}catch(e){showPage("students");}}else showPage(item.page);});wrap.append(b);
     });
   }
   function initializeRecentNavigation(){
@@ -1481,7 +1506,7 @@
       try{
         const [cd,sd]=await Promise.all([apiRequest("api/classes-list.php"),apiRequest("api/students-list.php?q="+encodeURIComponent(query))]);
         const classes=cd.classes||[];psyspaceClasses=classes;
-        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть каталог учащихся",action:()=>openClassCatalog(item)}));
+        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть каталог учащихся",action:()=>openClassWorkspace(item)}));
         (sd.students||[]).slice(0,12).forEach(student=>{
           const cl=classes.find(x=>Number(x.id)===Number(student.class_id));
           results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||cl?.name||"класс"),action:()=>{
@@ -1536,11 +1561,11 @@
   function showPage(name) {
     if (!pageNames[name]) return;
     if (name === "audit" && !hasPermission("audit.view")) return;
-    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","students","class-list","class-catalog","diagnostics"].includes(name)) return;
+    if (psyspaceCurrentUser?.role === "class_teacher" && !["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics"].includes(name)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
-    if (["students","class-list","class-catalog","student-cards","student-support","student-archive"].includes(name) && !hasPermission("students.view")) return;
-    if (["students","class-list","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
-    if (name === "student-support" && !hasPermission("support.view")) return;
+    if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
+    if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
+    if (["student-support","student-support-class"].includes(name) && !hasPermission("support.view")) return;
     if (name === "student-archive" && !hasPermission("students.archive")) return;
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
@@ -1554,8 +1579,9 @@
     byId("mobileMenu").setAttribute("aria-expanded","false");
     window.scrollTo({top:0, behavior:"smooth"});
     if (name === "class-list") loadClasses();
+    if (name === "student-support") loadStudentSupportFolders();
     if (name === "student-cards") loadStudentCards();
-    if (name === "student-support") loadStudentSupportCatalog();
+    if (name === "student-support-class") loadStudentSupportCatalog();
     if (name === "student-archive") loadStudentArchiveCatalog();
     if (name === "settings") loadAdminPanel();
     if (name === "audit") loadAudit("auditPageList");
@@ -1659,9 +1685,9 @@
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
     const auditNav = document.querySelector('.nav button[data-page="audit"]');
     if (auditNav) auditNav.hidden = !hasPermission("audit.view");
-    document.querySelectorAll('.student-shortcuts [data-page="student-cards"]').forEach(el => el.hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view")));
-    document.querySelectorAll('.student-shortcuts [data-page="student-support"]').forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("support.view")));
-    document.querySelectorAll('.student-shortcuts [data-page="student-archive"]').forEach(el => el.hidden = !(hasPermission("students.view") && hasPermission("students.archive")));
+    byId("openClassStudentCards").hidden = isClassTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
+    byId("openClassStudentSupport").hidden = !(hasPermission("students.view") && hasPermission("support.view"));
+    byId("openClassStudentArchive").hidden = !(hasPermission("students.view") && hasPermission("students.archive"));
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
@@ -1756,12 +1782,12 @@
         const title = document.createElement("strong");
         title.textContent = item.name;
         const desc = document.createElement("span");
-        desc.textContent = "Открыть каталог класса";
+        desc.textContent = "Открыть рабочее пространство класса";
         const arrow = document.createElement("span");
         arrow.className = "class-card-arrow";
         arrow.textContent = "↗";
         button.append(icon,title,desc,arrow);
-        button.addEventListener("click",() => openClassCatalog(item));
+        button.addEventListener("click",() => openClassWorkspace(item));
         grid.append(button);
       });
     } catch (error) {
@@ -1769,11 +1795,28 @@
     }
   }
 
+  function openClassWorkspace(classItem) {
+    psyspaceSelectedClass=classItem;
+    saveRecentNavigation({page:"class-workspace",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
+    byId("classWorkspaceTitle").textContent="Класс "+classItem.name;
+    byId("backToClassWorkspaceFromCatalog").textContent="← "+classItem.name;
+    byId("backToClassWorkspaceFromCards").textContent="← "+classItem.name;
+    byId("backToClassWorkspaceFromArchive").textContent="← "+classItem.name;
+    byId("currentClassTitle").textContent="Класс "+classItem.name+" · список учеников";
+    byId("studentCardsTitle").textContent="Карточки учащихся · "+classItem.name;
+    byId("studentArchiveTitle").textContent="Архив учащихся · "+classItem.name;
+    byId("studentSearch").value="";
+    byId("studentCardsSearch").value="";
+    byId("studentArchiveSearch").value="";
+    applyAccessUI();
+    showPage("class-workspace");
+    savePsyspaceRoute({page:"class-workspace",view:"class",classId:Number(classItem.id)});
+  }
   function openClassCatalog(classItem) {
-    psyspaceSelectedClass = classItem;
-    saveRecentNavigation({page:"class-catalog",label:"Класс "+classItem.name,kind:"class",classId:classItem.id});
-    byId("currentClassTitle").textContent = "Класс " + classItem.name;
-    byId("studentSearch").value = "";
+    psyspaceSelectedClass=classItem;
+    byId("currentClassTitle").textContent="Класс "+classItem.name+" · список учеников";
+    byId("backToClassWorkspaceFromCatalog").textContent="← "+classItem.name;
+    byId("studentSearch").value="";
     showPage("class-catalog");
     savePsyspaceRoute({page:"class-catalog",view:"class",classId:Number(classItem.id)});
   }
@@ -1928,6 +1971,24 @@
     wrap.append(table);
   }
 
+  byId("openClassStudentList").addEventListener("click",()=>{if(psyspaceSelectedClass)openClassCatalog(psyspaceSelectedClass);});
+  byId("openClassStudentCards").addEventListener("click",()=>{if(!psyspaceSelectedClass)return;byId("studentCardsSearch").value="";showPage("student-cards");savePsyspaceRoute({page:"student-cards",view:"class",classId:Number(psyspaceSelectedClass.id)});});
+  byId("openClassStudentSupport").addEventListener("click",()=>{if(psyspaceSelectedClass)openStudentSupportClass(psyspaceSelectedClass,"class-workspace");});
+  byId("openClassStudentArchive").addEventListener("click",()=>{if(!psyspaceSelectedClass)return;byId("studentArchiveSearch").value="";showPage("student-archive");savePsyspaceRoute({page:"student-archive",view:"class",classId:Number(psyspaceSelectedClass.id)});});
+  function openStudentSupportClass(classItem,returnPage){
+    psyspaceSelectedClass=classItem;
+    psyspaceSupportReturnPage=returnPage==="class-workspace"?"class-workspace":"student-support";
+    byId("studentSupportClassTitle").textContent="Индивидуальное сопровождение · "+classItem.name;
+    byId("backFromStudentSupportClass").textContent=psyspaceSupportReturnPage==="class-workspace"?"← "+classItem.name:"← Индивидуальное сопровождение";
+    byId("studentSupportSearch").value="";
+    showPage("student-support-class");
+    savePsyspaceRoute({page:"student-support-class",view:"class",classId:Number(classItem.id),returnPage:psyspaceSupportReturnPage});
+    loadStudentSupportCatalog();
+  }
+  byId("backFromStudentSupportClass").addEventListener("click",()=>{
+    if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass)showPage("class-workspace");
+    else showPage("student-support");
+  });
   function openStudentFromCatalog(student) {
     const classItem = psyspaceClasses.find(item => Number(item.id) === Number(student.class_id));
     psyspaceSelectedClass = classItem || {id:Number(student.class_id),name:student.class_name || "Класс"};
@@ -1937,8 +1998,9 @@
   async function loadStudentCards() {
     const wrap = byId("studentCardsWrap");
     try {
+      if(!psyspaceSelectedClass){setStatus("studentCardsWrap","Сначала выберите класс.");return;}
       const q = byId("studentCardsSearch").value.trim();
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
       if (q) params.set("q",q);
       const data = await apiRequest("api/students-list.php?" + params.toString());
       const rows = (data.students || []).map(item => ({
@@ -1954,10 +2016,31 @@
     }
   }
 
+  async function loadStudentSupportFolders() {
+    const wrap=byId("studentSupportClassFolders");if(!wrap)return;wrap.replaceChildren();
+    try{
+      const data=await apiRequest("api/student-support-list.php");
+      const grouped=new Map();
+      (data.students||[]).forEach(item=>{
+        const id=Number(item.class_id);if(!id)return;
+        const entry=grouped.get(id)||{id,name:item.class_name||"Класс",count:0};entry.count++;grouped.set(id,entry);
+      });
+      if(!grouped.size){const empty=document.createElement("div");empty.className="data-status";empty.textContent="Сейчас нет учащихся с действующими записями индивидуального сопровождения в доступных классах.";wrap.append(empty);return;}
+      [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(item=>{
+        const button=document.createElement("button");button.type="button";button.className="class-card";
+        const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="🤝";
+        const title=document.createElement("strong");title.textContent=item.name;
+        const desc=document.createElement("span");desc.textContent=item.count+" учащ. на сопровождении";
+        const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+        button.append(icon,title,desc,arrow);button.addEventListener("click",()=>openStudentSupportClass(item,"student-support"));wrap.append(button);
+      });
+    }catch(error){setStatus("studentSupportClassFolders",error.status===403?"Нет разрешения на просмотр сопровождения.":"Не удалось загрузить папки сопровождения.");}
+  }
   async function loadStudentSupportCatalog() {
     try {
+      if(!psyspaceSelectedClass){setStatus("studentSupportWrap","Сначала выберите класс.");return;}
       const q = byId("studentSupportSearch").value.trim();
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
       if (q) params.set("q",q);
       const data = await apiRequest("api/student-support-list.php?" + params.toString());
       const rows = (data.students || []).map(item => ({
@@ -1969,11 +2052,10 @@
       }));
       catalogTable("studentSupportWrap",[
         {label:"ФИО учащегося",key:"display_name"},
-        {label:"Класс",key:"class_label"},
         {label:"Запрос",key:"request_label"},
         {label:"Статус",key:"status_label"},
         {label:"Период",key:"dates"}
-      ],rows,openStudentFromCatalog);
+      ],rows,psyspaceCurrentUser?.role==="class_teacher"?null:openStudentFromCatalog);
     } catch (error) {
       setStatus("studentSupportWrap",error.status === 403 ? "Нет разрешения на просмотр сопровождения." : "Не удалось загрузить список сопровождения.");
     }
@@ -1981,8 +2063,9 @@
 
   async function loadStudentArchiveCatalog() {
     try {
+      if(!psyspaceSelectedClass){setStatus("studentArchiveWrap","Сначала выберите класс.");return;}
       const q = byId("studentArchiveSearch").value.trim();
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({class_id:String(psyspaceSelectedClass.id)});
       if (q) params.set("q",q);
       const data = await apiRequest("api/student-archive.php?" + params.toString());
       const rows = (data.students || []).map(item => ({
