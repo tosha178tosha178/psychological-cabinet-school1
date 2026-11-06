@@ -55,6 +55,15 @@ function psyspace_user_has_permission(PDO $pdo, array $user, string $permissionC
         return true;
     }
 
+    // Психолог видит все классы и связанные с ними данные.
+    // Управляющие разрешения (создание, изменение, импорт и т. п.)
+    // по-прежнему выдаются отдельно через user_permissions.
+    if (($user['role'] ?? '') === 'psychologist'
+        && in_array($permissionCode, ['classes.view', 'students.view', 'contacts.view', 'support.view', 'diagnostics.view'], true)
+    ) {
+        return true;
+    }
+
     if (($user['role'] ?? '') === 'class_teacher') {
         if (!in_array($permissionCode, ['classes.view', 'students.view', 'diagnostics.view', 'support.view'], true)) {
             return false;
@@ -105,7 +114,7 @@ function psyspace_user_has_class_access(PDO $pdo, array $user, int $classId): bo
         return false;
     }
 
-    if (psyspace_is_admin($user)) {
+    if (psyspace_is_admin($user) || ($user['role'] ?? '') === 'psychologist') {
         $stmt = $pdo->prepare(
             'SELECT 1
              FROM classes
