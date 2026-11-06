@@ -23,6 +23,8 @@
       --sidebar: 252px;
     }
     * { box-sizing: border-box; }
+    /* Не позволяем display:grid/flex переопределять HTML-атрибут hidden. */
+    [hidden] { display:none !important; }
     html { scroll-behavior: smooth; }
     body.auth-pending .app { visibility: hidden; }
     .profile-menu-wrap { position:relative; }
