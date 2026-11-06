@@ -2,8 +2,19 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+
+function psyspace_import_name_key(string $name): string {
+    $name = trim($name);
+    if (function_exists('mb_strtolower')) $name = mb_strtolower($name, 'UTF-8');
+    else $name = strtolower($name);
+    $name = str_replace('ё', 'е', $name);
+    $normalized = preg_replace('/\\s+/u', ' ', $name);
+    return is_string($normalized) ? $normalized : $name;
+}
+
 psyspace_require_method('POST');
 psyspace_check_same_origin();
+
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
@@ -45,25 +56,35 @@ try {
     fwrite($stream, $raw);
     rewind($stream);
     $headers = fgetcsv($stream, 0, $delimiter);
-    if (!is_array($headers)) psyspace_json(['ok' => false, 'error' => 'invalid_csv'], 400);
+    if (!is_array($headers)) {
+        fclose($stream);
+        psyspace_json(['ok' => false, 'error' => 'invalid_csv'], 400);
+    }
 
     $map = [];
     foreach ($headers as $index => $header) {
         $key = strtolower(trim((string)$header));
-        $key = preg_replace('/\s+/u', ' ', $key);
-        if (in_array($key, ['фио', 'ФИО', 'ф.и.о.', 'Ф.И.О.', 'фио учащегося', 'ФИО учащегося', 'имя на экране', 'Имя на экране', 'display_name', 'name'], true)) $map['display_name'] = $index;
-        if (in_array($key, ['дата рождения', 'Дата рождения', 'ДАТА РОЖДЕНИЯ', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
-        if (in_array($key, ['пол', 'Пол', 'ПОЛ', 'gender'], true)) $map['gender'] = $index;
-        if (in_array($key, ['заметки', 'Заметки', 'ЗАМЕТКИ', 'notes'], true)) $map['notes'] = $index;
+        $key = preg_replace('/\\s+/u', ' ', $key);
+        if (in_array($key, ['фио', 'ф.и.о.', 'фио учащегося', 'имя на экране', 'display_name', 'name'], true)) $map['display_name'] = $index;
+        if (in_array($key, ['дата рождения', 'birth_date', 'birthdate'], true)) $map['birth_date'] = $index;
+        if (in_array($key, ['пол', 'gender'], true)) $map['gender'] = $index;
+        if (in_array($key, ['заметки', 'notes'], true)) $map['notes'] = $index;
         if (in_array($key, ['домашний телефон', 'телефон', 'home_phone', 'phone'], true)) $map['home_phone'] = $index;
     }
-    if (!isset($map['display_name'])) psyspace_json(['ok' => false, 'error' => 'name_column_required'], 400);
+    if (!isset($map['display_name'])) {
+        fclose($stream);
+        psyspace_json(['ok' => false, 'error' => 'name_column_required'], 400);
+    }
 
     $total = 0;
     $added = 0;
+    $matched = 0;
     $skipped = 0;
     $errors = 0;
+    $seenKeys = [];
+    $addedNames = [];
     $pdo->beginTransaction();
+
     $classLock = $pdo->prepare('SELECT id FROM classes WHERE id = :id AND is_active = 1 FOR UPDATE');
     $classLock->execute(['id' => (int)$classId]);
     if (!$classLock->fetchColumn()) {
@@ -71,15 +92,25 @@ try {
         fclose($stream);
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
-    $duplicate = $pdo->prepare(
-        'SELECT 1
+
+    // Existing active students are indexed by normalized full name. Missing CSV rows are
+    // reported only; they are deliberately not archived, deactivated, or removed.
+    $rosterStmt = $pdo->prepare(
+        'SELECT s.id, s.display_name, s.birth_date
          FROM students s
          INNER JOIN student_class_history h ON h.student_id = s.id AND h.end_date IS NULL
          WHERE s.is_active = 1 AND h.class_id = :class_id
-           AND s.display_name = :display_name
-           AND ((s.birth_date IS NULL AND :birth_date_null IS NULL) OR s.birth_date = :birth_date_match)
-         LIMIT 1'
+         ORDER BY s.display_name'
     );
+    $rosterStmt->execute(['class_id' => (int)$classId]);
+    $existingByName = [];
+    $originalRoster = [];
+    foreach ($rosterStmt->fetchAll() as $student) {
+        $key = psyspace_import_name_key((string)$student['display_name']);
+        $existingByName[$key][] = $student;
+        $originalRoster[(int)$student['id']] = (string)$student['display_name'];
+    }
+
     $insertStudent = $pdo->prepare(
         'INSERT INTO students (display_name, birth_date, gender, is_active, notes)
          VALUES (:display_name, :birth_date, :gender, 1, :notes)'
@@ -104,11 +135,18 @@ try {
             fclose($stream);
             psyspace_json(['ok' => false, 'error' => 'too_many_rows'], 413);
         }
+
         $name = trim((string)($row[$map['display_name']] ?? ''));
         if ($name === '' || psyspace_text_length($name) > 200) {
             $errors++;
             continue;
         }
+        $nameKey = psyspace_import_name_key($name);
+        if ($nameKey === '') {
+            $errors++;
+            continue;
+        }
+
         $birthDate = isset($map['birth_date']) ? trim((string)($row[$map['birth_date']] ?? '')) : '';
         if ($birthDate !== '') {
             $date = DateTime::createFromFormat('!d.m.Y', $birthDate);
@@ -124,30 +162,45 @@ try {
         } else {
             $birthDate = null;
         }
-        $gender = isset($map['gender']) ? trim((string)($row[$map['gender']] ?? '')) : '';
-        if ($gender === '') $gender = 'Не указан';
-        if (!in_array($gender, ['М', 'Ж', 'Не указан'], true)) {
-            $gender = in_array($gender, ['мужской', 'Мужской', 'МУЖСКОЙ'], true) ? 'М' : (in_array($gender, ['женский', 'Женский', 'ЖЕНСКИЙ'], true) ? 'Ж' : 'Не указан');
-        }
-        $notes = isset($map['notes']) ? trim((string)($row[$map['notes']] ?? '')) : '';
-        $homePhone = isset($map['home_phone']) ? trim((string)($row[$map['home_phone']] ?? '')) : '';
-        if (psyspace_text_length($homePhone) > 100) {
-            $errors++;
+
+        if (isset($seenKeys[$nameKey])) {
+            $skipped++;
             continue;
         }
-        if (psyspace_text_length($notes) > 10000) {
-            $errors++;
+        $seenKeys[$nameKey] = true;
+
+        if (isset($existingByName[$nameKey])) {
+            $candidates = $existingByName[$nameKey];
+            if (count($candidates) > 1 && $birthDate !== null) {
+                $sameBirthDate = array_values(array_filter(
+                    $candidates,
+                    static fn(array $candidate): bool => (string)($candidate['birth_date'] ?? '') === $birthDate
+                ));
+                if (count($sameBirthDate) === 1) {
+                    $matched++;
+                } else {
+                    // Ambiguous same-name records are not silently duplicated or merged.
+                    $errors++;
+                }
+            } elseif (count($candidates) === 1) {
+                $matched++;
+            } else {
+                $errors++;
+            }
             continue;
         }
 
-        $duplicate->execute([
-            'class_id' => (int)$classId,
-            'display_name' => $name,
-            'birth_date_null' => $birthDate,
-            'birth_date_match' => $birthDate
-        ]);
-        if ($duplicate->fetchColumn()) {
-            $skipped++;
+        $gender = isset($map['gender']) ? trim((string)($row[$map['gender']] ?? '')) : '';
+        if ($gender === '') $gender = 'Не указан';
+        if (!in_array($gender, ['М', 'Ж', 'Не указан'], true)) {
+            $gender = in_array($gender, ['мужской', 'Мужской', 'МУЖСКОЙ'], true)
+                ? 'М'
+                : (in_array($gender, ['женский', 'Женский', 'ЖЕНСКИЙ'], true) ? 'Ж' : 'Не указан');
+        }
+        $notes = isset($map['notes']) ? trim((string)($row[$map['notes']] ?? '')) : '';
+        $homePhone = isset($map['home_phone']) ? trim((string)($row[$map['home_phone']] ?? '')) : '';
+        if (psyspace_text_length($homePhone) > 100 || psyspace_text_length($notes) > 10000) {
+            $errors++;
             continue;
         }
 
@@ -163,8 +216,21 @@ try {
             $insertContact->execute(['student_id' => $studentId, 'contact_value' => $homePhone]);
         }
         $added++;
+        $addedNames[] = $name;
+        $existingByName[$nameKey][] = [
+            'id' => $studentId,
+            'display_name' => $name,
+            'birth_date' => $birthDate
+        ];
     }
     fclose($stream);
+
+    $missingNames = [];
+    foreach ($originalRoster as $studentId => $displayName) {
+        if (!isset($seenKeys[psyspace_import_name_key($displayName)])) {
+            $missingNames[] = $displayName;
+        }
+    }
 
     $log = $pdo->prepare(
         'INSERT INTO import_logs (user_id, source_name, total_rows, added_rows, updated_rows, skipped_rows, error_rows)
@@ -172,20 +238,27 @@ try {
     );
     $log->execute([
         'user_id' => (int)$user['id'],
-        'source_name' => 'CSV import',
+        'source_name' => 'CSV roster update',
         'total_rows' => $total,
         'added_rows' => $added,
-        'skipped_rows' => $skipped,
+        'skipped_rows' => $skipped + $matched,
         'error_rows' => $errors
     ]);
-    psyspace_audit($pdo, $user, 'students.import', 'class', (int)$classId);
+    psyspace_audit($pdo, $user, 'students.roster.update', 'class', (int)$classId);
     $pdo->commit();
+
     psyspace_json([
         'ok' => true,
         'total_rows' => $total,
         'added_rows' => $added,
+        'matched_rows' => $matched,
         'skipped_rows' => $skipped,
-        'error_rows' => $errors
+        'missing_rows' => count($missingNames),
+        'missing_students' => $missingNames,
+        'added_students' => $addedNames,
+        'error_rows' => $errors,
+        'removed_rows' => 0,
+        'ongoing_sessions_untouched' => true
     ]);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
