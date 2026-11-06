@@ -1902,7 +1902,6 @@
         wrap.append(empty);
       }
       (data.sessions || []).forEach(item => {
-        if (!canManageSociometry && item.status !== "closed") return;
         const row = document.createElement("div");
         row.className = "mini-row";
         const info = document.createElement("div");
@@ -1973,7 +1972,7 @@
         row.append(info,actions); wrap.append(row);
       });
       setStatus("sociometryStatus",psyspaceCurrentUser?.role === "class_teacher"
-        ? "Показаны только завершённые тестирования. Текущий сбор ответов и служебные коды недоступны."
+        ? "Показаны текущие и завершённые тестирования. Можно смотреть поступившие ответы и пересчитывать анализ; QR-коды, PIN-коды и управление доступны только психологу и администратору."
         : "Папка класса открыта. Результаты и ссылки доступны ниже.");
     } catch (error) {
       setStatus("sociometryStatus","Не удалось открыть папку класса. Проверьте разрешения и наличие миграции БД.");
@@ -2013,6 +2012,18 @@
       const summary = document.createElement("p");
       summary.textContent = "Участников: " + data.responses.length + " из " + data.students_total;
       target.append(title,summary);
+      if (data.session && data.session.status === "open") {
+        const note = document.createElement("p");
+        note.className = "data-status";
+        note.textContent = "Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";
+        target.append(note);
+      }
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "secondary-btn";
+      refresh.textContent = "Обновить ответы";
+      refresh.addEventListener("click", () => loadSociometryResults(classId,sessionId));
+      target.append(refresh);
       const labels = {seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
       const aggregateTitle = document.createElement("h3");
       aggregateTitle.textContent = "Сводка выборов по классу";
@@ -2129,7 +2140,8 @@
       controls.append(recalc,raw);
       const wrap=document.createElement("div");wrap.className="socio-analysis";
       const head=document.createElement("div");head.className="socio-callout";
-      head.textContent=(answered<total?"Предварительный анализ · ":"Анализ по всем полученным ответам · ")+data.session.title+" · ответили "+answered+" из "+total+" учащихся ("+coverage+"%). В каждом вопросе разрешено не более трёх выборов.";
+      const sessionIsOpen = !!data.session && data.session.status === "open";
+      head.textContent=(sessionIsOpen || answered<total?"Промежуточный анализ · ":"Анализ по всем полученным ответам · ")+data.session.title+" · ответили "+answered+" из "+total+" учащихся ("+coverage+"%). "+(sessionIsOpen?"Тестирование ещё продолжается; выводы предварительные. ":"")+"В каждом вопросе разрешено не более трёх выборов.";
       wrap.append(head);
       const hero=document.createElement("div");hero.className="socio-hero";
       hero.append(metric(total,"Учащихся в классе"),metric(answered,"Приняли участие"),metric(mutualEdges.size,"Связей взаимной симпатии"),metric(noPositive.length,"Не получили положительных выборов"));
