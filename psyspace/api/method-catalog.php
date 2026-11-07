@@ -27,3 +27,29 @@ function psyspace_require_method_catalog_visible(PDO $pdo, string $methodKey): v
         psyspace_json(['ok' => false, 'error' => 'method_unavailable'], 409);
     }
 }
+
+/**
+ * Возвращает встроенную или пользовательскую методику в едином формате.
+ * Исторические встроенные определения остаются неизменными.
+ */
+function psyspace_method_definition(PDO $pdo, string $methodKey): ?array
+{
+    $builtIn = psyspace_method_definitions()[$methodKey] ?? null;
+    if (is_array($builtIn)) return $builtIn;
+
+    $stmt = $pdo->prepare('SELECT method_key,title,description,age,definition_json FROM custom_method_definitions WHERE method_key=:key AND is_visible=1 LIMIT 1');
+    $stmt->execute(['key' => $methodKey]);
+    $row = $stmt->fetch();
+    if (!$row) return null;
+    $definition = json_decode((string)$row['definition_json'], true);
+    if (!is_array($definition) || !is_array($definition['questions'] ?? null)) return null;
+    return [
+        'key' => (string)$row['method_key'],
+        'title' => (string)$row['title'],
+        'category' => 'custom',
+        'description' => (string)$row['description'],
+        'age' => (string)$row['age'],
+        'questions' => $definition['questions'],
+        'custom' => true,
+    ];
+}
