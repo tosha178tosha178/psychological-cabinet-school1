@@ -52,6 +52,21 @@ try {
             $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
             $session = $stmt->fetch();
             if (!$session) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+            $actionQuery = (string)($_GET['action'] ?? '');
+            if ($actionQuery === 'connection_status') {
+                $total = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
+                $total->execute(['class_id'=>(int)$classId]);
+                $connected = $pdo->prepare('SELECT COUNT(*) FROM front_test_connections WHERE front_session_id=:id AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND)');
+                $connected->execute(['id'=>(int)$sessionId]);
+                psyspace_json(['ok'=>true,'connected'=>(int)$connected->fetchColumn(),'students_total'=>(int)$total->fetchColumn(),'connections_open'=>(bool)$session['connections_open']]);
+            }
+            if ($actionQuery === 'pin_status') {
+                $total = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
+                $total->execute(['class_id'=>(int)$classId]);
+                $completed = $pdo->prepare('SELECT COUNT(*) FROM front_test_connections WHERE front_session_id=:id AND completed_at IS NOT NULL');
+                $completed->execute(['id'=>(int)$sessionId]);
+                psyspace_json(['ok'=>true,'completed'=>(int)$completed->fetchColumn(),'students_total'=>(int)$total->fetchColumn()]);
+            }
             // Классный руководитель может просматривать карточку активного комплекса,
             // но не получает публичный токен и не может выполнять управляющие действия.
             if (($user['role'] ?? '') === 'class_teacher') $session['public_token'] = null;
@@ -118,12 +133,19 @@ try {
     psyspace_require_class_access($pdo,$user,(int)$session['class_id']);
     $action = (string)($input['action'] ?? 'close');
 
+    if ($action === 'close_connections') {
+        if ($session['status'] !== 'open') psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+        $pdo->prepare('UPDATE front_test_sessions SET connections_open=0 WHERE id=:id')->execute(['id'=>(int)$sessionId]);
+        psyspace_audit($pdo,$user,'front_test.session.close_connections','front_test_session',(int)$sessionId);
+        psyspace_json(['ok'=>true,'connections_open'=>false]);
+    }
+
     if ($action === 'get_pins') {
         if ($session['status'] !== 'open') psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
         $secret = front_admin_secret();
         $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id ORDER BY s.display_name');
         $roster->execute(['id'=>(int)$session['class_id']]);
-        $find = $pdo->prepare('SELECT pin_ciphertext FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student');
+        $find = $pdo->prepare('SELECT pin_ciphertext,used_at FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student');
         $insert = $pdo->prepare('INSERT INTO front_test_pins (front_session_id,student_id,pin_hash,pin_ciphertext) VALUES (:sid,:student,:hash,:cipher)');
         $pins = [];
         foreach ($roster->fetchAll() as $student) {
@@ -136,7 +158,8 @@ try {
                 $hash = hash_hmac('sha256',(int)$sessionId.':'.$studentId.':'.$pin,$secret);
                 $insert->execute(['sid'=>(int)$sessionId,'student'=>$studentId,'hash'=>$hash,'cipher'=>front_admin_encrypt_pin($pin,$secret)]);
             }
-            $pins[] = ['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin];
+            $used = is_array($existing) && !empty($existing['used_at']);
+            $pins[] = ['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>$used];
         }
         psyspace_audit($pdo,$user,'front_test.session.pins.view','front_test_session',(int)$sessionId);
         psyspace_json(['ok'=>true,'pins'=>$pins]);
