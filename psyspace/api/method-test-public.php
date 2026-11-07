@@ -28,7 +28,7 @@ try{
  $secret=method_public_secret();$q=$pdo->prepare('SELECT id,student_id,pin_hash,attempts,blocked_until,used_at FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$pins=$q->fetchAll();$match=null;
  foreach($pins as $p){$expected=hash_hmac('sha256',$sid.':'.(int)$p['student_id'].':'.$pin,$secret);if(hash_equals((string)$p['pin_hash'],$expected)){$match=$p;break;}}
  if(!$match){
-  $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=8,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
+  $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=20,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
   $up->execute(['sid'=>$sid,'ip'=>$ipHash]);psyspace_json(['ok'=>false,'error'=>'invalid_pin'],401);
  }
  $pdo->prepare('UPDATE method_test_attempt_limits SET attempts=0,blocked_until=NULL WHERE session_id=:sid AND ip_hash=:ip')->execute(['sid'=>$sid,'ip'=>$ipHash]);
