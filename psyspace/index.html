@@ -960,11 +960,22 @@
       border-radius:12px;
       background:linear-gradient(135deg,#edf8f0 0%,#e1f2e6 100%);
       color:#174d35;
-      box-shadow:0 3px 10px rgba(30,95,58,.09);
+      box-shadow:0 0 0 1px rgba(57,153,91,.10),0 0 10px rgba(57,153,91,.18),0 3px 10px rgba(30,95,58,.09);
       font-size:13px;
       font-weight:750;
       line-height:1.25;
+      animation:folderBackGlow 2.8s ease-in-out infinite;
       transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    }
+    @keyframes folderBackGlow{
+      0%,100%{
+        border-color:#a9d5b6;
+        box-shadow:0 0 0 1px rgba(57,153,91,.10),0 0 9px rgba(57,153,91,.16),0 3px 10px rgba(30,95,58,.09);
+      }
+      50%{
+        border-color:#58a875;
+        box-shadow:0 0 0 2px rgba(57,153,91,.15),0 0 17px rgba(57,153,91,.34),0 3px 12px rgba(30,95,58,.12);
+      }
     }
     .folder-backbar .secondary-btn::first-letter{
       font-size:21px;
@@ -992,7 +1003,7 @@
       .folder-backbar .secondary-btn{min-height:46px;padding:10px 15px;font-size:13px}
     }
     @media(prefers-reduced-motion:reduce){
-      .folder-backbar .secondary-btn{transition:none}
+      .folder-backbar .secondary-btn{animation:none;transition:none;box-shadow:0 0 0 2px rgba(57,153,91,.16),0 3px 10px rgba(30,95,58,.09)}
       .folder-backbar .secondary-btn:hover{transform:none}
     }
 
