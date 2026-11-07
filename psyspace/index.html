@@ -1797,7 +1797,7 @@
           </div>
           <div id="methodTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestFolder" type="button">← Папка класса</button><span class="folder-context">Дополнительные методики</span></div>
-            <div class="panel-head"><div><h3 id="methodTestFolderTitle">Другие методики</h3><p>Активные и завершённые тестирования, созданные по выбранным анкетам.</p></div></div>
+            <div class="panel-head"><div><h3 id="methodTestFolderTitle">Другие методики</h3><p>Активные и завершённые тестирования, созданные по выбранным анкетам.</p></div><button id="clearMethodTestWork" class="danger-btn" type="button">Очистить работу</button></div>
             <div id="methodTestSessions" class="mini-list"></div>
             <section id="methodTestResultDetail" class="sociometry-session-detail" hidden>
               <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestResult" type="button">← Все тестирования</button><span class="folder-context">Карточка тестирования · Дополнительная методика</span></div>
@@ -2552,6 +2552,11 @@
     const classId = Number(byId("sociometryClass").value);
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
     if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);});
+  });
+  byId("clearMethodTestWork").addEventListener("click", () => {
+    const classId = Number(byId("sociometryClass").value);
+    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadExtraMethodResults();byId("methodTestFolder").hidden=false;});
   });
   byId("clearFrontTestWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
