@@ -2103,7 +2103,6 @@
         window.location.replace("login.html?reason=session");
         return;
       }
-      activatePsyspaceHistoryGuard();
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
@@ -4195,10 +4194,14 @@
       return;
     }
     const touch = event.touches[0];
-    leftEdgeTouchStart = touch.clientX <= 36
-      ? {x: touch.clientX, y: touch.clientY}
-      : null;
-  }, {passive:true, capture:true});
+    if (touch.clientX <= 28) {
+      // Забираем начало жеста у браузера, чтобы Safari не запускал возврат назад.
+      event.preventDefault();
+      leftEdgeTouchStart = {x: touch.clientX, y: touch.clientY};
+    } else {
+      leftEdgeTouchStart = null;
+    }
+  }, {passive:false, capture:true});
 
   document.addEventListener("touchmove", event => {
     if (event.touches && event.touches.length > 1) {
@@ -4226,6 +4229,8 @@
   document.addEventListener("touchcancel", clearLeftEdgeTouch, {passive:true, capture:true});
 
   window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
+  // Защита истории включается сразу, до завершения сетевой авторизации.
+  activatePsyspaceHistoryGuard();
   initializePsyspaceAuth();
 
   byId("librarySearchBtn").addEventListener("click",() => {
