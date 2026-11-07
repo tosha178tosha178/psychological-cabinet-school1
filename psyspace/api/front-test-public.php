@@ -215,7 +215,7 @@ try {
         $surname = trim((string)($input['surname'] ?? ''));
         $secretWord = trim((string)($input['secret_word'] ?? ''));
         $surname = preg_replace('/\\s+/u', ' ', $surname) ?? '';
-        if ($surname === '' || mb_strlen($surname, 'UTF-8') < 2 || mb_strlen($surname, 'UTF-8') > 100 || $secretWord === '' || mb_strlen($secretWord, 'UTF-8') < 3 || mb_strlen($secretWord, 'UTF-8') > 100) {
+        if ($surname === '' || mb_strlen($surname, 'UTF-8') < 2 || mb_strlen($surname, 'UTF-8') > 100 || $secretWord === '' || mb_strlen($secretWord, 'UTF-8') < 3 || mb_strlen($secretWord, 'UTF-8') > 100 || strlen($secretWord) > 72) {
             psyspace_json(['ok'=>false,'error'=>'invalid_identity'],400);
         }
         $first = mb_substr($surname,0,1,'UTF-8');
@@ -243,7 +243,7 @@ try {
         $surname = trim((string)($input['surname'] ?? ''));
         $secretWord = trim((string)($input['secret_word'] ?? ''));
         $surname = preg_replace('/\\s+/u', ' ', $surname) ?? '';
-        if ($surname === '' || mb_strlen($surname,'UTF-8') < 2 || mb_strlen($surname,'UTF-8') > 100 || $secretWord === '' || mb_strlen($secretWord,'UTF-8') > 100) {
+        if ($surname === '' || mb_strlen($surname,'UTF-8') < 2 || mb_strlen($surname,'UTF-8') > 100 || $secretWord === '' || mb_strlen($secretWord,'UTF-8') > 100 || strlen($secretWord) > 72) {
             psyspace_json(['ok'=>false,'error'=>'invalid_identity'],400);
         }
         $surname = mb_strtoupper(mb_substr($surname,0,1,'UTF-8'),'UTF-8').mb_substr($surname,1,null,'UTF-8');
