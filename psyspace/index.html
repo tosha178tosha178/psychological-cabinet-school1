@@ -3841,7 +3841,7 @@
   async function deleteDiagnosticSession(kind, sessionId, title, onSuccess) {
     if (psyspaceCurrentUser?.role !== "admin" || !sessionId) return;
     const label = title || "выбранное тестирование";
-    if (!window.confirm("Безвозвратно удалить «" + label + "»?\n\nБудут удалены карточка тестирования, ответы и связанные результаты. Восстановить их будет нельзя.")) return;
+    if (!window.confirm("Безвозвратно удалить «" + label + "»?\n\nБудут удалены карточка тестирования, ответы и связанные результаты. Если оно входит во фронтальный комплекс, будет удалён и весь комплекс. Восстановить данные будет нельзя.")) return;
     const password = await requestAdminPassword("Удаление тестирования", "Подтвердите действие паролем текущей учётной записи администратора.");
     if (!password) return;
     try {
