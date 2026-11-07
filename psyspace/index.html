@@ -1875,12 +1875,24 @@
 
   function scrollToContentStart(target) {
     if (!target) return;
-    psyspaceFolderScrollTarget=target;
     window.requestAnimationFrame(() => {
       if (!target.isConnected || target.getClientRects().length === 0) return;
+
+      // Если на текущем уровне есть кнопки возврата, прокручиваемся к самой
+      // нижней из видимых: так остаётся доступен последний шаг навигации.
+      const activePage=target.closest(".page-view")||document.querySelector(".page-view.active");
+      const visibleBackButtons=activePage
+        ? Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
+            .filter(button=>button.getClientRects().length>0)
+        : [];
+      const scrollTarget=visibleBackButtons.length
+        ? visibleBackButtons[visibleBackButtons.length-1]
+        : target;
+
+      psyspaceFolderScrollTarget=scrollTarget;
       const topbar=document.querySelector(".topbar");
       const offset=(topbar ? topbar.getBoundingClientRect().height : 0)+12;
-      const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
+      const top=Math.max(0,window.scrollY+scrollTarget.getBoundingClientRect().top-offset);
       window.scrollTo({top, left:0, behavior:"smooth"});
       schedulePageScrollToggleUpdate();
     });
