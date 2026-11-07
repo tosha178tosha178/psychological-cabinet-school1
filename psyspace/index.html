@@ -3124,7 +3124,90 @@
       #customMethodBuilder .form-grid{grid-template-columns:1fr}
       #customMethodBuilder #customMethodSave,#customMethodBuilder #customMethodCancel{min-height:44px}
     }
-  </style>
+  
+
+    /* Современный визуальный слой конструктора методик в едином стиле PsySpace. */
+    #customMethodBuilder{background:rgba(14,38,27,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    #customMethodBuilder>.custom-builder-shell{--builder-green:#247a55;--builder-dark:#173f30;--builder-line:#e3ece5;display:flex;flex-direction:column;width:min(1120px,100%)!important;height:100%;max-height:100%!important;margin:0 auto;border:1px solid #dce9df;border-radius:0;box-shadow:0 18px 65px rgba(15,47,30,.18);padding:0!important;overflow:hidden;background:#f7faf7}
+    #customMethodBuilder .custom-builder-header{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px clamp(18px,4vw,42px);background:linear-gradient(115deg,#174532 0%,#236b49 72%,#2d8057 100%);color:#fff;box-shadow:0 5px 18px rgba(19,65,41,.12)}
+    #customMethodBuilder .custom-builder-brand{display:flex;align-items:center;gap:15px;min-width:0}
+    #customMethodBuilder .custom-builder-mark{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:linear-gradient(145deg,#d6f2df,#8bd0a2);color:#174b32;font-size:27px;font-weight:800;box-shadow:0 5px 16px #082b1b40}
+    #customMethodBuilder .custom-builder-eyebrow{display:block;margin-bottom:4px;color:#bfe8cd;font-size:9px;font-weight:800;letter-spacing:1.55px}
+    #customMethodBuilder .custom-builder-header h2{margin:0;color:#fff;font-size:clamp(19px,2.5vw,25px);font-weight:800;letter-spacing:-.45px}
+    #customMethodBuilder .custom-builder-header p{margin:5px 0 0;color:#d6eddd;font-size:12px;line-height:1.45}
+    #customMethodBuilder .custom-builder-close{width:39px;height:39px;flex:0 0 39px;border:1px solid #ffffff42;border-radius:12px;background:#ffffff14;color:#fff;font-size:18px;transition:background .18s}
+    #customMethodBuilder .custom-builder-close:hover{background:#ffffff29}
+    #customMethodBuilder .custom-builder-content{width:min(900px,100%);margin:0 auto;padding:26px clamp(16px,3vw,34px) 34px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}
+    #customMethodBuilder .custom-builder-intro{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:18px;padding:19px 22px;border:1px solid #d9eade;border-radius:16px;background:linear-gradient(115deg,#fff 0%,#f0f8f2 100%);box-shadow:0 4px 15px rgba(30,76,46,.035)}
+    #customMethodBuilder .custom-builder-step{display:block;color:#42835a;font-size:9px;font-weight:850;letter-spacing:1.3px}
+    #customMethodBuilder .custom-builder-intro h3,#customMethodBuilder .custom-builder-section-head h3{margin:6px 0 4px;color:#214b34;font-size:18px;letter-spacing:-.3px}
+    #customMethodBuilder .custom-builder-intro p,#customMethodBuilder .custom-builder-section-head p{margin:0;color:#718078;font-size:11px;line-height:1.55}
+    #customMethodBuilder .custom-builder-illustration{display:grid;place-items:center;width:52px;height:52px;flex:0 0 52px;border-radius:16px;background:#e0f1e5;color:#39865a;font-size:27px}
+    #customMethodBuilder .custom-builder-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:19px;border:1px solid var(--builder-line);border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(30,76,46,.035)}
+    #customMethodBuilder .custom-builder-field{display:grid;gap:7px;min-width:0;margin:0}
+    #customMethodBuilder .custom-builder-field--wide{grid-column:1/-1}
+    #customMethodBuilder .custom-builder-field>span{display:flex;align-items:center;gap:8px;color:#344d3d;font-size:11px;font-weight:750}
+    #customMethodBuilder .custom-builder-field>span i{padding:3px 7px;border-radius:20px;background:#fff2e8;color:#a96a36;font-size:9px;font-style:normal;font-weight:700}
+    #customMethodBuilder .custom-builder-field input,#customMethodBuilder .custom-builder-field select,#customMethodBuilder .custom-builder-field textarea{width:100%;min-width:0;border:1px solid #dce7de;border-radius:10px;background:#fbfdfb;color:#243a2d;padding:11px 12px;font:inherit;font-size:12px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+    #customMethodBuilder .custom-builder-field input,#customMethodBuilder .custom-builder-field select{min-height:43px}
+    #customMethodBuilder .custom-builder-field textarea{min-height:82px;resize:vertical;line-height:1.55}
+    #customMethodBuilder .custom-builder-field input:focus,#customMethodBuilder .custom-builder-field select:focus,#customMethodBuilder .custom-builder-field textarea:focus{border-color:#6eae81;background:#fff;box-shadow:0 0 0 3px rgba(72,151,94,.12)}
+    #customMethodBuilder .custom-builder-field small{color:#89968d;font-size:10px}
+    #customMethodBuilder .custom-builder-folder-row{display:flex;gap:8px}
+    #customMethodBuilder .custom-builder-folder-row select{flex:1}
+    #customMethodBuilder .custom-builder-add-folder{width:43px;flex:0 0 43px;border:1px solid #cfe3d3;border-radius:10px;background:#edf7ef;color:#28754a;font-size:23px;font-weight:500}
+    #customMethodBuilder .custom-builder-add-folder:hover{background:#e0f1e4}
+    #customMethodBuilder .custom-builder-questions-section{margin-top:23px}
+    #customMethodBuilder .custom-builder-section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 2px 13px}
+    #customMethodBuilder .custom-builder-question-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:#e7f3e9;color:#39865a;font-size:22px}
+    #customMethodBuilder .custom-builder-questions{display:grid;gap:12px}
+    #customMethodBuilder .custom-question-card{padding:17px;border:1px solid #dfe9e1;border-radius:15px;background:#fff;box-shadow:0 4px 14px rgba(30,76,46,.035)}
+    #customMethodBuilder .custom-question-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #edf2ee}
+    #customMethodBuilder .custom-question-heading{display:flex;align-items:center;gap:9px;color:#264b35;font-size:12px;font-weight:800}
+    #customMethodBuilder .custom-question-number{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#e7f4ea;color:#2c8050;font-size:11px}
+    #customMethodBuilder .custom-question-remove{border:0;background:transparent;color:#a46c65;font-size:10px;font-weight:700;padding:7px 9px;border-radius:8px}
+    #customMethodBuilder .custom-question-remove:hover{background:#fff1ef;color:#a33e36}
+    #customMethodBuilder .custom-question-fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(190px,.8fr);gap:12px;margin-top:13px}
+    #customMethodBuilder .custom-question-field{display:grid;gap:7px;min-width:0;color:#52665a;font-size:10px;font-weight:700}
+    #customMethodBuilder .custom-question-field--wide{grid-column:1/-1}
+    #customMethodBuilder .custom-question-field textarea,#customMethodBuilder .custom-question-field select,#customMethodBuilder .custom-question-field input{width:100%;min-width:0;border:1px solid #dce7de;border-radius:9px;background:#fbfdfb;color:#243a2d;padding:10px 11px;font:inherit;font-size:11px;font-weight:450;outline:none}
+    #customMethodBuilder .custom-question-field textarea:focus,#customMethodBuilder .custom-question-field select:focus,#customMethodBuilder .custom-question-field input:focus{border-color:#6eae81;box-shadow:0 0 0 3px rgba(72,151,94,.1);background:#fff}
+    #customMethodBuilder .custom-question-required{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:#617268;font-size:10px;font-weight:600}
+    #customMethodBuilder .custom-question-required input{accent-color:#2d8052;width:15px;height:15px}
+    #customMethodBuilder .custom-builder-add-question{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:12px;padding:13px;border:1px dashed #9bc5a5;border-radius:12px;background:#f3faf4;color:#28754a;font-size:11px;font-weight:800;transition:background .18s,border-color .18s}
+    #customMethodBuilder .custom-builder-add-question:hover{border-color:#5b9b6e;background:#eaf6ed}
+    #customMethodBuilder .custom-builder-add-question span{font-size:19px;line-height:12px}
+    #customMethodBuilder .custom-builder-tip{display:flex;gap:11px;margin-top:18px;padding:13px 15px;border:1px solid #e5ebd9;border-radius:12px;background:#fbfcf5;color:#6f7956}
+    #customMethodBuilder .custom-builder-tip>span{font-size:19px;color:#9c9b55}
+    #customMethodBuilder .custom-builder-tip strong{display:block;font-size:10px;color:#626b45}
+    #customMethodBuilder .custom-builder-tip p{margin:4px 0 0;font-size:10px;line-height:1.55}
+    #customMethodBuilder .custom-builder-status{min-height:18px;margin:10px 2px 0;color:#a34a40;font-size:11px;line-height:1.45}
+    #customMethodBuilder .custom-builder-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px clamp(16px,4vw,42px);border-top:1px solid #e0e9e2;background:#fff;box-shadow:0 -5px 18px rgba(30,76,46,.035)}
+    #customMethodBuilder .custom-builder-footer-note{display:flex;align-items:center;gap:8px;color:#78877d;font-size:10px}
+    #customMethodBuilder .custom-builder-footer-note span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e7f4ea;color:#2b8050;font-weight:900}
+    #customMethodBuilder .custom-builder-footer-actions{display:flex;align-items:center;gap:9px}
+    #customMethodBuilder .custom-builder-footer-actions button{min-height:42px}
+    #customMethodBuilder .custom-builder-save{display:inline-flex;align-items:center;gap:15px;padding:10px 17px;border-radius:10px;box-shadow:0 5px 13px rgba(34,112,71,.15)}
+    #customMethodBuilder .custom-builder-save b{font-size:17px}
+    @media(max-width:650px){
+      #customMethodBuilder>.custom-builder-shell{height:100%;border:0}
+      #customMethodBuilder .custom-builder-header{padding:14px 15px;gap:10px}
+      #customMethodBuilder .custom-builder-mark{width:40px;height:40px;flex-basis:40px;border-radius:12px;font-size:22px}
+      #customMethodBuilder .custom-builder-header p{font-size:10px}
+      #customMethodBuilder .custom-builder-content{padding:16px 13px 22px}
+      #customMethodBuilder .custom-builder-intro{padding:15px}
+      #customMethodBuilder .custom-builder-illustration{width:40px;height:40px;flex-basis:40px}
+      #customMethodBuilder .custom-builder-info-grid{grid-template-columns:1fr;padding:14px;gap:13px}
+      #customMethodBuilder .custom-builder-field--wide{grid-column:auto}
+      #customMethodBuilder .custom-question-fields{grid-template-columns:1fr}
+      #customMethodBuilder .custom-question-field--wide{grid-column:auto}
+      #customMethodBuilder .custom-builder-footer{align-items:stretch;flex-direction:column;padding:11px 13px;gap:8px}
+      #customMethodBuilder .custom-builder-footer-note{display:none}
+      #customMethodBuilder .custom-builder-footer-actions{display:grid;grid-template-columns:.7fr 1.3fr}
+      #customMethodBuilder .custom-builder-footer-actions button{width:100%;min-height:44px}
+    }
+    @media(prefers-reduced-motion:reduce){#customMethodBuilder *{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -3728,19 +3811,29 @@
 
 
 <div id="customMethodBuilder" class="overlay" hidden style="z-index:1500">
- <section class="modal-card" style="width:min(980px,96vw);max-height:92vh;overflow:auto;padding:24px">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><span class="welcome-kicker">КОНСТРУКТОР PSYSPACE</span><h2 style="margin:5px 0 4px">Новая методика</h2><p class="muted">Создайте методику и разместите её в нужной папке каталога.</p></div><button type="button" class="secondary-btn" id="customMethodClose">Закрыть</button></div>
-  <div class="form-grid" style="margin-top:18px">
-   <label class="form-field"><span>Название методики</span><input id="customMethodTitle" maxlength="150" required placeholder="Например, Адаптация в новом коллективе"></label>
-   <label class="form-field"><span>Категория каталога</span><select id="customMethodGroup"><option value="author">Авторские методики</option><option value="standardized">Стандартизированные методики</option></select></label>
-   <label class="form-field"><span>Возраст / классы</span><input id="customMethodAge" maxlength="80" placeholder="Например, 5–9 классы"></label>
-   <label class="form-field"><span>Папка размещения</span><select id="customMethodFolder"><option value="">Сначала создайте или выберите папку</option></select></label>
-   <label class="form-field"><span>Описание и цель</span><textarea id="customMethodDescription" rows="3" maxlength="5000" placeholder="Для чего предназначена методика и что помогает изучить"></textarea></label>
+ <section class="modal-card custom-builder-shell" role="dialog" aria-modal="true" aria-labelledby="customMethodHeading">
+  <header class="custom-builder-header">
+   <div class="custom-builder-brand"><span class="custom-builder-mark">Ψ</span><div><span class="custom-builder-eyebrow">PSYSPACE · ИНСТРУМЕНТ АВТОРА</span><h2 id="customMethodHeading">Конструктор методики</h2><p>Создайте собственную методику и подготовьте её к проведению тестирования.</p></div></div>
+   <button type="button" class="custom-builder-close" id="customMethodClose" aria-label="Закрыть конструктор">✕</button>
+  </header>
+  <div class="custom-builder-content">
+   <section class="custom-builder-intro"><div><span class="custom-builder-step">ШАГ 1 · ОСНОВА МЕТОДИКИ</span><h3>Расскажите о методике</h3><p>Название, назначение и аудитория помогут коллегам правильно выбрать её в каталоге.</p></div><span class="custom-builder-illustration" aria-hidden="true">✦</span></section>
+   <div class="custom-builder-info-grid">
+    <label class="form-field custom-builder-field custom-builder-field--wide"><span>Название методики <i>Обязательно</i></span><input id="customMethodTitle" maxlength="150" required placeholder="Например, Адаптация в новом коллективе"></label>
+    <label class="form-field custom-builder-field"><span>Категория каталога</span><select id="customMethodGroup"><option value="author">Авторские методики</option><option value="standardized">Стандартизированные методики</option></select></label>
+    <label class="form-field custom-builder-field"><span>Возраст / классы</span><input id="customMethodAge" maxlength="80" placeholder="Например, 5–9 классы"></label>
+    <label class="form-field custom-builder-field custom-builder-field--wide"><span>Папка размещения</span><div class="custom-builder-folder-row"><select id="customMethodFolder"><option value="">Выберите папку</option></select><button type="button" class="custom-builder-add-folder" id="customMethodCreateFolder" title="Создать папку">＋</button></div><small>Методика появится в выбранной папке каталога.</small></label>
+    <label class="form-field custom-builder-field custom-builder-field--wide"><span>Описание и цель</span><textarea id="customMethodDescription" rows="3" maxlength="5000" placeholder="Что изучает методика, для чего предназначена и как поможет психологу?"></textarea></label>
+   </div>
+   <section class="custom-builder-questions-section">
+    <div class="custom-builder-section-head"><div><span class="custom-builder-step">ШАГ 2 · СОДЕРЖАНИЕ</span><h3>Вопросы методики</h3><p>Добавьте вопросы и выберите подходящий формат ответа для каждого.</p></div><span class="custom-builder-question-icon">☷</span></div>
+    <div id="customMethodQuestions" class="custom-builder-questions"></div>
+    <button type="button" class="custom-builder-add-question" id="customMethodAddQuestion"><span>＋</span> Добавить вопрос</button>
+   </section>
+   <div class="custom-builder-tip"><span>✧</span><div><strong>Небольшая подсказка</strong><p>Для вопросов со шкалой или вариантами ответа укажите каждый вариант с новой строки. Балл можно добавить после вертикальной черты, например: «Часто | 2».</p></div></div>
+   <p id="customMethodStatus" class="custom-builder-status" aria-live="polite"></p>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px"><button type="button" class="secondary-btn" id="customMethodCreateFolder">＋ Создать папку / вложенную папку</button><button type="button" class="secondary-btn" id="customMethodAddQuestion">＋ Добавить вопрос</button></div>
-  <div id="customMethodQuestions" style="display:grid;gap:12px"></div>
-  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button type="button" class="secondary-btn" id="customMethodCancel">Отмена</button><button type="button" class="primary-btn" id="customMethodSave">Сохранить методику</button></div>
-  <p id="customMethodStatus" class="data-status" aria-live="polite"></p>
+  <footer class="custom-builder-footer"><div class="custom-builder-footer-note"><span>✓</span> Методика сохранится в каталоге PsySpace</div><div class="custom-builder-footer-actions"><button type="button" class="secondary-btn" id="customMethodCancel">Отмена</button><button type="button" class="primary-btn custom-builder-save" id="customMethodSave"><span>Сохранить методику</span><b>→</b></button></div></footer>
  </section>
 </div>
 <script>
@@ -8386,21 +8479,25 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
   renderExtraMethodCategories();
  }
  function addQuestion(q){
-  const root=byId('customMethodQuestions'),index=root.children.length+1,card=document.createElement('section');card.className='panel';card.style.cssText='padding:16px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb';
-  const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px';
-  const heading=document.createElement('strong');heading.textContent='Вопрос '+index;
-  const remove=document.createElement('button');remove.type='button';remove.className='secondary-btn';remove.textContent='Удалить';remove.addEventListener('click',()=>{card.remove();Array.from(root.children).forEach((x,i)=>x.querySelector('[data-q-title]').textContent='Вопрос '+(i+1));});
+  const root=byId('customMethodQuestions'),index=root.children.length+1,card=document.createElement('section');card.className='custom-question-card';
+  const top=document.createElement('div');top.className='custom-question-top';
+  const heading=document.createElement('strong');heading.className='custom-question-heading';
+  const number=document.createElement('span');number.className='custom-question-number';number.textContent=String(index);
+  const headingText=document.createElement('span');headingText.dataset.qTitle='question';headingText.textContent='Вопрос '+index;heading.append(number,headingText);
+  const remove=document.createElement('button');remove.type='button';remove.className='custom-question-remove';remove.textContent='Удалить вопрос';remove.addEventListener('click',()=>{card.remove();Array.from(root.children).forEach((x,i)=>{const label=x.querySelector('[data-q-title]');if(label)label.textContent='Вопрос '+(i+1);const badge=x.querySelector('.custom-question-number');if(badge)badge.textContent=String(i+1);});});
   top.append(heading,remove);
-  const text=document.createElement('textarea');text.rows=2;text.maxLength=1000;text.required=true;text.placeholder='Введите текст вопроса';text.value=q?.text||'';text.dataset.qTitle='question';
+  const text=document.createElement('textarea');text.rows=2;text.maxLength=1000;text.required=true;text.placeholder='Сформулируйте вопрос понятным для ученика языком';text.value=q?.text||'';
   const type=document.createElement('select');[['scale','Шкала'],['single','Один вариант ответа'],['multiple','Несколько вариантов ответа'],['text','Свободный ответ']].forEach(([v,l])=>type.add(new Option(l,v)));type.value=q?.type||'scale';
-  const required=document.createElement('label');required.style.cssText='display:flex;gap:8px;align-items:center;margin:9px 0';const req=document.createElement('input');req.type='checkbox';req.checked=q?.required!==false;required.append(req,document.createTextNode('Обязательный вопрос'));
-  const options=document.createElement('textarea');options.rows=4;options.placeholder='Каждая строка: вариант ответа | балл (необязательно)';options.value=(q?.options||[{label:'Никогда',score:0},{label:'Редко',score:1},{label:'Часто',score:2},{label:'Почти всегда',score:3}]).map(o=>o.label+(o.score===undefined?'':' | '+o.score)).join('\n');
+  const required=document.createElement('label');required.className='custom-question-required';const req=document.createElement('input');req.type='checkbox';req.checked=q?.required!==false;required.append(req,document.createTextNode('Обязательный вопрос'));
+  const options=document.createElement('textarea');options.rows=4;options.placeholder='Каждый вариант — с новой строки. Балл после |, например: Часто | 2';options.value=(q?.options||[{label:'Никогда',score:0},{label:'Редко',score:1},{label:'Часто',score:2},{label:'Почти всегда',score:3}]).map(o=>o.label+(o.score===undefined?'':' | '+o.score)).join('\n');
   const max=document.createElement('input');max.type='number';max.min='1';max.max='5000';max.value=String(q?.max_length||1000);
-  const optionWrap=document.createElement('label');optionWrap.className='form-field';optionWrap.append(document.createTextNode('Варианты ответа (каждый с новой строки) '),options);
-  const maxWrap=document.createElement('label');maxWrap.className='form-field';maxWrap.append(document.createTextNode('Максимальная длина текста'),max);
-  const fields=document.createElement('div');fields.style.cssText='display:grid;gap:10px;margin-top:12px';fields.append(document.createTextNode('Текст вопроса'),text,document.createTextNode('Тип вопроса'),type,required);
+  const questionWrap=document.createElement('label');questionWrap.className='custom-question-field custom-question-field--wide';questionWrap.append(document.createTextNode('Текст вопроса'),text);
+  const typeWrap=document.createElement('label');typeWrap.className='custom-question-field';typeWrap.append(document.createTextNode('Формат ответа'),type);
+  const optionWrap=document.createElement('label');optionWrap.className='custom-question-field custom-question-field--wide';optionWrap.append(document.createTextNode('Варианты ответа'),options);
+  const maxWrap=document.createElement('label');maxWrap.className='custom-question-field';maxWrap.append(document.createTextNode('Максимальная длина ответа'),max);
+  const fields=document.createElement('div');fields.className='custom-question-fields';fields.append(questionWrap,typeWrap,required,optionWrap,maxWrap);
   type.addEventListener('change',()=>{optionWrap.hidden=type.value==='text';maxWrap.hidden=type.value!=='text';});
-  fields.append(optionWrap,maxWrap);card.append(top,fields);root.append(card);type.dispatchEvent(new Event('change'));
+  card.append(top,fields);root.append(card);type.dispatchEvent(new Event('change'));
  }
  function collectQuestions(){
   return Array.from(byId('customMethodQuestions').children).map((card,i)=>{
