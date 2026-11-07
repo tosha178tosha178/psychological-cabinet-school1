@@ -2179,7 +2179,7 @@
       }
       if(psyspaceCurrentUser?.role==="admin"){
         const remove=document.createElement("button");remove.type="button";remove.className="danger-btn";remove.textContent="Удалить тестирование безвозвратно";
-        remove.addEventListener("click",()=>deleteDiagnosticSession("front_test",Number(item.id),data.session.title,async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);}));
+        remove.addEventListener("click",()=>deleteDiagnosticSession("front_test",Number(item.id),data.session.title,refreshFrontTestFolder));
         actions.append(remove);
       }
       scrollToContentStart(detail);
@@ -2247,7 +2247,7 @@
   byId("clearFrontTestWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);});
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, refreshFrontTestFolder);
   });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
