@@ -8,7 +8,7 @@ declare(strict_types=1);
 function psyspace_method_catalog_keys(): array
 {
     require_once __DIR__ . '/method-definitions.php';
-    return array_values(array_unique(array_merge(['sociometry'], array_keys(psyspace_method_definitions()))));
+    return array_values(array_unique(array_merge(['sociometry'], array_column(psyspace_method_definitions(), 'key'))));
 }
 
 function psyspace_method_catalog_is_visible(PDO $pdo, string $methodKey): bool
