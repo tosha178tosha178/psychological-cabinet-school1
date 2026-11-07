@@ -147,6 +147,8 @@ try {
         $roster->execute(['id'=>(int)$session['class_id']]);
         $find = $pdo->prepare('SELECT pin_ciphertext,used_at FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student');
         $insert = $pdo->prepare('INSERT INTO front_test_pins (front_session_id,student_id,pin_hash,pin_ciphertext) VALUES (:sid,:student,:hash,:cipher)');
+        $recoveryFind = $pdo->prepare('SELECT recovery_pin_ciphertext FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student');
+        $recoverySave = $pdo->prepare('UPDATE front_test_pins SET recovery_pin_hash=:hash,recovery_pin_ciphertext=:cipher WHERE front_session_id=:sid AND student_id=:student');
         $pins = [];
         foreach ($roster->fetchAll() as $student) {
             $studentId = (int)$student['id'];
@@ -158,8 +160,17 @@ try {
                 $hash = hash_hmac('sha256',(int)$sessionId.':'.$studentId.':'.$pin,$secret);
                 $insert->execute(['sid'=>(int)$sessionId,'student'=>$studentId,'hash'=>$hash,'cipher'=>front_admin_encrypt_pin($pin,$secret)]);
             }
+            $recoveryFind->execute(['sid'=>(int)$sessionId,'student'=>$studentId]);
+            $recoveryRow = $recoveryFind->fetch();
+            if ($recoveryRow && !empty($recoveryRow['recovery_pin_ciphertext'])) {
+                $recoveryPin = front_admin_decrypt_pin((string)$recoveryRow['recovery_pin_ciphertext'],$secret);
+            } else {
+                $recoveryPin = (string)random_int(10000000,99999999);
+                $recoveryHash = hash_hmac('sha256',(int)$sessionId.':'.$studentId.':'.$recoveryPin,$secret);
+                $recoverySave->execute(['hash'=>$recoveryHash,'cipher'=>front_admin_encrypt_pin($recoveryPin,$secret),'sid'=>(int)$sessionId,'student'=>$studentId]);
+            }
             $used = is_array($existing) && !empty($existing['used_at']);
-            $pins[] = ['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>$used];
+            $pins[] = ['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin,'recovery_pin'=>$recoveryPin,'used'=>$used];
         }
         psyspace_audit($pdo,$user,'front_test.session.pins.view','front_test_session',(int)$sessionId);
         psyspace_json(['ok'=>true,'pins'=>$pins]);
