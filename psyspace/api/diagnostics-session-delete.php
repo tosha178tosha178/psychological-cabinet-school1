@@ -23,13 +23,15 @@ try {
     $kind = (string)($input['kind'] ?? '');
     $sessionId = filter_var($input['session_id'] ?? null, FILTER_VALIDATE_INT);
     $password = (string)($input['admin_password'] ?? '');
-    if (!in_array($kind, ['sociometry', 'front_test'], true) || !$sessionId || $sessionId < 1) {
+    if (!in_array($kind, ['sociometry', 'front_test', 'method_test'], true) || !$sessionId || $sessionId < 1) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     psyspace_require_destructive_admin($pdo, $user, $password);
 
     if ($kind === 'front_test') {
         $stmt = $pdo->prepare('SELECT id, class_id FROM front_test_sessions WHERE id = :id LIMIT 1');
+    } elseif ($kind === 'method_test') {
+        $stmt = $pdo->prepare('SELECT id, class_id FROM method_test_sessions WHERE id = :id LIMIT 1');
     } else {
         $stmt = $pdo->prepare('SELECT id, class_id FROM sociometry_sessions WHERE id = :id LIMIT 1');
     }
@@ -43,6 +45,9 @@ try {
     if ($kind === 'front_test') {
         $deleted = psyspace_delete_front_test_sessions($pdo, [(int)$sessionId]);
         psyspace_audit($pdo, $user, 'diagnostics.session.delete.front_test', 'front_test_session', (int)$sessionId);
+    } elseif ($kind === 'method_test') {
+        $deleted = psyspace_delete_method_test_sessions($pdo, [(int)$sessionId]);
+        psyspace_audit($pdo, $user, 'diagnostics.session.delete.method_test', 'method_test_session', (int)$sessionId);
     } else {
         // Если социометрия была создана как часть фронтального комплекса,
         // удаляем весь комплекс, чтобы в истории не осталось пустой карточки.
