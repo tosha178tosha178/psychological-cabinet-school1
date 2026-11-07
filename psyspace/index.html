@@ -5803,6 +5803,21 @@ function renderExtraMethodResultsLanding(classId,item,data){
  if(data.session?.status==="open"){const note=document.createElement("p");note.className="data-status sociometry-results-live-note";note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";target.append(note);}
  target.append(toolbar,grid);
 }
+async function copyMethodTestLink(classId,sessionId){
+ if(!confirm("Выпустить новую ссылку? Старая ссылка и текущие подключения перестанут работать. Уже отправленные ответы сохранятся, а подключение класса начнётся заново."))return;
+ try{
+  const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"rotate_token"})});
+  const link=new URL("method-test.html",location.href);link.searchParams.set("token",data.token);
+  try{await navigator.clipboard.writeText(link.href);alert("Новая ссылка скопирована. Предыдущая ссылка больше не действует.");}
+  catch(clipboardError){prompt("Скопируйте новую ссылку для учеников. Предыдущая ссылка больше не действует:",link.href);}
+  const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
+  psyspaceMethodSessionCache=all;
+  const latest=all.find(x=>Number(x.id)===Number(sessionId));
+  if(latest)await openExtraMethodResult(classId,latest);
+ }catch(error){
+  alert(error.message==="session_unavailable"?"Тестирование закрыто или срок его действия истёк.":"Не удалось выпустить новую ссылку. Проверьте разрешения и повторите попытку.");
+ }
+}
 async function openExtraMethodResult(classId,item){
  try{
   const d=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
@@ -5852,28 +5867,33 @@ async function openExtraMethodResult(classId,item){
   };
   const canManage=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
   if(!active||canManage||psyspaceCurrentUser?.role==="class_teacher"){
-   addAction("results","Результаты тестирования","Папки с аналитикой, участием класса и индивидуальными ответами","📁","Открыть папку результатов","Сводка ответов, прохождение и ответы учащихся",()=>renderExtraMethodResultsLanding(classId,item,d));
+   addAction("insights","Результаты и анализ","Изучение ответов и аналитическая картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>renderExtraMethodResultsLanding(classId,item,d));
   }
   if(psyspaceCurrentUser?.role==="admin"){
-   addAction("delete","Безвозвратное удаление","Удаление тестирования, ответов, PIN-кодов и подключений","🗑","Удалить тестирование безвозвратно","Удалить тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
+   addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
   }
   if(active&&canManage){
-   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Индивидуальные коды доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
-   if(item.public_token&&Number(item.connections_open)===1){
-    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>openSociometryQr(new URL("method-test.html?token="+encodeURIComponent(item.public_token),location.href).href,item.title,Number(item.id),classId,"method"));
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
+   if(item.public_token && Number(item.connections_open)===1){
+    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>{
+     const link=new URL("method-test.html",location.href);link.searchParams.set("token",item.public_token);
+     openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
+    });
    }else if(item.public_token){
-    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Снова открыть QR-код","Возобновить приём подключений",async()=>{
+    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Снова открыть QR-код","Возобновить приём ответов по ссылке",async()=>{
      try{
       await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
       const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
       psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
       await openExtraMethodResult(classId,latest);
-      openSociometryQr(new URL("method-test.html?token="+encodeURIComponent(latest.public_token||item.public_token),location.href).href,item.title,Number(item.id),classId,"method");
-     }catch(e){alert("Не удалось снова открыть подключение.");}
+      const link=new URL("method-test.html",location.href);link.searchParams.set("token",latest.public_token||item.public_token);
+      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
+     }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
     });
    }
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copyMethodTestLink(classId,Number(item.id)));
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
-    if(!confirm("Завершить сбор ответов?"))return;
+    if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
     try{
      await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});
      await loadExtraMethodResults();
