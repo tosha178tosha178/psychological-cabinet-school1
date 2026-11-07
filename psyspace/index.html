@@ -3858,6 +3858,8 @@
     byId("diagnosticsMethodsDropdown").open=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
+    byId("methodCategoryScreen").hidden=true;
+    byId("methodDetailScreen").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Каталог методик"}]);
   }
@@ -5490,7 +5492,7 @@ function openExtraMethodDetail(key){
  const select=byId("methodTestClass");select.replaceChildren(new Option("Выберите класс",""));
  psyspaceClasses.forEach(x=>select.append(new Option(x.name+(x.academic_year?" · "+x.academic_year:""),String(x.id))));
  byId("methodTestCreated").replaceChildren();
- savePsyspaceRoute({page:"diagnostics",view:"method-detail",method:key});
+ savePsyspaceRoute({page:"diagnostics",view:"method-detail",category:psyspaceSelectedExtraGroup,method:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodDetail},{label:item[1]}]);
  scrollToContentStart(byId("methodDetailScreen"));
 }
