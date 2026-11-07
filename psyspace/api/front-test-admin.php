@@ -1,0 +1,144 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+
+function front_admin_secret(): string {
+    $path = __DIR__ . '/config.php';
+    if (!is_file($path) || !is_readable($path)) throw new RuntimeException('Configuration unavailable');
+    $config = require $path;
+    $secret = is_array($config) ? (string)($config['setup_key'] ?? '') : '';
+    if (strlen($secret) < 32 || str_contains($secret, 'ВПИШИТЕ_')) throw new RuntimeException('Secret unavailable');
+    return $secret;
+}
+function front_admin_encrypt_pin(string $pin, string $secret): string {
+    $nonce = random_bytes(12); $tag = '';
+    $cipher = openssl_encrypt($pin, 'aes-256-gcm', hash('sha256', $secret, true), OPENSSL_RAW_DATA, $nonce, $tag);
+    if ($cipher === false) throw new RuntimeException('Encryption failed');
+    return base64_encode($nonce . $tag . $cipher);
+}
+function front_admin_decrypt_pin(string $encoded, string $secret): string {
+    $raw = base64_decode($encoded, true);
+    if ($raw === false || strlen($raw) < 29) throw new RuntimeException('Invalid encrypted PIN');
+    $pin = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', hash('sha256', $secret, true), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    if ($pin === false) throw new RuntimeException('PIN decryption failed');
+    return $pin;
+}
+
+try {
+    $pdo = psyspace_db();
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if (!in_array($method, ['GET','POST','PATCH'], true)) { header('Allow: GET, POST, PATCH'); psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405); }
+    if ($method !== 'GET') psyspace_check_same_origin();
+    $user = psyspace_require_auth($pdo);
+    psyspace_require_permission($pdo, $user, 'classes.view');
+    psyspace_require_permission($pdo, $user, 'students.view');
+    if ($method === 'GET') {
+        if (!psyspace_user_has_permission($pdo, $user, 'diagnostics.view') && !psyspace_user_has_permission($pdo, $user, 'diagnostics.manage')) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+    } else {
+        psyspace_require_csrf_header();
+        psyspace_require_permission($pdo, $user, 'diagnostics.manage');
+    }
+
+    if ($method === 'GET') {
+        $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$classId || $classId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
+        psyspace_require_class_access($pdo, $user, (int)$classId);
+        $sessionId = filter_var($_GET['session_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($sessionId) {
+            $stmt = $pdo->prepare('SELECT id,class_id,title,status,created_at,closed_at,expires_at,public_token FROM front_test_sessions WHERE id=:id AND class_id=:class_id');
+            $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
+            $session = $stmt->fetch();
+            if (!$session) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+            if (($user['role'] ?? '') === 'class_teacher' && $session['status'] !== 'closed') psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+            $methods = $pdo->prepare('SELECT fm.method_key,fm.method_session_id,fm.sort_order,ss.title,ss.status AS method_status,(SELECT COUNT(*) FROM sociometry_responses sr WHERE sr.session_id=fm.method_session_id) AS response_count FROM front_test_methods fm LEFT JOIN sociometry_sessions ss ON ss.id=fm.method_session_id WHERE fm.front_session_id=:id ORDER BY fm.sort_order');
+            $methods->execute(['id'=>(int)$sessionId]);
+            $total = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
+            $total->execute(['class_id'=>(int)$classId]);
+            $completed = $pdo->prepare('SELECT COUNT(*) FROM front_test_connections WHERE front_session_id=:id AND completed_at IS NOT NULL');
+            $completed->execute(['id'=>(int)$sessionId]);
+            psyspace_json(['ok'=>true,'session'=>$session,'methods'=>$methods->fetchAll(),'students_total'=>(int)$total->fetchColumn(),'completed_students'=>(int)$completed->fetchColumn()]);
+        }
+        $stmt = $pdo->prepare('SELECT f.id,f.title,f.status,f.created_at,f.closed_at,f.expires_at,COUNT(DISTINCT fm.id) AS methods_count,(SELECT COUNT(*) FROM front_test_connections fc WHERE fc.front_session_id=f.id AND fc.completed_at IS NOT NULL) AS completed_students,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=f.class_id) AS students_total FROM front_test_sessions f LEFT JOIN front_test_methods fm ON fm.front_session_id=f.id WHERE f.class_id=:class_id GROUP BY f.id ORDER BY f.id DESC');
+        $stmt->execute(['class_id'=>(int)$classId]);
+        $sessions = $stmt->fetchAll();
+        if (($user['role'] ?? '') === 'class_teacher') $sessions = array_values(array_filter($sessions, static fn($s) => $s['status'] === 'closed'));
+        psyspace_json(['ok'=>true,'sessions'=>$sessions]);
+    }
+
+    $input = psyspace_read_json();
+    if ($method === 'POST') {
+        $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
+        $title = trim((string)($input['title'] ?? 'Фронтальное тестирование'));
+        $requested = $input['methods'] ?? ['sociometry'];
+        if (!$classId || $classId < 1 || $title === '' || psyspace_text_length($title) > 150 || !is_array($requested) || !$requested) psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
+        psyspace_require_class_access($pdo, $user, (int)$classId);
+        $keys = array_values(array_unique(array_map('strval',$requested)));
+        if (count($keys) !== count($requested) || count(array_diff($keys,['sociometry'])) > 0) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],400);
+        $rosterCount = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id');
+        $rosterCount->execute(['id'=>(int)$classId]);
+        if ((int)$rosterCount->fetchColumn() < 2) psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
+        $pdo->beginTransaction();
+        $token = bin2hex(random_bytes(32));
+        $create = $pdo->prepare("INSERT INTO front_test_sessions (class_id,created_by,title,public_token,status,expires_at) VALUES (:class_id,:created_by,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY))");
+        $create->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'title'=>$title,'token'=>$token]);
+        $frontId = (int)$pdo->lastInsertId();
+        if (in_array('sociometry',$keys,true)) {
+            $childToken = bin2hex(random_bytes(32));
+            $child = $pdo->prepare("INSERT INTO sociometry_sessions (class_id,created_by,title,public_token,status,connections_open,expires_at) VALUES (:class_id,:created_by,:title,:token,'open',0,DATE_ADD(NOW(),INTERVAL 30 DAY))");
+            $child->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'title'=>'Социометрия · '.$title,'token'=>$childToken]);
+            $childId = (int)$pdo->lastInsertId();
+            $link = $pdo->prepare("INSERT INTO front_test_methods (front_session_id,method_key,method_session_id,sort_order) VALUES (:front,:method,:child,1)");
+            $link->execute(['front'=>$frontId,'method'=>'sociometry','child'=>$childId]);
+        }
+        psyspace_audit($pdo,$user,'front_test.session.create','front_test_session',$frontId);
+        $pdo->commit();
+        psyspace_json(['ok'=>true,'session_id'=>$frontId,'token'=>$token,'url'=>'front-test.html?token='.$token],201);
+    }
+
+    $sessionId = filter_var($input['session_id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$sessionId || $sessionId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_session'],400);
+    $stmt = $pdo->prepare('SELECT id,class_id,status FROM front_test_sessions WHERE id=:id');
+    $stmt->execute(['id'=>(int)$sessionId]);
+    $session = $stmt->fetch();
+    if (!$session) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+    psyspace_require_class_access($pdo,$user,(int)$session['class_id']);
+    $action = (string)($input['action'] ?? 'close');
+
+    if ($action === 'get_pins') {
+        if ($session['status'] !== 'open') psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+        $secret = front_admin_secret();
+        $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id ORDER BY s.display_name');
+        $roster->execute(['id'=>(int)$session['class_id']]);
+        $find = $pdo->prepare('SELECT pin_ciphertext FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student');
+        $insert = $pdo->prepare('INSERT INTO front_test_pins (front_session_id,student_id,pin_hash,pin_ciphertext) VALUES (:sid,:student,:hash,:cipher)');
+        $pins = [];
+        foreach ($roster->fetchAll() as $student) {
+            $studentId = (int)$student['id'];
+            $find->execute(['sid'=>(int)$sessionId,'student'=>$studentId]);
+            $existing = $find->fetch();
+            if ($existing) $pin = front_admin_decrypt_pin((string)$existing['pin_ciphertext'],$secret);
+            else {
+                $pin = (string)random_int(10000000,99999999);
+                $hash = hash_hmac('sha256',(int)$sessionId.':'.$studentId.':'.$pin,$secret);
+                $insert->execute(['sid'=>(int)$sessionId,'student'=>$studentId,'hash'=>$hash,'cipher'=>front_admin_encrypt_pin($pin,$secret)]);
+            }
+            $pins[] = ['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin];
+        }
+        psyspace_audit($pdo,$user,'front_test.session.pins.view','front_test_session',(int)$sessionId);
+        psyspace_json(['ok'=>true,'pins'=>$pins]);
+    }
+
+    if ($action !== 'close') psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+    if ($session['status'] === 'closed') psyspace_json(['ok'=>true,'already_closed'=>true]);
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE front_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE id=:id")->execute(['id'=>(int)$sessionId]);
+    $pdo->prepare("UPDATE sociometry_sessions ss INNER JOIN front_test_methods fm ON fm.method_session_id=ss.id SET ss.status='closed',ss.closed_at=COALESCE(ss.closed_at,NOW()),ss.connections_open=0 WHERE fm.front_session_id=:id")->execute(['id'=>(int)$sessionId]);
+    psyspace_audit($pdo,$user,'front_test.session.close','front_test_session',(int)$sessionId);
+    $pdo->commit();
+    psyspace_json(['ok'=>true]);
+} catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
+    error_log('[PsySpace] Front test admin API failure: '.$e->getMessage());
+    psyspace_json(['ok'=>false,'error'=>'server_error'],500);
+}
