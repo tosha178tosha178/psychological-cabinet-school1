@@ -8325,7 +8325,7 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
 {
  const byId=id=>document.getElementById(id);
  const overlay=byId('customMethodBuilder');if(!overlay)return;
- let folderRows=[],customRows=[];
+ let folderRows=[],customRows=[],customFolderStack=[];
  const escapeText=s=>String(s??'');
  function folderPath(id){const byIdMap=new Map(folderRows.map(x=>[Number(x.id),x]));const parts=[];let row=byIdMap.get(Number(id)),guard=0;while(row&&guard++<30){parts.unshift(row.title);row=byIdMap.get(Number(row.parent_id));}return parts.join(' / ');}
  function renderFolders(){
@@ -8345,7 +8345,7 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
    if(!byFolder.has(m.folder_id))byFolder.set(m.folder_id,[]);byFolder.get(m.folder_id).push(m.method_key);
   });
   byFolder.forEach((keys,folderId)=>{const folder=folderRows.find(x=>Number(x.id)===Number(folderId));if(!folder)return;const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
-   group.categories.push({key:'custom-folder-'+folderId,title:folderPath(folderId),icon:'📁',description:'Пользовательская папка каталога',methodKeys:keys});
+   group.categories.push({key:'custom-folder-'+folderId,title:folderPath(folderId),icon:'📁',description:'Папка пользовательского каталога',methodKeys:keys});
   });
   renderExtraMethodCategories();
  }
@@ -8396,6 +8396,51 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
   finally{button.disabled=false;}
  });
  const originalRender=renderExtraMethodCategories;
+ const originalRenderSubfolders=renderExtraMethodSubcategoryFolders;
+ const originalOpenGroup=openExtraMethodGroup;
+ const originalCloseGroup=closeExtraMethodGroup;
+ renderExtraMethodSubcategoryFolders=function(group){
+  originalRenderSubfolders(group);
+  const root=byId('methodCategoryItems');
+  folderRows.filter(f=>f.group_key===(group.key==='standardized'?'standardized':'author')&&!f.parent_id).forEach(folder=>{
+   const card=document.createElement('button');card.type='button';card.className='class-card method-card method-category-folder';
+   const icon=document.createElement('span');icon.className='class-card-icon';icon.textContent='📁';
+   const heading=document.createElement('span');heading.className='method-category-heading';const title=document.createElement('strong');title.textContent=folder.title;heading.append(title);
+   const desc=document.createElement('span');desc.className='method-category-description';desc.textContent='Вложенные папки и методики';const arrow=document.createElement('span');arrow.className='class-card-arrow';arrow.textContent='↗';
+   card.append(icon,heading,desc,arrow);card.addEventListener('click',()=>openCustomFolder(folder.id,true));root.append(card);
+  });
+ };
+ function openCustomFolder(folderId,push=false){
+  const folder=folderRows.find(f=>Number(f.id)===Number(folderId));if(!folder)return;
+  if(push)customFolderStack.push(Number(folderId));
+  const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
+  psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory='custom-folder-'+folder.id;
+  byId('diagnosticsMethodsDropdown').hidden=true;byId('methodCategoryScreen').hidden=false;byId('methodDetailScreen').hidden=true;
+  byId('methodCategoryTitle').textContent=folder.title;byId('methodCategoryDescription').textContent='Папка каталога · '+folderPath(folder.id);
+  const direct=customRows.filter(m=>Number(m.folder_id)===Number(folder.id));
+  const items=direct.map(m=>group.items.find(x=>x[0]===m.method_key)).filter(Boolean);
+  renderExtraMethodItems(group,items);
+  const root=byId('methodCategoryItems');
+  const children=folderRows.filter(f=>Number(f.parent_id)===Number(folder.id));
+  children.forEach(child=>{
+   const card=document.createElement('button');card.type='button';card.className='class-card method-card method-category-folder';
+   const icon=document.createElement('span');icon.className='class-card-icon';icon.textContent='📁';
+   const heading=document.createElement('span');heading.className='method-category-heading';const title=document.createElement('strong');title.textContent=child.title;heading.append(title);
+   const desc=document.createElement('span');desc.className='method-category-description';desc.textContent='Открыть вложенную папку';const arrow=document.createElement('span');arrow.className='class-card-arrow';arrow.textContent='↗';
+   card.append(icon,heading,desc,arrow);card.addEventListener('click',()=>openCustomFolder(child.id,true));root.insertBefore(card,root.firstChild);
+  });
+  if(!children.length&&!items.length){const empty=document.createElement('p');empty.className='data-status';empty.textContent='Папка пока пустая. Добавьте методику или создайте вложенную папку через кнопку «Добавить методику».';root.append(empty);}
+  savePsyspaceRoute({page:'diagnostics',view:'method-subcategory',category:groupKey,subcategory:'custom-folder-'+folder.id});
+  const crumbs=[{label:'Рабочее пространство',page:'home'},{label:'Психодиагностика',page:'diagnostics',onClick:closeDiagnosticsCatalog},{label:'Каталог методик',onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodGroup}];
+  folderPath(folder.id).split(' / ').forEach((part,i)=>crumbs.push({label:part}));
+  renderBreadcrumb(crumbs);scrollToPageTop();
+ }
+ openExtraMethodGroup=function(key){customFolderStack=[];return originalOpenGroup(key);};
+ closeExtraMethodGroup=function(){
+  if(customFolderStack.length>1){customFolderStack.pop();openCustomFolder(customFolderStack[customFolderStack.length-1],false);return;}
+  if(customFolderStack.length===1){customFolderStack=[];return originalCloseGroup();}
+  return originalCloseGroup();
+ };
  renderExtraMethodCategories=function(){originalRender();const root=byId('additionalMethodCategories');if(!root||root.querySelector('#addCustomMethodCard'))return;const b=document.createElement('button');b.id='addCustomMethodCard';b.type='button';b.className='class-card method-card method-category-folder';b.style.cssText='border:1px dashed #7eaf8c;background:#f5fbf6;cursor:pointer';const ic=document.createElement('span');ic.className='class-card-icon';ic.textContent='＋';const h=document.createElement('span');h.className='method-category-heading';const strong=document.createElement('strong');strong.textContent='Добавить методику';h.append(strong);const d=document.createElement('span');d.className='method-category-description';d.textContent='Создать авторскую или стандартизированную методику и выбрать папку размещения';b.append(ic,h,d);b.addEventListener('click',()=>{loadCatalog().then(open).catch(()=>{open();byId('customMethodStatus').textContent='Не удалось загрузить папки. Сначала примените миграцию конструктора.';});});root.append(b);};
  loadCatalog().catch(()=>{});
 
