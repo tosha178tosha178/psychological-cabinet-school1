@@ -106,20 +106,20 @@ try {
         if ($rawConnection !== '') {
             $known = front_public_connection($pdo, $sessionId, $rawConnection);
             if ($known) {
-                $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
-                $resume = ['ok' => true, 'connection_token' => $rawConnection, 'identified' => (bool)$known['student_id'], 'completed' => !empty($known['completed_at'])];
-                if (!empty($known['student_id']) && empty($known['completed_at'])) $resume['completed_methods'] = front_public_completed_methods($pdo,$sessionId,(int)$known['student_id']);
-                    $resume['progress'] = front_public_progress($pdo,$sessionId,(int)$known['student_id']);
-                if (!empty($known['student_id']) && empty($known['completed_at'])) {
-                    $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
-                    $roster->execute(['class_id' => (int)$session['class_id']]);
-                    $resume['student_id'] = (int)$known['student_id'];
-                    $resume['students'] = $roster->fetchAll();
+                // Каждый новый запуск страницы (в том числе после закрытия вкладки)
+                // требует повторного ввода PIN. Черновики и завершённые методики
+                // остаются привязаны к student_id в таблицах ответов/прогресса.
+                if (!empty($known['completed_at'])) {
+                    $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
+                    psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>true]);
                 }
-                psyspace_json($resume);
+                $pdo->prepare('UPDATE front_test_connections SET student_id=NULL,last_seen_at=NOW(),pin_attempts=0,blocked_until=NULL WHERE id=:id')
+                    ->execute(['id' => (int)$known['id']]);
+                psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>false]);
             }
         }
-        if (empty($session['connections_open'])) psyspace_json(['ok'=>false,'error'=>'connections_closed'],403);
+        // Закрытие подключения запрещает автоматический вход без PIN,
+        // но не блокирует новый вход по индивидуальному PIN с другого устройства.
         $rawConnection = bin2hex(random_bytes(32));
         $stmt = $pdo->prepare('INSERT INTO front_test_connections (front_session_id,connection_token_hash) VALUES (:id,:hash)');
         $stmt->execute(['id' => $sessionId, 'hash' => hash('sha256', $rawConnection)]);
