@@ -2076,6 +2076,22 @@
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
 
+  let psyspaceHistoryGuardActive = false;
+  function activatePsyspaceHistoryGuard() {
+    if (psyspaceHistoryGuardActive) return;
+    psyspaceHistoryGuardActive = true;
+    const pushGuardEntry = () => {
+      try {
+        const currentState = history.state && typeof history.state === "object" ? history.state : {};
+        history.pushState(Object.assign({}, currentState, {psyspaceStayInCabinet:true}), "", location.href);
+      } catch (error) {}
+    };
+    pushGuardEntry();
+    window.addEventListener("popstate", () => {
+      pushGuardEntry();
+    });
+  }
+
   async function initializePsyspaceAuth() {
     try {
       const [response,accessResponse] = await Promise.all([
@@ -2087,6 +2103,7 @@
         window.location.replace("login.html?reason=session");
         return;
       }
+      activatePsyspaceHistoryGuard();
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
