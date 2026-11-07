@@ -115,7 +115,7 @@ try{
   $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
   $limit=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip');$limit->execute(['sid'=>$sid,'ip'=>$ipHash]);$limitRow=$limit->fetch();
   if($limitRow&&$limitRow['blocked_until']&&strtotime((string)$limitRow['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
-  $q=$pdo->prepare('SELECT id,student_id,pin_hash,pin_ciphertext,blocked_until,used_at,surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;
+  $q=$pdo->prepare('SELECT id,student_id,pin_hash,pin_ciphertext,recovery_pin_hash,blocked_until,used_at,surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;$isRecoveryPin=false;
   foreach($q->fetchAll() as $p){
    $expected=hash_hmac('sha256',$sid.':'.(int)$p['student_id'].':'.$pin,$secret);
    $hashMatches=hash_equals((string)$p['pin_hash'],$expected);
@@ -129,7 +129,8 @@ try{
      $cipherMatches=is_string($stored)&&hash_equals($stored,$pin);
     }
    }
-   if($hashMatches||$cipherMatches){$match=$p;if($cipherMatches&&!$hashMatches){$pdo->prepare('UPDATE method_test_pins SET pin_hash=:hash WHERE id=:id')->execute(['hash'=>$expected,'id'=>(int)$p['id']]);}break;}
+   $recoveryMatches=!empty($p['recovery_pin_hash'])&&hash_equals((string)$p['recovery_pin_hash'],$expected);
+   if($hashMatches||$cipherMatches||$recoveryMatches){$match=$p;$isRecoveryPin=$recoveryMatches&&!$hashMatches&&!$cipherMatches;if($cipherMatches&&!$hashMatches){$pdo->prepare('UPDATE method_test_pins SET pin_hash=:hash WHERE id=:id')->execute(['hash'=>$expected,'id'=>(int)$p['id']]);}break;}
   }
   if(!$match){
    $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=20,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
@@ -138,19 +139,19 @@ try{
   $pdo->prepare('UPDATE method_test_attempt_limits SET attempts=0,blocked_until=NULL WHERE session_id=:sid AND ip_hash=:ip')->execute(['sid'=>$sid,'ip'=>$ipHash]);
   if($match['blocked_until']&&strtotime((string)$match['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
   if($match['used_at'])psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
-  if(!empty($match['surname_key'])&&!empty($match['secret_word_hash']))psyspace_json(['ok'=>false,'error'=>'identity_required'],409);
+  if(!$isRecoveryPin&&!empty($match['surname_key'])&&!empty($match['secret_word_hash']))psyspace_json(['ok'=>false,'error'=>'identity_required'],409);
   // Действующий неиспользованный PIN принимается и после закрытия окна новых подключений; повторно использованный PIN отклоняется через used_at.
   $studentQuery=$pdo->prepare('SELECT s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.id=:id AND s.is_active=1 AND h.class_id=:cid');$studentQuery->execute(['id'=>(int)$match['student_id'],'cid'=>(int)$s['class_id']]);$student=$studentQuery->fetchColumn();
   if(!$student)psyspace_json(['ok'=>false,'error'=>'student_unavailable'],404);
   $pdo->beginTransaction();
   $pinLock=$pdo->prepare('SELECT used_at,surname_key,secret_word_hash FROM method_test_pins WHERE id=:id FOR UPDATE');$pinLock->execute(['id'=>(int)$match['id']]);
   if($pinLock->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
-  $pinIdentity=$pdo->prepare('SELECT surname_key,secret_word_hash FROM method_test_pins WHERE id=:id');$pinIdentity->execute(['id'=>(int)$match['id']]);$identityRow=$pinIdentity->fetch();if(!empty($identityRow['surname_key'])&&!empty($identityRow['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
+  $pinIdentity=$pdo->prepare('SELECT surname_key,secret_word_hash FROM method_test_pins WHERE id=:id');$pinIdentity->execute(['id'=>(int)$match['id']]);$identityRow=$pinIdentity->fetch();if(!$isRecoveryPin&&!empty($identityRow['surname_key'])&&!empty($identityRow['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
   if(!empty($connection['student_id'])&&(int)$connection['student_id']!==(int)$match['student_id']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_already_bound'],409);}
   $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sid,'student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->prepare('UPDATE method_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->commit();
-  psyspace_json(['ok'=>true,'student_name'=>(string)$student,'needs_identity'=>empty($match['surname_key'])||empty($match['secret_word_hash']),'progress'=>method_public_progress($pdo,$sid,(int)$match['student_id'])]);
+  psyspace_json(['ok'=>true,'student_name'=>(string)$student,'needs_identity'=>!$isRecoveryPin&&(empty($match['surname_key'])||empty($match['secret_word_hash'])),'progress'=>method_public_progress($pdo,$sid,(int)$match['student_id'])]);
  }
  $connection=method_public_connection($pdo,$sid,$connectionToken);
  if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
