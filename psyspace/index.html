@@ -137,7 +137,7 @@
     /* Во время возврата показываем ту же заставку, что и при открытии кабинета. */
     body.psyspace-route-restoring #breadcrumb{visibility:hidden}
     .psyspace-route-loading-screen{display:none}
-    body.psyspace-route-restoring .psyspace-route-loading-screen{display:flex}
+    body.psyspace-route-restoring .psyspace-route-loading-screen{display:flex!important}
     .welcome {
       position:relative; overflow:hidden; border-radius:20px; padding:17px 25px;
       color:#f3fff6; background:linear-gradient(112deg,#1b503b 0%,#236c4b 58%,#2b8059 100%);
@@ -1680,9 +1680,11 @@
           const stableRoute=readPsyspaceRoute();
           if(!stableRoute||!pageNames[stableRoute.page])return;
           try{
+            const currentRoute=history.state?.psyspaceRoute;
+            if(history.state?.psyspaceInternal&&currentRoute&&JSON.stringify(currentRoute)===JSON.stringify(stableRoute))return;
             history.pushState({psyspaceInternal:true,psyspaceRoute:stableRoute},"");
           }catch(e){}
-        },120);
+        },500);
       }
     }catch(e){}
   }
