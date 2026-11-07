@@ -5712,7 +5712,9 @@ async function loadExtraMethodResults(){
   draw("Активные тестирования",active,true);draw("Завершённые тестирования",closed,false);
  }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
 }
+let psyspaceExtraMethodResultContext=null;
 function openExtraMethodResultsScreen(classId,item,data){
+ psyspaceExtraMethodResultContext={classId:Number(classId),item};
  const folder=byId("methodTestFolder"),screen=byId("methodTestResultsScreen");
  folder.hidden=true;screen.hidden=false;
  renderExtraMethodResultsLanding(classId,item,data);
@@ -5926,7 +5928,7 @@ async function openExtraMethodResult(classId,item){
  }catch(e){alert("Не удалось открыть карточку тестирования.");}
 }
 byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));});
-byId("backFromMethodTestResults").addEventListener("click",()=>{byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===Number(psyspaceCurrentClassId))?.name||"Класс"},{label:"Другие методики"},{label:"Карточка тестирования"}]);scrollToContentStart(byId("methodTestResultDetail"));});
+byId("backFromMethodTestResults").addEventListener("click",()=>{const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}scrollToContentStart(byId("methodTestResultDetail"));});
 byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
 byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
 byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
