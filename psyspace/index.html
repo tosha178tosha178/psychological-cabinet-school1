@@ -4186,16 +4186,16 @@
   document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
   document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
 
-  // Блокируем системный жест «назад» от левого края внутри веб-приложения.
-  // Вертикальная прокрутка и обычные касания в остальных зонах не затрагиваются.
+  // Свайп от левого края открывает боковое меню из любого раздела PsySpace.
+  // Если меню уже открыто, жест не переключает его и не закрывает.
   let leftEdgeTouchStart = null;
   document.addEventListener("touchstart", event => {
-    if (!event.touches || event.touches.length !== 1) {
+    if (!event.touches || event.touches.length !== 1 || sidebar.classList.contains("open")) {
       leftEdgeTouchStart = null;
       return;
     }
     const touch = event.touches[0];
-    leftEdgeTouchStart = touch.clientX <= 28
+    leftEdgeTouchStart = touch.clientX <= 36
       ? {x: touch.clientX, y: touch.clientY}
       : null;
   }, {passive:true, capture:true});
@@ -4210,9 +4210,14 @@
     const touch = event.touches[0];
     const deltaX = touch.clientX - leftEdgeTouchStart.x;
     const deltaY = Math.abs(touch.clientY - leftEdgeTouchStart.y);
-    if (deltaX > 8 && deltaX > deltaY * 1.15) {
+    if (deltaX > 18 && deltaX > deltaY * 1.15) {
       event.preventDefault();
       leftEdgeTouchStart = null;
+      if (!sidebar.classList.contains("open")) {
+        sidebar.classList.add("open");
+        sidebarBackdrop.classList.add("visible");
+        byId("mobileMenu").setAttribute("aria-expanded","true");
+      }
     }
   }, {passive:false, capture:true});
 
