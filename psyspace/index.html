@@ -3765,6 +3765,7 @@
       const visibleBackButtons=activePage
         ? Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
             .filter(button=>button.getClientRects().length>0)
+            .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)
         : [];
       const scrollTarget=visibleBackButtons.length
         ? visibleBackButtons[visibleBackButtons.length-1]
@@ -3788,7 +3789,8 @@
       const activePage=document.querySelector(".page-view.active");
       if(!activePage)return;
       const visibleBackButtons=Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
-        .filter(button=>button.getClientRects().length>0);
+        .filter(button=>button.getClientRects().length>0)
+        .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
       scrollToContentStart(visibleBackButtons.length
         ? visibleBackButtons[visibleBackButtons.length-1]
         : activePage);
@@ -7198,10 +7200,12 @@ function openExtraMethodGroup(key){
  });
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title}]);
+ scrollToContentStart(byId("methodCategoryScreen"));
 }
 function closeExtraMethodGroup(){
  byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=true;byId("diagnosticsMethodsDropdown").hidden=false;
  savePsyspaceRoute({page:"diagnostics",view:"methods"});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
+ scrollToContentStart(byId("diagnosticsMethodsDropdown"));
 }
 function openExtraMethodDetail(key){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item||!psyspaceMethodIsVisible(key))return;
@@ -7231,6 +7235,7 @@ function closeExtraMethodDetail(){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:psyspaceSelectedExtraGroup});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.title||"Методики"}]);
+ scrollToContentStart(byId("methodCategoryScreen"));
 }
 async function createExtraMethodTest(event){
  event.preventDefault();if(!hasPermission("diagnostics.manage")||!psyspaceSelectedExtraMethod)return;
