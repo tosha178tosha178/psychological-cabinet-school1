@@ -941,13 +941,19 @@
 
     /* Психологический кабинет МБОУ СОШ 1: prominent folder back navigation */
     .folder-backbar{
+      position:sticky;
+      top:92px;
+      z-index:15;
       display:flex;
       flex-direction:column;
       align-items:flex-start;
       gap:8px;
       margin:0 0 17px;
-      padding:2px 0 15px;
-      border-bottom:1px solid var(--line);
+      padding:7px 0 12px;
+      border-bottom:1px solid rgba(211,226,215,.9);
+      background:rgba(243,246,243,.96);
+      -webkit-backdrop-filter:blur(10px);
+      backdrop-filter:blur(10px);
     }
     .folder-backbar .secondary-btn{
       display:inline-flex;
@@ -999,7 +1005,7 @@
       font-weight:650;
     }
     @media(max-width:760px){
-      .folder-backbar{gap:7px;margin-bottom:14px;padding-bottom:12px}
+      .folder-backbar{top:80px;gap:7px;margin-bottom:14px;padding:7px 0 10px}
       .folder-backbar .secondary-btn{min-height:46px;padding:10px 15px;font-size:13px}
     }
     @media(prefers-reduced-motion:reduce){
