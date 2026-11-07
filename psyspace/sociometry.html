@@ -196,7 +196,7 @@ function renderStep(){
  const noneInput=document.createElement('input');noneInput.type='checkbox';noneInput.name=key+'_none';noneInput.dataset.none='true';noneInput.checked=noneAnswers[key];
  const noneText=document.createElement('span');noneText.textContent=key.startsWith('seat_')?'Ни с кем':'Никого';
  noneInput.addEventListener('change',()=>{
-  if(noneInput.checked){noneAnswers[key]=true;answers[key]=[];grid.querySelectorAll('input[type="checkbox"]').forEach(el=>el.checked=false);}
+  if(noneInput.checked){noneAnswers[key]=true;answers[key]=[];grid.querySelectorAll('input[type="checkbox"]:not([data-none="true"])').forEach(el=>el.checked=false);}
   else noneAnswers[key]=false;
   countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';updateNavigation();
   setStatus(noneAnswers[key]?'Выбран вариант «'+noneText.textContent+'».':'Выбери одноклассника или вариант «'+noneText.textContent+'».');
