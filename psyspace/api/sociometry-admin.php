@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/method-catalog.php';
 
 function sociometry_pin_secret(): string {
  $configPath=__DIR__.'/config.php';
@@ -112,6 +113,7 @@ try{
  $input=psyspace_read_json();
  if($method==='POST'){
   $classId=filter_var($input['class_id']??null,FILTER_VALIDATE_INT);$title=trim((string)($input['title']??'Социометрия'));
+  psyspace_require_method_catalog_visible($pdo,'sociometry');
   if(!$classId||$classId<1||$title===''||psyspace_text_length($title)>150)psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id');
