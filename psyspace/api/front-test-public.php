@@ -210,7 +210,7 @@ try {
         $identityStmt = $pdo->prepare('SELECT surname_key,secret_word_hash FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student LIMIT 1');
         $identityStmt->execute(['sid'=>$sessionId,'student'=>$studentId]);
         $identity = $identityStmt->fetch() ?: [];
-        psyspace_json(['ok' => true, 'student_id' => $studentId, 'needs_identity' => !$isRecoveryPin && (empty($identity['surname_key']) || empty($identity['secret_word_hash']), 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId), 'progress' => front_public_progress($pdo,$sessionId,$studentId)]);
+        psyspace_json(['ok' => true, 'student_id' => $studentId, 'needs_identity' => !$isRecoveryPin && (empty($identity['surname_key']) || empty($identity['secret_word_hash'])), 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId), 'progress' => front_public_progress($pdo,$sessionId,$studentId)]);
     }
 
     if ($action === 'register_identity') {
