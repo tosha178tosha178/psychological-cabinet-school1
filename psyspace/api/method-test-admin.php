@@ -86,6 +86,18 @@ try{
   }
   psyspace_audit($pdo,$user,'method_test.session.pins.view','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true,'pins'=>$items]);
  }
+ if($action==='rotate_token'){
+  if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  $token=bin2hex(random_bytes(32));
+  $pdo->beginTransaction();
+  $update=$pdo->prepare("UPDATE method_test_sessions SET public_token=:token,connections_open=1 WHERE id=:id AND class_id=:class_id AND status='open' AND expires_at>NOW()");
+  $update->execute(['token'=>$token,'id'=>(int)$sessionId,'class_id'=>(int)$session['class_id']]);
+  if($update->rowCount()!==1){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);}
+  $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:id')->execute(['id'=>(int)$sessionId]);
+  $pdo->commit();
+  psyspace_audit($pdo,$user,'method_test.session.token.rotate','method_test_session',(int)$sessionId);
+  psyspace_json(['ok'=>true,'token'=>$token,'url'=>'method-test.html?token='.$token]);
+ }
  if($action==='close_connections'||$action==='open_connections'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
   $open=$action==='open_connections'?1:0;
