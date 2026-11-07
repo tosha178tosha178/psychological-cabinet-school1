@@ -24,11 +24,15 @@ try {
     $section = (string)($input['section'] ?? '');
     $password = (string)($input['admin_password'] ?? '');
 
-    if (!$classId || $classId < 1 || $section !== 'diagnostics') {
+    if (!$classId || $classId < 1 || !in_array($section, ['diagnostics', 'consultations', 'development', 'prevention'], true)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
-    psyspace_require_destructive_admin($pdo, $user, $password);
     psyspace_require_class_access($pdo, $user, (int)$classId);
+    // Для остальных направлений пока существует только пустая папка без хранилища.
+    if ($section !== 'diagnostics') {
+        psyspace_json(['ok' => false, 'error' => 'section_not_ready'], 409);
+    }
+    psyspace_require_destructive_admin($pdo, $user, $password);
 
     $frontStmt = $pdo->prepare('SELECT id FROM front_test_sessions WHERE class_id = :class_id');
     $frontStmt->execute(['class_id' => (int)$classId]);
