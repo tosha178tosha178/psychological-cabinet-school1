@@ -4197,9 +4197,7 @@
       return;
     }
     const touch = event.touches[0];
-    const inMenuGestureZone = psyspaceIsSafari
-      ? touch.clientX >= 1 && touch.clientX <= 65
-      : touch.clientX <= 28;
+    const inMenuGestureZone = !psyspaceIsSafari && touch.clientX <= 28;
     if (inMenuGestureZone) {
       if (!psyspaceIsSafari) event.preventDefault();
       leftEdgeTouchStart = {x: touch.clientX, y: touch.clientY};
