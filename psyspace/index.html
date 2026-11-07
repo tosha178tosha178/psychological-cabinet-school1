@@ -4119,30 +4119,39 @@
     try{
       const data=await apiRequest("api/front-test-admin.php?class_id="+encodeURIComponent(classId));
       frontTestSessionCache=data.sessions||[];
-      const active=frontTestSessionCache.filter(x=>x.status==="open");
-      const closed=frontTestSessionCache.filter(x=>x.status!=="open");
-      const section=(label,items,isActive)=>{
-        const group=document.createElement("section");group.className="sociometry-session-group"+(isActive?" active":" completed");
-        const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=label+" · "+items.length;group.append(h);
-        if(!items.length){const p=document.createElement("p");p.className="data-status";p.textContent=isActive?"Активных фронтальных тестирований пока нет.":"Завершённых комплексов пока нет.";group.append(p);}
+      const sortByDate=(x,y)=>new Date(y.created_at)-new Date(x.created_at);
+      const active=frontTestSessionCache.filter(item=>item.status==="open").sort(sortByDate);
+      const completed=frontTestSessionCache.filter(item=>item.status!=="open").sort(sortByDate);
+      const makeSection=(title,items,isActive)=>{
+        const section=document.createElement("section");section.className="sociometry-session-group"+(isActive?" active":" completed");
+        const heading=document.createElement("h4");heading.className="sociometry-session-group-title";heading.textContent=title+" · "+items.length;section.append(heading);
+        if(!items.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent=isActive?"Сейчас нет фронтальных тестирований в работе.":"Завершённых фронтальных тестирований пока нет.";section.append(empty);}
         items.forEach(item=>{
           const cardWrap=document.createElement("div");cardWrap.className="sociometry-session-card-wrap";
-          const card=document.createElement("button");card.type="button";card.className="sociometry-session-card "+(isActive?"is-active":"is-completed");
+          const card=document.createElement("button");card.type="button";card.className="sociometry-session-card"+(isActive?" is-active":" is-completed");
           card.addEventListener("click",()=>openFrontTestDetail(classId,item));
           const top=document.createElement("span");top.className="sociometry-session-card-top";
           const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent="▣ Фронтальный комплекс";
           const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
           const name=document.createElement("strong");name.className="sociometry-session-name";name.textContent=item.title||"Фронтальное тестирование";
-          const meta=document.createElement("span");meta.className="sociometry-session-date";meta.textContent="Начато: "+new Date(item.created_at).toLocaleString("ru-RU")+" · Методик: "+item.methods_count;
-          const progress=document.createElement("span");progress.className="sociometry-session-progress";progress.textContent="Завершили: "+item.completed_students+" из "+item.students_total;
-          card.append(top,name,meta,progress);
-          cardWrap.append(card);
-          group.append(cardWrap);
+          const meta=document.createElement("span");meta.className="sociometry-session-card-meta";
+          const dates=document.createElement("span");dates.className="sociometry-session-dates";
+          const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(item.created_at);dates.append(date);
+          if(!isActive){const closed=document.createElement("span");closed.className="sociometry-session-completed-date";closed.textContent=formatSociometryCompletionDate(item.closed_at);dates.append(closed);}
+          const done=Math.max(0,Number(item.completed_students)||0),total=Math.max(0,Number(item.students_total)||0);
+          const progress=document.createElement("span");progress.className="sociometry-session-progress-badge";
+          const percent=total?Math.min(100,done/total*100):0;progress.style.setProperty("--progress",percent+"%");
+          progress.setAttribute("role","img");progress.setAttribute("aria-label","Завершили комплекс: "+done+" из "+total+" учащихся");
+          const inner=document.createElement("span");inner.className="sociometry-session-progress-badge-inner";inner.textContent=done+"/"+total;progress.append(inner);
+          meta.append(dates,progress);
+          const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";
+          card.append(top,name,meta,arrow);cardWrap.append(card);section.append(cardWrap);
         });
-        wrap.append(group);
+        wrap.append(section);
       };
-      section("Активные тестирования",active,true);section("Завершённые тестирования",closed,false);
-    }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить фронтальные тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
+      makeSection("Активные тестирования",active,true);
+      makeSection("Завершённые тестирования",completed,false);
+    }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить фронтальные тестирования. Проверьте разрешения и наличие миграции БД.";wrap.append(p);}
   }
   async function refreshFrontTestFolder(){
     await loadFrontTestFolder();
