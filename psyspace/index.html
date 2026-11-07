@@ -451,9 +451,9 @@
     .socio-analysis .socio-mutual-group.is-negative .socio-mutual-link-dot{background:#bd6658}
     .socio-analysis .socio-mutual-empty{padding:22px;text-align:center;border:1px dashed #cadbd0;border-radius:13px;color:var(--muted);font-size:12px;background:#fbfdfb}
     .socio-analysis .socio-sociogram-legends{display:grid;gap:10px;margin:14px 0}
-    .socio-analysis .socio-sociogram-legend-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px}
-    .socio-analysis .socio-sociogram-legend-title{font-size:11px;color:#52665a;margin-right:3px}
-    .socio-analysis .socio-sociogram-legend-item{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#52665a;white-space:nowrap}
+    .socio-analysis .socio-sociogram-legend-row{display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:9px 16px}
+    .socio-analysis .socio-sociogram-legend-title{font-size:11px;color:#52665a;margin-right:3px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    .socio-analysis .socio-sociogram-legend-item{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;font-size:11px;color:#52665a;white-space:normal;overflow-wrap:anywhere}
     .socio-analysis .socio-sociogram-status-mark{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 4px #8882}
     .socio-analysis .socio-sociogram-gender-mark{width:14px;height:14px;border-radius:50%;border:2px solid}
     .socio-analysis .socio-sociogram-gender-mark.boy{background:#edf5ff;border-color:#7ca7d6}
@@ -462,8 +462,8 @@
     .socio-analysis .socio-sociogram-edge-mark{display:inline-block;width:25px;height:0;border-top:3px solid var(--legend-color);border-radius:4px}
     .socio-analysis .socio-sociogram-edge-mark.dashed{border-top-style:dashed}
     .socio-analysis .socio-sociogram-scroll{position:relative;width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
-    .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
-    .socio-sociogram-orientation-hint{margin:10px 2px 2px;color:#718078;text-align:center;font-size:12px;line-height:1.5}
+    .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh;margin-inline:auto}
+    .socio-sociogram-orientation-hint{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0 0;padding:0 4px;color:#718078;text-align:center;font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:normal}
     .socio-sociogram-gender-symbol{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:400}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
@@ -472,15 +472,15 @@
     .socio-sociogram-overlay[hidden]{display:none}
     .socio-sociogram-dialog{display:flex;flex-direction:column;width:min(100%,1800px);height:100%;max-height:100%;min-height:0;overflow:hidden;border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 24px 90px #0008}
     .socio-sociogram-dialog-head{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid #e1eae3;background:#fff}
-    .socio-sociogram-dialog-head h2{margin:0;color:var(--ink);font-size:clamp(17px,2vw,23px);font-weight:800}
+    .socio-sociogram-dialog-head h2{flex:1 1 auto;min-width:0;margin:0;color:var(--ink);font-size:clamp(17px,2vw,23px);font-weight:800;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
     .socio-sociogram-close{flex:0 0 auto;border:0;border-radius:11px;padding:11px 17px;background:#edf5ef;color:var(--green-dark);font-size:14px;font-weight:800;cursor:pointer}
     .socio-sociogram-close:hover{background:#dcefe2}
-    .socio-sociogram-modal-content{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:14px;overscroll-behavior:contain}
-    .socio-sociogram-modal-content .socio-sociogram-legends{flex:0 1 auto;max-height:38%;overflow:auto;margin:0 0 10px;padding-right:3px}
-    .socio-sociogram-modal-content .socio-sociogram-scroll{flex:1 1 auto;width:100%;min-height:100px;overflow:auto;touch-action:none;overscroll-behavior:contain;cursor:grab}
+    .socio-sociogram-modal-content{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;width:100%;overflow:hidden;padding:14px;overscroll-behavior:contain}
+    .socio-sociogram-modal-content .socio-sociogram-legends{flex:0 1 auto;min-width:0;max-width:100%;max-height:38%;overflow-x:hidden;overflow-y:auto;margin:0 0 8px;padding-right:3px}
+    .socio-sociogram-modal-content .socio-sociogram-scroll{flex:1 1 auto;width:100%;min-width:0;min-height:80px;overflow:auto;touch-action:none;overscroll-behavior:contain;cursor:grab}
     .socio-sociogram-modal-content .socio-sociogram-scroll:active{cursor:grabbing}
-    .socio-sociogram-modal-content .socio-sociogram-scroll svg{min-width:0!important;max-width:none!important;max-height:none!important;height:auto!important;touch-action:none;user-select:none;-webkit-user-select:none}
-    .socio-sociogram-modal-content .socio-sociogram-orientation-hint{flex:0 0 auto;margin-top:8px}
+    .socio-sociogram-modal-content .socio-sociogram-scroll svg{min-width:0!important;max-width:none!important;max-height:none!important;height:auto!important;margin-inline:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+    .socio-sociogram-modal-content .socio-sociogram-orientation-hint{flex:0 0 auto;min-width:0;max-width:100%;margin-top:6px;font-size:clamp(10px,1.6vw,12px);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
     .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog-head,
@@ -498,7 +498,10 @@
       .socio-sociogram-dialog-head h2{font-size:16px}
       .socio-sociogram-close{padding:10px 12px;font-size:13px}
       .socio-sociogram-modal-content{padding:9px}
-      .socio-sociogram-modal-content .socio-sociogram-legends{max-height:42%}
+      .socio-sociogram-modal-content .socio-sociogram-legends{max-height:34%;margin-bottom:6px}
+      .socio-sociogram-dialog-head h2{font-size:15px;line-height:1.2}
+      .socio-sociogram-modal-content{padding:7px}
+      .socio-sociogram-modal-content .socio-sociogram-orientation-hint{font-size:10px;line-height:1.3;padding:0 2px}
     }
 
     @media(max-width:600px){.socio-analysis .socio-mutual-summary{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair-grid{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair{justify-content:center}}
