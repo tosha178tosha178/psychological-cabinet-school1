@@ -2325,7 +2325,7 @@
   let frontTestDetailCache=null;
   let psyspaceSociometryInsightReturnContext=null;
   async function openFrontTestCreateScreen(){
-    if(!hasPermission("diagnostics.manage"))return;
+    if(!hasPermission("diagnostics.manage")||!psyspaceMethodIsVisible("sociometry"))return;
     await loadSociometryClasses();
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=true;
@@ -5511,6 +5511,8 @@ async function loadMethodCatalog(){
    const field=frontCheckbox.closest(".form-field");
    if(field)field.hidden=!psyspaceMethodIsVisible("sociometry");
   }
+  const frontButton=byId("openFrontTestCreate");
+  if(frontButton)frontButton.hidden=psyspaceCurrentUser?.role==="class_teacher"||!hasPermission("diagnostics.manage")||!psyspaceMethodIsVisible("sociometry");
   renderExtraMethodCategories();
   renderMethodCatalogAdminTools();
   return true;
