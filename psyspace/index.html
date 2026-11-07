@@ -35,7 +35,7 @@
         radial-gradient(ellipse at 50% 43%,rgba(194,232,204,.38) 0%,rgba(243,248,244,.92) 42%,#f3f6f3 76%);
       color:#244b36;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
     }
-    body.auth-pending .auth-loading-screen:not(.psyspace-route-loading-screen){display:flex;}
+    body.auth-pending .auth-loading-screen{display:flex;}
     .auth-loading-spinner{
       position:relative;width:76px;height:76px;border-radius:50%;
       border:3px solid rgba(49,130,82,.13);
@@ -134,10 +134,6 @@
     }
     .avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--green-soft); color:var(--green); font-weight:800; }
     .content { max-width:1440px; margin:auto; padding:34px 38px 55px; }
-    /* Во время возврата показываем ту же заставку, что и при открытии кабинета. */
-    body.psyspace-route-restoring #breadcrumb{visibility:hidden}
-    .psyspace-route-loading-screen{display:none}
-    body.psyspace-route-restoring .psyspace-route-loading-screen{display:flex!important}
     .welcome {
       position:relative; overflow:hidden; border-radius:20px; padding:17px 25px;
       color:#f3fff6; background:linear-gradient(112deg,#1b503b 0%,#236c4b 58%,#2b8059 100%);
@@ -1217,13 +1213,6 @@
     <span class="auth-loading-school">МБОУ «СОШ № 1»</span>
   </div>
 </div>
-<div class="auth-loading-screen psyspace-route-loading-screen" role="status" aria-live="polite" aria-label="Открываем предыдущий экран">
-  <div class="auth-loading-spinner" aria-hidden="true"></div>
-  <div class="auth-loading-copy">
-    <span class="auth-loading-kicker">Открываем</span>
-    <span class="auth-loading-title">Предыдущий экран</span>
-  </div>
-</div>
 <div class="app">
   <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
   <aside class="sidebar" id="sidebar">
@@ -1662,65 +1651,11 @@
   const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
   let psyspaceRouteKey="psyspace_route";
-  let psyspaceHistoryReady=false;
-  let psyspaceHistoryRestoring=false;
-  let psyspaceHistoryTimer=null;
   function savePsyspaceRoute(patch={}){
     try{
       const previous=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"{}");
-      const next=Object.assign({},previous,patch);
-      const changed=JSON.stringify(previous)!==JSON.stringify(next);
-      sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(next));
-      // Несколько служебных обновлений одного перехода объединяются в одну запись.
-      if(changed&&psyspaceHistoryReady&&!psyspaceHistoryRestoring){
-        if(psyspaceHistoryTimer!==null)window.clearTimeout(psyspaceHistoryTimer);
-        psyspaceHistoryTimer=window.setTimeout(()=>{
-          psyspaceHistoryTimer=null;
-          if(!psyspaceHistoryReady||psyspaceHistoryRestoring)return;
-          const stableRoute=readPsyspaceRoute();
-          if(!stableRoute||!pageNames[stableRoute.page])return;
-          try{
-            const currentRoute=history.state?.psyspaceRoute;
-            if(history.state?.psyspaceInternal&&currentRoute&&JSON.stringify(currentRoute)===JSON.stringify(stableRoute))return;
-            history.pushState({psyspaceInternal:true,psyspaceRoute:stableRoute},"");
-          }catch(e){}
-        },0);
-      }
+      sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(Object.assign({},previous,patch)));
     }catch(e){}
-  }
-  function initializePsyspaceHistory(){
-    const initialRoute=readPsyspaceRoute()||{page:"home",view:"main",classId:null};
-    try{
-      // Не даём Safari автоматически восстанавливать старую позицию прокрутки при SPA-навигации.
-      if("scrollRestoration" in history)history.scrollRestoration="manual";
-      history.replaceState({psyspaceInternal:true,psyspaceRoute:initialRoute},"");
-      psyspaceHistoryReady=true;
-    }catch(e){return;}
-    window.addEventListener("popstate",async event=>{
-      if(psyspaceHistoryTimer!==null){
-        window.clearTimeout(psyspaceHistoryTimer);
-        psyspaceHistoryTimer=null;
-      }
-      const route=event.state?.psyspaceRoute;
-      if(!event.state?.psyspaceInternal||!route||!pageNames[route.page])return;
-      psyspaceHistoryRestoring=true;
-      document.body.classList.add("psyspace-route-restoring");
-      try{
-        sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(route));
-        // Даём браузеру отрисовать заставку до начала асинхронного восстановления экрана.
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-        await restorePsyspaceRoute();
-      }catch(e){
-        // При ошибке восстановления оставляем текущее состояние приложения без перезагрузки.
-      }finally{
-        psyspaceHistoryRestoring=false;
-        document.body.classList.remove("psyspace-route-restoring");
-        try{
-          const actualRoute=readPsyspaceRoute()||route;
-          history.replaceState({psyspaceInternal:true,psyspaceRoute:actualRoute},"");
-        }catch(e){}
-      }
-    });
   }
   function readPsyspaceRoute(){
     try{
@@ -2039,52 +1974,6 @@
     sidebarBackdrop.classList.toggle("visible",willOpen);
     byId("mobileMenu").setAttribute("aria-expanded",String(willOpen));
   }
-  // Свайп от левого края на корневом экране открывает меню; внутри раздела — шаг назад.
-  function isPsyspaceSectionEntryRoute(route){
-    if(!route||!pageNames[route.page])return false;
-    if(route.page==="home")return true;
-    if(route.page==="diagnostics")return ["main","methods","classes"].includes(route.view||"main");
-    return (route.view||"main")==="main";
-  }
-  let edgeMenuGesture=null;
-  document.addEventListener("touchstart",event=>{
-    if(!event.touches||event.touches.length!==1){edgeMenuGesture=null;return;}
-    const touch=event.touches[0];
-    if(touch.clientX>24){edgeMenuGesture=null;return;}
-    const menuOpen=sidebar.classList.contains("open");
-    const route=readPsyspaceRoute()||history.state?.psyspaceRoute;
-    edgeMenuGesture={startX:touch.clientX,startY:touch.clientY,lastX:touch.clientX,menuOpen,openMenu:!menuOpen&&isPsyspaceSectionEntryRoute(route),claimed:false};
-  },{passive:true});
-  document.addEventListener("touchmove",event=>{
-    if(!edgeMenuGesture||!event.touches||event.touches.length!==1)return;
-    const touch=event.touches[0];
-    const dx=touch.clientX-edgeMenuGesture.startX;
-    const dy=touch.clientY-edgeMenuGesture.startY;
-    edgeMenuGesture.lastX=touch.clientX;
-    if(Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(dy)>12){edgeMenuGesture=null;return;}
-    if(dx>10&&(edgeMenuGesture.menuOpen||edgeMenuGesture.openMenu)){
-      edgeMenuGesture.claimed=true;
-      if(event.cancelable)event.preventDefault();
-    }
-  },{passive:false});
-  document.addEventListener("touchend",event=>{
-    if(!edgeMenuGesture)return;
-    const gesture=edgeMenuGesture;edgeMenuGesture=null;
-    const touch=event.changedTouches&&event.changedTouches[0];
-    if(!touch)return;
-    const dx=touch.clientX-gesture.startX;
-    const dy=touch.clientY-gesture.startY;
-    if(dx>75&&Math.abs(dy)<Math.max(55,dx*0.65)){
-      if(gesture.menuOpen){
-        // Меню уже открыто: свайп от края не должен менять экран истории.
-        if(event.cancelable)event.preventDefault();
-      }else if(gesture.openMenu){
-        if(event.cancelable)event.preventDefault();
-        toggleSidebar();
-      }
-    }
-  },{passive:false});
-  document.addEventListener("touchcancel",()=>{edgeMenuGesture=null;},{passive:true});
   byId("mobileMenu").addEventListener("click",toggleSidebar);
   sidebarBackdrop.addEventListener("click",closeSidebar);
   byId("brandHome").addEventListener("click",() => {
@@ -2198,7 +2087,6 @@
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
-      initializePsyspaceHistory();
       const access = await accessResponse.json();
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
@@ -4281,7 +4169,6 @@
     if (event.touches && event.touches.length > 1) event.preventDefault();
   }, {passive:false});
 
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
   initializePsyspaceAuth();
 
