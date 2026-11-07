@@ -8136,15 +8136,18 @@ function renderExtraMethodResultsLanding(classId,item,data){
     questions.forEach(question=>{
      const card=document.createElement("article");card.className="sociometry-result-summary-card";
      const h=document.createElement("h4");h.textContent=question.text||"Вопрос";card.append(h);
-     const counts=[0,0,0,0];
-     responses.forEach(response=>{const value=Number(response.answers?.[question.id]);if(Number.isInteger(value)&&value>=0&&value<=3)counts[value]++;});
+     const type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
      const list=document.createElement("div");list.className="sociometry-result-summary-list";
-     ["Никогда","Редко","Часто","Почти всегда"].forEach((label,index)=>{
-      const row=document.createElement("div");row.className="sociometry-result-summary-row";
-      const name=document.createElement("span");name.textContent=label;
-      const count=document.createElement("strong");count.textContent=counts[index]+" ("+(answered?Math.round(counts[index]/answered*100):0)+"%)";
-      row.append(name,count);list.append(row);
-     });card.append(list);content.append(card);
+     if(type==="text"){
+      const textAnswers=responses.map(r=>String(r.answers?.[question.id]||"").trim()).filter(Boolean);
+      const note=document.createElement("p");note.textContent="Получено текстовых ответов: "+textAnswers.length;list.append(note);
+      textAnswers.forEach(answer=>{const row=document.createElement("div");row.className="sociometry-result-summary-row";row.textContent=answer;list.append(row);});
+     }else{
+      const counts=new Map(options.map(o=>[String(o.value),0]));
+      responses.forEach(response=>{const raw=response.answers?.[question.id],values=Array.isArray(raw)?raw:[raw];values.forEach(v=>{const key=String(v);if(counts.has(key))counts.set(key,counts.get(key)+1);});});
+      options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.textContent=option.label;const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
+     }
+     card.append(list);content.append(card);
     });
     if(!questions.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Вопросы методики не найдены.";content.append(empty);}
    });
@@ -8159,8 +8162,13 @@ function renderExtraMethodResultsLanding(classId,item,data){
      questions.forEach(question=>{
       const row=document.createElement("div");row.className="sociometry-result-answer-row";
       const label=document.createElement("span");label.textContent=question.text||"Вопрос";
-      const raw=Number(response.answers?.[question.id]);
-      const value=document.createElement("strong");value.textContent=Number.isInteger(raw)&&raw>=0&&raw<=3?["Никогда","Редко","Часто","Почти всегда"][raw]:"Нет ответа";
+      const raw=response.answers?.[question.id],type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
+      const optionLabel=v=>{const found=options.find(o=>String(o.value)===String(v));return found?found.label:String(v);};
+      const value=document.createElement("strong");
+      if(raw===undefined||raw===null||raw==="")value.textContent="Нет ответа";
+      else if(type==="text")value.textContent=String(raw);
+      else if(type==="multiple")value.textContent=(Array.isArray(raw)?raw:[]).map(optionLabel).join(", ");
+      else value.textContent=optionLabel(raw);
       row.append(label,value);card.append(row);
      });list.append(card);
     });content.append(list);
