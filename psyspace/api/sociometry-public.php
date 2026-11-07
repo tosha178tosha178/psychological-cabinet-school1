@@ -121,7 +121,7 @@ try{
   if(!$isRecoveryPin&&!empty($matchedRow['surname_key'])&&!empty($matchedRow['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
   $pdo->commit();$roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);
   $progress=$pdo->prepare('SELECT current_step,answers_json FROM sociometry_progress WHERE session_id=:sid AND student_id=:student');$progress->execute(['sid'=>$sessionId,'student'=>$matchedId]);$pr=$progress->fetch();
-  psyspace_json(['ok'=>true,'identified'=>true,'needs_identity'=>!$isRecoveryPin&&(empty($matchedRow['surname_key'])||empty($matchedRow['secret_word_hash']),'student_id'=>$matchedId,'students'=>$roster->fetchAll(),'progress'=>['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]]]);
+  psyspace_json(['ok'=>true,'identified'=>true,'needs_identity'=>!$isRecoveryPin&&(empty($matchedRow['surname_key'])||empty($matchedRow['secret_word_hash'])),'student_id'=>$matchedId,'students'=>$roster->fetchAll(),'progress'=>['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]]]);
  }
  if($action==='save_progress'){
   $connection=sociometry_connection($pdo,$sessionId,$connectionToken);if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'identity_required'],403);
