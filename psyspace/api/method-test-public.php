@@ -115,8 +115,22 @@ try{
   $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
   $limit=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip');$limit->execute(['sid'=>$sid,'ip'=>$ipHash]);$limitRow=$limit->fetch();
   if($limitRow&&$limitRow['blocked_until']&&strtotime((string)$limitRow['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
-  $q=$pdo->prepare('SELECT id,student_id,pin_hash,blocked_until,used_at,surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;
-  foreach($q->fetchAll() as $p){$expected=hash_hmac('sha256',$sid.':'.(int)$p['student_id'].':'.$pin,$secret);if(hash_equals((string)$p['pin_hash'],$expected)){$match=$p;break;}}
+  $q=$pdo->prepare('SELECT id,student_id,pin_hash,pin_ciphertext,blocked_until,used_at,surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;
+  foreach($q->fetchAll() as $p){
+   $expected=hash_hmac('sha256',$sid.':'.(int)$p['student_id'].':'.$pin,$secret);
+   $hashMatches=hash_equals((string)$p['pin_hash'],$expected);
+   // Сверяем также с зашифрованным PIN, который показывается психологу.
+   // Это поддерживает ранее созданные записи, если формат их хеша отличался.
+   $cipherMatches=false;
+   if(!$hashMatches&&!empty($p['pin_ciphertext'])){
+    $raw=base64_decode((string)$p['pin_ciphertext'],true);
+    if($raw!==false&&strlen($raw)>=29){
+     $stored=openssl_decrypt(substr($raw,28),'aes-256-gcm',hash('sha256',$secret,true),OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,12,16));
+     $cipherMatches=is_string($stored)&&hash_equals($stored,$pin);
+    }
+   }
+   if($hashMatches||$cipherMatches){$match=$p;if($cipherMatches&&!$hashMatches){$pdo->prepare('UPDATE method_test_pins SET pin_hash=:hash WHERE id=:id')->execute(['hash'=>$expected,'id'=>(int)$p['id']]);}break;}
+  }
   if(!$match){
    $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=20,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
    $up->execute(['sid'=>$sid,'ip'=>$ipHash]);psyspace_json(['ok'=>false,'error'=>'invalid_pin'],401);
