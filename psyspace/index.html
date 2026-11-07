@@ -256,6 +256,25 @@
     .planned-item { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:17px; }
     .planned-item strong { font-size:13px; display:block; margin-bottom:6px; }
     .planned-item span { font-size:11px; color:var(--muted); line-height:1.6; display:block; }
+    .sociometry-method-description{display:grid;gap:14px;margin:0 0 20px}
+    .socio-method-lead{padding:21px 22px;border:1px solid #dcebe0;border-left:4px solid #4b9b69;border-radius:15px;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%)}
+    .socio-method-eyebrow{display:block;margin-bottom:7px;color:#4b8c61;font-size:10px;font-weight:800;letter-spacing:1.25px}
+    .socio-method-lead h4{margin:0 0 9px;color:#245f40;font-size:18px;line-height:1.35}
+    .socio-method-lead p,.socio-method-block p,.socio-method-warning p,.socio-method-privacy p{margin:0;color:#64766a;font-size:12px;line-height:1.7}
+    .socio-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .socio-method-block{min-width:0;padding:17px 18px;border:1px solid var(--line);border-radius:13px;background:#fff}
+    .socio-method-block h5{margin:0 0 9px;color:#285f40;font-size:13px;line-height:1.4}
+    .socio-method-block ul,.socio-method-block ol{margin:8px 0 0;padding-left:20px;color:#64766a;font-size:12px;line-height:1.7}
+    .socio-method-block li+li{margin-top:4px}
+    .socio-method-block p+p{margin-top:8px}
+    .socio-method-warning{padding:16px 18px;border:1px solid #f0e3c8;border-radius:13px;background:#fffaf0}
+    .socio-method-warning strong{display:block;margin-bottom:6px;color:#80643a;font-size:12px}
+    .socio-method-warning p{color:#796b53}
+    .socio-method-privacy{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border:1px solid #e0eee3;border-radius:12px;background:#f3f8f4}
+    .socio-method-privacy>span{font-size:17px;line-height:1.4}
+    .socio-method-privacy p{flex:1}
+    .socio-method-privacy strong{color:#315d40}
+    @media(max-width:760px){.socio-method-grid{grid-template-columns:1fr}.socio-method-lead{padding:18px 16px}.socio-method-lead h4{font-size:16px}.socio-method-block{padding:15px}.socio-method-block p,.socio-method-block ul,.socio-method-block ol,.socio-method-warning p,.socio-method-privacy p{font-size:12px}}
     .status { display:inline-block; margin-top:11px; border-radius:20px; padding:5px 8px; background:#f1f3f1; color:#77847b; font-size:10px; }
     .page-toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 16px; }
     .search { flex:1; min-width:180px; border:1px solid var(--line); background:white; border-radius:10px; padding:10px 12px; outline:none; color:var(--ink); }
@@ -3269,7 +3288,60 @@
         <div class="panel folder-screen" id="diagnosticsMethodScreen" hidden style="margin-bottom:18px;padding:18px">
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Социометрия</span></div>
           <div class="panel-head"><div><h3>Социометрия</h3><p>Готовая методика для изучения межличностных предпочтений и структуры отношений в классе.</p></div></div>
-          <article class="planned-item" style="margin-bottom:16px"><strong>О методике</strong><span>Четыре вопроса о предпочтениях в совместной деятельности и общении: с кем ученик хотел бы или не хотел бы сидеть за одной партой и кого хотел бы или не хотел бы пригласить на день рождения.</span></article>
+          <section class="sociometry-method-description" aria-label="Полное описание методики социометрии">
+            <div class="socio-method-lead">
+              <span class="socio-method-eyebrow">ПСИХОДИАГНОСТИЧЕСКАЯ МЕТОДИКА</span>
+              <h4>Изучение межличностных отношений в классном коллективе</h4>
+              <p>Социометрия — метод исследования системы эмоциональных и межличностных предпочтений внутри малой группы. Метод связан с работами Якоба Леви Морено и помогает увидеть, как складываются взаимные симпатии, предпочтения, связи и отдельные зоны напряжённости в коллективе.</p>
+            </div>
+            <div class="socio-method-grid">
+              <article class="socio-method-block">
+                <h5>🎯 Цель исследования</h5>
+                <p>Получить структурированное представление о характере отношений между учащимися, выявить взаимные выборы, устойчивые объединения, особенности включённости детей в общение и направления, которым может потребоваться дополнительное внимание педагога-психолога.</p>
+              </article>
+              <article class="socio-method-block">
+                <h5>🔎 Что позволяет изучить</h5>
+                <ul>
+                  <li>положительные и отрицательные предпочтения учащихся в заданных ситуациях;</li>
+                  <li>взаимность симпатий и нежелания взаимодействовать;</li>
+                  <li>небольшие группы и связи между участниками класса;</li>
+                  <li>частоту полученных положительных выборов и относительное положение учащихся внутри данного коллектива;</li>
+                  <li>учащихся, которым может быть полезно дополнительное наблюдение и поддержка.</li>
+                </ul>
+              </article>
+              <article class="socio-method-block">
+                <h5>📝 Содержание опроса</h5>
+                <p>Учащимся предлагаются четыре вопроса о конкретных, понятных им ситуациях:</p>
+                <ol>
+                  <li>С кем бы ты хотел сидеть за одной партой?</li>
+                  <li>С кем бы ты не хотел сидеть за одной партой?</li>
+                  <li>Кого бы ты позвал на день рождения?</li>
+                  <li>Кого бы ты не позвал на день рождения?</li>
+                </ol>
+                <p>В каждом вопросе можно выбрать до трёх одноклассников. Предусмотрены отдельные ответы «Ни с кем» и «Никого», если ученик не хочет выбирать конкретных людей.</p>
+              </article>
+              <article class="socio-method-block">
+                <h5>🧭 Организация проведения</h5>
+                <p>Исследование проводится индивидуально на устройстве учащегося по ссылке или QR-коду. Перед началом ученик вводит выданный педагогом-психологом персональный PIN-код. Далее последовательно отвечает на четыре вопроса, выбирая не более трёх одноклассников в каждом. Участие добровольное; важно обеспечить спокойную обстановку и исключить обсуждение ответов между детьми.</p>
+              </article>
+              <article class="socio-method-block">
+                <h5>📊 Обработка и анализ</h5>
+                <p>Ответы рассматриваются по каждому вопросу отдельно и в совокупности. Анализируются количество полученных положительных и отрицательных выборов, взаимные пары, сочетания предпочтений, микрогруппы и распределение учащихся по относительной выраженности положительных выборов внутри класса. Результаты представляются в сводной аналитической справке и графической схеме социометрических связей.</p>
+              </article>
+              <article class="socio-method-block">
+                <h5>💬 Практическое применение</h5>
+                <p>Данные могут стать основанием для планирования групповой работы, упражнений на сотрудничество, наблюдения за взаимодействием на уроках и переменах, а также для деликатных индивидуальных бесед. Они помогают сформулировать вопросы для дальнейшей профессиональной проверки, но не заменяют наблюдение, беседу и комплексную оценку ситуации.</p>
+              </article>
+            </div>
+            <div class="socio-method-warning">
+              <strong>Важно учитывать ограничения</strong>
+              <p>Эта версия представляет собой школьную адаптацию социометрического опроса с четырьмя ситуационными вопросами и ограничением до трёх выборов. Её результаты отражают предпочтения учащихся в момент проведения исследования и только в предложенных ситуациях. Они не являются диагнозом, не устанавливают причины отношений и сами по себе не доказывают травлю, конфликт или социальную изоляцию. Отрицательные выборы и отсутствие положительных выборов требуют осторожной интерпретации и сопоставления с наблюдениями.</p>
+            </div>
+            <div class="socio-method-privacy">
+              <span aria-hidden="true">🔒</span>
+              <p><strong>Конфиденциальность.</strong> Индивидуальные ответы предназначены для профессиональной работы педагога-психолога. Нельзя публиковать рейтинги, демонстрировать классу, кто кого выбрал или не выбрал, либо использовать результаты для публичного сравнения и маркировки детей.</p>
+            </div>
+          </section>
           <form id="sociometryCreateForm" class="form-grid">
             <div class="form-field"><label for="sociometryCreateClass">Класс для тестирования</label><select id="sociometryCreateClass" class="field" required><option value="">Выберите класс</option></select></div>
             <div class="form-field"><label for="sociometryTitle">Название тестирования</label><input id="sociometryTitle" class="field" maxlength="150" value="Социометрия"></div>
