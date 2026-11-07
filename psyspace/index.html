@@ -4253,7 +4253,7 @@
         const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
         button.append(symbol,copy,arrow);button.addEventListener("click",handler);buttons.append(button);return button;
       };
-      addAction("results","Результаты комплекса","Каждая методика открывается в собственной папке выше","📁","Папки методик","Перейти к результатам подключённых методик",()=>methodBox.scrollIntoView({behavior:"smooth",block:"start"}));
+      addAction("results","Результаты комплекса","Каждая методика открывается в собственной папке выше","↻","Обновить результаты","Повторно загрузить актуальные данные по всем методикам комплекса",()=>openFrontTestDetail(classId,item));
       if(isOpen&&canManage){
         addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды учащихся","Показать индивидуальные коды доступа",()=>showFrontTestPins(Number(item.id)));
         if(data.session.public_token)addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","▦","Ссылка и QR-код","Открыть ссылку подключения для класса",()=>showFrontTestQr(data.session.public_token));
