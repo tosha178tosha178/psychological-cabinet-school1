@@ -1569,9 +1569,13 @@
               <div class="panel-head"><div><span class="muted-tag" id="sociometrySessionStatus">Статус тестирования</span><h3 id="sociometrySessionTitle">Тестирование</h3></div></div>
               <div id="sociometrySessionMeta" class="sociometry-session-overview" aria-label="Сведения о тестировании"></div>
               <div id="sociometrySessionActions" class="data-toolbar"></div>
-              <div id="sociometryResults" hidden></div>
             </section>
           </div>
+        </section>
+        <section id="sociometryInsightScreen" class="panel folder-screen" hidden style="margin-bottom:18px;padding:18px">
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromSociometryInsight" type="button">← Карточка тестирования</button><span class="folder-context" id="sociometryInsightContext">Результаты тестирования</span></div>
+          <div class="panel-head"><div><h3 id="sociometryInsightTitle">Результаты тестирования</h3><p id="sociometryInsightDescription">Аналитические данные выбранного тестирования.</p></div></div>
+          <div id="sociometryResults" hidden></div>
         </section>
       </section>
 
@@ -3873,7 +3877,78 @@
     const fill=document.createElement("div");fill.className="sociometry-overview-fill";fill.style.width=percent+"%";track.append(fill);progress.append(track);
   }
 
+  let psyspaceSociometryInsightStack=[];
+  let psyspaceCurrentSociometryInsight=null;
+
+  function openSociometryInsightScreen(kind,classId,sessionId,pushHistory=true){
+    const screen=byId("sociometryInsightScreen");
+    const target=byId("sociometryResults");
+    if(pushHistory){
+      psyspaceSociometryInsightStack.push(psyspaceCurrentSociometryInsight
+        ? {...psyspaceCurrentSociometryInsight}
+        : {kind:"session",classId:Number(classId),sessionId:Number(sessionId)});
+    }
+    psyspaceCurrentSociometryInsight={kind,classId:Number(classId),sessionId:Number(sessionId)};
+    const previous=psyspaceSociometryInsightStack[psyspaceSociometryInsightStack.length-1];
+    byId("backFromSociometryInsight").textContent="← "+(previous?.kind==="analysis"?"Социометрический анализ":previous?.kind==="results"?"Результаты тестирования":"Карточка тестирования");
+    byId("diagnosticsClassesDropdown").hidden=true;
+    screen.hidden=false;
+    target.hidden=false;
+    const isAnalysis=kind==="analysis";
+    byId("sociometryInsightTitle").textContent=isAnalysis?"Социометрический анализ":"Результаты тестирования";
+    byId("sociometryInsightContext").textContent=isAnalysis?"Анализ · Социометрия":"Результаты · Социометрия";
+    byId("sociometryInsightDescription").textContent=isAnalysis
+      ?"Взаимные выборы, социальные связи и положение учащихся в группе."
+      :"Ответы учащихся, участие в тестировании и сводка выборов.";
+    const selected=psyspaceClasses.find(item=>Number(item.id)===Number(classId));
+    const className=selected?selected.name:"Класс";
+    renderBreadcrumb([
+      {label:"Рабочее пространство",page:"home"},
+      {label:"Психодиагностика",page:"diagnostics"},
+      {label:"Результаты тестирований"},
+      {label:className},
+      {label:"Социометрия"},
+      {label:isAnalysis?"Социометрический анализ":"Результаты"}
+    ]);
+    scrollToContentStart(screen);
+  }
+
+  function returnFromSociometryInsight(){
+    const previous=psyspaceSociometryInsightStack.pop();
+    const screen=byId("sociometryInsightScreen");
+    if(!previous)return;
+    if(previous.kind==="session"){
+      psyspaceCurrentSociometryInsight=null;
+      screen.hidden=true;
+      byId("sociometryResults").hidden=true;
+      byId("diagnosticsClassesDropdown").hidden=false;
+      byId("diagnosticsClassFolder").hidden=true;
+      byId("sociometryFolder").hidden=false;
+      byId("sociometrySessions").hidden=true;
+      byId("sociometrySessionDetail").hidden=false;
+      savePsyspaceRoute({page:"diagnostics",view:"diagnostics-method-folder",classId:previous.classId});
+      renderBreadcrumb([
+        {label:"Рабочее пространство",page:"home"},
+        {label:"Психодиагностика",page:"diagnostics"},
+        {label:"Результаты тестирований"},
+        {label:psyspaceClasses.find(item=>Number(item.id)===previous.classId)?.name||"Класс"},
+        {label:"Социометрия"},
+        {label:"Карточка тестирования"}
+      ]);
+      scrollToContentStart(byId("sociometrySessionDetail"));
+      return;
+    }
+    const label=previous.kind==="analysis"?"Социометрический анализ":"Результаты тестирования";
+    byId("backFromSociometryInsight").textContent="← "+label;
+    if(previous.kind==="analysis")loadSociometryAnalysis(previous.classId,previous.sessionId,false);
+    else loadSociometryResults(previous.classId,previous.sessionId,false);
+  }
+
+  byId("backFromSociometryInsight").addEventListener("click",returnFromSociometryInsight);
+
   function openSociometrySessionDetail(classId,item) {
+    psyspaceSociometryInsightStack=[];
+    psyspaceCurrentSociometryInsight=null;
     const list=byId("sociometrySessions"),detail=byId("sociometrySessionDetail");
     const actions=byId("sociometrySessionActions"),results=byId("sociometryResults");
     const isOpen=item.status==="open";
@@ -3909,8 +3984,8 @@
       const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
       button.append(symbol,copy,arrow);button.addEventListener("click",handler);grid.append(button);return button;
     };
-    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id)));
-    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id)));
+    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id),true));
+    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id),true));
     if(isOpen && canManage){
       addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
       if(item.public_token && Number(item.connections_open)===1){
@@ -4008,11 +4083,11 @@
     }
   }
 
-  async function loadSociometryResults(classId, sessionId) {
+  async function loadSociometryResults(classId, sessionId, pushHistory=true) {
+    openSociometryInsightScreen("results",classId,sessionId,pushHistory);
     const target = byId("sociometryResults");
     target.hidden = false;
     target.replaceChildren();
-    scrollToContentStart(target);
     try {
       const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
       const title = document.createElement("h3");
@@ -4030,7 +4105,7 @@
       refresh.type = "button";
       refresh.className = "secondary-btn";
       refresh.textContent = "Обновить ответы";
-      refresh.addEventListener("click", () => loadSociometryResults(classId,sessionId));
+      refresh.addEventListener("click", () => loadSociometryResults(classId,sessionId,false));
       target.append(refresh);
       const rosterTitle = document.createElement("h3");
       rosterTitle.textContent = "Кто прошёл тестирование";
@@ -4081,10 +4156,10 @@
     }
   }
 
-  async function loadSociometryAnalysis(classId, sessionId) {
+  async function loadSociometryAnalysis(classId, sessionId, pushHistory=true) {
+    openSociometryInsightScreen("analysis",classId,sessionId,pushHistory);
     const target=byId("sociometryResults");
     target.hidden=false; target.replaceChildren();
-    scrollToContentStart(target);
     const loading=document.createElement("p"); loading.className="data-status"; loading.textContent="Формируем аналитическую панель по актуальным ответам…"; target.append(loading);
     try{
       const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
@@ -4161,8 +4236,8 @@
         const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;parent.append(el);return el;
       };
       const controls=document.createElement("div");controls.className="data-toolbar";
-      const recalc=document.createElement("button");recalc.type="button";recalc.className="secondary-btn";recalc.textContent="Пересчитать по новым ответам";recalc.addEventListener("click",()=>loadSociometryAnalysis(classId,sessionId));
-      const raw=document.createElement("button");raw.type="button";raw.className="secondary-btn";raw.textContent="Индивидуальные ответы";raw.addEventListener("click",()=>loadSociometryResults(classId,sessionId));
+      const recalc=document.createElement("button");recalc.type="button";recalc.className="secondary-btn";recalc.textContent="Пересчитать по новым ответам";recalc.addEventListener("click",()=>loadSociometryAnalysis(classId,sessionId,false));
+      const raw=document.createElement("button");raw.type="button";raw.className="secondary-btn";raw.textContent="Индивидуальные ответы";raw.addEventListener("click",()=>loadSociometryResults(classId,sessionId,true));
       controls.append(recalc,raw);
       const wrap=document.createElement("div");wrap.className="socio-analysis";
       const head=document.createElement("div");head.className="socio-callout";
