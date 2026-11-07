@@ -65,7 +65,7 @@ async function start(){if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Сс
    if(heartbeatTimer)clearInterval(heartbeatTimer);
    heartbeatTimer=setInterval(()=>{if(connectionToken)request({action:'heartbeat',connection_token:connectionToken}).catch(()=>{});},15000);
    if(connected.completed){intro.textContent='Тестирование уже завершено.';message('Ответы уже сохранены. Эту страницу можно закрыть.','success');return;}
-   if(connected.connections_open===false){showIdentity(false,false);message('Подключение для новых учеников закрыто. Введи фамилию и секретное слово, чтобы продолжить.');return;}
+   if(connected.connections_open===false){showPin();message('Подключение для новых учеников закрыто, но ты можешь войти по своему ещё не использованному PIN-коду. Если ты уже проходил вход и создавал секретное слово, выбери вход по фамилии и секретному слову.');return;}
    if(localStorage.getItem('psyspace_method_identity_'+token)==='1'){showIdentity(false);message('Введи фамилию и секретное слово, чтобы продолжить тестирование.');return;}
    showPin();message('Первый вход: введи индивидуальный PIN. Если ты уже создавал секретное слово, выбери вход по фамилии и секретному слову.');}catch(e){intro.textContent='Не удалось открыть тестирование.';message('Ссылка недействительна, срок действия истёк или тестирование завершено.','error');}}
 start();
