@@ -1651,12 +1651,43 @@
   const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
   let psyspaceRouteKey="psyspace_route";
+  let psyspaceHistoryReady=false;
+  let psyspaceHistoryRestoring=false;
   function savePsyspaceRoute(patch={}){
     try{
       const previous=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"{}");
       const next=Object.assign({},previous,patch);
+      const changed=JSON.stringify(previous)!==JSON.stringify(next);
       sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(next));
+      // Каждое реальное изменение экрана становится отдельным шагом истории браузера.
+      if(changed&&psyspaceHistoryReady&&!psyspaceHistoryRestoring){
+        history.pushState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:next}),"");
+      }
     }catch(e){}
+  }
+  function initializePsyspaceHistory(){
+    const initialRoute=readPsyspaceRoute()||{page:"home",view:"main",classId:null};
+    try{
+      history.replaceState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:initialRoute}),"");
+      psyspaceHistoryReady=true;
+    }catch(e){return;}
+    window.addEventListener("popstate",async event=>{
+      const route=event.state?.psyspaceRoute;
+      if(!route||!pageNames[route.page])return;
+      psyspaceHistoryRestoring=true;
+      try{
+        sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(route));
+        await restorePsyspaceRoute();
+      }catch(e){
+        // При ошибке восстановления оставляем текущее состояние приложения без перезагрузки.
+      }finally{
+        psyspaceHistoryRestoring=false;
+        try{
+          const actualRoute=readPsyspaceRoute()||route;
+          history.replaceState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:actualRoute}),"");
+        }catch(e){}
+      }
+    });
   }
   function readPsyspaceRoute(){
     try{
@@ -2080,6 +2111,7 @@
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
+      initializePsyspaceHistory();
       const access = await accessResponse.json();
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
