@@ -8344,8 +8344,8 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
    psyspaceMethodPresentation[m.method_key]={questions:q.length,description:m.description};
    if(!byFolder.has(m.folder_id))byFolder.set(m.folder_id,[]);byFolder.get(m.folder_id).push(m.method_key);
   });
-  byFolder.forEach((keys,folderId)=>{const folder=folderRows.find(x=>Number(x.id)===Number(folderId));if(!folder)return;const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
-   group.categories.push({key:'custom-folder-'+folderId,title:folderPath(folderId),icon:'📁',description:'Папка пользовательского каталога',methodKeys:keys});
+  folderRows.forEach(folder=>{const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
+   group.categories.push({key:'custom-folder-'+folder.id,title:folderPath(folder.id),icon:'📁',description:'Папка пользовательского каталога',methodKeys:byFolder.get(folder.id)||[]});
   });
   renderExtraMethodCategories();
  }
