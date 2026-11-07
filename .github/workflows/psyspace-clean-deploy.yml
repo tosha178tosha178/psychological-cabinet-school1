@@ -56,6 +56,8 @@ jobs:
           test -f psyspace/api/student-import.php
           test -f psyspace/api/sociometry-admin.php
           test -f psyspace/api/sociometry-public.php
+          test -f psyspace/api/method-custom-admin.php
+          test -f psyspace/api/method-catalog.php
           test -f psyspace/sociometry.html
           test -f psyspace/api/audit-list.php
           test -f psyspace/api/.htaccess
@@ -63,6 +65,7 @@ jobs:
           test -f psyspace-migrations/2026-11-04-sociometry.sql
           test -f psyspace-migrations/2026-11-05-sociometry-pin-access.sql
           test -f psyspace-migrations/2026-11-06-class-teacher-role.sql
+          test -f psyspace-migrations/2026-11-08-custom-method-builder-v1.sql
           echo "Validation only: no FTP upload is performed in this job."
 
       - name: Set up PHP for syntax validation
