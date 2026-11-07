@@ -3528,6 +3528,7 @@
   }
 
   function openDiagnosticsCatalog() {
+    byId("frontTestCreateScreen").hidden=true;
     if (psyspaceCurrentUser?.role === "class_teacher") { openDiagnosticsClassCatalog(); return; }
     savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsLanding").hidden=true;
@@ -3553,6 +3554,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
   function openDiagnosticsClassCatalog() {
+    byId("frontTestCreateScreen").hidden=true;
     savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=true;
@@ -3672,6 +3674,7 @@
     const isClassTeacher = psyspaceCurrentUser?.role === "class_teacher";
     byId("sociometryCreateForm").hidden = isClassTeacher;
     byId("clearDiagnosticsWork").hidden = isClassTeacher;
+    byId("openFrontTestCreate").hidden = isClassTeacher || !hasPermission("diagnostics.manage");
     try {
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
