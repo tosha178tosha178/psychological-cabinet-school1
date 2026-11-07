@@ -7527,7 +7527,9 @@ function psyspaceResultsCategory(group,categoryKey){
  return (group?.categories||[]).find(category=>category.key===categoryKey)||null;
 }
 function psyspaceResultsCount(methodKeys){
- return psyspaceMethodSessionCache.filter(item=>methodKeys.includes(String(item.method_key))).length;
+ const additional=psyspaceMethodSessionCache.filter(item=>methodKeys.includes(String(item.method_key))).length;
+ const sociometryCount=methodKeys.includes("sociometry")&&typeof sociometrySessionCache!=="undefined"?sociometrySessionCache.length:0;
+ return additional+sociometryCount;
 }
 function psyspaceResultsSaveRoute(){
  savePsyspaceRoute({
@@ -7672,6 +7674,10 @@ async function loadExtraMethodResults(){
  try{
   const data=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId));
   psyspaceMethodSessionCache=data.sessions||[];
+  try{
+   const sociometryData=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId));
+   sociometrySessionCache=sociometryData.sessions||[];
+  }catch(sociometryLoadError){sociometrySessionCache=[];}
   if(psyspaceResultsGroupKey&&psyspaceResultsCategoryKey&&psyspaceResultsMethodKey){
    const group=psyspaceResultsGroup(psyspaceResultsGroupKey),category=psyspaceResultsCategory(group,psyspaceResultsCategoryKey);
    if(psyspaceResultsMethodKey==="sociometry"&&group&&category){
@@ -7683,7 +7689,19 @@ async function loadExtraMethodResults(){
   if(psyspaceResultsGroupKey){openExtraMethodResultsGroup(psyspaceResultsGroupKey);return;}
   psyspaceResultsGroupKey=null;psyspaceResultsCategoryKey=null;psyspaceResultsMethodKey=null;
   renderExtraMethodResultsRoot();
- }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
+ }catch(e){
+  psyspaceMethodSessionCache=[];
+  if(psyspaceResultsGroupKey&&psyspaceResultsCategoryKey&&psyspaceResultsMethodKey){
+   const group=psyspaceResultsGroup(psyspaceResultsGroupKey),category=psyspaceResultsCategory(group,psyspaceResultsCategoryKey);
+   if(psyspaceResultsMethodKey==="sociometry"&&group&&category){
+    await openExtraMethodResultsMethod(group.key,category.key,"sociometry");
+   }else if(group&&category)renderExtraMethodResultsForMethod(group,category,psyspaceResultsMethodKey,[]);
+   else renderExtraMethodResultsRoot();
+  }else if(psyspaceResultsGroupKey&&psyspaceResultsCategoryKey)openExtraMethodResultsCategory(psyspaceResultsGroupKey,psyspaceResultsCategoryKey);
+  else if(psyspaceResultsGroupKey)openExtraMethodResultsGroup(psyspaceResultsGroupKey);
+  else renderExtraMethodResultsRoot();
+  const note=document.createElement("p");note.className="data-status";note.textContent="Не удалось загрузить часть тестирований авторских методик. Проверьте миграцию базы данных и права доступа.";byId("methodTestSessions").append(note);
+ }
 }
 let psyspaceExtraMethodResultContext=null;
 function openExtraMethodResultsScreen(classId,item,data){
