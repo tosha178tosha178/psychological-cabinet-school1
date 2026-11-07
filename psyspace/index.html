@@ -1661,11 +1661,22 @@
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
       if(route.view==="classes"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"){
         openDiagnosticsClassCatalog();
+        // Сначала загружаем доступные классы и создаём option в select,
+        // только затем восстанавливаем сохранённый classId.
+        await loadSociometryClasses();
         if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder")&&route.classId){
-          byId("sociometryClass").value=String(route.classId);
-          await loadSociometryClasses();
-          setDiagnosticsFolderView(true);
-          if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
+          const restoredClassId=String(route.classId);
+          const classIsAvailable=psyspaceClasses.some(item=>String(item.id)===restoredClassId);
+          const classSelect=byId("sociometryClass");
+          if(classIsAvailable&&classSelect&&Array.from(classSelect.options).some(option=>option.value===restoredClassId)){
+            classSelect.value=restoredClassId;
+            await loadSociometryFolder();
+            setDiagnosticsFolderView(true);
+            if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
+          }else{
+            // Класс больше недоступен текущей учётной записи — оставляем безопасный список классов.
+            savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
+          }
         }
         return;
       }
