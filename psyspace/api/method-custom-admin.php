@@ -39,6 +39,14 @@ try{
  if($http!=='GET')psyspace_check_same_origin();
  $user=psyspace_require_auth($pdo);psyspace_require_permission($pdo,$user,'diagnostics.manage');
  if($http==='GET'){
+  // Гарантируем корневую папку для каждой категории: без неё методику некуда сохранить.
+  // Создаём её только если в категории ещё нет ни одной папки, не меняя существующую структуру.
+  $ensureFolder=$pdo->prepare('SELECT id FROM method_catalog_folders WHERE group_key=:group_key LIMIT 1');
+  $createRoot=$pdo->prepare('INSERT INTO method_catalog_folders(parent_id,group_key,title,created_by) VALUES(NULL,:group_key,:title,:uid)');
+  foreach(['author'=>'Авторские методики','standardized'=>'Стандартизированные методики'] as $groupKey=>$groupTitle){
+   $ensureFolder->execute(['group_key'=>$groupKey]);
+   if(!$ensureFolder->fetchColumn())$createRoot->execute(['group_key'=>$groupKey,'title'=>$groupTitle,'uid'=>(int)$user['id']]);
+  }
   $folders=$pdo->query('SELECT id,parent_id,group_key,title,sort_order FROM method_catalog_folders ORDER BY group_key,COALESCE(parent_id,0),sort_order,title')->fetchAll();
   $methods=$pdo->query('SELECT m.method_key,m.folder_id,m.title,m.description,m.age,m.definition_json,f.group_key FROM custom_method_definitions m INNER JOIN method_catalog_folders f ON f.id=m.folder_id WHERE m.is_visible=1 ORDER BY m.title')->fetchAll();
   foreach($methods as &$m){$m['definition']=json_decode((string)$m['definition_json'],true)?:[];unset($m['definition_json']);}unset($m);
