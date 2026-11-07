@@ -1999,8 +1999,10 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
+      if(route.view==="method-category"){openDiagnosticsCatalog();openExtraMethodGroup(route.category);return;}
+      if(route.view==="method-detail"){openDiagnosticsCatalog();openExtraMethodGroup(route.category);openExtraMethodDetail(route.method);return;}
       if(route.view==="front-test-create"){await openFrontTestCreateScreen();return;}
-      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"){
+      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"){
         openDiagnosticsClassCatalog();
         // Сначала загружаем доступные классы и создаём option в select,
         // только затем восстанавливаем сохранённый classId.
@@ -2013,7 +2015,7 @@
           savePsyspaceRoute({page:"diagnostics",view:"class-level",level:route.level,classId:null});
           return;
         }
-        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder")&&route.classId){
+        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder")&&route.classId){
           const restoredClassId=String(route.classId);
           const classIsAvailable=psyspaceClasses.some(item=>String(item.id)===restoredClassId);
           const classSelect=byId("sociometryClass");
@@ -2023,6 +2025,7 @@
             setDiagnosticsFolderView(true);
             if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
             if(route.view==="front-test-folder"){byId("diagnosticsClassFolder").hidden=true;byId("frontTestFolder").hidden=false;await loadFrontTestFolder();}
+            if(route.view==="method-test-folder"){byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;await loadExtraMethodResults();}
           }else{
             // Класс больше недоступен текущей учётной записи — оставляем безопасный список классов.
             savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
@@ -3863,8 +3866,11 @@
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
+    byId("methodCategoryScreen").hidden=true;
+    byId("methodDetailScreen").hidden=true;
     byId("frontTestCreateScreen").hidden=true;
     byId("frontTestFolder").hidden=true;
+    byId("methodTestFolder").hidden=true;
     byId("sociometryClass").value="";
     byId("sociometryFolder").hidden=true;
     byId("sociometryResults").hidden=true;
@@ -5570,159 +5576,7 @@ byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
 byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
 byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
 byId("openAdditionalMethodResults").addEventListener("click",async()=>{
- await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
+ await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
 });
-byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("diagnosticsClassFolder").hidden=false;});
-byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;});
-renderExtraMethodCategories();
+byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});});
 
-  byId("sociometryCreateForm").addEventListener("submit",async event => {
-    event.preventDefault();
-    const classId=Number(byId("sociometryCreateClass").value);
-    if(!classId)return;
-    const submitButton=event.submitter||byId("sociometryCreateForm").querySelector('button[type="submit"]');
-    if(submitButton)submitButton.disabled=true;
-    try {
-      const data=await apiRequest("api/sociometry-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("sociometryTitle").value.trim()||"Социометрия"})});
-      const url=new URL("sociometry.html",location.href);url.searchParams.set("token",data.token);
-      sociometryCreatedUrl=url.href;
-      const title=byId("sociometryTitle").value.trim()||"Социометрия";
-      const result=document.createElement("div");
-      result.className="planned-item";
-      result.style.display="grid";
-      result.style.gap="10px";
-      const label=document.createElement("strong");
-      label.textContent="Тестирование создано. Ссылка для учеников:";
-      const linkRow=document.createElement("div");
-      linkRow.style.display="flex";
-      linkRow.style.alignItems="center";
-      linkRow.style.flexWrap="wrap";
-      linkRow.style.gap="10px";
-      const anchor=document.createElement("a");
-      anchor.href=url.href;
-      anchor.target="_blank";
-      anchor.rel="noopener noreferrer";
-      anchor.textContent=url.href;
-      anchor.style.overflowWrap="anywhere";
-      const showQr=document.createElement("button");
-      showQr.type="button";
-      showQr.className="secondary-btn";
-      showQr.textContent="Показать QR-код";
-      showQr.addEventListener("click",()=>openSociometryQr(url.href,title,Number(data.session_id),classId));
-      linkRow.append(anchor,showQr);
-      result.append(label,linkRow);
-      byId("sociometryCreatedLink").replaceChildren(result);
-      if (Number(byId("sociometryClass").value) === classId) await loadSociometryFolder();
-    } catch(error) {
-      alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Убедитесь, что миграция БД выполнена и у вас есть разрешение.");
-    } finally {
-      if(submitButton)submitButton.disabled=false;
-    }
-  });
-
-  // Дополнительная блокировка масштабирования двумя пальцами на iOS Safari.
-  // Обычная прокрутка одним пальцем остаётся доступной.
-  document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
-  document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
-  document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
-
-  // Свайп открывает боковое меню из любого раздела PsySpace.
-  // В iOS Safari системный жест «Назад» может перехватываться раньше JavaScript,
-  // поэтому для Safari используем безопасную полосу чуть внутри экрана, не у самого края.
-  const psyspaceUserAgent = navigator.userAgent || "";
-  const psyspaceIsSafari = /Safari/i.test(psyspaceUserAgent) &&
-    !/(Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|OPR|Opera|SamsungBrowser|DuckDuckGo|YaBrowser|Yandex)/i.test(psyspaceUserAgent);
-  let leftEdgeTouchStart = null;
-  document.addEventListener("touchstart", event => {
-    if (!event.touches || event.touches.length !== 1 || sidebar.classList.contains("open")) {
-      leftEdgeTouchStart = null;
-      return;
-    }
-    const touch = event.touches[0];
-    // Safari: suppress the left-edge back gesture where the page receives touch events,
-    // but never use that gesture to open the sidebar in Safari.
-    if (psyspaceIsSafari && touch.clientX <= 28) {
-      event.preventDefault();
-      leftEdgeTouchStart = null;
-      return;
-    }
-    const inMenuGestureZone = !psyspaceIsSafari && touch.clientX <= 28;
-    if (inMenuGestureZone) {
-      event.preventDefault();
-      leftEdgeTouchStart = {x: touch.clientX, y: touch.clientY};
-    } else {
-      leftEdgeTouchStart = null;
-    }
-  }, {passive:false, capture:true});
-
-  document.addEventListener("touchmove", event => {
-    if (event.touches && event.touches.length > 1) {
-      event.preventDefault();
-      leftEdgeTouchStart = null;
-      return;
-    }
-    if (!leftEdgeTouchStart || !event.touches || event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    const deltaX = touch.clientX - leftEdgeTouchStart.x;
-    const deltaY = Math.abs(touch.clientY - leftEdgeTouchStart.y);
-    const swipeThreshold = psyspaceIsSafari ? 32 : 18;
-    if (deltaX > swipeThreshold && deltaX > deltaY * 1.25) {
-      event.preventDefault();
-      leftEdgeTouchStart = null;
-      if (!sidebar.classList.contains("open")) {
-        openSidebar();
-      }
-    }
-  }, {passive:false, capture:true});
-
-  const clearLeftEdgeTouch = () => { leftEdgeTouchStart = null; };
-  document.addEventListener("touchend", clearLeftEdgeTouch, {passive:true, capture:true});
-  document.addEventListener("touchcancel", clearLeftEdgeTouch, {passive:true, capture:true});
-
-  // Когда боковое меню открыто, свайп справа налево закрывает его.
-  // Жест распознаётся только при явном горизонтальном движении, чтобы не мешать прокрутке меню.
-  let sidebarCloseTouchStart = null;
-  document.addEventListener("touchstart", event => {
-    if (!sidebar.classList.contains("open") || !event.touches || event.touches.length !== 1) {
-      sidebarCloseTouchStart = null;
-      return;
-    }
-    const touch = event.touches[0];
-    sidebarCloseTouchStart = {x: touch.clientX, y: touch.clientY};
-  }, {passive:true, capture:true});
-
-  document.addEventListener("touchmove", event => {
-    if (!sidebarCloseTouchStart || !sidebar.classList.contains("open") ||
-        !event.touches || event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    const deltaX = touch.clientX - sidebarCloseTouchStart.x;
-    const deltaY = Math.abs(touch.clientY - sidebarCloseTouchStart.y);
-    if (deltaX < -28 && Math.abs(deltaX) > deltaY * 1.15) {
-      event.preventDefault();
-      sidebarCloseTouchStart = null;
-      closeSidebar();
-    }
-  }, {passive:false, capture:true});
-
-  const clearSidebarCloseTouch = () => { sidebarCloseTouchStart = null; };
-  document.addEventListener("touchend", clearSidebarCloseTouch, {passive:true, capture:true});
-  document.addEventListener("touchcancel", clearSidebarCloseTouch, {passive:true, capture:true});
-
-  window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
-  // Защита истории включается сразу, до завершения сетевой авторизации.
-  activatePsyspaceHistoryGuard();
-  initializePsyspaceAuth();
-
-  byId("librarySearchBtn").addEventListener("click",() => {
-    const query = byId("librarySearch").value.trim();
-    alert(query ? "Поиск будет доступен после подключения библиотеки к базе данных." : "Введите название материала или тему для поиска.");
-  });
-  byId("librarySearch").addEventListener("keydown",event => {
-    if (event.key === "Enter") byId("librarySearchBtn").click();
-  });
-
-
-
-</script>
-</body>
-</html>
