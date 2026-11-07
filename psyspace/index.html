@@ -3694,6 +3694,104 @@
   </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+(()=> {
+ const byId=id=>document.getElementById(id);
+ const overlay=byId('customMethodBuilder');if(!overlay)return;
+ let folderRows=[],customRows=[];
+ const escapeText=s=>String(s??'');
+ function folderPath(id){const byIdMap=new Map(folderRows.map(x=>[Number(x.id),x]));const parts=[];let row=byIdMap.get(Number(id)),guard=0;while(row&&guard++<30){parts.unshift(row.title);row=byIdMap.get(Number(row.parent_id));}return parts.join(' / ');}
+ function renderFolders(){
+  const group=byId('customMethodGroup').value,select=byId('customMethodFolder'),previous=select.value;select.replaceChildren(new Option('Выберите папку',''));
+  const rows=folderRows.filter(x=>x.group_key===group);
+  const depth=id=>{let n=0,row=rows.find(x=>Number(x.id)===Number(id)),seen=new Set();while(row&&row.parent_id&&!seen.has(Number(row.id))){seen.add(Number(row.id));n++;row=rows.find(x=>Number(x.id)===Number(row.parent_id));}return n;};
+  rows.forEach(row=>select.add(new Option('　'.repeat(depth(row.id))+row.title+'  ·  '+folderPath(row.id),String(row.id))));
+  if(previous&&Array.from(select.options).some(x=>x.value===previous))select.value=previous;
+ }
+ async function loadCatalog(){
+  const data=await apiRequest('api/method-custom-admin.php');folderRows=data.folders||[];customRows=data.methods||[];renderFolders();
+  ['author','standardized'].forEach(key=>{const group=psyspaceExtraMethodGroups.find(x=>x.key===key);if(!group)return;group.items=group.items.filter(x=>!String(x[0]).startsWith('custom_'));group.categories=(group.categories||[]).filter(x=>!String(x.key).startsWith('custom-folder-'));});
+  const byFolder=new Map();
+  customRows.forEach(m=>{const groupKey=m.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
+   const q=m.definition?.questions||[];group.items.push([m.method_key,m.title,m.description,m.age]);
+   psyspaceMethodPresentation[m.method_key]={questions:q.length,description:m.description};
+   if(!byFolder.has(m.folder_id))byFolder.set(m.folder_id,[]);byFolder.get(m.folder_id).push(m.method_key);
+  });
+  byFolder.forEach((keys,folderId)=>{const folder=folderRows.find(x=>Number(x.id)===Number(folderId));if(!folder)return;const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
+   group.categories.push({key:'custom-folder-'+folderId,title:folderPath(folderId),icon:'📁',description:'Пользовательская папка каталога',methodKeys:keys});
+  });
+  renderExtraMethodCategories();
+ }
+ function addQuestion(q){
+  const root=byId('customMethodQuestions'),index=root.children.length+1,card=document.createElement('section');card.className='panel';card.style.cssText='padding:16px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb';
+  const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px';
+  const heading=document.createElement('strong');heading.textContent='Вопрос '+index;
+  const remove=document.createElement('button');remove.type='button';remove.className='secondary-btn';remove.textContent='Удалить';remove.addEventListener('click',()=>{card.remove();Array.from(root.children).forEach((x,i)=>x.querySelector('[data-q-title]').textContent='Вопрос '+(i+1));});
+  top.append(heading,remove);
+  const text=document.createElement('textarea');text.rows=2;text.maxLength=1000;text.required=true;text.placeholder='Введите текст вопроса';text.value=q?.text||'';text.dataset.qTitle='question';
+  const type=document.createElement('select');[['scale','Шкала'],['single','Один вариант ответа'],['multiple','Несколько вариантов ответа'],['text','Свободный ответ']].forEach(([v,l])=>type.add(new Option(l,v)));type.value=q?.type||'scale';
+  const required=document.createElement('label');required.style.cssText='display:flex;gap:8px;align-items:center;margin:9px 0';const req=document.createElement('input');req.type='checkbox';req.checked=q?.required!==false;required.append(req,document.createTextNode('Обязательный вопрос'));
+  const options=document.createElement('textarea');options.rows=4;options.placeholder='Каждая строка: вариант ответа | балл (необязательно)';options.value=(q?.options||[{label:'Никогда',score:0},{label:'Редко',score:1},{label:'Часто',score:2},{label:'Почти всегда',score:3}]).map(o=>o.label+(o.score===undefined?'':' | '+o.score)).join('\n');
+  const max=document.createElement('input');max.type='number';max.min='1';max.max='5000';max.value=String(q?.max_length||1000);
+  const optionWrap=document.createElement('label');optionWrap.className='form-field';optionWrap.append(document.createTextNode('Варианты ответа (каждый с новой строки) '),options);
+  const maxWrap=document.createElement('label');maxWrap.className='form-field';maxWrap.append(document.createTextNode('Максимальная длина текста'),max);
+  const fields=document.createElement('div');fields.style.cssText='display:grid;gap:10px;margin-top:12px';fields.append(document.createTextNode('Текст вопроса'),text,document.createTextNode('Тип вопроса'),type,required);
+  type.addEventListener('change',()=>{optionWrap.hidden=type.value==='text';maxWrap.hidden=type.value!=='text';});
+  fields.append(optionWrap,maxWrap);card.append(top,fields);root.append(card);type.dispatchEvent(new Event('change'));
+ }
+ function collectQuestions(){
+  return Array.from(byId('customMethodQuestions').children).map((card,i)=>{
+   const els=card.querySelectorAll('textarea,select,input');const text=els[0].value.trim(),type=els[1].value,required=els[2].checked;
+   const q={text,type,required};
+   if(type==='text')q.max_length=Number(els[4].value)||1000;
+   else{q.options=els[3].value.split(/\r?\n/).map((line,j)=>line.trim()).filter(Boolean).map((line,j)=>{const parts=line.split('|');const label=parts[0].trim(),score=parts.length>1?parts.slice(1).join('|').trim():'';return {value:'v'+(j+1),label,...(score!==''&&Number.isFinite(Number(score))?{score:Number(score)}:{})};});}
+   if(!text)throw Error('Заполните текст вопроса №'+(i+1)+'.');if(type!=='text'&&q.options.length<2)throw Error('В вопросе №'+(i+1)+' должно быть минимум два варианта ответа.');return q;
+  });
+ }
+ function open(){overlay.hidden=false;byId('customMethodTitle').focus();if(!byId('customMethodQuestions').children.length)addQuestion();}
+ function close(){overlay.hidden=true;}
+ byId('customMethodClose').addEventListener('click',close);byId('customMethodCancel').addEventListener('click',close);
+ byId('customMethodGroup').addEventListener('change',renderFolders);
+ byId('customMethodAddQuestion').addEventListener('click',()=>addQuestion());
+ byId('customMethodCreateFolder').addEventListener('click',async()=>{
+  const title=prompt('Название новой папки:');if(!title?.trim())return;
+  const parentId=byId('customMethodFolder').value||null;
+  try{const result=await apiRequest('api/method-custom-admin.php',{method:'POST',body:JSON.stringify({action:'create_folder',title:title.trim(),group_key:byId('customMethodGroup').value,parent_id:parentId})});await loadCatalog();byId('customMethodFolder').value=String(result.folder_id);byId('customMethodStatus').textContent='Папка создана. Можно создать вложенную папку или сохранить методику здесь.';}
+  catch(e){byId('customMethodStatus').textContent='Не удалось создать папку. Проверьте права доступа и миграцию.';}
+ });
+ byId('customMethodSave').addEventListener('click',async()=>{
+  const button=byId('customMethodSave');button.disabled=true;byId('customMethodStatus').textContent='Сохраняем методику…';
+  try{const folderId=Number(byId('customMethodFolder').value);if(!folderId)throw Error('Выберите папку для методики.');
+   const questions=collectQuestions();const title=byId('customMethodTitle').value.trim();if(!title)throw Error('Укажите название методики.');
+   const result=await apiRequest('api/method-custom-admin.php',{method:'POST',body:JSON.stringify({action:'create_method',folder_id:folderId,title,description:byId('customMethodDescription').value.trim(),age:byId('customMethodAge').value.trim(),questions})});
+   await loadCatalog();close();alert('Методика создана и добавлена в каталог. Теперь она доступна для создания тестирования, QR-кода, PIN-кодов и сбора результатов.');if(typeof openExtraMethodGroup==='function')openExtraMethodGroup(byId('customMethodGroup').value);
+  }catch(e){byId('customMethodStatus').textContent=e.message||'Не удалось сохранить методику. Проверьте миграцию и права доступа.';}
+  finally{button.disabled=false;}
+ });
+ const originalRender=renderExtraMethodCategories;
+ renderExtraMethodCategories=function(){originalRender();const root=byId('additionalMethodCategories');if(!root||root.querySelector('#addCustomMethodCard'))return;const b=document.createElement('button');b.id='addCustomMethodCard';b.type='button';b.className='class-card method-card method-category-folder';b.style.cssText='border:1px dashed #7eaf8c;background:#f5fbf6;cursor:pointer';const ic=document.createElement('span');ic.className='class-card-icon';ic.textContent='＋';const h=document.createElement('span');h.className='method-category-heading';const strong=document.createElement('strong');strong.textContent='Добавить методику';h.append(strong);const d=document.createElement('span');d.className='method-category-description';d.textContent='Создать авторскую или стандартизированную методику и выбрать папку размещения';b.append(ic,h,d);b.addEventListener('click',()=>{loadCatalog().then(open).catch(()=>{open();byId('customMethodStatus').textContent='Не удалось загрузить папки. Сначала примените миграцию конструктора.';});});root.append(b);};
+ loadCatalog().catch(()=>{});
+})();
+</script>
+
+
+<div id="customMethodBuilder" class="overlay" hidden style="z-index:1500">
+ <section class="modal-card" style="width:min(980px,96vw);max-height:92vh;overflow:auto;padding:24px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><span class="welcome-kicker">КОНСТРУКТОР PSYSPACE</span><h2 style="margin:5px 0 4px">Новая методика</h2><p class="muted">Создайте методику и разместите её в нужной папке каталога.</p></div><button type="button" class="secondary-btn" id="customMethodClose">Закрыть</button></div>
+  <div class="form-grid" style="margin-top:18px">
+   <label class="form-field"><span>Название методики</span><input id="customMethodTitle" maxlength="150" required placeholder="Например, Адаптация в новом коллективе"></label>
+   <label class="form-field"><span>Категория каталога</span><select id="customMethodGroup"><option value="author">Авторские методики</option><option value="standardized">Стандартизированные методики</option></select></label>
+   <label class="form-field"><span>Возраст / классы</span><input id="customMethodAge" maxlength="80" placeholder="Например, 5–9 классы"></label>
+   <label class="form-field"><span>Папка размещения</span><select id="customMethodFolder"><option value="">Сначала создайте или выберите папку</option></select></label>
+   <label class="form-field"><span>Описание и цель</span><textarea id="customMethodDescription" rows="3" maxlength="5000" placeholder="Для чего предназначена методика и что помогает изучить"></textarea></label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px"><button type="button" class="secondary-btn" id="customMethodCreateFolder">＋ Создать папку / вложенную папку</button><button type="button" class="secondary-btn" id="customMethodAddQuestion">＋ Добавить вопрос</button></div>
+  <div id="customMethodQuestions" style="display:grid;gap:12px"></div>
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button type="button" class="secondary-btn" id="customMethodCancel">Отмена</button><button type="button" class="primary-btn" id="customMethodSave">Сохранить методику</button></div>
+  <p id="customMethodStatus" class="data-status" aria-live="polite"></p>
+ </section>
+</div>
 <script>
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
