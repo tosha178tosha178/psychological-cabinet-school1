@@ -136,7 +136,7 @@ try{
   $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sid,'student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->prepare('UPDATE method_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->commit();
-  psyspace_json(['ok'=>true,'student_name'=>(string)$student,'progress'=>method_public_progress($pdo,$sid,(int)$match['student_id'])]);
+  psyspace_json(['ok'=>true,'student_name'=>(string)$student,'needs_identity'=>empty($match['surname_key'])||empty($match['secret_word_hash']),'progress'=>method_public_progress($pdo,$sid,(int)$match['student_id'])]);
  }
  $connection=method_public_connection($pdo,$sid,$connectionToken);
  if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
