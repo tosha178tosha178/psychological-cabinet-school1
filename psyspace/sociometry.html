@@ -55,6 +55,14 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
 .privacy-note span:first-child{font-size:16px}
 @media(max-width:560px){body{padding:8px}.card{margin:8px auto;border-radius:17px;padding:21px 17px}.choices{grid-template-columns:1fr}.step-panel{min-height:250px}.navigation{margin-top:22px}.btn{padding:12px 15px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Единая кнопка прокрутки PsySpace — также доступна в ученической форме. */
+.page-scroll-toggle{position:fixed;z-index:50;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:42px;height:42px;display:grid;place-items:center;border:1px solid #a9d9b8;border-radius:50%;color:#176f43;background:linear-gradient(145deg,#f4fff6,#d9f1e0);box-shadow:0 5px 18px rgba(25,91,51,.2),0 1px 4px rgba(25,91,51,.12);font-size:23px;font-weight:800;line-height:1;transform:translateX(-50%);transition:opacity .18s,transform .18s,background .18s;-webkit-tap-highlight-color:transparent}
+.page-scroll-toggle:hover{transform:translate(-50%,-2px);background:linear-gradient(145deg,#e5f8eb,#c9ebd4)}
+.page-scroll-toggle:active{transform:translateX(-50%) scale(.94)}
+.page-scroll-toggle:focus-visible{outline:3px solid #a9d9b8;outline-offset:3px}
+.page-scroll-toggle[hidden]{display:none!important}
+@media(max-width:760px){.page-scroll-toggle{width:39px;height:39px;font-size:21px}}
+@media(prefers-reduced-motion:reduce){.page-scroll-toggle{transition:none}}
 </style>
 </head>
 <body>
@@ -84,6 +92,7 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
   </div>
   <div id="status" class="status" role="status" aria-live="polite"></div>
 </main>
+<button type="button" id="pageScrollToggle" class="page-scroll-toggle" hidden aria-label="Прокрутить страницу вниз" title="Вниз">↓</button>
 <script>
 (()=>{
 'use strict';
@@ -115,6 +124,40 @@ let connectionToken='';
 let heartbeatTimer=null;
 const answers=Object.fromEntries(defs.map(([key])=>[key,[]]));
 function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
+const pageScrollToggle=document.getElementById('pageScrollToggle');
+let scrollUpdateFrame=0;
+function updatePageScrollToggle(){
+ if(!pageScrollToggle)return;
+ const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+ const canScroll=maxScroll>24;
+ const atBottom=window.scrollY>=maxScroll-70;
+ pageScrollToggle.hidden=!canScroll;
+ pageScrollToggle.dataset.direction=atBottom?'up':'down';
+ pageScrollToggle.textContent=atBottom?'↑':'↓';
+ pageScrollToggle.setAttribute('aria-label',atBottom?'Вернуться к началу тестирования':'Прокрутить страницу вниз');
+ pageScrollToggle.title=atBottom?'К началу тестирования':'Вниз страницы';
+}
+function schedulePageScrollToggleUpdate(){
+ if(scrollUpdateFrame)return;
+ scrollUpdateFrame=requestAnimationFrame(()=>{scrollUpdateFrame=0;updatePageScrollToggle();});
+}
+if(pageScrollToggle){
+ pageScrollToggle.addEventListener('click',()=>{
+  const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  if(pageScrollToggle.dataset.direction==='up'){
+   const target=document.querySelector('main.card')||document.body;
+   const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-12);
+   window.scrollTo({top,left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }else{
+   window.scrollTo({top:maxScroll,left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+ });
+ window.addEventListener('scroll',schedulePageScrollToggleUpdate,{passive:true});
+ window.addEventListener('resize',schedulePageScrollToggleUpdate);
+ const scrollContentObserver=new MutationObserver(schedulePageScrollToggleUpdate);
+ scrollContentObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+ schedulePageScrollToggleUpdate();
+}
 function storageKey(){return 'psyspace_socio_connection_'+token;}
 function post(payload){return fetch('api/sociometry-public.php',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({token},payload))}).then(async response=>{const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'request_failed');return data;});}
 function startHeartbeat(){
