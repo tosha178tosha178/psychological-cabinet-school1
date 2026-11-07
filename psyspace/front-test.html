@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153e30">
+<title>Фронтальное тестирование · Психологический кабинет МБОУ СОШ 1</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#20352b;background:#f1f6f2;--green:#26734d;--green-dark:#174b34;--line:#dfe9e1;--muted:#718078}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at 50% -15%,#dcefe1 0,transparent 55%),#f1f6f2}
+button,select{font:inherit}
+.card{width:min(100%,720px);margin:20px auto;background:#fff;border:1px solid #e0eae2;border-radius:22px;padding:clamp(20px,5vw,38px);box-shadow:0 18px 55px #173e2a12}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#d8f2df,#a6dfb8);color:#174b34;font-size:22px}
+.brand-name{font-weight:800;letter-spacing:.2px;color:#174b34;font-size:17px}
+.brand-sub{font-size:11px;color:#819087;margin-top:3px}
+h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3829}
+.intro{margin:0;color:var(--muted);line-height:1.6;font-size:14px}
+.progress-wrap{margin:28px 0 26px}
+.pin-area{margin-top:28px;padding:22px;border:1px solid #dce9df;border-radius:16px;background:#f8fbf8}
+.pin-area[hidden]{display:none}
+.pin-form{display:flex;gap:10px;align-items:stretch}
+.pin-input{max-width:250px;text-align:center;letter-spacing:5px;font-size:22px;font-weight:800}
+.pin-form .btn{flex:1}
+@media(max-width:560px){.pin-form{flex-direction:column}.pin-input{max-width:none}}
+.progress-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px;font-size:12px;color:var(--muted)}
+.progress-meta strong{color:#286d49;font-weight:750}
+.progress-track{height:7px;border-radius:20px;background:#edf2ee;overflow:hidden}
+.progress-fill{height:100%;width:25%;border-radius:20px;background:linear-gradient(90deg,#2c8054,#8bc99f);transition:width .22s ease}
+.step-panel{min-height:270px;scroll-margin-top:16px}
+.step-kicker{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#43805c;font-weight:800;margin:0 0 9px}
+.step-title{font-size:clamp(19px,3vw,23px);line-height:1.3;margin:0 0 8px;color:#20392c}
+.step-hint{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 20px}
+.field{width:100%;padding:15px 14px;border:1px solid #ccdacf;border-radius:12px;background:#fff;color:#20352b;font-size:16px;outline:none}
+.field:focus{border-color:#65aa7c;box-shadow:0 0 0 4px #e5f3e9}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.choice{display:flex;align-items:center;gap:11px;min-height:52px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb;color:#2b4034;font-size:14px;line-height:1.35;cursor:pointer;transition:border-color .15s,background .15s}
+.choice:hover{border-color:#a8cfb3;background:#f5faf6}
+.choice:has(input:checked){border-color:#65aa7c;background:#edf7ef}
+.choice input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#28774d}
+.selection-count{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:var(--muted);font-size:12px}
+.selection-count strong{color:#286d49}
+.navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid #edf1ed}
+.btn{min-height:46px;border:0;border-radius:12px;padding:12px 20px;background:var(--green);color:#fff;font-size:14px;font-weight:750;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover:not(:disabled){background:var(--green-dark);transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-back{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:11px 17px;background:#fff;color:#52645a;font-size:13px;font-weight:650;cursor:pointer}
+.btn-back:hover{background:#f5f8f5}
+.btn-back[hidden]{display:none}
+.status{padding:12px 14px;border-radius:11px;background:#f2f7f3;margin-top:17px;color:#64766a;font-size:12px;line-height:1.5}
+.status.error{background:#fff1ef;color:#963e35}
+.status.success{background:#edf7ef;color:#286d49}
+.privacy-note{display:flex;gap:10px;align-items:flex-start;margin-top:22px;padding:13px 14px;border:1px solid #e5eee6;border-radius:12px;background:#f8fbf8;color:#718078;font-size:11px;line-height:1.55}
+.privacy-note span:first-child{font-size:16px}
+@media(max-width:560px){body{padding:8px}.card{margin:8px auto;border-radius:17px;padding:21px 17px}.choices{grid-template-columns:1fr}.step-panel{min-height:250px}.navigation{margin-top:22px}.btn{padding:12px 15px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Единая кнопка прокрутки PsySpace — также доступна в ученической форме. */
+.page-scroll-toggle{position:fixed;z-index:50;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:42px;height:42px;display:grid;place-items:center;border:1px solid #a9d9b8;border-radius:50%;color:#176f43;background:linear-gradient(145deg,#f4fff6,#d9f1e0);box-shadow:0 5px 18px rgba(25,91,51,.2),0 1px 4px rgba(25,91,51,.12);font-size:23px;font-weight:800;line-height:1;transform:translateX(-50%);transition:opacity .18s,transform .18s,background .18s;-webkit-tap-highlight-color:transparent}
+.page-scroll-toggle:hover{transform:translate(-50%,-2px);background:linear-gradient(145deg,#e5f8eb,#c9ebd4)}
+.page-scroll-toggle:active{transform:translateX(-50%) scale(.94)}
+.page-scroll-toggle:focus-visible{outline:3px solid #a9d9b8;outline-offset:3px}
+.page-scroll-toggle[hidden]{display:none!important}
+@media(max-width:760px){.page-scroll-toggle{width:39px;height:39px;font-size:21px}}
+@media(prefers-reduced-motion:reduce){.page-scroll-toggle{transition:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><div><div class="brand-name">МБОУ «СОШ № 1»</div><div class="brand-sub">Психологический кабинет школы</div></div></div>
+  <h1>Фронтальное тестирование</h1>
+  <p id="intro" class="intro">Загрузка формы…</p>
+  <div id="pinArea" class="pin-area" hidden>
+    <h2 class="step-title">Введи свой PIN-код</h2>
+    <p class="step-hint">Попроси у психолога индивидуальный восьмизначный код. После проверки откроются вопросы социометрии.</p>
+    <form id="pinForm" class="pin-form">
+      <input id="pinInput" class="field pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 цифр" aria-label="Индивидуальный PIN-код" required>
+      <button id="pinSubmit" class="btn" type="submit">Продолжить</button>
+    </form>
+  </div>
+  <div id="formArea" hidden>
+    <div class="progress-wrap" aria-label="Прогресс заполнения">
+      <div class="progress-meta"><span id="stepLabel">Вопрос 1 из 4</span><strong id="stepPercent">25%</strong></div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+    <section id="stepPanel" class="step-panel" aria-live="polite"></section>
+    <div class="navigation">
+      <button id="back" class="btn-back" type="button" hidden>Назад</button>
+      <button id="next" class="btn" type="button" disabled>Далее</button>
+    </div>
+    <div class="privacy-note"><span aria-hidden="true">🔒</span><span>Отвечай самостоятельно и не показывай свои ответы другим. Выбирай одноклассников по своему мнению — здесь нет правильных или неправильных ответов.</span></div>
+  </div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+</main>
+<button type="button" id="pageScrollToggle" class="page-scroll-toggle" hidden aria-label="Прокрутить страницу вниз" title="Вниз">↓</button>
+<script>
+(()=>{
+'use strict';
+const token=new URLSearchParams(location.search).get('token')||'';
+const intro=document.getElementById('intro');
+const area=document.getElementById('formArea');
+const pinArea=document.getElementById('pinArea');
+const pinForm=document.getElementById('pinForm');
+const pinInput=document.getElementById('pinInput');
+const pinSubmit=document.getElementById('pinSubmit');
+const panel=document.getElementById('stepPanel');
+const status=document.getElementById('status');
+const back=document.getElementById('back');
+const next=document.getElementById('next');
+const stepLabel=document.getElementById('stepLabel');
+const stepPercent=document.getElementById('stepPercent');
+const progressFill=document.getElementById('progressFill');
+const defs=[
+ ['seat_positive','С кем бы ты хотел сидеть за одной партой?'],
+ ['seat_negative','С кем бы ты не хотел сидеть за одной партой?'],
+ ['birthday_positive','Кого бы ты позвал на день рождения?'],
+ ['birthday_negative','Кого бы ты не позвал на день рождения?']
+];
+let students=[];
+let selectedStudentId=0;
+let currentStep=0;
+let submitting=false;
+let connectionToken='';
+let heartbeatTimer=null;
+const answers=Object.fromEntries(defs.map(([key])=>[key,[]]));
+function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
+const pageScrollToggle=document.getElementById('pageScrollToggle');
+let scrollUpdateFrame=0;
+function updatePageScrollToggle(){
+ if(!pageScrollToggle)return;
+ const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+ const canScroll=maxScroll>24;
+ const atBottom=window.scrollY>=maxScroll-70;
+ pageScrollToggle.hidden=!canScroll;
+ pageScrollToggle.dataset.direction=atBottom?'up':'down';
+ pageScrollToggle.textContent=atBottom?'↑':'↓';
+ pageScrollToggle.setAttribute('aria-label',atBottom?'Вернуться к началу тестирования':'Прокрутить страницу вниз');
+ pageScrollToggle.title=atBottom?'К началу тестирования':'Вниз страницы';
+}
+function schedulePageScrollToggleUpdate(){
+ if(scrollUpdateFrame)return;
+ scrollUpdateFrame=requestAnimationFrame(()=>{scrollUpdateFrame=0;updatePageScrollToggle();});
+}
+if(pageScrollToggle){
+ pageScrollToggle.addEventListener('click',()=>{
+  const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+  if(pageScrollToggle.dataset.direction==='up'){
+   const target=document.querySelector('main.card')||document.body;
+   const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-12);
+   window.scrollTo({top,left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }else{
+   window.scrollTo({top:maxScroll,left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+ });
+ window.addEventListener('scroll',schedulePageScrollToggleUpdate,{passive:true});
+ window.addEventListener('resize',schedulePageScrollToggleUpdate);
+ const scrollContentObserver=new MutationObserver(schedulePageScrollToggleUpdate);
+ scrollContentObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+ schedulePageScrollToggleUpdate();
+}
+function storageKey(){return 'psyspace_front_connection_'+token;}
+function post(payload){return fetch('api/front-test-public.php',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({token},payload))}).then(async response=>{const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'request_failed');return data;});}
+function startHeartbeat(){
+ if(heartbeatTimer)clearInterval(heartbeatTimer);
+ heartbeatTimer=setInterval(()=>{if(connectionToken)post({action:'heartbeat',connection_token:connectionToken}).catch(()=>{});},15000);
+}
+function scrollToCurrentStep(){requestAnimationFrame(()=>{const top=panel.getBoundingClientRect().top+window.pageYOffset-16;window.scrollTo({top:Math.max(0,top),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
+function renderStep(){
+ const percent=Math.round((currentStep+1)/4*100);
+ stepLabel.textContent='Вопрос '+(currentStep+1)+' из 4';
+ stepPercent.textContent=percent+'%';progressFill.style.width=percent+'%';
+ back.hidden=currentStep===0;next.textContent=currentStep===3?'Завершить фронтальное тестирование':'Далее';panel.replaceChildren();
+ const [key,label]=defs[currentStep];
+ const kicker=document.createElement('p');kicker.className='step-kicker';kicker.textContent='Вопрос '+(currentStep+1)+' · Выбор одноклассников';
+ const title=document.createElement('h2');title.className='step-title';title.textContent=label;
+ const hint=document.createElement('p');hint.className='step-hint';hint.textContent='Выбери от одного до трёх человек. Себя в списке нет.';
+ const grid=document.createElement('div');grid.className='choices';
+ students.filter(student=>Number(student.id)!==selectedStudentId).forEach(student=>{
+  const labelEl=document.createElement('label');labelEl.className='choice';
+  const input=document.createElement('input');input.type='checkbox';input.name=key;input.value=String(student.id);input.checked=answers[key].includes(Number(student.id));
+  input.addEventListener('change',()=>{
+   const id=Number(input.value);
+   if(input.checked){if(answers[key].length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}answers[key].push(id);}
+   else answers[key]=answers[key].filter(value=>value!==id);
+   countValue.textContent=answers[key].length+' из 3 выбрано';updateNavigation();
+   setStatus(answers[key].length?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':'Выбери хотя бы одного одноклассника.');
+  });
+  const name=document.createElement('span');name.textContent=student.display_name;labelEl.append(input,name);grid.append(labelEl);
+ });
+ const countLabel=document.createElement('div');countLabel.className='selection-count';
+ const countText=document.createElement('span');countText.textContent='Можно выбрать до трёх человек';
+ const countValue=document.createElement('strong');countValue.textContent=answers[key].length+' из 3 выбрано';
+ countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);panel._countValue=countValue;updateNavigation();
+}
+function updateNavigation(){next.disabled=answers[defs[currentStep][0]].length<1||submitting;back.disabled=submitting;}
+function moveNext(){
+ if(answers[defs[currentStep][0]].length<1){setStatus('Выбери хотя бы одного одноклассника, чтобы перейти дальше.','error');return;}
+ if(currentStep<3){currentStep++;renderStep();scrollToCurrentStep();setStatus('Ответы сохраняются в форме и отправятся только после последнего шага.');return;}
+ submitAnswers();
+}
+async function submitAnswers(){
+ if(submitting)return;
+ const payload={};defs.forEach(([key])=>payload[key]=answers[key].slice());
+ if(defs.some(([key])=>payload[key].length<1||payload[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
+ submitting=true;next.disabled=true;back.disabled=true;next.textContent='Отправляем…';
+ try{
+  await post({action:'submit_sociometry',connection_token:connectionToken,answers:payload});
+  area.hidden=true;intro.textContent='Фронтальное тестирование завершено!';setStatus('Фронтальное тестирование завершено. Ответы сохранены. Эту страницу можно закрыть.','success');
+  if(heartbeatTimer)clearInterval(heartbeatTimer);
+ }catch(error){
+  submitting=false;next.disabled=false;back.disabled=false;next.textContent='Отправить ответы';
+  const messages={already_submitted:'Ответ по этому PIN-коду уже отправлен. Если это ошибка, обратись к психологу.',pin_required:'Сначала введи свой PIN-код.',connection_expired:'Сеанс подключения завершился. Отсканируй QR-код ещё раз и введи PIN-код.',session_unavailable:'Тестирование закрыто. Обратись к психологу.'};
+  setStatus(messages[error.message]||'Не удалось сохранить ответы. Проверь соединение и попробуй ещё раз.','error');
+ }
+}
+pinForm.addEventListener('submit',async event=>{
+ event.preventDefault();const pin=pinInput.value.trim();
+ if(!/^\d{8}$/.test(pin)){setStatus('Введи восемь цифр PIN-кода.','error');return;}
+ pinSubmit.disabled=true;pinSubmit.textContent='Проверяем…';
+ try{
+  const data=await post({action:'pin',connection_token:connectionToken,pin});
+  selectedStudentId=Number(data.student_id);students=data.students||[];
+  pinArea.hidden=true;area.hidden=false;currentStep=0;renderStep();
+  intro.textContent='Код принят. Можно начинать тестирование.';
+  setStatus('Начни с первого вопроса. Отвечай самостоятельно.','success');scrollToCurrentStep();
+ }catch(error){
+  const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
+  setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
+ }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
+});
+next.addEventListener('click',moveNext);
+back.addEventListener('click',()=>{if(currentStep>0&&!submitting){currentStep--;renderStep();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
+async function start(){
+ if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';setStatus('Попроси психолога показать актуальный QR-код.','error');return;}
+ try{
+  const response=await fetch('api/front-test-public.php?token='+encodeURIComponent(token),{cache:'no-store'});const meta=await response.json();
+  if(!response.ok||!meta.ok)throw Error('session_unavailable');
+  intro.textContent='Класс '+meta.class_name+' · '+meta.title+'. Для начала введи индивидуальный PIN-код.';
+  const saved=localStorage.getItem(storageKey())||'';
+  const connected=await post({action:'connect',connection_token:saved});
+  connectionToken=connected.connection_token;localStorage.setItem(storageKey(),connectionToken);startHeartbeat();
+  pinArea.hidden=false;pinInput.focus();
+  setStatus('Подключение выполнено. Найди свой PIN-код у психолога.');
+ }catch(error){
+  intro.textContent='Не удалось подключиться к тестированию.';
+  const msg=error.message==='connections_closed'?'Психолог уже закрыл подключение. Обратись к нему, чтобы получить помощь.':'Возможно, срок ссылки истёк или тестирование закрыто. Обратись к психологу.';
+  setStatus(msg,'error');
+ }
+}
+start();
+})();
+</script>
+</body>
+</html>
