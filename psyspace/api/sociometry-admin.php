@@ -138,6 +138,8 @@ try{
   $roster->execute(['class_id'=>$classId]);$students=$roster->fetchAll();
   $find=$pdo->prepare('SELECT pin_ciphertext,used_at FROM sociometry_pins WHERE session_id=:session_id AND student_id=:student_id');
   $insert=$pdo->prepare('INSERT INTO sociometry_pins (session_id,student_id,pin_hash,pin_ciphertext) VALUES (:session_id,:student_id,:pin_hash,:pin_ciphertext)');
+  $recoveryFind=$pdo->prepare('SELECT recovery_pin_ciphertext FROM sociometry_pins WHERE session_id=:session_id AND student_id=:student_id');
+  $recoverySave=$pdo->prepare('UPDATE sociometry_pins SET recovery_pin_hash=:hash,recovery_pin_ciphertext=:cipher WHERE session_id=:session_id AND student_id=:student_id');
   $items=[];
   foreach($students as $student){
    $studentId=(int)$student['id'];$find->execute(['session_id'=>(int)$sessionId,'student_id'=>$studentId]);$existing=$find->fetch();
@@ -147,7 +149,10 @@ try{
     $insert->execute(['session_id'=>(int)$sessionId,'student_id'=>$studentId,'pin_hash'=>$hash,'pin_ciphertext'=>sociometry_encrypt_pin($pin,$secret)]);
     $usedAt=null;
    }else{$pin=sociometry_decrypt_pin((string)$existing['pin_ciphertext'],$secret);$usedAt=$existing['used_at'];}
-   $items[]=['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>(bool)$usedAt];
+   $recoveryFind->execute(['session_id'=>(int)$sessionId,'student_id'=>$studentId]);$recoveryRow=$recoveryFind->fetch();
+   if($recoveryRow&&!empty($recoveryRow['recovery_pin_ciphertext']))$recoveryPin=sociometry_decrypt_pin((string)$recoveryRow['recovery_pin_ciphertext'],$secret);
+   else{$recoveryPin=(string)random_int(10000000,99999999);$recoveryHash=hash_hmac('sha256',(int)$sessionId.':'.$studentId.':'.$recoveryPin,$secret);$recoverySave->execute(['hash'=>$recoveryHash,'cipher'=>sociometry_encrypt_pin($recoveryPin,$secret),'session_id'=>(int)$sessionId,'student_id'=>$studentId]);}
+   $items[]=['student_id'=>$studentId,'display_name'=>$student['display_name'],'pin'=>$pin,'recovery_pin'=>$recoveryPin,'used'=>(bool)$usedAt];
   }
   psyspace_audit($pdo,$user,'sociometry.session.pins.view','sociometry_session',(int)$sessionId);
   psyspace_json(['ok'=>true,'pins'=>$items]);
