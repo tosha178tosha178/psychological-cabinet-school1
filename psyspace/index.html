@@ -2153,38 +2153,59 @@
   }
 
   let psyspaceHistoryGuardActive = false;
-  const PSYSPACE_HISTORY_GUARD_DEPTH = 24;
+  let psyspaceHistoryGuardReturning = false;
+  const PSYSPACE_HISTORY_GUARD_DEPTH = 2;
 
   function activatePsyspaceHistoryGuard() {
     if (psyspaceHistoryGuardActive) return;
     psyspaceHistoryGuardActive = true;
 
-    // Держим перед текущей страницей несколько внутренних записей истории.
-    // Это не даёт одному нажатию «Назад» сразу увести пользователя из кабинета.
-    const refillHistoryGuard = () => {
+    const pushHistoryGuardEntry = () => {
       try {
-        for (let i = 0; i < PSYSPACE_HISTORY_GUARD_DEPTH; i++) {
-          const currentState = history.state && typeof history.state === "object"
-            ? history.state
-            : {};
-          history.pushState(
-            Object.assign({}, currentState, { psyspaceStayInCabinet: true }),
-            "",
-            location.href
-          );
-        }
-      } catch (error) {}
+        const currentState = history.state && typeof history.state === "object"
+          ? history.state
+          : {};
+        history.pushState(
+          Object.assign({}, currentState, { psyspaceStayInCabinet: true }),
+          "",
+          location.href
+        );
+        return true;
+      } catch (error) {
+        return false;
+      }
     };
 
-    // Заполняем защитный запас сразу, а после каждого popstate восстанавливаем его.
-    refillHistoryGuard();
+    // Создаём несколько внутренних записей, чтобы у браузера всегда
+    // оставалась запись PsySpace, на которую можно вернуться.
+    for (let i = 0; i < PSYSPACE_HISTORY_GUARD_DEPTH; i++) {
+      if (!pushHistoryGuardEntry()) break;
+    }
+
+    // Если пользователь нажал «Назад» или сделал системный жест,
+    // немедленно возвращаемся на следующую запись PsySpace.
     window.addEventListener("popstate", () => {
-      refillHistoryGuard();
+      if (psyspaceHistoryGuardReturning) {
+        psyspaceHistoryGuardReturning = false;
+        return;
+      }
+
+      psyspaceHistoryGuardReturning = true;
+      try {
+        history.forward();
+      } catch (error) {
+        psyspaceHistoryGuardReturning = false;
+        pushHistoryGuardEntry();
+      }
     });
 
-    // Возвращение из BFCache также должно оставлять защиту активной.
+    // После восстановления вкладки снова создаём защитный запас.
     window.addEventListener("pageshow", event => {
-      if (event.persisted) refillHistoryGuard();
+      if (!event.persisted) return;
+      psyspaceHistoryGuardReturning = false;
+      for (let i = 0; i < PSYSPACE_HISTORY_GUARD_DEPTH; i++) {
+        if (!pushHistoryGuardEntry()) break;
+      }
     });
   }
 
