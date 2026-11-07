@@ -1949,8 +1949,8 @@
     window.location.reload();
   });
   byId("topbarHome").addEventListener("click",() => {
-    savePsyspaceRoute({page:"home",view:"main",classId:null});
-    window.location.reload();
+    // Верхняя кнопка Ψ возвращает на главную средствами SPA без перезагрузки документа.
+    showPage("home");
   });
   byId("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 
