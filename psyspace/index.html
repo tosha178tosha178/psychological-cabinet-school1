@@ -3998,6 +3998,7 @@
 
   let frontTestSessionCache=[];
   let frontTestDetailCache=null;
+  let psyspaceFrontTestMethodReturnContext=null;
   let psyspaceSociometryInsightReturnContext=null;
   function renderFrontTestCreateChoices(){
     psyspaceFrontMethodSetupRead();
@@ -4123,8 +4124,25 @@
             loadSociometryResults(Number(classId),Number(m.method_session_id),true);
           });
           methodGrid.append(card);
+        }else if(Number(m.method_session_id)>0){
+          const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card front-test-method-result-card";
+          const top=document.createElement("span");top.className="sociometry-results-folder-top";
+          const icon=document.createElement("span");icon.className="sociometry-results-folder-icon";icon.textContent="📝";
+          const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";top.append(icon,arrow);
+          const name=document.createElement("strong");name.textContent=methodTitle;
+          const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent="Открыть ответы и аналитические разделы методики";
+          const count=document.createElement("span");count.className="sociometry-results-folder-count";count.textContent=(Number(m.response_count)||0)+" ответов";
+          card.append(top,name,note,count);
+          card.addEventListener("click",async()=>{
+            psyspaceFrontTestMethodReturnContext={classId:Number(classId),frontSessionId:Number(item.id)};
+            byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
+            const childItem={id:Number(m.method_session_id),method_key:String(m.method_key),title:String(m.title||methodTitle),status:String(m.method_status||"open"),created_at:m.created_at,closed_at:m.closed_at,response_count:Number(m.response_count)||0,students_total:Number(data.students_total)||0};
+            await openExtraMethodResult(Number(classId),childItem);
+            psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Фронтальное тестирование");
+          });
+          methodGrid.append(card);
         }else{
-          const note=document.createElement("p");note.className="data-status";note.textContent=methodTitle+" · ответов: "+(Number(m.response_count)||0);methodGrid.append(note);
+          const note=document.createElement("p");note.className="data-status";note.textContent=methodTitle+" · результаты пока недоступны";methodGrid.append(note);
         }
       });
       if(!(data.methods||[]).length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="В этом комплексе пока нет подключённых методик.";methodGrid.append(empty);}
@@ -8100,6 +8118,13 @@ byId("openAdditionalMethodResults").addEventListener("click",async()=>{
 });
 byId("backFromMethodTestFolder").addEventListener("click",()=>{
  if(!byId("methodTestResultDetail").hidden){
+  if(psyspaceFrontTestMethodReturnContext){
+   psyspaceFrontTestMethodReturnContext=null;
+   byId("methodTestResultDetail").hidden=true;byId("methodTestFolder").hidden=true;
+   byId("frontTestFolder").hidden=false;byId("frontTestDetail").hidden=false;byId("frontTestSessions").hidden=true;
+   psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Все тестирования");
+   scrollToPageTop();return;
+  }
   byId("methodTestResultDetail").hidden=true;psyspaceSetDetailBackbarHidden("methodTestResultDetail",false);byId("methodTestSessions").hidden=false;
   psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Назад к категории");psyspaceResultsSaveRoute();scrollToPageTop();return;
  }
