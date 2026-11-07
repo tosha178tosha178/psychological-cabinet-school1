@@ -3629,8 +3629,8 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
-      if(route.view==="method-category"){openDiagnosticsCatalog();openExtraMethodGroup(route.category);return;}
-      if(route.view==="method-detail"){openDiagnosticsCatalog();openExtraMethodGroup(route.category);openExtraMethodDetail(route.method);return;}
+      if(route.view==="method-category"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups[0];openExtraMethodGroup(restoredGroup?.key);return;}
+      if(route.view==="method-detail"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups.find(g=>g.items.some(item=>item[0]===route.method))||psyspaceExtraMethodGroups[0];openExtraMethodGroup(restoredGroup?.key);openExtraMethodDetail(route.method);return;}
       if(route.view==="front-test-create"){await openFrontTestCreateScreen();return;}
       if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"){
         openDiagnosticsClassCatalog();
