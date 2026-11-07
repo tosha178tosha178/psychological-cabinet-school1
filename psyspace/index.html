@@ -5584,4 +5584,6 @@ byId("openAdditionalMethodResults").addEventListener("click",async()=>{
  await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
 });
 byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});});
+activatePsyspaceHistoryGuard();
+  initializePsyspaceAuth();
 </script>
