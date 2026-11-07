@@ -1713,7 +1713,7 @@
             <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
           </div>
           <div class="classes-grid" id="diagnosticsMethodFolders">
-            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
+            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button" hidden>
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
             </button>
           </div>
@@ -5424,7 +5424,8 @@
 
 // Дополнительные методики: единый каталог, создание, ученические формы и результаты.
 const psyspaceExtraMethodGroups=[
- {key:"relations",title:"Отношения в коллективе",icon:"👥",description:"Сплочённость, поведение в конфликте и инициативность.",items:[
+ {key:"relations",title:"Отношения в коллективе",icon:"👥",description:"Социометрия, сплочённость, поведение в конфликте и инициативность.",items:[
+  ["sociometry","Социометрия","Изучение межличностных предпочтений и структуры отношений в классе.","2–11 классы"],
   ["class_climate","Социально-психологический климат","Ощущение поддержки, доверия, принятия и комфорта в классе.","5–11 классы"],
   ["conflict_strategies","Поведение в конфликте","Обычные способы действовать при разногласиях и сложностях общения.","5–11 классы"],
   ["leadership_potential","Инициативность и организаторские навыки","Проявление инициативы, ответственности и готовности организовать совместную работу.","5–11 классы"]
@@ -5485,6 +5486,7 @@ function closeExtraMethodGroup(){
 }
 function openExtraMethodDetail(key){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item)return;
+ if(key==="sociometry"){closeExtraMethodGroup();openDiagnosticsSociometry();return;}
  if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
  psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
  byId("methodDetailTitle").textContent=item[1];byId("methodDetailDescription").textContent=item[2]+" Возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
