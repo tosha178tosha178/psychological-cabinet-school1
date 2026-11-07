@@ -463,6 +463,8 @@
     .socio-analysis .socio-sociogram-edge-mark.dashed{border-top-style:dashed}
     .socio-analysis .socio-sociogram-scroll{width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
     .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
+    .socio-sociogram-orientation-hint{margin:10px 2px 2px;color:#718078;text-align:center;font-size:12px;line-height:1.5}
+    .socio-sociogram-gender-symbol{font-family:Arial,sans-serif;font-weight:800}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
@@ -474,8 +476,16 @@
     .socio-sociogram-close{flex:0 0 auto;border:0;border-radius:11px;padding:11px 17px;background:#edf5ef;color:var(--green-dark);font-size:14px;font-weight:800;cursor:pointer}
     .socio-sociogram-close:hover{background:#dcefe2}
     .socio-sociogram-modal-content{min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain}
-    .socio-sociogram-modal-content .socio-sociogram-scroll{min-height:0}
+    .socio-sociogram-modal-content .socio-sociogram-scroll{min-height:0;flex:1 1 auto}
     .socio-sociogram-modal-content .socio-sociogram-scroll svg{max-height:none}
+    .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog-head,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-legends,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:auto;border:0;border-radius:0}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{width:100%;height:100%;min-width:0;max-height:none}
     @media(max-width:600px){
       .socio-analysis .socio-sociogram-scroll svg{min-width:920px;max-height:none}
       .socio-analysis .socio-sociogram-legend-row{gap:8px 12px}
@@ -4753,8 +4763,8 @@
       legendWrap.append(genderLegend,statusLegend,edgeLegend);
       const sociogramScroll=document.createElement("div");sociogramScroll.className="socio-sociogram-scroll";
       const svgNS="http://www.w3.org/2000/svg",svg=document.createElementNS(svgNS,"svg");
-      const svgW=1400,svgH=1000,centerX=700,centerY=500;
-      svg.setAttribute("viewBox","0 0 "+svgW+" "+svgH);svg.setAttribute("role","img");
+      const centerX=900,centerY=650;
+      svg.setAttribute("viewBox","0 0 1800 1300");svg.setAttribute("role","img");
       svg.setAttribute("aria-label","Схема микрогрупп и взаимных социометрических связей класса");
       const svgEl=(tag,attrs={})=>{
         const el=document.createElementNS(svgNS,tag);
@@ -4784,7 +4794,7 @@
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
         const leader=members[0];
         if(leader)positions.set(leader.id,{x:gx,y:gy});
-        const others=members.slice(1),ringRadius=Math.max(100,Math.min(205,52*Math.sqrt(members.length)+48));
+        const others=members.slice(1),ringRadius=Math.max(150,members.length*148/(Math.PI*2));
         others.forEach((st,j)=>{
           const angle=-Math.PI/2+j*Math.PI*2/Math.max(1,others.length);
           positions.set(st.id,{x:gx+Math.cos(angle)*ringRadius,y:gy+Math.sin(angle)*ringRadius});
@@ -4792,9 +4802,33 @@
       });
       isolatedStudents.forEach((st,index)=>{
         const angle=-Math.PI/2+index*Math.PI*2/Math.max(1,isolatedStudents.length);
-        const radius=isolatedStudents.length>12?430:405;
+        const radius=isolatedStudents.length>12?570:520;
         positions.set(st.id,{x:centerX+Math.cos(angle)*radius,y:centerY+Math.sin(angle)*radius*.76});
       });
+      // Раздвигаем узлы после первоначальной раскладки: одинаковое минимальное расстояние
+      // сохраняется и внутри микрогрупп, и между отдельными группами.
+      const nodeSpacing=154;
+      const nodeList=students.map(st=>positions.get(st.id)).filter(Boolean);
+      for(let pass=0;pass<110;pass++){
+        let moved=false;
+        for(let i=0;i<nodeList.length;i++){
+          for(let j=i+1;j<nodeList.length;j++){
+            const a=nodeList[i],b=nodeList[j],dx=b.x-a.x,dy=b.y-a.y;
+            const distance=Math.hypot(dx,dy)||0.001;
+            if(distance>=nodeSpacing)continue;
+            const push=(nodeSpacing-distance)*.34,ux=dx/distance,uy=dy/distance;
+            a.x-=ux*push;b.x+=ux*push;a.y-=uy*push;b.y+=uy*push;moved=true;
+          }
+        }
+        if(!moved)break;
+      }
+      const nodePadding=92;
+      const allX=nodeList.map(p=>p.x),allY=nodeList.map(p=>p.y);
+      const minX=Math.min(...allX,centerX)-nodePadding,maxX=Math.max(...allX,centerX)+nodePadding;
+      const minY=Math.min(...allY,centerY)-nodePadding,maxY=Math.max(...allY,centerY)+nodePadding;
+      positions.forEach(point=>{point.x-=minX;point.y-=minY;});
+      svg.setAttribute("viewBox","0 0 "+(maxX-minX)+" "+(maxY-minY));
+
       const relationColors={
         seat_positive:{color:"#299765",dash:"",label:"Парта — положительная"},
         birthday_positive:{color:"#4388c7",dash:"",label:"День рождения — положительная"},
@@ -4829,16 +4863,19 @@
         const title=svgEl("title");
         title.textContent=st.name+" · "+(gender==="Ж"?"Девочка":gender==="М"?"Мальчик":"Пол не указан")+" · "+info.label+" · положительных выборов: "+positiveTotal(st.id)+" · отрицательных: "+negativeTotal(st.id);
         node.append(title);
-        node.append(svgEl("circle",{r:53,fill:info.color,opacity:.17}));
-        node.append(svgEl("circle",{r:48,fill:"none",stroke:info.color,"stroke-width":5}));
-        if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:57,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
+        node.append(svgEl("circle",{r:72,fill:info.color,opacity:.17}));
+        node.append(svgEl("circle",{r:67,fill:"none",stroke:info.color,"stroke-width":5}));
+        if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:76,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
         const fill=genderClass==="girl"?"#fff0f5":genderClass==="boy"?"#edf5ff":"#f2f4f2";
         const stroke=genderClass==="girl"?"#d98ca8":genderClass==="boy"?"#7ca7d6":"#aab4ad";
-        node.append(svgEl("circle",{r:41,fill,stroke,"stroke-width":2.5}));
+        node.append(svgEl("circle",{r:59,fill,stroke,"stroke-width":2.5}));
         const parts=String(st.name||"Ученик").trim().split(/\s+/).filter(Boolean);
-        const label=svgEl("text",{x:0,y:parts.length>1?-3:4,"text-anchor":"middle","font-size":parts.length>1?11:12,"font-weight":750,fill:"#263a30"});
-        const surname=svgEl("tspan",{x:0,dy:0});surname.textContent=parts[0]||"Ученик";label.append(surname);
-        if(parts.length>1){const firstName=svgEl("tspan",{x:0,dy:14});firstName.textContent=parts[1];label.append(firstName);}
+        const label=svgEl("text",{x:0,y:parts.length>1?-12:-3,"text-anchor":"middle","font-size":11,"font-weight":750,fill:"#263a30"});
+        const surname=svgEl("tspan",{x:0,dy:0,textLength:104,lengthAdjust:"spacingAndGlyphs"});surname.textContent=parts[0]||"Ученик";label.append(surname);
+        if(parts.length>1){const firstName=svgEl("tspan",{x:0,dy:14,textLength:104,lengthAdjust:"spacingAndGlyphs"});firstName.textContent=parts[1];label.append(firstName);}
+        const genderSymbol=svgEl("text",{class:"socio-sociogram-gender-symbol",x:0,y:31,"text-anchor":"middle","font-size":20,fill:genderClass==="girl"?"#bd6485":genderClass==="boy"?"#477eae":"#7b8780"});
+        genderSymbol.textContent=genderClass==="girl"?"♀":genderClass==="boy"?"♂":"·";
+        label.append(genderSymbol);
         node.append(label);
         if(negativeTotal(st.id)>0){
           const badge=svgEl("g",{transform:"translate(34 -34)"});
@@ -4877,7 +4914,10 @@
       sociogramHead.append(sociogramTitle,sociogramClose);
       const sociogramModalContent=document.createElement("div");
       sociogramModalContent.className="socio-analysis socio-sociogram-modal-content";
-      sociogramModalContent.append(legendWrap,sociogramScroll);
+      const orientationHint=document.createElement("p");
+      orientationHint.className="socio-sociogram-orientation-hint";
+      orientationHint.textContent="Для просмотра всей схемы разверните телефон горизонтально. В альбомной ориентации карта откроется на весь экран.";
+      sociogramModalContent.append(legendWrap,sociogramScroll,orientationHint);
       sociogramDialog.append(sociogramHead,sociogramModalContent);
       sociogramModal.append(sociogramDialog);
 
@@ -4887,17 +4927,27 @@
         sociogramModal.remove();
         document.body.style.overflow=previousBodyOverflow;
         document.removeEventListener("keydown",sociogramEscapeHandler);
+        window.removeEventListener("resize",syncSociogramOrientation);
+        window.removeEventListener("orientationchange",syncSociogramOrientation);
+        sociogramModal.classList.remove("is-landscape-map");
         sociogramOpenButton.focus();
       };
       const sociogramEscapeHandler=event=>{
         if(event.key==="Escape"&&!sociogramModal.hidden)closeSociogram();
+      };
+      const syncSociogramOrientation=()=>{
+        const landscape=window.matchMedia("(orientation: landscape) and (max-height: 600px)").matches;
+        sociogramModal.classList.toggle("is-landscape-map",!sociogramModal.hidden&&landscape);
       };
       const openSociogram=()=>{
         previousBodyOverflow=document.body.style.overflow;
         document.body.append(sociogramModal);
         sociogramModal.hidden=false;
         document.body.style.overflow="hidden";
+        syncSociogramOrientation();
         document.addEventListener("keydown",sociogramEscapeHandler);
+        window.addEventListener("resize",syncSociogramOrientation);
+        window.addEventListener("orientationchange",syncSociogramOrientation);
         sociogramClose.focus();
       };
       sociogramOpenButton.addEventListener("click",openSociogram);
@@ -4908,6 +4958,7 @@
 
       addText(sociogramPanel,"p","Откройте схему в большом окне, чтобы рассмотреть микрогруппы, взаимные связи, пол и социометрические статусы каждого учащегося.","socio-subtitle");
       sociogramPanel.append(sociogramOpenButton);
+      addText(sociogramPanel,"p","Для удобного просмотра схемы разверните телефон горизонтально.","socio-sociogram-orientation-hint");
       if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся будут показаны отдельно; взаимные отрицательные связи, если они есть, также отображаются.","socio-subtitle");
       wrap.append(sociogramPanel);
 
