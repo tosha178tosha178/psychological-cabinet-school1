@@ -145,6 +145,7 @@ let currentStep=0;
 let submitting=false;
 let connectionToken='';
 let heartbeatTimer=null;
+let identitySetup=false;
 let completedMethods=new Set();
 let progressSaveQueue=Promise.resolve();
 const answersByMethod={};
@@ -308,7 +309,7 @@ async function submitCurrentMethod(){
   currentStep=0;renderStep();scrollToCurrentStep();
   setStatus('Методика «'+method.title+'» сохранена. Продолжаем следующую.','success');
  }catch(error){
-  const messages={already_submitted:'Ответы по этой методике уже сохранены. Обнови страницу или обратись к психологу.',pin_required:'Сначала введи свой PIN-код.',connection_expired:'Сеанс подключения завершился. Отсканируй QR-код ещё раз и введи PIN-код.',session_unavailable:'Тестирование закрыто.',method_unavailable:'Эта методика больше недоступна в составе комплекса.'};
+  const messages={already_submitted:'Ответы по этой методике уже сохранены. Обнови страницу или обратись к психологу.',pin_required:'Сначала введи свой PIN-код.',connection_expired:'Сеанс подключения завершился. Отсканируй QR-код ещё раз и войди по фамилии и секретному слову.',session_unavailable:'Тестирование закрыто.',method_unavailable:'Эта методика больше недоступна в составе комплекса.'};
   setStatus(messages[error.message]||'Не удалось сохранить ответы. Проверь соединение и попробуй ещё раз.','error');
  }finally{
   submitting=false;
@@ -326,7 +327,7 @@ pinForm.addEventListener('submit',async event=>{
  pinSubmit.disabled=true;pinSubmit.textContent='Проверяем…';
  try{
   const data=await post({action:'pin',connection_token:connectionToken,pin});
-  if(data.needs_identity){selectedStudentId=Number(data.student_id);students=data.students||[];completedMethods=new Set(data.completed_methods||[]);restoreProgress(data.progress||{});showIdentityForm();setStatus('PIN принят. Придумай фамилию и секретное слово для следующих входов.','success');return;}
+  if(data.needs_identity){identitySetup=true;selectedStudentId=Number(data.student_id);students=data.students||[];completedMethods=new Set(data.completed_methods||[]);restoreProgress(data.progress||{});showIdentityForm();setStatus('PIN принят. Придумай фамилию и секретное слово для следующих входов.','success');return;}
   enterTest(data);
  }catch(error){
   const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',identity_already_set:'Для этого ученика уже создан вход по фамилии и секретному слову. Вернись и используй его.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
@@ -343,11 +344,11 @@ identityForm.addEventListener('submit',async event=>{
  if(surname.length<2||secretWord.length<3){setStatus('Укажи фамилию и секретное слово не короче трёх символов.','error');return;}
  identitySubmit.disabled=true;identitySubmit.textContent='Проверяем…';
  try{
-  const data=await post({action:'resume_identity',connection_token:connectionToken,surname,secret_word:secretWord});
-  localStorage.setItem(storageKey()+'_identity','1');enterTest(data);
+  const data=await post({action:identitySetup?'register_identity':'resume_identity',connection_token:connectionToken,surname,secret_word:secretWord});
+  localStorage.setItem(storageKey()+'_identity','1');identitySetup=false;enterTest(data);
  }catch(error){
   const messages={identity_not_found:'Не удалось найти такое сочетание фамилии и секретного слова. Проверь данные или обратись к психологу.',identity_temporarily_blocked:'Слишком много попыток. Подожди 10 минут или обратись к психологу.',invalid_identity:'Проверь фамилию и секретное слово.',connection_expired:'QR-подключение устарело. Отсканируй QR-код ещё раз.'};
-  setStatus(messages[error.message]||'Не удалось выполнить вход. Проверь данные и попробуй ещё раз.','error');
+  setStatus(messages[error.message]||(identitySetup?'Не удалось сохранить фамилию и секретное слово. Проверь данные и попробуй ещё раз.':'Не удалось выполнить вход. Проверь данные и попробуй ещё раз.'),'error');
  }finally{identitySubmit.disabled=false;identitySubmit.textContent='Продолжить тестирование';}
 });
 showPin.addEventListener('click',showPinForm);
