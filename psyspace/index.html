@@ -134,6 +134,18 @@
     }
     .avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--green-soft); color:var(--green); font-weight:800; }
     .content { max-width:1440px; margin:auto; padding:34px 38px 55px; }
+    /* Не показываем промежуточные экраны, пока Safari восстанавливает предыдущий маршрут. */
+    body.psyspace-route-restoring #breadcrumb{visibility:hidden}
+    body.psyspace-route-restoring .content{position:relative;min-height:55vh}
+    body.psyspace-route-restoring .content::before{
+      content:"";position:absolute;inset:0;z-index:100;background:var(--bg)
+    }
+    body.psyspace-route-restoring .content::after{
+      content:"Открываем предыдущий экран…";position:absolute;z-index:101;
+      top: min(28vh,240px);left:50%;transform:translateX(-50%);
+      width:max-content;max-width:calc(100% - 32px);text-align:center;
+      color:var(--muted);font-size:13px;font-weight:600
+    }
     .welcome {
       position:relative; overflow:hidden; border-radius:20px; padding:17px 25px;
       color:#f3fff6; background:linear-gradient(112deg,#1b503b 0%,#236c4b 58%,#2b8059 100%);
@@ -1691,6 +1703,7 @@
       const route=event.state?.psyspaceRoute;
       if(!event.state?.psyspaceInternal||!route||!pageNames[route.page])return;
       psyspaceHistoryRestoring=true;
+      document.body.classList.add("psyspace-route-restoring");
       try{
         sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(route));
         await restorePsyspaceRoute();
@@ -1698,6 +1711,7 @@
         // При ошибке восстановления оставляем текущее состояние приложения без перезагрузки.
       }finally{
         psyspaceHistoryRestoring=false;
+        document.body.classList.remove("psyspace-route-restoring");
         try{
           const actualRoute=readPsyspaceRoute()||route;
           history.replaceState({psyspaceInternal:true,psyspaceRoute:actualRoute},"");
