@@ -235,10 +235,12 @@ async function start(){
  try{
   const response=await fetch('api/front-test-public.php?token='+encodeURIComponent(token),{cache:'no-store'});const meta=await response.json();
   if(!response.ok||!meta.ok)throw Error('session_unavailable');
-  intro.textContent='Класс '+meta.class_name+' · '+meta.title+'. Для начала введи индивидуальный PIN-код.';
+  intro.textContent='Класс '+meta.class_name+' · '+meta.title+'.';
   const saved=localStorage.getItem(storageKey())||'';
   const connected=await post({action:'connect',connection_token:saved});
   connectionToken=connected.connection_token;localStorage.setItem(storageKey(),connectionToken);startHeartbeat();
+  if(connected.completed){intro.textContent='Фронтальное тестирование уже завершено.';setStatus('Твои ответы сохранены. Эту страницу можно закрыть.','success');return;}
+  if(connected.identified){selectedStudentId=Number(connected.student_id);students=connected.students||[];pinArea.hidden=true;area.hidden=false;renderStep();setStatus('Ты уже подтвердил свой PIN-код. Можно продолжить тестирование.','success');return;}
   pinArea.hidden=false;pinInput.focus();
   setStatus('Подключение выполнено. Найди свой PIN-код у психолога.');
  }catch(error){
