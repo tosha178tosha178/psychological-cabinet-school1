@@ -1,4 +1,4 @@
--- Универсальные школьные опросники PsySpace (11 авторских скрининговых анкет).
+-- Универсальные школьные опросники PsySpace (12 авторских скрининговых анкет).
 -- Выполнить один раз в базе u3674659_psyspace через phpMyAdmin.
 CREATE TABLE IF NOT EXISTS method_test_sessions (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
