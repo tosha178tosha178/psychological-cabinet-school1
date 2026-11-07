@@ -39,3 +39,13 @@ CREATE TABLE IF NOT EXISTS method_test_responses (
  PRIMARY KEY(id), UNIQUE KEY uq_method_response_student(session_id,student_id),
  KEY idx_method_response_session(session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS method_test_attempt_limits (
+ session_id BIGINT UNSIGNED NOT NULL,
+ ip_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ blocked_until DATETIME DEFAULT NULL,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(session_id,ip_hash),
+ KEY idx_method_attempt_blocked(blocked_until)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
