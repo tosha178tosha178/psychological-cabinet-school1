@@ -3793,14 +3793,26 @@
     const clickedButton=event.target.closest?.(".folder-backbar .secondary-btn");
     if(!clickedButton)return;
     window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+      // Для каталога дополнительных методик явно задаём экран,
+      // на который вернула нажатая кнопка: так прокрутка не зависит
+      // от других навигационных кнопок внутри общей страницы.
+      const methodReturnTargets={
+        backFromMethodDetail:"methodCategoryScreen",
+        backFromMethodCategory:"diagnosticsMethodsDropdown"
+      };
+      const methodTargetId=methodReturnTargets[clickedButton.id];
+      if(methodTargetId){
+        const methodTarget=byId(methodTargetId);
+        if(methodTarget&&!methodTarget.hidden){
+          scrollToContentStart(methodTarget);
+          return;
+        }
+      }
       const activePage=document.querySelector(".page-view.active");
       if(!activePage)return;
       const visibleBackButtons=Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
         .filter(button=>button.getClientRects().length>0)
         .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
-      // После возврата ориентируемся на верхнюю видимую кнопку нового экрана.
-      // Так локальная кнопка «Назад к каталогу методик» имеет приоритет
-      // перед навигацией к предыдущему разделу.
       scrollToContentStart(visibleBackButtons[0]||activePage);
     }));
   });
