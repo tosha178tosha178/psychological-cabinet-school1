@@ -2207,6 +2207,7 @@
   }
 
   async function openFrontTestDetail(classId,item){
+    psyspaceSociometryInsightReturnContext=null;
     const detail=byId("frontTestDetail"),list=byId("frontTestSessions"),actions=byId("frontTestDetailActions");
     try{
       const data=await apiRequest("api/front-test-admin.php?class_id="+classId+"&session_id="+item.id);
@@ -4181,6 +4182,7 @@
   byId("backFromSociometryInsight").addEventListener("click",returnFromSociometryInsight);
 
   function openSociometrySessionDetail(classId,item) {
+    psyspaceSociometryInsightReturnContext=null;
     psyspaceSociometryInsightStack=[];
     psyspaceCurrentSociometryInsight=null;
     const list=byId("sociometrySessions"),detail=byId("sociometrySessionDetail");
