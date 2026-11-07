@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/method-catalog.php';
 
 function front_admin_secret(): string {
     $path = __DIR__ . '/config.php';
@@ -77,6 +78,7 @@ try {
         psyspace_require_class_access($pdo, $user, (int)$classId);
         $keys = array_values(array_unique(array_map('strval',$requested)));
         if (count($keys) !== count($requested) || count(array_diff($keys,['sociometry'])) > 0) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],400);
+         if (in_array('sociometry', $keys, true)) psyspace_require_method_catalog_visible($pdo, 'sociometry');
         $rosterCount = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id');
         $rosterCount->execute(['id'=>(int)$classId]);
         if ((int)$rosterCount->fetchColumn() < 2) psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
