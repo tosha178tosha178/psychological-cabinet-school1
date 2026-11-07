@@ -8468,7 +8468,30 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
    const desc=document.createElement('span');desc.className='method-category-description';desc.textContent='Открыть вложенную папку';const arrow=document.createElement('span');arrow.className='class-card-arrow';arrow.textContent='↗';
    card.append(icon,heading,desc,arrow);card.addEventListener('click',()=>openCustomFolder(child.id,true));root.insertBefore(card,root.firstChild);
   });
-  if(!children.length&&!items.length){const empty=document.createElement('p');empty.className='data-status';empty.textContent='Папка пока пустая. Добавьте методику или создайте вложенную папку через кнопку «Добавить методику».';root.append(empty);}
+  // В корневой папке «Авторские методики» показываем также встроенные тематические подпапки каталога.
+  // Они уже описаны в psyspaceExtraMethodGroups и не хранятся в таблице пользовательских папок.
+  let builtInCategories=[];
+  if(groupKey==='author'&&!folder.parent_id&&folder.title.trim().toLocaleLowerCase('ru-RU')==='авторские методики'){
+   builtInCategories=(group.categories||[]).filter(category=>
+    group.items.some(item=>category.methodKeys.includes(item[0])&&psyspaceMethodIsVisible(item[0]))
+   );
+   builtInCategories.forEach(category=>{
+    const categoryItems=group.items.filter(item=>category.methodKeys.includes(item[0])&&psyspaceMethodIsVisible(item[0]));
+    const card=document.createElement('button');card.type='button';card.className='class-card method-card method-category-folder';
+    const icon=document.createElement('span');icon.className='class-card-icon';icon.textContent=category.icon||'📁';
+    const heading=document.createElement('span');heading.className='method-category-heading';
+    const title=document.createElement('strong');title.textContent=category.title;
+    const count=document.createElement('span');count.className='method-category-count';
+    const n=categoryItems.length;count.textContent=n+' '+(n===1?'методика':n>=2&&n<=4?'методики':'методик');
+    heading.append(title,count);
+    const desc=document.createElement('span');desc.className='method-category-description';desc.textContent=category.description||'Тематическая группа методик';
+    const arrow=document.createElement('span');arrow.className='class-card-arrow';arrow.textContent='↗';
+    card.append(icon,heading,desc,arrow);
+    card.addEventListener('click',()=>openExtraMethodSubcategory(groupKey,category.key));
+    root.append(card);
+   });
+  }
+  if(!children.length&&!items.length&&!builtInCategories.length){const empty=document.createElement('p');empty.className='data-status';empty.textContent='Папка пока пустая. Добавьте методику или создайте вложенную папку через кнопку «Добавить методику».';root.append(empty);}
   savePsyspaceRoute({page:'diagnostics',view:'method-subcategory',category:groupKey,subcategory:'custom-folder-'+folder.id});
   const crumbs=[{label:'Рабочее пространство',page:'home'},{label:'Психодиагностика',page:'diagnostics',onClick:closeDiagnosticsCatalog},{label:'Каталог методик',onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodGroup}];
   folderPath(folder.id).split(' / ').forEach((part,i)=>crumbs.push({label:part}));
