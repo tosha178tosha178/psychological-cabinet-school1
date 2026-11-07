@@ -3017,6 +3017,35 @@
       }
     }
 
+    /* Настройка последовательности фронтального тестирования в каталоге методик. */
+    .front-method-setup{margin:0 0 22px;overflow:hidden;border:1px solid #cfe2d3;border-radius:18px;background:linear-gradient(145deg,#f8fcf8,#eef7f0);box-shadow:0 5px 18px rgba(35,85,48,.055)}
+    .front-method-setup-toggle{display:flex;align-items:center;gap:13px;width:100%;min-height:78px;padding:17px 19px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+    .front-method-setup-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#dff0e3;color:#26734d;font-size:22px}
+    .front-method-setup-heading{display:grid;gap:4px;min-width:0;flex:1}
+    .front-method-setup-heading strong{font-size:16px;line-height:1.35;font-weight:800}
+    .front-method-setup-heading small{font-size:11px;line-height:1.5;color:var(--muted)}
+    .front-method-setup-chevron{font-size:22px;color:#477557;transition:transform .16s}
+    .front-method-setup-toggle[aria-expanded="false"] .front-method-setup-chevron{transform:rotate(-90deg)}
+    .front-method-setup-body{padding:0 19px 18px}
+    .front-method-setup-body[hidden]{display:none}
+    .front-method-setup-list{display:grid;gap:9px}
+    .front-method-setup-item{display:flex;align-items:center;gap:11px;min-width:0;padding:12px 13px;border:1px solid #dce9df;border-radius:13px;background:#fff}
+    .front-method-setup-item-index{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#edf6ef;color:#34764c;font-size:12px;font-weight:800}
+    .front-method-setup-item-title{flex:1;min-width:0;color:var(--ink);font-size:13px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+    .front-method-setup-remove{flex:0 0 auto;width:32px;height:32px;border:1px solid #e8e3e1;border-radius:9px;background:#fff;color:#8b625d;font-size:19px;cursor:pointer}
+    .front-method-setup-remove:hover{background:#fff4f2;border-color:#e8c8c2}
+    .front-method-setup-empty{margin:0;padding:15px;border:1px dashed #bfd6c5;border-radius:13px;color:var(--muted);font-size:12px;line-height:1.55;background:#ffffff9c}
+    .front-method-setup-add{display:flex;justify-content:center;margin-top:11px}
+    .front-method-add-button{display:grid;place-items:center;width:43px;height:43px;border:1px dashed #78ae88;border-radius:13px;background:#fff;color:#26734d;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(35,85,48,.06)}
+    .front-method-add-button:hover{background:#edf8ef;border-style:solid}
+    .front-method-picker{width:100%;padding:14px;border:1px solid #d5e6d9;border-radius:13px;background:#fff}
+    .front-method-picker[hidden]{display:none}
+    .front-method-picker>label{display:block;margin-bottom:8px;color:var(--ink);font-size:12px;font-weight:700}
+    .front-method-picker-row{display:flex;align-items:center;gap:8px}
+    .front-method-picker-row select{flex:1;min-width:0}
+    .front-method-picker-row button{flex:0 0 auto}
+    .front-method-setup-note{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+    @media(max-width:560px){.front-method-setup-toggle{padding:14px}.front-method-setup-body{padding:0 14px 14px}.front-method-picker-row{flex-wrap:wrap}.front-method-picker-row select{flex:1 1 100%}.front-method-picker-row button{flex:1}}
   </style>
 </head>
 <body class="auth-pending">
@@ -3267,6 +3296,28 @@
         </div>
         <section class="diagnostics-methods-page" id="diagnosticsMethodsDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button></div>
+          <section class="front-method-setup" id="frontMethodSetup">
+            <button class="front-method-setup-toggle" id="frontMethodSetupToggle" type="button" aria-expanded="true" aria-controls="frontMethodSetupBody">
+              <span class="front-method-setup-icon" aria-hidden="true">⚙</span>
+              <span class="front-method-setup-heading"><strong>Настройка фронтального тестирования</strong><small>Соберите последовательность методик из уже существующего каталога</small></span>
+              <span class="front-method-setup-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="front-method-setup-body" id="frontMethodSetupBody">
+              <div class="front-method-setup-list" id="frontMethodSetupList" aria-live="polite"></div>
+              <div class="front-method-setup-add" id="frontMethodSetupAdd">
+                <button class="front-method-add-button" id="frontMethodAddButton" type="button" aria-label="Добавить методику" title="Добавить методику">＋</button>
+                <div class="front-method-picker" id="frontMethodPicker" hidden>
+                  <label for="frontMethodPickerSelect">Выберите методику из каталога</label>
+                  <div class="front-method-picker-row">
+                    <select id="frontMethodPickerSelect" class="field"><option value="">Выберите методику</option></select>
+                    <button class="primary-btn" id="frontMethodPickerConfirm" type="button" disabled>Добавить</button>
+                    <button class="secondary-btn" id="frontMethodPickerCancel" type="button">Отмена</button>
+                  </div>
+                </div>
+              </div>
+              <p class="front-method-setup-note" id="frontMethodSetupNote">Добавленные методики сохраняются в настройках этого браузера и отображаются в выбранном порядке.</p>
+            </div>
+          </section>
           <div class="page-intro">
             <h2>Каталог методик</h2>
             <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
@@ -4075,6 +4126,17 @@
     if(w){w.document.write("<title>Фронтальное тестирование</title><main style='font:16px sans-serif;text-align:center;padding:24px'><h2>Фронтальное тестирование</h2><div id='qr' style='display:inline-block;margin:20px'></div><p></p></main><script src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'><\/script><script>new QRCode(document.getElementById('qr'),{text:"+JSON.stringify(url.href)+",width:240,height:240});document.querySelector('p').textContent="+JSON.stringify(url.href)+"<\/script>");}
     else prompt("Ссылка для учеников:",url.href);
   }
+  psyspaceFrontMethodSetupRead();
+  byId("frontMethodSetupToggle").addEventListener("click",()=>{
+    const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
+    const expanded=button.getAttribute("aria-expanded")==="true";
+    button.setAttribute("aria-expanded",String(!expanded));body.hidden=expanded;
+  });
+  byId("frontMethodAddButton").addEventListener("click",openFrontMethodPicker);
+  byId("frontMethodPickerSelect").addEventListener("change",()=>{byId("frontMethodPickerConfirm").disabled=!byId("frontMethodPickerSelect").value;});
+  byId("frontMethodPickerConfirm").addEventListener("click",addFrontMethodFromPicker);
+  byId("frontMethodPickerCancel").addEventListener("click",closeFrontMethodPicker);
+  renderFrontMethodSetup();
   byId("openFrontTestCreate").addEventListener("click",()=>openFrontTestCreateScreen());
   byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
   byId("frontTestCreateForm").addEventListener("submit",async event=>{
@@ -7269,6 +7331,58 @@ function psyspaceMethodTitle(key){
  if(key==="sociometry")return "Социометрия";
  return psyspaceExtraMethodGroups.flatMap(group=>group.items).find(item=>item[0]===key)?.[1]||String(key);
 }
+const psyspaceFrontMethodSetupStorageKey="psyspace_front_method_setup_v1";
+let psyspaceFrontMethodSetupKeys=[];
+function psyspaceFrontMethodSetupRead(){
+ try{const value=JSON.parse(localStorage.getItem(psyspaceFrontMethodSetupStorageKey)||"[]");psyspaceFrontMethodSetupKeys=Array.isArray(value)?Array.from(new Set(value.map(String))):[];}
+ catch(error){psyspaceFrontMethodSetupKeys=[];}
+}
+function psyspaceFrontMethodSetupSave(){
+ try{localStorage.setItem(psyspaceFrontMethodSetupStorageKey,JSON.stringify(psyspaceFrontMethodSetupKeys));}
+ catch(error){const note=byId("frontMethodSetupNote");if(note)note.textContent="Браузер не разрешил сохранить настройки. Список останется доступен до закрытия страницы.";}
+}
+function psyspaceFrontMethodSetupOptions(){
+ const options=[["sociometry","Социометрия"]];
+ psyspaceExtraMethodGroups.forEach(group=>group.items.forEach(item=>options.push([String(item[0]),String(item[1])])));
+ const seen=new Set();
+ return options.filter(([key])=>{if(seen.has(key)||!psyspaceMethodIsVisible(key))return false;seen.add(key);return true;});
+}
+function renderFrontMethodSetup(){
+ const root=byId("frontMethodSetupList"),select=byId("frontMethodPickerSelect");
+ if(!root||!select)return;
+ const options=psyspaceFrontMethodSetupOptions(),allowed=new Set(options.map(item=>item[0]));
+ psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(key=>allowed.has(key));psyspaceFrontMethodSetupSave();root.replaceChildren();
+ if(!psyspaceFrontMethodSetupKeys.length){
+  const empty=document.createElement("p");empty.className="front-method-setup-empty";empty.textContent="Пока не добавлено ни одной методики. Нажмите «+», чтобы выбрать методику из каталога.";root.append(empty);
+ }else{
+  psyspaceFrontMethodSetupKeys.forEach((key,index)=>{
+   const row=document.createElement("div");row.className="front-method-setup-item";
+   const number=document.createElement("span");number.className="front-method-setup-item-index";number.textContent=String(index+1);
+   const title=document.createElement("strong");title.className="front-method-setup-item-title";title.textContent=options.find(item=>item[0]===key)?.[1]||psyspaceMethodTitle(key);
+   const remove=document.createElement("button");remove.type="button";remove.className="front-method-setup-remove";remove.textContent="×";remove.title="Убрать методику из настройки";remove.setAttribute("aria-label","Убрать методику: "+title.textContent);
+   remove.addEventListener("click",()=>{psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(item=>item!==key);psyspaceFrontMethodSetupSave();renderFrontMethodSetup();});
+   row.append(number,title,remove);root.append(row);
+  });
+ }
+ const previous=select.value;select.replaceChildren(new Option("Выберите методику",""));
+ options.filter(([key])=>!psyspaceFrontMethodSetupKeys.includes(key)).forEach(([key,title])=>select.append(new Option(title,key)));
+ if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous;
+ byId("frontMethodPickerConfirm").disabled=!select.value;
+ byId("frontMethodAddButton").hidden=options.every(([key])=>psyspaceFrontMethodSetupKeys.includes(key));
+}
+function openFrontMethodPicker(){
+ const picker=byId("frontMethodPicker");if(!picker)return;
+ renderFrontMethodSetup();picker.hidden=false;byId("frontMethodAddButton").hidden=true;byId("frontMethodPickerSelect").focus();
+}
+function closeFrontMethodPicker(){
+ byId("frontMethodPicker").hidden=true;
+ byId("frontMethodAddButton").hidden=psyspaceFrontMethodSetupOptions().every(([key])=>psyspaceFrontMethodSetupKeys.includes(key));
+}
+function addFrontMethodFromPicker(){
+ const select=byId("frontMethodPickerSelect"),key=String(select.value||"");
+ if(!key||psyspaceFrontMethodSetupKeys.includes(key)||!psyspaceFrontMethodSetupOptions().some(item=>item[0]===key))return;
+ psyspaceFrontMethodSetupKeys.push(key);psyspaceFrontMethodSetupSave();renderFrontMethodSetup();closeFrontMethodPicker();
+}
 function renderMethodCatalogAdminTools(){
  const panel=byId("methodCatalogAdminTools");if(!panel)return;
  const isAdmin=psyspaceCurrentUser?.role==="admin";
@@ -7299,6 +7413,7 @@ async function loadMethodCatalog(){
  try{
   const data=await apiRequest("api/method-catalog-admin.php");
   psyspaceHiddenMethodKeys=new Set((data.hidden_methods||[]).map(String));
+  renderFrontMethodSetup();
   const frontCheckbox=document.querySelector('input[name="frontTestMethod"][value="sociometry"]');
   if(frontCheckbox){
    frontCheckbox.checked=psyspaceMethodIsVisible("sociometry");
