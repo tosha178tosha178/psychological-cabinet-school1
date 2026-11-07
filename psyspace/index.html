@@ -257,16 +257,18 @@
     .planned-item strong { font-size:13px; display:block; margin-bottom:6px; }
     .planned-item span { font-size:11px; color:var(--muted); line-height:1.6; display:block; }
     .sociometry-method-description{display:block;margin:0 0 20px;border:1px solid #dcebe0;border-radius:15px;background:#fff;overflow:hidden}
-    .socio-method-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%);transition:background .18s ease}
+    .socio-method-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none;background:linear-gradient(120deg,#fff 0%,#edf7f0 100%);transition:background .18s ease,box-shadow .18s ease}
     .socio-method-summary::-webkit-details-marker{display:none}
     .socio-method-summary::marker{content:""}
-    .socio-method-summary:hover{background:#edf7ef}
+    .socio-method-summary:hover{background:#e7f4ea;box-shadow:inset 0 0 0 1px #c9e4d0}
+    .socio-method-summary:focus-visible{outline:3px solid #72ad83;outline-offset:-3px;border-radius:12px}
     .socio-method-summary-copy{display:grid;gap:5px;min-width:0}
     .socio-method-summary .socio-method-eyebrow{margin:0}
     .socio-method-summary-title{color:#245f40;font-size:15px;font-weight:750;line-height:1.35}
     .socio-method-summary-subtitle{color:#64766a;font-size:11px;line-height:1.5}
-    .socio-method-chevron{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #b9dfc5;border-radius:10px;background:linear-gradient(135deg,#f4fbf5,#e5f4e9);color:#368653;font-size:22px;line-height:1;transition:transform .2s ease}
-    .sociometry-method-description[open] .socio-method-chevron{transform:rotate(180deg)}
+    .socio-method-chevron{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:2px solid #2e8050;border-radius:13px;background:linear-gradient(145deg,#49a66a 0%,#267447 100%);color:#fff;font-size:29px;font-weight:800;line-height:1;text-shadow:0 1px 2px #174b2b66;box-shadow:0 4px 11px rgba(35,112,66,.25),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .22s ease,background .18s ease,box-shadow .18s ease}
+    .socio-method-summary:hover .socio-method-chevron{background:linear-gradient(145deg,#58b879 0%,#1f6b40 100%);box-shadow:0 5px 14px rgba(35,112,66,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+    .sociometry-method-description[open] .socio-method-chevron{transform:rotate(180deg);background:linear-gradient(145deg,#367e51 0%,#205d39 100%)}
     .socio-method-content{display:grid;gap:14px;padding:0 14px 14px}
     .socio-method-lead{padding:21px 22px;border:1px solid #dcebe0;border-left:4px solid #4b9b69;border-radius:15px;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%)}
     .socio-method-eyebrow{display:block;margin-bottom:7px;color:#4b8c61;font-size:10px;font-weight:800;letter-spacing:1.25px}
@@ -285,7 +287,7 @@
     .socio-method-privacy>span{font-size:17px;line-height:1.4}
     .socio-method-privacy p{flex:1}
     .socio-method-privacy strong{color:#315d40}
-    @media(max-width:760px){.socio-method-grid{grid-template-columns:1fr}.socio-method-summary{padding:14px}.socio-method-summary-title{font-size:14px}.socio-method-content{padding:0 10px 10px}.socio-method-lead{padding:18px 16px}.socio-method-lead h4{font-size:16px}.socio-method-block{padding:15px}.socio-method-block p,.socio-method-block ul,.socio-method-block ol,.socio-method-warning p,.socio-method-privacy p{font-size:12px}}
+    @media(max-width:760px){.socio-method-grid{grid-template-columns:1fr}.socio-method-summary{padding:14px;gap:10px}.socio-method-summary-title{font-size:14px}.socio-method-chevron{flex-basis:42px;width:42px;height:42px;border-radius:12px;font-size:28px}.socio-method-content{padding:0 10px 10px}.socio-method-lead{padding:18px 16px}.socio-method-lead h4{font-size:16px}.socio-method-block{padding:15px}.socio-method-block p,.socio-method-block ul,.socio-method-block ol,.socio-method-warning p,.socio-method-privacy p{font-size:12px}}
     .status { display:inline-block; margin-top:11px; border-radius:20px; padding:5px 8px; background:#f1f3f1; color:#77847b; font-size:10px; }
     .page-toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 16px; }
     .search { flex:1; min-width:180px; border:1px solid var(--line); background:white; border-radius:10px; padding:10px 12px; outline:none; color:var(--ink); }
