@@ -1653,27 +1653,43 @@
   let psyspaceRouteKey="psyspace_route";
   let psyspaceHistoryReady=false;
   let psyspaceHistoryRestoring=false;
+  let psyspaceHistoryTimer=null;
   function savePsyspaceRoute(patch={}){
     try{
       const previous=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"{}");
       const next=Object.assign({},previous,patch);
       const changed=JSON.stringify(previous)!==JSON.stringify(next);
       sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(next));
-      // Каждое реальное изменение экрана становится отдельным шагом истории браузера.
+      // Несколько служебных обновлений одного перехода объединяются в одну запись.
       if(changed&&psyspaceHistoryReady&&!psyspaceHistoryRestoring){
-        history.pushState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:next}),"");
+        if(psyspaceHistoryTimer!==null)window.clearTimeout(psyspaceHistoryTimer);
+        psyspaceHistoryTimer=window.setTimeout(()=>{
+          psyspaceHistoryTimer=null;
+          if(!psyspaceHistoryReady||psyspaceHistoryRestoring)return;
+          const stableRoute=readPsyspaceRoute();
+          if(!stableRoute||!pageNames[stableRoute.page])return;
+          try{
+            history.pushState({psyspaceInternal:true,psyspaceRoute:stableRoute},"");
+          }catch(e){}
+        },120);
       }
     }catch(e){}
   }
   function initializePsyspaceHistory(){
     const initialRoute=readPsyspaceRoute()||{page:"home",view:"main",classId:null};
     try{
-      history.replaceState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:initialRoute}),"");
+      // Не даём Safari автоматически восстанавливать старую позицию прокрутки при SPA-навигации.
+      if("scrollRestoration" in history)history.scrollRestoration="manual";
+      history.replaceState({psyspaceInternal:true,psyspaceRoute:initialRoute},"");
       psyspaceHistoryReady=true;
     }catch(e){return;}
     window.addEventListener("popstate",async event=>{
+      if(psyspaceHistoryTimer!==null){
+        window.clearTimeout(psyspaceHistoryTimer);
+        psyspaceHistoryTimer=null;
+      }
       const route=event.state?.psyspaceRoute;
-      if(!route||!pageNames[route.page])return;
+      if(!event.state?.psyspaceInternal||!route||!pageNames[route.page])return;
       psyspaceHistoryRestoring=true;
       try{
         sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(route));
@@ -1684,7 +1700,7 @@
         psyspaceHistoryRestoring=false;
         try{
           const actualRoute=readPsyspaceRoute()||route;
-          history.replaceState(Object.assign({},history.state||{},{psyspaceInternal:true,psyspaceRoute:actualRoute}),"");
+          history.replaceState({psyspaceInternal:true,psyspaceRoute:actualRoute},"");
         }catch(e){}
       }
     });
