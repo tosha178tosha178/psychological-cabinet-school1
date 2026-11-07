@@ -51,7 +51,7 @@ try {
     } else {
         // Если социометрия была создана как часть фронтального комплекса,
         // удаляем весь комплекс, чтобы в истории не осталось пустой карточки.
-        $parent = $pdo->prepare('SELECT front_session_id FROM front_test_methods WHERE method_session_id = :id LIMIT 1');
+        $parent = $pdo->prepare("SELECT front_session_id FROM front_test_methods WHERE method_key='sociometry' AND method_session_id = :id LIMIT 1");
         $parent->execute(['id' => (int)$sessionId]);
         $frontId = (int)($parent->fetchColumn() ?: 0);
         if ($frontId > 0) {
