@@ -253,6 +253,7 @@ async function submitCurrentMethod(){
  }else if(methodQuestions(method).some(question=>!Number.isInteger(answers[question.id])||answers[question.id]<0||answers[question.id]>3)){
   setStatus('Проверь ответы на все вопросы этой методики.','error');return;
  }
+ try{await progressSaveQueue;}catch(error){setStatus('Не удалось сохранить последний ответ. Проверь соединение и повтори попытку.','error');return;}
  submitting=true;next.disabled=true;back.disabled=true;next.textContent='Сохраняем…';
  try{
   const data=method.method_key==='sociometry'
