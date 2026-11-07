@@ -12,7 +12,7 @@ function front_public_session(PDO $pdo, string $token): ?array {
 }
 function front_public_connection(PDO $pdo, int $sessionId, string $token, bool $lock = false): ?array {
     if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
-    $sql = 'SELECT id,student_id,pin_attempts,blocked_until FROM front_test_connections WHERE front_session_id=:sid AND connection_token_hash=:hash LIMIT 1' . ($lock ? ' FOR UPDATE' : '');
+    $sql = 'SELECT id,student_id,pin_attempts,blocked_until,completed_at FROM front_test_connections WHERE front_session_id=:sid AND connection_token_hash=:hash LIMIT 1' . ($lock ? ' FOR UPDATE' : '');
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['sid' => $sessionId, 'hash' => hash('sha256', $token)]);
     return $stmt->fetch() ?: null;
@@ -53,7 +53,14 @@ try {
             $known = front_public_connection($pdo, $sessionId, $rawConnection);
             if ($known) {
                 $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
-                psyspace_json(['ok' => true, 'connection_token' => $rawConnection, 'identified' => (bool)$known['student_id']]);
+                $resume = ['ok' => true, 'connection_token' => $rawConnection, 'identified' => (bool)$known['student_id'], 'completed' => !empty($known['completed_at'])];
+                if (!empty($known['student_id']) && empty($known['completed_at'])) {
+                    $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
+                    $roster->execute(['class_id' => (int)$session['class_id']]);
+                    $resume['student_id'] = (int)$known['student_id'];
+                    $resume['students'] = $roster->fetchAll();
+                }
+                psyspace_json($resume);
             }
         }
         $rawConnection = bin2hex(random_bytes(32));
