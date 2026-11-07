@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/_init.php';
+require_once __DIR__.'/permissions.php';
+require_once __DIR__.'/method-definitions.php';
+
+function method_admin_secret(): string {
+ $path=__DIR__.'/config.php'; if(!is_file($path)||!is_readable($path)) throw new RuntimeException('Configuration unavailable');
+ $cfg=require $path; $secret=is_array($cfg)?(string)($cfg['setup_key']??''):'';
+ if(strlen($secret)<32||str_contains($secret,'ВПИШИТЕ_')) throw new RuntimeException('Secret unavailable');
+ return $secret;
+}
+function method_admin_encrypt_pin(string $pin,string $secret): string {
+ $nonce=random_bytes(12);$tag='';$cipher=openssl_encrypt($pin,'aes-256-gcm',hash('sha256',$secret,true),OPENSSL_RAW_DATA,$nonce,$tag);
+ if($cipher===false)throw new RuntimeException('Encryption failed');return base64_encode($nonce.$tag.$cipher);
+}
+function method_admin_decrypt_pin(string $encoded,string $secret): string {
+ $raw=base64_decode($encoded,true);if($raw===false||strlen($raw)<29)throw new RuntimeException('Invalid PIN record');
+ $pin=openssl_decrypt(substr($raw,28),'aes-256-gcm',hash('sha256',$secret,true),OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,12,16));
+ if($pin===false)throw new RuntimeException('PIN decryption failed');return $pin;
+}
+try{
+ $pdo=psyspace_db();$http=$_SERVER['REQUEST_METHOD']??'GET';
+ if(!in_array($http,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PATCH');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
+ if($http!=='GET')psyspace_check_same_origin();
+ $user=psyspace_require_auth($pdo);psyspace_require_permission($pdo,$user,'classes.view');psyspace_require_permission($pdo,$user,'students.view');
+ if($http==='GET'){
+  if(!psyspace_user_has_permission($pdo,$user,'diagnostics.view')&&!psyspace_user_has_permission($pdo,$user,'diagnostics.manage'))psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+  $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
+  psyspace_require_class_access($pdo,$user,(int)$classId);
+  $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
+  if($sessionId){
+   $q=$pdo->prepare('SELECT id,class_id,method_key,title,status,created_at,closed_at,expires_at FROM method_test_sessions WHERE id=:id AND class_id=:class_id');
+   $q->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $def=psyspace_method_definitions()[$session['method_key']]??null;if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
+   $q=$pdo->prepare('SELECT r.student_id,s.display_name,r.answers_json,r.score,r.submitted_at FROM method_test_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:sid ORDER BY s.display_name');$q->execute(['sid'=>(int)$sessionId];$responses=$q->fetchAll();
+   foreach($responses as &$r){$r['answers']=json_decode((string)$r['answers_json'],true)?:[];unset($r['answers_json']);}$responses=array_values($responses);unset($r);
+   $q=$pdo->prepare('SELECT s.id,s.display_name,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=:sid WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');
+   $q->execute(['sid'=>(int)$sessionId,'cid'=>(int)$classId]);$roster=$q->fetchAll();
+   psyspace_audit($pdo,$user,'method_test.results.view','method_test_session',(int)$sessionId);
+   psyspace_json(['ok'=>true,'session'=>$session,'method'=>$def,'responses'=>$responses,'roster'=>$roster,'students_total'=>count($roster)]);
+  }
+  $q=$pdo->prepare('SELECT d.id,d.method_key,d.title,d.status,d.created_at,d.closed_at,(SELECT COUNT(*) FROM method_test_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM method_test_sessions d WHERE d.class_id=:cid ORDER BY d.id DESC');
+  $q->execute(['cid'=>(int)$classId]);psyspace_json(['ok'=>true,'sessions'=>$q->fetchAll()]);
+ }
+ psyspace_require_csrf_header();psyspace_require_permission($pdo,$user,'diagnostics.manage');$input=psyspace_read_json();
+ if($http==='POST'){
+  $classId=filter_var($input['class_id']??null,FILTER_VALIDATE_INT);$key=(string)($input['method_key']??'');$title=trim((string)($input['title']??''));
+  $defs=psyspace_method_definitions();if(!$classId||$classId<1||!isset($defs[$key])||$title===''||psyspace_text_length($title)>150)psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
+  psyspace_require_class_access($pdo,$user,(int)$classId);
+  $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$count->execute(['cid'=>(int)$classId]);
+  if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
+  $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY))");
+  $q->execute(['cid'=>(int)$classId,'uid'=>(int)$user['id'],'key'=>$key,'title'=>$title,'token'=>$token]);$id=(int)$pdo->lastInsertId();
+  psyspace_audit($pdo,$user,'method_test.session.create','method_test_session',$id);
+  psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'method-test.html?token='.$token],201);
+ }
+ $sessionId=filter_var($input['session_id']??null,FILTER_VALIDATE_INT);if(!$sessionId||$sessionId<1)psyspace_json(['ok'=>false,'error'=>'invalid_session'],400);
+ $q=$pdo->prepare('SELECT id,class_id,method_key,status,expires_at FROM method_test_sessions WHERE id=:id');$q->execute(['id'=>(int)$sessionId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+ psyspace_require_class_access($pdo,$user,(int)$session['class_id']);$action=(string)($input['action']??'close');
+ if($action==='get_pins'){
+  if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  $secret=method_admin_secret();$q=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');$q->execute(['cid'=>(int)$session['class_id']]);
+  $find=$pdo->prepare('SELECT pin_ciphertext,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$insert=$pdo->prepare('INSERT INTO method_test_pins(session_id,student_id,pin_hash,pin_ciphertext) VALUES(:sid,:student,:hash,:cipher)');$items=[];
+  foreach($q->fetchAll() as $student){$sid=(int)$student['id'];$find->execute(['sid'=>(int)$sessionId,'student'=>$sid]);$old=$find->fetch();
+   if($old){$pin=method_admin_decrypt_pin((string)$old['pin_ciphertext'],$secret);$used=(bool)$old['used_at'];}
+   else{$pin=(string)random_int(10000000,99999999);$hash=hash_hmac('sha256',(int)$sessionId.':'.$sid.':'.$pin,$secret);$insert->execute(['sid'=>(int)$sessionId,'student'=>$sid,'hash'=>$hash,'cipher'=>method_admin_encrypt_pin($pin,$secret)]);$used=false;}
+   $items[]=['student_id'=>$sid,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>$used];
+  }
+  psyspace_audit($pdo,$user,'method_test.session.pins.view','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true,'pins'=>$items]);
+ }
+ if($action==='close'){
+  $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE id=:id")->execute(['id'=>(int)$sessionId]);
+  psyspace_audit($pdo,$user,'method_test.session.close','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true]);
+ }
+ psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+}catch(Throwable $e){error_log('[PsySpace] Method test admin failure: '.$e->getMessage());psyspace_json(['ok'=>false,'error'=>'server_error'],500);}
