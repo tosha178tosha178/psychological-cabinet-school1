@@ -1733,11 +1733,19 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
-      if(route.view==="classes"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"){
+      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"){
         openDiagnosticsClassCatalog();
         // Сначала загружаем доступные классы и создаём option в select,
         // только затем восстанавливаем сохранённый classId.
         await loadSociometryClasses();
+        if(route.view==="class-level"&&route.level){
+          renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async()=>{
+            await loadSociometryFolder();
+            setDiagnosticsFolderView(true);
+          },diagnosticsClassPickerOptions(route.level));
+          savePsyspaceRoute({page:"diagnostics",view:"class-level",level:route.level,classId:null});
+          return;
+        }
         if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder")&&route.classId){
           const restoredClassId=String(route.classId);
           const classIsAvailable=psyspaceClasses.some(item=>String(item.id)===restoredClassId);
@@ -2233,7 +2241,10 @@
         const count=document.createElement("span");count.textContent=groups.get(def.key).length+" "+(options.countLabel||"классов");
         const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
         button.append(icon,title,count,arrow);
-        button.addEventListener("click",()=>{renderLevel(def);});
+        button.addEventListener("click",()=>{
+          if(typeof options.onLevelOpen==="function")options.onLevelOpen(def.key);
+          renderLevel(def);
+        });
         target.append(button);
       });
       if(!(items||[]).length){
@@ -2248,7 +2259,10 @@
       const panel=document.createElement("div");panel.className="class-level-content";
       const backbar=document.createElement("div");backbar.className="folder-backbar";
       const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все уровни обучения";
-      back.addEventListener("click",renderLevels);backbar.append(back);
+      back.addEventListener("click",()=>{
+        if(typeof options.onLevelBack==="function")options.onLevelBack();
+        renderLevels();
+      });backbar.append(back);
       const intro=document.createElement("div");intro.className="page-intro";
       const heading=document.createElement("h2");heading.textContent=definition.title;
       const description=document.createElement("p");description.textContent=definition.description+" · выберите нужный класс.";
@@ -2266,7 +2280,11 @@
       panel.append(backbar,intro,grid);target.append(panel);
       scrollToContentStart(panel);
     };
-    renderLevels();
+    if(options.initialLevel&&groups.has(options.initialLevel)&&groups.get(options.initialLevel).length){
+      const initialDefinition=definitions.find(item=>item.key===options.initialLevel);
+      if(initialDefinition)renderLevel(initialDefinition);
+      else renderLevels();
+    }else renderLevels();
   }
 
   function showClassLevel(level){
@@ -3333,7 +3351,7 @@
       renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async()=>{
         await loadSociometryFolder();
         setDiagnosticsFolderView(true);
-      });
+      },diagnosticsClassPickerOptions());
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
       scrollToContentStart(byId("diagnosticsClassFolders"));
     }
@@ -3390,13 +3408,23 @@
     return bar;
   }
 
-  function renderWorkClassButtons(targetId, selectId, onChoose) {
+  function diagnosticsClassPickerOptions(initialLevel=null){
+    return {
+      classIcon:"▤",
+      itemDescription:()=>"Открыть папку класса",
+      initialLevel,
+      onLevelOpen:level=>savePsyspaceRoute({page:"diagnostics",view:"class-level",level,classId:null}),
+      onLevelBack:()=>savePsyspaceRoute({page:"diagnostics",view:"classes",level:null,classId:null})
+    };
+  }
+
+  function renderWorkClassButtons(targetId, selectId, onChoose, options={}) {
     const select=byId(selectId);
     if(!byId(targetId)||!select)return;
     renderCategorizedClassFolders(targetId,psyspaceClasses,item=>{
       select.value=String(item.id);
       onChoose(item);
-    },{classIcon:"▤",itemDescription:()=>"Открыть папку класса"});
+    },Object.assign({classIcon:"▤",itemDescription:()=>"Открыть папку класса"},options));
   }
 
   async function loadSociometryClasses() {
@@ -3434,7 +3462,7 @@
       renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async () => {
         await loadSociometryFolder();
         setDiagnosticsFolderView(true);
-      });
+      },diagnosticsClassPickerOptions());
       setStatus("diagnosticsClassCount",String(psyspaceClasses.length) + " классов");
       if (byId("sociometryClass").value) { await loadSociometryFolder(); setDiagnosticsFolderView(true); }
       else {
