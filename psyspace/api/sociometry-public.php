@@ -39,10 +39,15 @@ try{
   $connection=null;
   if($connectionToken!=='')$connection=sociometry_connection($pdo,$sessionId,$connectionToken);
   if($connection){
+   $completed=false;
+   if(!empty($connection['student_id'])){
+    $done=$pdo->prepare('SELECT 1 FROM sociometry_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$done->execute(['sid'=>$sessionId,'student'=>(int)$connection['student_id']]);$completed=(bool)$done->fetchColumn();
+    if(!$completed)$pdo->prepare('UPDATE sociometry_connections SET student_id=NULL,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
+   }
    $pdo->prepare('UPDATE sociometry_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
-   psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'connections_open'=>(bool)$session['connections_open'],'identified'=>(bool)$connection['student_id']]);
+   psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'connections_open'=>(bool)$session['connections_open'],'identified'=>false,'completed'=>$completed]);
   }
-  if(!(bool)$session['connections_open'])psyspace_json(['ok'=>false,'error'=>'connections_closed'],409);
+  // Существующие ученики могут повторно открыть QR даже после закрытия новых подключений.
   $connectionToken=bin2hex(random_bytes(32));
   $insert=$pdo->prepare('INSERT INTO sociometry_connections (session_id,connection_token_hash) VALUES (:session_id,:token_hash)');
   $insert->execute(['session_id'=>$sessionId,'token_hash'=>hash('sha256',$connectionToken)]);
@@ -54,6 +59,40 @@ try{
   $pdo->prepare('UPDATE sociometry_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
   psyspace_json(['ok'=>true]);
  }
+ if($action==='register_identity'||$action==='resume_identity'){
+  $surname=trim((string)($input['surname']??''));$secretWord=trim((string)($input['secret_word']??''));
+  $surname=preg_replace('/\\s+/u',' ',$surname)??'';
+  if($surname===''||mb_strlen($surname,'UTF-8')<2||mb_strlen($surname,'UTF-8')>100||$secretWord===''||mb_strlen($secretWord,'UTF-8')<3||mb_strlen($secretWord,'UTF-8')>100||strlen($secretWord)>72)psyspace_json(['ok'=>false,'error'=>'invalid_identity'],400);
+  $surname=mb_strtolower(mb_strtoupper(mb_substr($surname,0,1,'UTF-8'),'UTF-8').mb_substr($surname,1,null,'UTF-8'),'UTF-8');
+  $secretWord=mb_strtolower($secretWord,'UTF-8');
+  $pdo->beginTransaction();$connection=sociometry_connection($pdo,$sessionId,$connectionToken,true);
+  if(!$connection){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);}
+  if($action==='register_identity'){
+   $studentId=(int)($connection['student_id']??0);if(!$studentId){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_required'],403);}
+   $q=$pdo->prepare('SELECT surname_key,secret_word_hash FROM sociometry_pins WHERE session_id=:sid AND student_id=:student FOR UPDATE');$q->execute(['sid'=>$sessionId,'student'=>$studentId]);$identity=$q->fetch();
+   if(!$identity){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_unavailable'],404);}
+   if(!empty($identity['surname_key'])||!empty($identity['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_already_set'],409);}
+   $same=$pdo->prepare('SELECT secret_word_hash FROM sociometry_pins WHERE session_id=:sid AND surname_key=:surname AND student_id<>:student');$same->execute(['sid'=>$sessionId,'surname'=>$surname,'student'=>$studentId]);
+   foreach($same->fetchAll(PDO::FETCH_COLUMN) as $hash){if($hash&&password_verify($secretWord,(string)$hash)){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_conflict'],409);}}
+   $pdo->prepare('UPDATE sociometry_pins SET surname_key=:surname,secret_word_hash=:hash WHERE session_id=:sid AND student_id=:student')->execute(['surname'=>$surname,'hash'=>password_hash($secretWord,PASSWORD_DEFAULT),'sid'=>$sessionId,'student'=>$studentId]);
+  }else{
+   if(!empty($connection['student_id'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_identified'],409);}
+   $find=$pdo->prepare('SELECT p.student_id,p.secret_word_hash FROM sociometry_pins p INNER JOIN students st ON st.id=p.student_id AND st.is_active=1 INNER JOIN student_class_history h ON h.student_id=st.id AND h.end_date IS NULL AND h.class_id=:cid WHERE p.session_id=:sid AND p.surname_key=:surname');
+   $find->execute(['cid'=>(int)$session['class_id'],'sid'=>$sessionId,'surname'=>$surname]);$studentId=0;
+   foreach($find->fetchAll() as $candidate){if(!empty($candidate['secret_word_hash'])&&password_verify($secretWord,(string)$candidate['secret_word_hash'])){$studentId=(int)$candidate['student_id'];break;}}
+   if(!$studentId){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_not_found'],401);}
+   $done=$pdo->prepare('SELECT 1 FROM sociometry_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$done->execute(['sid'=>$sessionId,'student'=>$studentId]);$completed=(bool)$done->fetchColumn();
+   $pdo->prepare('DELETE FROM sociometry_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sessionId,'student'=>$studentId,'id'=>(int)$connection['id']]);
+   $pdo->prepare('UPDATE sociometry_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>$studentId,'id'=>(int)$connection['id']]);
+  }
+  if($action==='register_identity')$studentId=(int)$connection['student_id'];
+  $pdo->commit();
+  $roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);
+  $progress=$pdo->prepare('SELECT current_step,answers_json FROM sociometry_progress WHERE session_id=:sid AND student_id=:student');$progress->execute(['sid'=>$sessionId,'student'=>$studentId]);$pr=$progress->fetch();
+  $saved=['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]];
+  $done=$pdo->prepare('SELECT 1 FROM sociometry_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$done->execute(['sid'=>$sessionId,'student'=>$studentId]);
+  psyspace_json(['ok'=>true,'student_id'=>$studentId,'students'=>$roster->fetchAll(),'completed'=>(bool)$done->fetchColumn(),'progress'=>$saved]);
+ }
  if($action==='pin'){
   if(!preg_match('/^\\d{8}$/',(string)($input['pin']??'')))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
   $pdo->beginTransaction();
@@ -62,7 +101,7 @@ try{
   if($connection['blocked_until']&&strtotime((string)$connection['blocked_until'])>time()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_temporarily_blocked'],429);}
   $secret=sociometry_public_secret();$pin=(string)$input['pin'];
   // The PIN hash is keyed by its student id, so test the small class roster without exposing names.
-  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
+  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at,p.surname_key,p.secret_word_hash FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
   $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;$matchedUsed=false;
   foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);if(hash_equals((string)$row['pin_hash'],$expected)){$matchedId=(int)$row['student_id'];$matchedUsed=!empty($row['used_at']);break;}}
   if(!$matchedId){
@@ -79,7 +118,22 @@ try{
   $existing->execute(['session_id'=>$sessionId,'student_id'=>$matchedId]);
   if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
   $pdo->prepare('UPDATE sociometry_connections SET student_id=:student_id,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student_id'=>$matchedId,'id'=>(int)$connection['id']]);
-  $pdo->commit();$roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);psyspace_json(['ok'=>true,'identified'=>true,'student_id'=>$matchedId,'students'=>$roster->fetchAll()]);
+  if(!empty($row['surname_key'])&&!empty($row['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
+  $pdo->commit();$roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);
+  $progress=$pdo->prepare('SELECT current_step,answers_json FROM sociometry_progress WHERE session_id=:sid AND student_id=:student');$progress->execute(['sid'=>$sessionId,'student'=>$matchedId]);$pr=$progress->fetch();
+  psyspace_json(['ok'=>true,'identified'=>true,'needs_identity'=>empty($row['surname_key'])||empty($row['secret_word_hash']),'student_id'=>$matchedId,'students'=>$roster->fetchAll(),'progress'=>['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]]]);
+ }
+ if($action==='save_progress'){
+  $connection=sociometry_connection($pdo,$sessionId,$connectionToken);if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'identity_required'],403);
+  $step=filter_var($input['current_step']??0,FILTER_VALIDATE_INT);$answers=$input['answers']??null;
+  if($step===false||$step<0||$step>3||!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+  $allowed=['seat_positive','seat_negative','birthday_positive','birthday_negative'];
+  foreach($allowed as $key){$ids=$answers[$key]??[];if(!is_array($ids)||count($ids)>3)psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);$ids=array_values(array_unique(array_map('intval',$ids)));if(count($ids)!==count($answers[$key]??[])||($ids&&min($ids)<1))psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);$answers[$key]=$ids;}
+  $none=$input['none']??[];if(!is_array($none))$none=[];
+  $payload=['answers'=>$answers,'none'=>$none];
+  $q=$pdo->prepare('INSERT INTO sociometry_progress(session_id,student_id,current_step,answers_json) VALUES(:sid,:student,:step,:answers) ON DUPLICATE KEY UPDATE current_step=VALUES(current_step),answers_json=VALUES(answers_json)');
+  $q->execute(['sid'=>$sessionId,'student'=>(int)$connection['student_id'],'step'=>$step,'answers'=>json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+  $pdo->prepare('UPDATE sociometry_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);psyspace_json(['ok'=>true,'saved'=>true]);
  }
  if($action!=='submit')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
  $questions=['seat_positive','seat_negative','birthday_positive','birthday_negative'];$answers=$input['answers']??null;
@@ -115,6 +169,7 @@ try{
  $insert=$pdo->prepare('INSERT INTO sociometry_choices (response_id,question_code,chosen_student_id) VALUES (:response_id,:question_code,:chosen_student_id)');
  foreach($questions as $q)foreach($answers[$q] as $chosenId)$insert->execute(['response_id'=>$responseId,'question_code'=>$q,'chosen_student_id'=>$chosenId]);
  $pdo->prepare('UPDATE sociometry_pins SET used_at=NOW() WHERE id=:id')->execute(['id'=>(int)$pinRow['id']]);
+ $pdo->prepare('DELETE FROM sociometry_progress WHERE session_id=:sid AND student_id=:student')->execute(['sid'=>$sessionId,'student'=>$studentId]);
  $pdo->commit();psyspace_json(['ok'=>true]);
 }catch(Throwable $e){
  if(isset($pdo)&&$pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();
