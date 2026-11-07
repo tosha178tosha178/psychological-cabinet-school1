@@ -5015,7 +5015,13 @@
       };
       renderAnalysisLanding();
     }catch(error){
-      target.replaceChildren();const message=document.createElement("p");message.className="data-status";message.textContent="Не удалось построить анализ. Проверьте разрешения и актуальность базы данных.";target.append(message);
+      console.error("Ошибка построения социометрического анализа:",error);
+      target.replaceChildren();
+      const message=document.createElement("p");
+      message.className="data-status";
+      const detail=String(error?.message||error||"Неизвестная ошибка").slice(0,240);
+      message.textContent="Не удалось построить анализ. Причина: "+detail;
+      target.append(message);
     }
   }
 
