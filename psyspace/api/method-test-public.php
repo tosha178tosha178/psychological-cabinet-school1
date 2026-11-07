@@ -41,7 +41,7 @@ function method_public_validate_answers(array $definition, array $answers, bool 
   $normalized=[];$seen=[];foreach($selected as $choice){$choice=(string)$choice;if(!isset($map[$choice])||isset($seen[$choice]))throw new InvalidArgumentException('invalid_answers');$seen[$choice]=true;$normalized[]=$choice;if(isset($map[$choice]['score'])&&is_numeric($map[$choice]['score'])){$scoreSum+=(float)$map[$choice]['score'];$scoreCount++;}}
   $clean[$id]=$type==='multiple'?$normalized:$normalized[0];
  }
- if(!$partial){foreach($byId as $id=>$q){if(!array_key_exists($id,$clean)&&(!array_key_exists('required',$q)||(bool)$q['required']))throw new InvalidArgumentException('invalid_answers');}}
+ if(!$partial){foreach($byId as $id=>$q){$required=!array_key_exists('required',$q)||(bool)$q['required'];$type=(string)($q['type']??'scale');if($required&&!array_key_exists($id,$clean))throw new InvalidArgumentException('invalid_answers');if($required&&$type==='text'&&trim((string)($clean[$id]??''))==='')throw new InvalidArgumentException('invalid_answers');if($required&&$type==='multiple'&&empty($clean[$id]))throw new InvalidArgumentException('invalid_answers');}}
  return ['answers'=>$clean,'score'=>$scoreCount?round($scoreSum/$scoreCount,3):0.0];
 }
 
