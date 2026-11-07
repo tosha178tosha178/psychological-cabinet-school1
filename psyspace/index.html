@@ -5557,8 +5557,6 @@ async function loadMethodCatalog(){
  try{
   const data=await apiRequest("api/method-catalog-admin.php");
   psyspaceHiddenMethodKeys=new Set((data.hidden_methods||[]).map(String));
-  const sociometry=byId("openSociometryMethod");
-  if(sociometry)sociometry.hidden=!psyspaceMethodIsVisible("sociometry");
   const frontCheckbox=document.querySelector('input[name="frontTestMethod"][value="sociometry"]');
   if(frontCheckbox){
    frontCheckbox.checked=psyspaceMethodIsVisible("sociometry");
