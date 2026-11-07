@@ -428,6 +428,18 @@
     .socio-analysis .socio-person{border:1px solid #e1eae3;border-radius:12px;padding:12px;display:grid;gap:8px}
     .socio-analysis .socio-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .socio-analysis .socio-person p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+    .socio-analysis .socio-status-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .socio-analysis .socio-status-category{min-width:0;border:1px solid #e0eae3;border-radius:14px;padding:14px;background:#fbfdfb}
+    .socio-analysis .socio-status-category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+    .socio-analysis .socio-status-category-head h4{margin:0;font-size:14px}
+    .socio-analysis .socio-status-category-head>strong{display:grid;place-items:center;min-width:31px;height:31px;padding:0 8px;border-radius:10px;background:#eaf4ed;color:#246b47;font-size:15px}
+    .socio-analysis .socio-status-student-list{display:grid;gap:7px}
+    .socio-analysis .socio-status-student{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #e7eee8;border-radius:9px;background:#fff}
+    .socio-analysis .socio-status-student strong{font-size:12px;overflow-wrap:anywhere}
+    .socio-analysis .socio-status-student span{flex:0 0 auto;color:var(--muted);font-size:10px;text-align:right}
+    .socio-analysis .socio-status-empty{margin:0;padding:10px;color:var(--muted);font-size:11px}
+    .socio-analysis .socio-status-rejected .socio-status-category-head>strong{background:#fff0e9;color:#a44d35}
+    @media(max-width:760px){.socio-analysis .socio-status-category-grid{grid-template-columns:1fr}.socio-analysis .socio-status-student{flex-direction:column;gap:4px}.socio-analysis .socio-status-student span{text-align:left}}
     @media(max-width:900px){.socio-analysis .socio-climate-hero{grid-template-columns:repeat(3,minmax(0,1fr))}}\n    @media(max-width:760px){.socio-analysis .socio-hero,.socio-analysis .socio-climate-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.socio-analysis .socio-grid{grid-template-columns:1fr}}
     @media(max-width:480px){.socio-analysis .socio-panel{padding:13px}.socio-analysis .socio-bar-item{grid-template-columns:minmax(90px,1fr) minmax(55px,1fr) 42px;gap:6px;font-size:11px}.socio-analysis .socio-metric{padding:12px}.socio-analysis .socio-metric strong{font-size:25px}}
 
@@ -4729,8 +4741,46 @@
       lines.push("По взаимным положительным связям выделено "+groups.length+" связных объединений. При неполном охвате структура может измениться.");
       lines.forEach(t=>addText(conclusion,"p",t,"socio-subtitle"));
       const caveat=document.createElement("div");caveat.className="socio-callout";caveat.textContent="Методика отражает выборы в конкретный момент времени. Отрицательные выборы сами по себе не подтверждают конфликт или буллинг. Учащиеся, не прошедшие тестирование, не считаются отвергнутыми; их исходящие выборы неизвестны. Для выводов о классе желательно обеспечить максимально полный охват.";conclusion.append(caveat);wrap.append(conclusion);
+      // Категории социометрического статуса: положительные выборы задают уровень принятия,
+      // отрицательные показываются отдельно и не обнуляют полученные положительные выборы.
+      const statusCategories=[
+        {key:"stars",icon:"⭐",title:"Звёзды",description:"Наибольшее количество положительных выборов; высокий уровень предпочтения в данном классе.",test:s=>{const p=positiveTotal(s.id);return p>posMean+posSd&&p>posMean;}},
+        {key:"preferred",icon:"🌟",title:"Предпочитаемые",description:"Получили больше положительных выборов, чем средний показатель по классу, но не вошли в группу «Звёзды».",test:s=>{const p=positiveTotal(s.id);return p>posMean&&!(p>posMean+posSd&&p>posMean);}},
+        {key:"accepted",icon:"🌱",title:"Принятые",description:"Получили положительные выборы, но их количество не превышает среднего показателя класса.",test:s=>{const p=positiveTotal(s.id);return p>0&&p<=posMean;}},
+        {key:"isolated",icon:"○",title:"Изолированные",description:"Не получили ни положительных, ни отрицательных выборов в рамках этого тестирования.",test:s=>positiveTotal(s.id)===0&&negativeTotal(s.id)===0;},
+        {key:"rejected",icon:"⚠️",title:"Отвергаемые",description:"Получили один или несколько отрицательных выборов. При этом у некоторых из них могут быть и положительные выборы.",test:s=>negativeTotal(s.id)>0;}
+      ];
+      const statusPanel=section("Социометрический статус учащихся","Распределение формируется автоматически по количеству полученных выборов в двух ситуациях: совместное место за партой и приглашение на день рождения.");
+      const statusIntro=addText(statusPanel,"p","Положительные выборы суммируются отдельно от отрицательных. Границы групп «Звёзды», «Предпочитаемые» и «Принятые» рассчитываются относительно среднего числа положительных выборов и стандартного отклонения в этом классе.","socio-subtitle");
+      const statusGrid=document.createElement("div");statusGrid.className="socio-status-category-grid";
+      statusCategories.forEach(category=>{
+        const members=students.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(b.id)-negativeTotal(a.id)||a.name.localeCompare(b.name,"ru"));
+        const card=document.createElement("section");card.className="socio-status-category socio-status-"+category.key;
+        const top=document.createElement("div");top.className="socio-status-category-head";
+        const title=document.createElement("h4");title.textContent=category.icon+" "+category.title;
+        const count=document.createElement("strong");count.textContent=String(members.length);
+        top.append(title,count);
+        const desc=addText(card,"p",category.description,"socio-subtitle");
+        const list=document.createElement("div");list.className="socio-status-student-list";
+        if(!members.length){addText(list,"p","В этой категории пока нет учащихся.","socio-status-empty");}
+        members.forEach(student=>{
+          const item=document.createElement("div");item.className="socio-status-student";
+          const name=document.createElement("strong");name.textContent=student.name;
+          const stats=document.createElement("span");stats.textContent="Положительные: "+positiveTotal(student.id)+" · Отрицательные: "+negativeTotal(student.id);
+          item.append(name,stats);list.append(item);
+        });
+        card.append(top,desc,list);statusGrid.append(card);
+      });
+      statusPanel.append(statusGrid);
+      const statusNote=addText(statusPanel,"div","Категории могут пересекаться: например, учащийся с большим числом положительных выборов может одновременно получить и отрицательный выбор. Поэтому отрицательные выборы показаны отдельной категорией и не отменяют положительный статус. Учащиеся, не прошедшие тестирование, также могут получить входящие выборы; их собственные исходящие выборы неизвестны. Все выводы предварительны и предназначены для конфиденциальной работы психолога.","socio-callout");
       const folderDefinitions=[
         {icon:"🌿",title:"Общая картина",description:"Охват класса, основные показатели и распределение социометрических статусов",count:total+" учащихся",nodes:[head,hero,distribution]},
+        {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
+        {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[chartGrid,mutualPanel]},
+        {icon:"🤝",title:"Климат и микрогруппы",description:"Описательные индексы климата, учебные и личные предпочтения, структура групп",count:climateMetrics.length+" индексов",nodes:[climatePanel,compare,groupsPanel]},
+        {icon:"🔎",title:"Индивидуальный анализ",description:"Зоны внимания, персональная сводка и предварительное аналитическое резюме",count:students.length+" учащихся",nodes:[risk,tablePanel,conclusion]}
+      ];
+      ,description:"Охват класса, основные показатели и распределение социометрических статусов",count:total+" учащихся",nodes:[head,hero,distribution]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[chartGrid,mutualPanel]},
         {icon:"🤝",title:"Климат и микрогруппы",description:"Описательные индексы климата, учебные и личные предпочтения, структура групп",count:climateMetrics.length+" индексов",nodes:[climatePanel,compare,groupsPanel]},
         {icon:"🔎",title:"Индивидуальный анализ",description:"Зоны внимания, персональная сводка и предварительное аналитическое резюме",count:students.length+" учащихся",nodes:[risk,tablePanel,conclusion]}
