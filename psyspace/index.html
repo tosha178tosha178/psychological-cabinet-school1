@@ -4255,8 +4255,11 @@
       };
       addAction("results","Результаты комплекса","Каждая методика открывается в собственной папке выше","↻","Обновить результаты","Повторно загрузить актуальные данные по всем методикам комплекса",()=>openFrontTestDetail(classId,item));
       if(isOpen&&canManage){
-        addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды учащихся","Показать индивидуальные коды доступа",()=>showFrontTestPins(Number(item.id)));
-        if(data.session.public_token)addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","▦","Ссылка и QR-код","Открыть ссылку подключения для класса",()=>showFrontTestQr(data.session.public_token));
+        addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды учащихся","Показать индивидуальные коды доступа в фирменном окне PsySpace",()=>openSociometryPins(Number(classId),Number(item.id),String(data.session.title||"Фронтальное тестирование"),"front"));
+        if(data.session.public_token)addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","▦","Ссылка и QR-код","Открыть QR-код и счётчик подключений в фирменном окне PsySpace",()=>{
+          const url=new URL("front-test.html",location.href);url.searchParams.set("token",data.session.public_token);
+          openSociometryQr(url.href,String(data.session.title||"Фронтальное тестирование"),Number(item.id),Number(classId),"front");
+        });
         addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","✓","Завершить тестирование","Закрыть комплекс и зафиксировать полученные результаты",async()=>{
           if(!confirm("Завершить фронтальное тестирование? После этого ученики не смогут отправлять ответы."))return;
           try{await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadFrontTestFolder();}
@@ -4268,21 +4271,6 @@
       }
       scrollToPageTop();
     }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
-  }
-  async function showFrontTestPins(sessionId){
-    try{
-      const data=await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
-      const lines=(data.pins||[]).map(p=>p.display_name+" — "+p.pin).join("\n");
-      const w=window.open("","_blank","width=560,height=700");
-      if(w){w.document.write("<title>PIN-коды фронтального тестирования</title><pre style='font:16px/1.8 sans-serif;padding:24px;white-space:pre-wrap'></pre>");w.document.querySelector("pre").textContent=lines;}
-      else alert(lines);
-    }catch(e){alert("Не удалось получить PIN-коды. Проверьте настройки доступа.");}
-  }
-  function showFrontTestQr(token){
-    const url=new URL("front-test.html",location.href);url.searchParams.set("token",token);
-    const w=window.open("","_blank","width=460,height=560");
-    if(w){w.document.write("<title>Фронтальное тестирование</title><main style='font:16px sans-serif;text-align:center;padding:24px'><h2>Фронтальное тестирование</h2><div id='qr' style='display:inline-block;margin:20px'></div><p></p></main><script src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'><\/script><script>new QRCode(document.getElementById('qr'),{text:"+JSON.stringify(url.href)+",width:240,height:240});document.querySelector('p').textContent="+JSON.stringify(url.href)+"<\/script>");}
-    else prompt("Ссылка для учеников:",url.href);
   }
   byId("frontMethodSetupToggle").addEventListener("click",()=>{
     const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
