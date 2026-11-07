@@ -41,19 +41,28 @@ try {
     $sociometryStmt->execute(['class_id' => (int)$classId]);
     $sociometryIds = array_map('intval', $sociometryStmt->fetchAll(PDO::FETCH_COLUMN));
 
+    $methodTestIds = [];
+    if (psyspace_delete_table_exists($pdo, 'method_test_sessions')) {
+        $methodStmt = $pdo->prepare('SELECT id FROM method_test_sessions WHERE class_id = :class_id');
+        $methodStmt->execute(['class_id' => (int)$classId]);
+        $methodTestIds = array_map('intval', $methodStmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     $pdo->beginTransaction();
     $frontDeleted = psyspace_delete_front_test_sessions($pdo, $frontIds);
     $sociometryDeleted = psyspace_delete_sociometry_sessions($pdo, $sociometryIds);
+    $methodTestDeleted = psyspace_delete_method_test_sessions($pdo, $methodTestIds);
     psyspace_audit($pdo, $user, 'work.clear.diagnostics', 'class', (int)$classId);
     $pdo->commit();
 
-    $deleted = array_sum($frontDeleted) + array_sum($sociometryDeleted);
+    $deleted = array_sum($frontDeleted) + array_sum($sociometryDeleted) + array_sum($methodTestDeleted);
     psyspace_json([
         'ok' => true,
         'deleted' => $deleted,
         'front_test_sessions_deleted' => $frontDeleted['front_sessions'],
         'sociometry_sessions_deleted' => $sociometryDeleted['sessions'],
-        'responses_deleted' => $frontDeleted['responses'] + $sociometryDeleted['responses'],
+        'method_test_sessions_deleted' => $methodTestDeleted['sessions'],
+        'responses_deleted' => $frontDeleted['responses'] + $sociometryDeleted['responses'] + $methodTestDeleted['responses'],
         'choices_deleted' => $frontDeleted['choices'] + $sociometryDeleted['choices']
     ]);
 } catch (Throwable $e) {
