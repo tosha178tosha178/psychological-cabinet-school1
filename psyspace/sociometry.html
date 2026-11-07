@@ -244,7 +244,7 @@ function renderStep(){
 }
 function updateNavigation(){const key=defs[currentStep][0];next.disabled=(!noneAnswers[key]&&answers[key].length<1)||submitting;back.disabled=submitting;}
 function scrollToNextButton(){requestAnimationFrame(()=>{const top=next.getBoundingClientRect().top+window.pageYOffset-window.innerHeight+next.offsetHeight+18;window.scrollTo({top:Math.max(0,top),left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
-function moveNext(){
+async function moveNext(){
  if(!noneAnswers[defs[currentStep][0]]&&answers[defs[currentStep][0]].length<1){setStatus('Выбери хотя бы одного одноклассника или вариант «'+(defs[currentStep][0].startsWith('seat_')?'Ни с кем':'Никого')+'», чтобы перейти дальше.','error');return;}
  if(currentStep<3){currentStep++;renderStep();await persistProgress();scrollToCurrentStep();setStatus('Ответы сохраняются. Можно закрыть вкладку и вернуться позже.');return;}
  submitAnswers();
