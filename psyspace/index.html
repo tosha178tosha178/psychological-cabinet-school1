@@ -1523,14 +1523,7 @@
     }
     @media(prefers-reduced-motion:reduce) { .page-scroll-toggle { transition:none; } }
 
-    /* Финальная настройка закреплённой навигации и шапки */
-    .folder-backbar.folder-backbar-replaced{
-      visibility:hidden !important;
-      pointer-events:none !important;
-    }
-    .folder-backbar.folder-backbar-context-hidden .folder-context{
-      display:none !important;
-    }
+    /* Финальная настройка шапки */
     .folder-backbar{
       background:transparent !important;
       -webkit-backdrop-filter:none !important;
@@ -3695,29 +3688,9 @@
     return data;
   }
 
-  let psyspaceFolderScrollTarget=null;
   let psyspaceScrollFrame=0;
   const pageScrollToggle=byId("pageScrollToggle");
-  function updateFolderBackbarVisibility() {
-    const bars=Array.from(document.querySelectorAll(".folder-backbar"));
-    const stickyTop=window.matchMedia("(max-width:760px)").matches?80:92;
-    let active=null;
-    bars.forEach(bar=>{
-      bar.classList.remove("folder-backbar-replaced","folder-backbar-context-hidden");
-      if(!bar.getClientRects().length)return;
-      if(bar.getBoundingClientRect().top<=stickyTop+2)active=bar;
-    });
-    bars.forEach(bar=>{
-      if(!bar.getClientRects().length)return;
-      if(bar!==active && bar.getBoundingClientRect().top<=stickyTop+2){
-        bar.classList.add("folder-backbar-replaced");
-      }else if(bar===active && bar.getBoundingClientRect().top<=stickyTop+2){
-        bar.classList.add("folder-backbar-context-hidden");
-      }
-    });
-  }
   function updatePageScrollToggle() {
-    updateFolderBackbarVisibility();
     if(!pageScrollToggle)return;
     const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     const canScroll=maxScroll>24;
@@ -3736,13 +3709,7 @@
     pageScrollToggle.addEventListener("click",()=>{
       const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
       if(pageScrollToggle.dataset.direction==="up"){
-        let top=0;
-        if(psyspaceFolderScrollTarget?.isConnected){
-          const topbar=document.querySelector(".topbar");
-          const offset=(topbar?topbar.getBoundingClientRect().height:0)+12;
-          top=Math.max(0,window.scrollY+psyspaceFolderScrollTarget.getBoundingClientRect().top-offset);
-        }
-        window.scrollTo({top,left:0,behavior:"smooth"});
+        window.scrollTo({top:0,left:0,behavior:"smooth"});
       }else{
         window.scrollTo({top:maxScroll,left:0,behavior:"smooth"});
       }
@@ -3754,67 +3721,19 @@
     schedulePageScrollToggleUpdate();
   }
 
-  function scrollToContentStart(target) {
-    if (!target) return;
-    // Два кадра нужны, чтобы браузер успел применить hidden/display,
-    // перестроить высоту каталога и расположить открытую папку в документе.
+  function scrollToPageTop() {
+    // Единое правило для всех вложенных экранов: после смены содержимого
+    // возвращаем документ к самому верху, не вычисляя положение кнопок.
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      if (!target.isConnected || target.getClientRects().length === 0) return;
-
-      // В первую очередь прокручиваем к кнопке возврата внутри
-      // именно того экрана, который открываем (например, «← Каталог методик»).
-      // Кнопка предыдущего раздела не должна перехватывать эту прокрутку.
-      const targetBackButton=target.matches?.(".folder-backbar .secondary-btn")
-        ? target
-        : target.querySelector?.(".folder-backbar .secondary-btn");
-      const activePage=target.closest(".page-view")||document.querySelector(".page-view.active");
-      const visibleBackButtons=activePage
-        ? Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
-            .filter(button=>button.getClientRects().length>0)
-            .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)
-        : [];
-      const scrollTarget=targetBackButton?.getClientRects().length
-        ? targetBackButton
-        : (visibleBackButtons[0]||target);
-
-      psyspaceFolderScrollTarget=scrollTarget;
-      const topbar=document.querySelector(".topbar");
-      const offset=(topbar ? topbar.getBoundingClientRect().height : 0)+12;
-      const rect=scrollTarget.getBoundingClientRect();
-      const top=Math.max(0,window.scrollY+rect.top-offset);
-      window.scrollTo({top, left:0, behavior:"smooth"});
+      window.scrollTo({top:0,left:0,behavior:"smooth"});
       schedulePageScrollToggleUpdate();
     }));
   }
 
-  // После любого возврата кнопкой «Назад» повторно подгоняем экран
-  // под верхнюю видимую кнопку навигации нового экрана после смены содержимого.
+  // Любая кнопка возврата во всех разделах возвращает страницу к самому верху.
   document.addEventListener("click",event=>{
-    const clickedButton=event.target.closest?.(".folder-backbar .secondary-btn");
-    if(!clickedButton)return;
-    window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
-      // Для каталога дополнительных методик явно задаём экран,
-      // на который вернула нажатая кнопка: так прокрутка не зависит
-      // от других навигационных кнопок внутри общей страницы.
-      const methodReturnTargets={
-        backFromMethodDetail:"methodCategoryScreen",
-        backFromMethodCategory:"diagnosticsMethodsDropdown"
-      };
-      const methodTargetId=methodReturnTargets[clickedButton.id];
-      if(methodTargetId){
-        const methodTarget=byId(methodTargetId);
-        if(methodTarget&&!methodTarget.hidden){
-          scrollToContentStart(methodTarget);
-          return;
-        }
-      }
-      const activePage=document.querySelector(".page-view.active");
-      if(!activePage)return;
-      const visibleBackButtons=Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
-        .filter(button=>button.getClientRects().length>0)
-        .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
-      scrollToContentStart(visibleBackButtons[0]||activePage);
-    }));
+    if(!event.target.closest?.(".folder-backbar .secondary-btn"))return;
+    scrollToPageTop();
   });
 
   function showPage(name) {
@@ -3835,7 +3754,6 @@
     byId("sidebar").classList.remove("open");
     byId("sidebarBackdrop").classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
-    psyspaceFolderScrollTarget=null;
     window.scrollTo({top:0, behavior:"smooth"});
     schedulePageScrollToggleUpdate();
     if (name === "class-list" || (name === "students" && isClassTeacher())) loadClasses();
@@ -3940,7 +3858,7 @@
     psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
     savePsyspaceRoute({page:"diagnostics",view:"front-test-create"});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Фронтальное тестирование"}]);
-    scrollToContentStart(byId("frontTestCreateScreen"));
+    scrollToPageTop();
   }
   async function loadFrontTestFolder(){
     const classId=Number(byId("sociometryClass").value);
@@ -3984,7 +3902,7 @@
     byId("sociometryFolder").hidden=true;
     byId("frontTestFolder").hidden=false;
     savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)||null});
-    scrollToContentStart(byId("frontTestFolder"));
+    scrollToPageTop();
   }
 
   async function openFrontTestDetail(classId,item){
@@ -4042,7 +3960,7 @@
         remove.addEventListener("click",()=>deleteDiagnosticSession("front_test",Number(item.id),data.session.title,refreshFrontTestFolder));
         actions.append(remove);
       }
-      scrollToContentStart(detail);
+      scrollToPageTop();
     }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
   }
   async function showFrontTestPins(sessionId){
@@ -4082,7 +4000,7 @@
   byId("openFrontTestFolder").addEventListener("click",async()=>{
     byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=false;
     savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)});
-    await loadFrontTestFolder();scrollToContentStart(byId("frontTestFolder"));
+    await loadFrontTestFolder();scrollToPageTop();
   });
   byId("backFromFrontTestFolder").addEventListener("click",()=>{byId("frontTestFolder").hidden=true;setDiagnosticsFolderView(true);});
   byId("backFromFrontTestDetail").addEventListener("click",()=>{byId("frontTestDetail").hidden=true;byId("frontTestSessions").hidden=false;});
@@ -4453,7 +4371,7 @@
         grid.append(button);
       });
       panel.append(backbar,intro,grid);target.append(panel);
-      scrollToContentStart(panel);
+      scrollToPageTop();
     };
     if(options.initialLevel&&groups.has(options.initialLevel)&&groups.get(options.initialLevel).length){
       const initialDefinition=definitions.find(item=>item.key===options.initialLevel);
@@ -4470,7 +4388,7 @@
     byId("classLevelContents").hidden=false;
     byId("classLevelTitle").textContent=definition.title;
     byId("classLevelDescription").textContent=definition.description+" · выберите класс, чтобы открыть его рабочее пространство.";
-    scrollToContentStart(byId("classLevelContents"));
+    scrollToPageTop();
     const grid=byId("classesGrid");
     grid.replaceChildren();
     const items=psyspaceClasses.filter(item=>getClassLevel(item)===level);
@@ -4496,7 +4414,7 @@
     selectedClassLevel=null;
     byId("classLevelContents").hidden=true;
     byId("classLevelFolders").hidden=false;
-    scrollToContentStart(byId("classLevelFolders"));
+    scrollToPageTop();
     setStatus("classAccessNotice","Выберите ступень обучения.");
   }
 
@@ -5463,9 +5381,9 @@
       const select=byId(config.select);
       if (select) select.value="";
       if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
-      scrollToContentStart(grid);
+      scrollToPageTop();
     } else {
-      scrollToContentStart(folder);
+      scrollToPageTop();
     }
   }
 
@@ -5530,7 +5448,7 @@
       byId("diagnosticsFolderContext").textContent="Открыта папка выбранного класса";
       byId("diagnosticsClassFolderTitle").textContent="Папка класса "+(selected ? selected.name : "");
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
-      scrollToContentStart(byId("diagnosticsClassFolder"));
+      scrollToPageTop();
     } else {
       savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
       byId("sociometryClass").value="";
@@ -5539,7 +5457,7 @@
         setDiagnosticsFolderView(true);
       },diagnosticsClassPickerOptions());
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
-      scrollToContentStart(byId("diagnosticsClassFolders"));
+      scrollToPageTop();
     }
   }
   function setDiagnosticsMethodFolderView(opened) {
@@ -5550,12 +5468,12 @@
     if(opened){
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-method-folder",classId});
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс",onClick:()=>setDiagnosticsMethodFolderView(false)},{label:"Социометрия"}]);
-      scrollToContentStart(byId("sociometryFolder"));
+      scrollToPageTop();
     }else{
       savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId});
       byId("sociometryResults").hidden=true;
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:selected ? selected.name : "Класс"}]);
-      scrollToContentStart(byId("diagnosticsClassFolder"));
+      scrollToPageTop();
     }
   }
   function openDiagnosticsSociometry() {
@@ -5914,7 +5832,7 @@
       {label:parentContext?.frontTitle||"Социометрия"},
       {label:isAnalysis?"Социометрический анализ":"Результаты"}
     ]);
-    scrollToContentStart(screen);
+    scrollToPageTop();
   }
 
   function returnFromSociometryInsight(){
@@ -5943,7 +5861,7 @@
         {label:"Фронтальное тестирование"},
         {label:parent.frontTitle}
       ]);
-      scrollToContentStart(byId("frontTestDetail"));
+      scrollToPageTop();
       return;
     }
     if(previous.kind==="session"){
@@ -5964,7 +5882,7 @@
         {label:"Социометрия"},
         {label:"Карточка тестирования"}
       ]);
-      scrollToContentStart(byId("sociometrySessionDetail"));
+      scrollToPageTop();
       return;
     }
     const label=previous.kind==="analysis"?"Социометрический анализ":"Результаты тестирования";
@@ -5988,7 +5906,7 @@
     byId("sociometrySessionStatus").textContent=isOpen?"● Тестирование в работе":"✓ Тестирование завершено";
     byId("sociometrySessionStatus").className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
     renderSociometrySessionOverview(item,isOpen);
-    scrollToContentStart(detail);
+    scrollToPageTop();
     actions.replaceChildren();
     actions.className="sociometry-actions-layout";
     const groups={};
@@ -6170,7 +6088,7 @@
         page.append(backbar,heading,body);
         target.append(page);
         render(body);
-        scrollToContentStart(page);
+        scrollToPageTop();
       };
       const renderLanding=()=>{
         target.replaceChildren();
@@ -6940,7 +6858,7 @@
         folder.nodes.forEach(node=>content.append(node));
         page.append(backbar,heading,content);
         target.append(page);
-        scrollToContentStart(page);
+        scrollToPageTop();
       };
       renderAnalysisLanding();
     }catch(error){
@@ -7220,12 +7138,12 @@ function openExtraMethodGroup(key){
  });
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title}]);
- scrollToContentStart(byId("methodCategoryScreen"));
+ scrollToPageTop();
 }
 function closeExtraMethodGroup(){
  byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=true;byId("diagnosticsMethodsDropdown").hidden=false;
  savePsyspaceRoute({page:"diagnostics",view:"methods"});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
- scrollToContentStart(byId("diagnosticsMethodsDropdown"));
+ scrollToPageTop();
 }
 function openExtraMethodDetail(key){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item||!psyspaceMethodIsVisible(key))return;
@@ -7248,14 +7166,14 @@ function openExtraMethodDetail(key){
  byId("methodTestCreated").replaceChildren();
  savePsyspaceRoute({page:"diagnostics",view:"method-detail",category:psyspaceSelectedExtraGroup,method:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodDetail},{label:item[1]}]);
- scrollToContentStart(byId("methodDetailScreen"));
+ scrollToPageTop();
 }
 function closeExtraMethodDetail(){
  byId("methodDetailScreen").hidden=true;byId("methodCategoryScreen").hidden=false;
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:psyspaceSelectedExtraGroup});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.title||"Методики"}]);
- scrollToContentStart(byId("methodCategoryScreen"));
+ scrollToPageTop();
 }
 async function createExtraMethodTest(event){
  event.preventDefault();if(!hasPermission("diagnostics.manage")||!psyspaceSelectedExtraMethod)return;
@@ -7330,7 +7248,7 @@ function openExtraMethodResultsScreen(classId,item,data){
   {label:item.title||"Тестирование"},
   {label:"Результаты"}
  ]);
- scrollToContentStart(screen);
+ scrollToPageTop();
 }
 function renderExtraMethodResultsLanding(classId,item,data){
  const target=byId("methodTestResultsContent");target.replaceChildren();
@@ -7361,7 +7279,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
   const h=document.createElement("h3");h.textContent=title;
   const p=document.createElement("p");p.textContent=description;heading.append(h,p);
   const body=document.createElement("div");body.className="sociometry-result-section-content";
-  page.append(backbar,heading,body);target.append(page);render(body);scrollToContentStart(page);
+  page.append(backbar,heading,body);target.append(page);render(body);scrollToPageTop();
  };
  const heading=document.createElement("div");heading.className="sociometry-results-heading";
  const title=document.createElement("h3");title.textContent="Результаты: "+(data.session?.title||item.title||"Тестирование");
@@ -7527,16 +7445,16 @@ async function openExtraMethodResult(classId,item){
    },"danger");
   }
   const intro=document.createElement("p");intro.className="data-status";intro.textContent="Откройте папку результатов, чтобы посмотреть участие класса, сводку ответов и индивидуальные ответы.";wrap.append(intro);
-  scrollToContentStart(detail);
+  scrollToPageTop();
  }catch(e){alert("Не удалось открыть карточку тестирования.");}
 }
-byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));});
-byId("backFromMethodTestResults").addEventListener("click",()=>{const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}scrollToContentStart(byId("methodTestResultDetail"));});
+byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToPageTop();});
+byId("backFromMethodTestResults").addEventListener("click",()=>{const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}scrollToPageTop();});
 byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
 byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
 byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
 byId("openAdditionalMethodResults").addEventListener("click",async()=>{
- await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
+ await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToPageTop();
 });
 byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});});
 // Наполняем каталог методик при запуске приложения, а не только при переходе по папкам.
