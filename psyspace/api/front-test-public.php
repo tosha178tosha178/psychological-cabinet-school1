@@ -173,12 +173,14 @@ try {
             psyspace_json(['ok' => false, 'error' => 'pin_temporarily_blocked'], 429);
         }
 
-        $stmt = $pdo->prepare('SELECT p.student_id,p.pin_hash FROM front_test_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.front_session_id=:sid AND s.is_active=1 AND h.class_id=:class_id');
+        $stmt = $pdo->prepare('SELECT p.student_id,p.pin_hash,p.recovery_pin_hash FROM front_test_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.front_session_id=:sid AND s.is_active=1 AND h.class_id=:class_id');
         $stmt->execute(['sid' => $sessionId, 'class_id' => (int)$session['class_id']]);
         $studentId = 0;
+        $isRecoveryPin = false;
         foreach ($stmt->fetchAll() as $row) {
             $expected = hash_hmac('sha256', $sessionId . ':' . (int)$row['student_id'] . ':' . $pin, $secret);
             if (hash_equals((string)$row['pin_hash'], $expected)) { $studentId = (int)$row['student_id']; break; }
+            if (!empty($row['recovery_pin_hash']) && hash_equals((string)$row['recovery_pin_hash'], $expected)) { $studentId = (int)$row['student_id']; $isRecoveryPin = true; break; }
         }
         if (!$studentId) {
             $attempts = (int)$connection['pin_attempts'] + 1;
@@ -198,7 +200,7 @@ try {
         $pinRow->execute(['sid' => $sessionId, 'student' => $studentId]);
         $pinData = $pinRow->fetch();
         if (!$pinData || $pinData['used_at']) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
-        if (!empty($pinData['surname_key']) && !empty($pinData['secret_word_hash'])) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'identity_required'],409); }
+        if (!$isRecoveryPin && !empty($pinData['surname_key']) && !empty($pinData['secret_word_hash'])) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'identity_required'],409); }
         // Новый вход по PIN переносит активное подключение на текущее устройство, не затрагивая черновик.
         $pdo->prepare('DELETE FROM front_test_connections WHERE front_session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sessionId,'student'=>$studentId,'id'=>(int)$connection['id']]);
         $pdo->prepare('UPDATE front_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student' => $studentId, 'id' => (int)$connection['id']]);
@@ -208,7 +210,7 @@ try {
         $identityStmt = $pdo->prepare('SELECT surname_key,secret_word_hash FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student LIMIT 1');
         $identityStmt->execute(['sid'=>$sessionId,'student'=>$studentId]);
         $identity = $identityStmt->fetch() ?: [];
-        psyspace_json(['ok' => true, 'student_id' => $studentId, 'needs_identity' => empty($identity['surname_key']) || empty($identity['secret_word_hash']), 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId), 'progress' => front_public_progress($pdo,$sessionId,$studentId)]);
+        psyspace_json(['ok' => true, 'student_id' => $studentId, 'needs_identity' => !$isRecoveryPin && (empty($identity['surname_key']) || empty($identity['secret_word_hash']), 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId), 'progress' => front_public_progress($pdo,$sessionId,$studentId)]);
     }
 
     if ($action === 'register_identity') {
