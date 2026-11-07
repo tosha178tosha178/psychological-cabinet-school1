@@ -50,7 +50,9 @@ try {
             $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
             $session = $stmt->fetch();
             if (!$session) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
-            if (($user['role'] ?? '') === 'class_teacher' && $session['status'] !== 'closed') psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+            // Классный руководитель может просматривать карточку активного комплекса,
+            // но не получает публичный токен и не может выполнять управляющие действия.
+            if (($user['role'] ?? '') === 'class_teacher') $session['public_token'] = null;
             $methods = $pdo->prepare('SELECT fm.method_key,fm.method_session_id,fm.sort_order,ss.title,ss.status AS method_status,(SELECT COUNT(*) FROM sociometry_responses sr WHERE sr.session_id=fm.method_session_id) AS response_count FROM front_test_methods fm LEFT JOIN sociometry_sessions ss ON ss.id=fm.method_session_id WHERE fm.front_session_id=:id ORDER BY fm.sort_order');
             $methods->execute(['id'=>(int)$sessionId]);
             $total = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
@@ -62,7 +64,7 @@ try {
         $stmt = $pdo->prepare('SELECT f.id,f.title,f.status,f.created_at,f.closed_at,f.expires_at,COUNT(DISTINCT fm.id) AS methods_count,(SELECT COUNT(*) FROM front_test_connections fc WHERE fc.front_session_id=f.id AND fc.completed_at IS NOT NULL) AS completed_students,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=f.class_id) AS students_total FROM front_test_sessions f LEFT JOIN front_test_methods fm ON fm.front_session_id=f.id WHERE f.class_id=:class_id GROUP BY f.id ORDER BY f.id DESC');
         $stmt->execute(['class_id'=>(int)$classId]);
         $sessions = $stmt->fetchAll();
-        if (($user['role'] ?? '') === 'class_teacher') $sessions = array_values(array_filter($sessions, static fn($s) => $s['status'] === 'closed'));
+        // Для классного руководителя доступны и активные, и завершённые комплексы.
         psyspace_json(['ok'=>true,'sessions'=>$sessions]);
     }
 
