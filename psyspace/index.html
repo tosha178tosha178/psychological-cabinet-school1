@@ -1898,6 +1898,22 @@
     });
   }
 
+  // После любого возврата кнопкой «Назад» повторно подгоняем экран
+  // под самую нижнюю видимую кнопку навигации уже после смены содержимого.
+  document.addEventListener("click",event=>{
+    const clickedButton=event.target.closest?.(".folder-backbar .secondary-btn");
+    if(!clickedButton)return;
+    window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+      const activePage=document.querySelector(".page-view.active");
+      if(!activePage)return;
+      const visibleBackButtons=Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
+        .filter(button=>button.getClientRects().length>0);
+      scrollToContentStart(visibleBackButtons.length
+        ? visibleBackButtons[visibleBackButtons.length-1]
+        : activePage);
+    }));
+  });
+
   function showPage(name) {
     if (!pageNames[name]) return;
     if (name === "audit" && !hasPermission("audit.view")) return;
