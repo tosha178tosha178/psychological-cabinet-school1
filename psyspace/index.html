@@ -6356,3 +6356,188 @@ function renderExtraMethodResultsLanding(classId,item,data){
   backbar.append(back,context);
   const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
   const h=document.createElement("h3");h.textContent=title;
+  const p=document.createElement("p");p.textContent=description;heading.append(h,p);
+  const body=document.createElement("div");body.className="sociometry-result-section-content";
+  page.append(backbar,heading,body);target.append(page);render(body);scrollToContentStart(page);
+ };
+ const heading=document.createElement("div");heading.className="sociometry-results-heading";
+ const title=document.createElement("h3");title.textContent="Результаты: "+(data.session?.title||item.title||"Тестирование");
+ const summary=document.createElement("p");summary.textContent="Ответили: "+answered+" из "+total+" учащихся";heading.append(title,summary);
+ const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
+ refresh.addEventListener("click",async()=>{await openExtraMethodResult(classId,item);});
+ toolbar.append(refresh);
+ const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+ grid.append(
+  makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",content=>{
+    const stat=document.createElement("div");stat.className="sociometry-result-stat";
+    const value=document.createElement("strong");value.textContent=answered+" / "+total;
+    const caption=document.createElement("span");caption.textContent="Учащихся завершили тестирование";stat.append(value,caption);content.append(stat);
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    if(!roster.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Список учащихся для этого класса не найден.";list.append(empty);}
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.textContent=String(student.display_name||"Ученик");
+     const done=student.responded===1||student.responded==="1";
+     const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Ответ отправлен":"Ожидает прохождения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }),
+  makeFolder("📊","Сводка ответов","Распределение ответов по каждому утверждению",questions.length,"вопросов",()=>{
+   openSection("Сводка ответов","Распределение вариантов ответов по каждому утверждению анкеты.",content=>{
+    questions.forEach(question=>{
+     const card=document.createElement("article");card.className="sociometry-result-summary-card";
+     const h=document.createElement("h4");h.textContent=question.text||"Вопрос";card.append(h);
+     const counts=[0,0,0,0];
+     responses.forEach(response=>{const value=Number(response.answers?.[question.id]);if(Number.isInteger(value)&&value>=0&&value<=3)counts[value]++;});
+     const list=document.createElement("div");list.className="sociometry-result-summary-list";
+     ["Никогда","Редко","Часто","Почти всегда"].forEach((label,index)=>{
+      const row=document.createElement("div");row.className="sociometry-result-summary-row";
+      const name=document.createElement("span");name.textContent=label;
+      const count=document.createElement("strong");count.textContent=counts[index]+" ("+(answered?Math.round(counts[index]/answered*100):0)+"%)";
+      row.append(name,count);list.append(row);
+     });card.append(list);content.append(card);
+    });
+    if(!questions.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Вопросы методики не найдены.";content.append(empty);}
+   });
+  }),
+  makeFolder("📝","Индивидуальные ответы","Ответы каждого участника по всем утверждениям",responses.length,"участников",()=>{
+   openSection("Индивидуальные ответы","Ответы учащихся по каждому утверждению выбранного тестирования.",content=>{
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Ответов пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";
+    responses.forEach(response=>{
+     const card=document.createElement("article");card.className="sociometry-result-individual-card";
+     const name=document.createElement("h4");name.textContent=String(response.display_name||"Ученик");card.append(name);
+     questions.forEach(question=>{
+      const row=document.createElement("div");row.className="sociometry-result-answer-row";
+      const label=document.createElement("span");label.textContent=question.text||"Вопрос";
+      const raw=Number(response.answers?.[question.id]);
+      const value=document.createElement("strong");value.textContent=Number.isInteger(raw)&&raw>=0&&raw<=3?["Никогда","Редко","Часто","Почти всегда"][raw]:"Нет ответа";
+      row.append(label,value);card.append(row);
+     });list.append(card);
+    });content.append(list);
+   });
+  })
+ );
+ target.append(heading);
+ if(data.session?.status==="open"){const note=document.createElement("p");note.className="data-status sociometry-results-live-note";note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";target.append(note);}
+ target.append(toolbar,grid);
+}
+async function copyMethodTestLink(classId,sessionId){
+ if(!confirm("Выпустить новую ссылку? Старая ссылка и текущие подключения перестанут работать. Уже отправленные ответы сохранятся, а подключение класса начнётся заново."))return;
+ try{
+  const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"rotate_token"})});
+  const link=new URL("method-test.html",location.href);link.searchParams.set("token",data.token);
+  try{await navigator.clipboard.writeText(link.href);alert("Новая ссылка скопирована. Предыдущая ссылка больше не действует.");}
+  catch(clipboardError){prompt("Скопируйте новую ссылку для учеников. Предыдущая ссылка больше не действует:",link.href);}
+  const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
+  psyspaceMethodSessionCache=all;
+  const latest=all.find(x=>Number(x.id)===Number(sessionId));
+  if(latest)await openExtraMethodResult(classId,latest);
+ }catch(error){
+  alert(error.message==="session_unavailable"?"Тестирование закрыто или срок его действия истёк.":"Не удалось выпустить новую ссылку. Проверьте разрешения и повторите попытку.");
+ }
+}
+async function openExtraMethodResult(classId,item){
+ try{
+  const d=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
+  const detail=byId("methodTestResultDetail"),list=byId("methodTestSessions"),overview=byId("methodTestResultOverview"),actions=byId("methodTestResultActions"),wrap=byId("methodTestResultContent");
+  list.hidden=true;detail.hidden=false;overview.replaceChildren();actions.replaceChildren();wrap.replaceChildren();
+  const session=Object.assign({},item,d.session||{}),active=session.status==="open";
+  byId("methodTestResultTitle").textContent=session.title||"Тестирование";
+  byId("methodTestResultStatus").textContent=active?"● Тестирование в работе":"✓ Тестирование завершено";
+  byId("methodTestResultStatus").className="muted-tag "+(active?"sociometry-status-active":"sociometry-status-complete");
+  const answered=Number(item.response_count)||0,total=Number(item.students_total)||0,percent=total?Math.min(100,Math.round(answered/total*100)):0;
+  const stats=[
+   ["🟢 Начало",formatSociometryStartDate(item.created_at),"Дата и время запуска тестирования","is-start"],
+   [active?"⏳ Завершение":"🏁 Завершение",active?"Ещё идёт":formatSociometryCompletionDate(item.closed_at),active?"Сбор ответов продолжается":(item.closed_at?"Дата и время закрытия тестирования":"Для старых тестирований дата закрытия не записывалась"),active?"is-pending":"is-end"]
+  ];
+  stats.forEach(x=>{
+   const card=document.createElement("div");card.className="sociometry-overview-card "+x[3];
+   const label=document.createElement("span");label.className="sociometry-overview-label";label.textContent=x[0];
+   const value=document.createElement("strong");value.className="sociometry-overview-value";value.textContent=x[1];
+   const note=document.createElement("small");note.className="sociometry-overview-note";note.textContent=x[2];card.append(label,value,note);overview.append(card);
+  });
+  const progressCard=document.createElement("div");progressCard.className="sociometry-overview-card is-progress";
+  const progressLabel=document.createElement("span");progressLabel.className="sociometry-overview-label";progressLabel.textContent="👥 Участие учащихся";
+  const progressValue=document.createElement("strong");progressValue.className="sociometry-overview-value";progressValue.textContent=answered+" / "+total;
+  const progressNote=document.createElement("small");progressNote.className="sociometry-overview-note";progressNote.textContent=percent+"% класса прошли тестирование";
+  const track=document.createElement("div");track.className="sociometry-overview-track";track.setAttribute("role","progressbar");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax","100");track.setAttribute("aria-valuenow",String(percent));
+  const fill=document.createElement("div");fill.className="sociometry-overview-fill";fill.style.width=percent+"%";track.append(fill);
+  progressCard.append(progressLabel,progressValue,progressNote,track);overview.append(progressCard);
+  actions.className="sociometry-actions-layout";
+  const groups={};
+  const getGroup=(key,titleText,subtitle)=>{
+   if(groups[key])return groups[key];
+   const group=document.createElement("section");group.className="sociometry-action-group";
+   const head=document.createElement("div");head.className="sociometry-action-group-head";
+   const h=document.createElement("h4");h.textContent=titleText;
+   const p=document.createElement("p");p.textContent=subtitle;head.append(h,p);
+   const grid=document.createElement("div");grid.className="sociometry-action-grid";group.append(head,grid);actions.append(group);groups[key]=grid;return grid;
+  };
+  const addAction=(groupKey,groupTitle,groupSubtitle,icon,label,description,handler,kind="")=>{
+   const grid=getGroup(groupKey,groupTitle,groupSubtitle);
+   const button=document.createElement("button");button.type="button";button.className="sociometry-action-card"+(kind==="danger"?" is-danger":"");
+   const symbol=document.createElement("span");symbol.className="sociometry-action-icon";symbol.textContent=icon;
+   const copy=document.createElement("span");copy.className="sociometry-action-copy";
+   const strong=document.createElement("strong");strong.textContent=label;
+   const small=document.createElement("small");small.textContent=description;copy.append(strong,small);
+   const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
+   button.append(symbol,copy,arrow);button.addEventListener("click",handler);grid.append(button);
+  };
+  const canManage=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
+  if(!active||canManage||psyspaceCurrentUser?.role==="class_teacher"){
+   addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>openExtraMethodResultsScreen(classId,item,d));
+  }
+  if(psyspaceCurrentUser?.role==="admin"){
+   addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
+  }
+  if(active&&canManage){
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
+   if(item.public_token && Number(item.connections_open)===1){
+    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>{
+     const link=new URL("method-test.html",location.href);link.searchParams.set("token",item.public_token);
+     openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
+    });
+   }else if(item.public_token){
+    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Снова открыть QR-код","Возобновить приём ответов по ссылке",async()=>{
+     try{
+      await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
+      const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
+      psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
+      await openExtraMethodResult(classId,latest);
+      const link=new URL("method-test.html",location.href);link.searchParams.set("token",latest.public_token||item.public_token);
+      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
+     }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
+    });
+   }
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copyMethodTestLink(classId,Number(item.id)));
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
+    if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
+    try{
+     await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});
+     await loadExtraMethodResults();
+     const latest=psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(item.id));if(latest)await openExtraMethodResult(classId,latest);
+    }catch(e){alert("Не удалось завершить тестирование.");}
+   },"danger");
+  }
+  const intro=document.createElement("p");intro.className="data-status";intro.textContent="Откройте папку результатов, чтобы посмотреть участие класса, сводку ответов и индивидуальные ответы.";wrap.append(intro);
+  scrollToContentStart(detail);
+ }catch(e){alert("Не удалось открыть карточку тестирования.");}
+}
+byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));});
+byId("backFromMethodTestResults").addEventListener("click",()=>{const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}scrollToContentStart(byId("methodTestResultDetail"));});
+byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
+byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
+byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
+byId("openAdditionalMethodResults").addEventListener("click",async()=>{
+ await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
+});
+byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});});
+// Наполняем каталог методик при запуске приложения, а не только при переходе по папкам.
+renderExtraMethodCategories();
+activatePsyspaceHistoryGuard();
+  initializePsyspaceAuth();
+</script>
