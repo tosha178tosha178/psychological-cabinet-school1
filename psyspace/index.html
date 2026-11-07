@@ -1713,7 +1713,7 @@
             <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
           </div>
           <div class="classes-grid" id="diagnosticsMethodFolders">
-            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button" hidden>
+            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
             </button>
           </div>
@@ -5584,6 +5584,8 @@ byId("openAdditionalMethodResults").addEventListener("click",async()=>{
  await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
 });
 byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});});
+// Наполняем каталог методик при запуске приложения, а не только при переходе по папкам.
+renderExtraMethodCategories();
 activatePsyspaceHistoryGuard();
   initializePsyspaceAuth();
 </script>
