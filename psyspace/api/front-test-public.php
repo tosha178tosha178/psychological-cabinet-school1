@@ -111,11 +111,11 @@ try {
                 // остаются привязаны к student_id в таблицах ответов/прогресса.
                 if (!empty($known['completed_at'])) {
                     $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
-                    psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>true]);
+                    psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>true,'connections_open'=>(bool)$session['connections_open']]);
                 }
                 $pdo->prepare('UPDATE front_test_connections SET student_id=NULL,last_seen_at=NOW(),pin_attempts=0,blocked_until=NULL WHERE id=:id')
                     ->execute(['id' => (int)$known['id']]);
-                psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>false]);
+                psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>false,'connections_open'=>(bool)$session['connections_open']]);
             }
         }
         // Закрытие подключения запрещает автоматический вход без PIN,
@@ -221,6 +221,7 @@ try {
         $first = mb_substr($surname,0,1,'UTF-8');
         $surname = mb_strtoupper($first,'UTF-8').mb_substr($surname,1,null,'UTF-8');
         $surnameKey = mb_strtolower($surname,'UTF-8');
+        $secretWord = mb_strtolower($secretWord,'UTF-8');
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
         if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
         $studentId = (int)$connection['student_id'];
@@ -245,6 +246,7 @@ try {
         }
         $surname = mb_strtoupper(mb_substr($surname,0,1,'UTF-8'),'UTF-8').mb_substr($surname,1,null,'UTF-8');
         $surnameKey = mb_strtolower($surname,'UTF-8');
+        $secretWord = mb_strtolower($secretWord,'UTF-8');
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
         if (!$connection) psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
         if (!empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'already_identified'],409);
