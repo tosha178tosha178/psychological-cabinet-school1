@@ -78,11 +78,16 @@ try{
  if($action==='get_pins'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
   $secret=method_admin_secret();$q=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');$q->execute(['cid'=>(int)$session['class_id']]);
-  $find=$pdo->prepare('SELECT pin_ciphertext,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$insert=$pdo->prepare('INSERT INTO method_test_pins(session_id,student_id,pin_hash,pin_ciphertext) VALUES(:sid,:student,:hash,:cipher)');$items=[];
+  $find=$pdo->prepare('SELECT pin_ciphertext,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$insert=$pdo->prepare('INSERT INTO method_test_pins(session_id,student_id,pin_hash,pin_ciphertext) VALUES(:sid,:student,:hash,:cipher)');
+  $recoveryFind=$pdo->prepare('SELECT recovery_pin_ciphertext FROM method_test_pins WHERE session_id=:sid AND student_id=:student');
+  $recoverySave=$pdo->prepare('UPDATE method_test_pins SET recovery_pin_hash=:hash,recovery_pin_ciphertext=:cipher WHERE session_id=:sid AND student_id=:student');$items=[];
   foreach($q->fetchAll() as $student){$sid=(int)$student['id'];$find->execute(['sid'=>(int)$sessionId,'student'=>$sid]);$old=$find->fetch();
    if($old){$pin=method_admin_decrypt_pin((string)$old['pin_ciphertext'],$secret);$used=(bool)$old['used_at'];}
    else{$pin=(string)random_int(10000000,99999999);$hash=hash_hmac('sha256',(int)$sessionId.':'.$sid.':'.$pin,$secret);$insert->execute(['sid'=>(int)$sessionId,'student'=>$sid,'hash'=>$hash,'cipher'=>method_admin_encrypt_pin($pin,$secret)]);$used=false;}
-   $items[]=['student_id'=>$sid,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>$used];
+   $recoveryFind->execute(['sid'=>(int)$sessionId,'student'=>$sid]);$recoveryRow=$recoveryFind->fetch();
+   if($recoveryRow&&!empty($recoveryRow['recovery_pin_ciphertext']))$recoveryPin=method_admin_decrypt_pin((string)$recoveryRow['recovery_pin_ciphertext'],$secret);
+   else{$recoveryPin=(string)random_int(10000000,99999999);$recoveryHash=hash_hmac('sha256',(int)$sessionId.':'.$sid.':'.$recoveryPin,$secret);$recoverySave->execute(['hash'=>$recoveryHash,'cipher'=>method_admin_encrypt_pin($recoveryPin,$secret),'sid'=>(int)$sessionId,'student'=>$sid]);}
+   $items[]=['student_id'=>$sid,'display_name'=>$student['display_name'],'pin'=>$pin,'recovery_pin'=>$recoveryPin,'used'=>$used];
   }
   psyspace_audit($pdo,$user,'method_test.session.pins.view','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true,'pins'=>$items]);
  }
