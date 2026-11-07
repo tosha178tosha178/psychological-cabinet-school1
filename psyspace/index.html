@@ -450,6 +450,23 @@
     .socio-analysis .socio-mutual-group.is-negative .socio-mutual-link{background:linear-gradient(90deg,#d48b7e,#bd6658)}
     .socio-analysis .socio-mutual-group.is-negative .socio-mutual-link-dot{background:#bd6658}
     .socio-analysis .socio-mutual-empty{padding:22px;text-align:center;border:1px dashed #cadbd0;border-radius:13px;color:var(--muted);font-size:12px;background:#fbfdfb}
+    .socio-analysis .socio-sociogram-legends{display:grid;gap:10px;margin:14px 0}
+    .socio-analysis .socio-sociogram-legend-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px}
+    .socio-analysis .socio-sociogram-legend-title{font-size:11px;color:#52665a;margin-right:3px}
+    .socio-analysis .socio-sociogram-legend-item{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#52665a;white-space:nowrap}
+    .socio-analysis .socio-sociogram-status-mark{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 4px #8882}
+    .socio-analysis .socio-sociogram-gender-mark{width:14px;height:14px;border-radius:50%;border:2px solid}
+    .socio-analysis .socio-sociogram-gender-mark.boy{background:#edf5ff;border-color:#7ca7d6}
+    .socio-analysis .socio-sociogram-gender-mark.girl{background:#fff0f5;border-color:#d98ca8}
+    .socio-analysis .socio-sociogram-gender-mark.unknown{background:#f2f4f2;border-color:#aab4ad}
+    .socio-analysis .socio-sociogram-edge-mark{display:inline-block;width:25px;height:0;border-top:3px solid var(--legend-color);border-radius:4px}
+    .socio-analysis .socio-sociogram-edge-mark.dashed{border-top-style:dashed}
+    .socio-analysis .socio-sociogram-scroll{width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
+    .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
+    .socio-analysis .socio-sociogram-node{cursor:default}
+    .socio-analysis .socio-sociogram-node text{pointer-events:none}
+    @media(max-width:600px){.socio-analysis .socio-sociogram-scroll svg{min-width:920px;max-height:none}.socio-analysis .socio-sociogram-legend-row{gap:8px 12px}}
+
     @media(max-width:600px){.socio-analysis .socio-mutual-summary{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair-grid{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair{justify-content:center}}
     .socio-analysis .socio-status-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .socio-analysis .socio-status-category{min-width:0;border:1px solid #e0eae3;border-radius:14px;padding:14px;background:#fbfdfb}
@@ -4527,7 +4544,7 @@
         {key:"birthday_negative",label:"Не пригласили бы на день рождения",kind:"negative",context:"Личное общение"}
       ];
       const qKeys=questions.map(q=>q.key);
-      const students=roster.map(s=>({id:Number(s.id),name:String(s.display_name||"Ученик"),responded:s.responded===1||s.responded==="1"}));
+      const students=roster.map(s=>({id:Number(s.id),name:String(s.display_name||"Ученик"),gender:String(s.gender||"Не указан"),responded:s.responded===1||s.responded==="1"}));
       const byId=new Map(students.map(s=>[s.id,s]));
       responses.forEach(r=>{const id=Number(r.student_id);if(!byId.has(id)){const s={id,name:String(r.display_name||"Ученик"),responded:true};students.push(s);byId.set(id,s);}else byId.get(id).responded=true;});
       const incoming={}; qKeys.forEach(k=>incoming[k]=new Map(students.map(s=>[s.id,0])));
@@ -4686,79 +4703,139 @@
         if(m.good==="low")return m.value<=20?{label:"Низкий уровень признака",tone:"high"}:m.value<=35?{label:"Умеренный уровень",tone:"low"}:{label:"Повышенный уровень",tone:"none"};
         return m.value>=(m.label==="Положительная направленность"?60:m.label==="Взаимность симпатий"?40:m.label==="Социальная включённость"?80:70)?{label:"Выраженный показатель",tone:"high"}:m.value>=(m.label==="Положительная направленность"?45:m.label==="Взаимность симпатий"?25:m.label==="Социальная включённость"?60:40)?{label:"Умеренный показатель",tone:"low"}:{label:"Низкий показатель",tone:"none"};
       };
-      const climatePanel=section("Психологический климат класса","Социометрические признаки межличностного климата по четырём вопросам. Пять индексов Психологический кабинет МБОУ СОШ 1 являются авторскими описательными показателями и не заменяют отдельную диагностику субъективного комфорта, безопасности и доверия.");
-      const climateIntro=document.createElement("div");climateIntro.className="socio-callout";
-      climateIntro.textContent="Расчёт выполнен по "+answered+" ответившим учащимся. Проценты показывают долю участников или выборов, а не оценку психологического благополучия каждого ребёнка.";
-      climatePanel.append(climateIntro);
-      const climateCards=document.createElement("div");climateCards.className="socio-hero socio-climate-hero";
-      climateMetrics.forEach(m=>{
-        const card=document.createElement("div");card.className="socio-metric";
-        const strong=document.createElement("strong");strong.textContent=m.value+"%";
-        const label=document.createElement("span");label.textContent=m.label;
-        const desc=document.createElement("span");desc.textContent=m.description;desc.style.fontSize="11px";desc.style.lineHeight="1.45";
-        card.append(strong,label,desc);climateCards.append(card);
+
+      const sociogramPanel=section("Климат класса и микрогруппы","Единая схема взаимных отношений всего класса. Каждый учащийся показан один раз; микрогруппы образованы по взаимным положительным выборам.");
+      const legendWrap=document.createElement("div");legendWrap.className="socio-sociogram-legends";
+      const genderLegend=document.createElement("div");genderLegend.className="socio-sociogram-legend-row";
+      addText(genderLegend,"strong","Пол учащихся:","socio-sociogram-legend-title");
+      [["boy","Мальчики"],["girl","Девочки"],["unknown","Не указан"]].forEach(([kind,label])=>{
+        const item=document.createElement("span");item.className="socio-sociogram-legend-item";
+        const mark=document.createElement("i");mark.className="socio-sociogram-gender-mark "+kind;
+        item.append(mark,document.createTextNode(label));genderLegend.append(item);
       });
-      climatePanel.append(climateCards);
-      const climateBars=document.createElement("div");climateBars.className="socio-bar-list";climateBars.style.marginTop="16px";
-      climateMetrics.forEach(m=>{
-        const row=document.createElement("div");row.className="socio-bar-item";
-        const name=document.createElement("span");name.className="socio-bar-name";name.textContent=m.label;
-        const track=document.createElement("div");track.className="socio-track";
-        const fill=document.createElement("div");fill.className="socio-fill";fill.style.width=m.value+"%";fill.style.background=m.good==="low"?"#c17b70":"#39885e";track.append(fill);
-        const value=document.createElement("span");value.className="socio-bar-value";value.textContent=m.value+"%";
-        row.append(name,track,value);climateBars.append(row);
+      const statusLegend=document.createElement("div");statusLegend.className="socio-sociogram-legend-row";
+      addText(statusLegend,"strong","Цветной ореол — статус:","socio-sociogram-legend-title");
+      [["Звёзды","#23865d"],["Предпочитаемые","#4388c7"],["Принятые","#d5a02b"],["Низкая частота","#e18a43"],["Нет положительных выборов","#929b96"]].forEach(([label,color])=>{
+        const item=document.createElement("span");item.className="socio-sociogram-legend-item";
+        const mark=document.createElement("i");mark.className="socio-sociogram-status-mark";mark.style.background=color;
+        item.append(mark,document.createTextNode(label));statusLegend.append(item);
       });
-      climatePanel.append(climateBars);
-      const differentiation=document.createElement("div");differentiation.className="socio-callout";differentiation.style.marginTop="14px";
-      differentiation.textContent="Социальная дифференциация: выявлено "+mutualGroups.length+" объединений из двух и более учащихся по взаимным положительным связям; крупнейшее объединение включает "+largestComponent+" из "+answered+" ответивших ("+groupIntegration+"%). Взаимные отрицательные пары: "+(mutualPairs.seat_negative+mutualPairs.birthday_negative)+".";
-      climatePanel.append(differentiation);
-      const tensionCount=mutualPairs.seat_negative+mutualPairs.birthday_negative;
-      const positiveBand=climateBand(climateMetrics[0]), reciprocityBand=climateBand(climateMetrics[1]), rejectionBand=climateBand(climateMetrics[2]), inclusionBand=climateBand(climateMetrics[3]), integrationBand=climateBand(climateMetrics[4]);
-      let climateTitle,climateText;
-      if(rejectionIndex>35||tensionCount>=Math.max(2,Math.ceil(answered*0.15))){
-        climateTitle="Социометрические признаки межличностной напряжённости";
-        climateText="В ответах заметна распространённость отрицательных выборов и/или взаимных отрицательных пар. Это основание внимательнее изучить отдельные взаимодействия, но не доказательство конфликта или травли.";
-      }else if(inclusionIndex<60||groupIntegration<40){
-        climateTitle="Признаки социальной разобщённости";
-        climateText="По взаимным положительным связям не все ответившие включены в крупнейшее объединение либо часть учащихся не получает положительных выборов. Следует изучить доступность контактов и взаимодействие между группами.";
-      }else if(positiveDirection>=60&&reciprocity>=40&&rejectionIndex<=20&&inclusionIndex>=80&&groupIntegration>=70){
-        climateTitle="Преимущественно благоприятная структура межличностных отношений";
-        climateText="Преобладают положительные выборы, заметна их взаимность, большинство ответивших получают положительные выборы и включены в связанную сеть. Это благоприятные социометрические признаки, но не полная оценка психологического климата.";
-      }else{
-        climateTitle="Неоднородная структура межличностных отношений";
-        climateText="Показатели сочетают благоприятные и требующие внимания особенности. Возможны различия между микрогруппами и отдельными учащимися; полезно дополнить социометрию наблюдением и анонимной анкетой.";
+      const edgeLegend=document.createElement("div");edgeLegend.className="socio-sociogram-legend-row";
+      addText(edgeLegend,"strong","Взаимные связи:","socio-sociogram-legend-title");
+      [
+        ["Парта — положительная","#299765","solid"],["День рождения — положительная","#4388c7","solid"],
+        ["Парта — отрицательная","#d66b5e","dashed"],["День рождения — отрицательная","#9a72b8","dashed"]
+      ].forEach(([label,color,kind])=>{
+        const item=document.createElement("span");item.className="socio-sociogram-legend-item";
+        const mark=document.createElement("i");mark.className="socio-sociogram-edge-mark "+kind;mark.style.setProperty("--legend-color",color);
+        item.append(mark,document.createTextNode(label));edgeLegend.append(item);
+      });
+      legendWrap.append(genderLegend,statusLegend,edgeLegend);
+      const sociogramScroll=document.createElement("div");sociogramScroll.className="socio-sociogram-scroll";
+      const svgNS="http://www.w3.org/2000/svg",svg=document.createElementNS(svgNS,"svg");
+      const svgW=1400,svgH=1000,centerX=700,centerY=500;
+      svg.setAttribute("viewBox","0 0 "+svgW+" "+svgH);svg.setAttribute("role","img");
+      svg.setAttribute("aria-label","Схема микрогрупп и взаимных социометрических связей класса");
+      const svgEl=(tag,attrs={})=>{
+        const el=document.createElementNS(svgNS,tag);
+        Object.entries(attrs).forEach(([key,value])=>el.setAttribute(key,String(value)));
+        return el;
+      };
+      const positions=new Map();
+      const positiveDegree=new Map(students.map(st=>[st.id,mutualAdj.get(st.id)?.size||0]));
+      const knownInGroups=new Set(mutualGroups.flat());
+      const isolatedStudents=students.filter(st=>!knownInGroups.has(st.id));
+      const statusInfo=st=>{
+        const p=positiveTotal(st.id);
+        if(p>posMean+posSd&&p>posMean)return {label:"Звёзды",color:"#23865d"};
+        if(p>posMean)return {label:"Предпочитаемые",color:"#4388c7"};
+        if(p>0&&statusFor(st).className==="low")return {label:"Низкая частота положительных выборов",color:"#e18a43"};
+        if(p>0)return {label:"Принятые",color:"#d5a02b"};
+        return {label:"Нет полученных положительных выборов",color:"#929b96"};
+      };
+      const orderedGroups=mutualGroups.slice().sort((a,b)=>b.length-a.length);
+      const groupOrbit=orderedGroups.length>5?365:310;
+      orderedGroups.forEach((ids,index)=>{
+        let gx=centerX,gy=centerY;
+        if(index>0){
+          const angle=-Math.PI/2+(index-1)*Math.PI*2/Math.max(1,orderedGroups.length-1);
+          gx=centerX+Math.cos(angle)*groupOrbit;gy=centerY+Math.sin(angle)*groupOrbit*.72;
+        }
+        const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
+        const leader=members[0];
+        if(leader)positions.set(leader.id,{x:gx,y:gy});
+        const others=members.slice(1),ringRadius=Math.max(100,Math.min(205,52*Math.sqrt(members.length)+48));
+        others.forEach((st,j)=>{
+          const angle=-Math.PI/2+j*Math.PI*2/Math.max(1,others.length);
+          positions.set(st.id,{x:gx+Math.cos(angle)*ringRadius,y:gy+Math.sin(angle)*ringRadius});
+        });
+      });
+      isolatedStudents.forEach((st,index)=>{
+        const angle=-Math.PI/2+index*Math.PI*2/Math.max(1,isolatedStudents.length);
+        const radius=isolatedStudents.length>12?430:405;
+        positions.set(st.id,{x:centerX+Math.cos(angle)*radius,y:centerY+Math.sin(angle)*radius*.76});
+      });
+      const relationColors={
+        seat_positive:{color:"#299765",dash:"",label:"Парта — положительная"},
+        birthday_positive:{color:"#4388c7",dash:"",label:"День рождения — положительная"},
+        seat_negative:{color:"#d66b5e",dash:"9 7",label:"Парта — отрицательная"},
+        birthday_negative:{color:"#9a72b8",dash:"3 7",label:"День рождения — отрицательная"}
+      };
+      const relationGroups=new Map();
+      mutualRelations.forEach(rel=>{
+        const pair=[Math.min(rel.from,rel.to),Math.max(rel.from,rel.to)].join(":");
+        if(!relationGroups.has(pair))relationGroups.set(pair,[]);
+        relationGroups.get(pair).push(rel);
+      });
+      relationGroups.forEach(relations=>{
+        const first=relations[0],a=positions.get(first.from),b=positions.get(first.to);
+        if(!a||!b)return;
+        const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+        relations.forEach((rel,index)=>{
+          const style=relationColors[rel.key]||relationColors.seat_positive;
+          const offset=(index-(relations.length-1)/2)*8;
+          const line=svgEl("line",{x1:a.x+nx*offset,y1:a.y+ny*offset,x2:b.x+nx*offset,y2:b.y+ny*offset,stroke:style.color,"stroke-width":rel.key.includes("negative")?3:4,"stroke-linecap":"round",opacity:.88});
+          if(style.dash)line.setAttribute("stroke-dasharray",style.dash);
+          const title=svgEl("title");title.textContent=(byId.get(rel.from)?.name||"Ученик")+" ↔ "+(byId.get(rel.to)?.name||"Ученик")+" · "+style.label;
+          line.append(title);svg.append(line);
+          [a,b].forEach(point=>svg.append(svgEl("circle",{cx:point.x+nx*offset,cy:point.y+ny*offset,r:3.5,fill:style.color})));
+        });
+      });
+      students.forEach(st=>{
+        const point=positions.get(st.id);if(!point)return;
+        const info=statusInfo(st),gender=String(st.gender||"").trim().toUpperCase();
+        const genderClass=gender==="Ж"?"girl":gender==="М"?"boy":"unknown";
+        const node=svgEl("g",{class:"socio-sociogram-node",transform:"translate("+point.x+" "+point.y+")"});
+        const title=svgEl("title");
+        title.textContent=st.name+" · "+(gender==="Ж"?"Девочка":gender==="М"?"Мальчик":"Пол не указан")+" · "+info.label+" · положительных выборов: "+positiveTotal(st.id)+" · отрицательных: "+negativeTotal(st.id);
+        node.append(title);
+        node.append(svgEl("circle",{r:53,fill:info.color,opacity:.17}));
+        node.append(svgEl("circle",{r:48,fill:"none",stroke:info.color,"stroke-width":5}));
+        if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:57,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
+        const fill=genderClass==="girl"?"#fff0f5":genderClass==="boy"?"#edf5ff":"#f2f4f2";
+        const stroke=genderClass==="girl"?"#d98ca8":genderClass==="boy"?"#7ca7d6":"#aab4ad";
+        node.append(svgEl("circle",{r:41,fill,stroke,"stroke-width":2.5}));
+        const parts=String(st.name||"Ученик").trim().split(/\s+/).filter(Boolean);
+        const label=svgEl("text",{x:0,y:parts.length>1?-3:4,"text-anchor":"middle","font-size":parts.length>1?11:12,"font-weight":750,fill:"#263a30"});
+        const surname=svgEl("tspan",{x:0,dy:0});surname.textContent=parts[0]||"Ученик";label.append(surname);
+        if(parts.length>1){const firstName=svgEl("tspan",{x:0,dy:14});firstName.textContent=parts[1];label.append(firstName);}
+        node.append(label);
+        if(negativeTotal(st.id)>0){
+          const badge=svgEl("g",{transform:"translate(34 -34)"});
+          badge.append(svgEl("circle",{r:11,fill:"#d66b5e",stroke:"#fff","stroke-width":2}));
+          const count=svgEl("text",{x:0,y:4,"text-anchor":"middle","font-size":10,"font-weight":800,fill:"#fff"});count.textContent=String(Math.min(negativeTotal(st.id),99));badge.append(count);node.append(badge);
+        }
+        svg.append(node);
+      });
+      if(!students.length){
+        const empty=svgEl("text",{x:centerX,y:centerY,"text-anchor":"middle","font-size":22,fill:"#75847a"});empty.textContent="Нет данных для построения схемы";svg.append(empty);
       }
-      const climateConclusion=document.createElement("div");climateConclusion.className="socio-group";climateConclusion.style.marginTop="14px";
-      addText(climateConclusion,"strong",climateTitle);
-      addText(climateConclusion,"p",climateText);
-      climatePanel.append(climateConclusion);
-      const recommendations=[];
-      if(rejectionIndex>20||tensionCount>0)recommendations.push("Понаблюдать за ситуациями, в которых возникают отрицательные выборы; не обсуждать их публично и не приписывать детям ярлыки.");
-      if(inclusionIndex<80||noPositive.length)recommendations.push("Продумать безопасные форматы парной и групповой работы, чтобы у детей появлялись дополнительные возможности для позитивного взаимодействия.");
-      if(groupIntegration<70||mutualGroups.length>1)recommendations.push("Планировать совместные задания между микрогруппами, не разрушая уже существующие поддерживающие связи.");
-      if(reciprocity<40)recommendations.push("Наблюдать за взаимностью контактов и поддерживать навыки сотрудничества, обращения за помощью и включения сверстников.");
-      if(!recommendations.length)recommendations.push("Поддерживать сложившиеся позитивные связи и периодически отслеживать динамику отношений в классе.");
-      const recBox=document.createElement("div");recBox.className="socio-group";recBox.style.marginTop="12px";
-      addText(recBox,"strong","Рекомендации психолога");
-      recommendations.forEach(t=>addText(recBox,"p","• "+t));
-      climatePanel.append(recBox);
-      const climateLimits=document.createElement("p");climateLimits.className="socio-subtitle";climateLimits.style.marginTop="12px";
-      climateLimits.textContent="Рабочие ориентиры пилотной версии: положительная направленность — 60% и выше; взаимность — 40% и выше; распространённость отрицательных выборов — до 20%; включённость — 80% и выше; групповая интеграция — 70% и выше. Эти пороги не являются стандартизированными нормами и требуют эмпирической проверки. При малом числе ответов или неполном охвате вывод особенно предварительный.";
-      climatePanel.append(climateLimits);
-      wrap.append(climatePanel);
-      const compare=section("Учебные и личные отношения","Сопоставляем число положительных выборов, полученных в двух разных ситуациях. «Выше среднего» означает выше среднего значения по классу в соответствующем вопросе.");
-      const seatMean=mean(students.map(s=>incoming.seat_positive.get(s.id)||0)), birthdayMean=mean(students.map(s=>incoming.birthday_positive.get(s.id)||0));
-      const compareBuckets=[{label:"Выше среднего в обеих ситуациях",count:0},{label:"Преимущественно учебные предпочтения",count:0},{label:"Преимущественно личные симпатии",count:0},{label:"Ниже среднего в обеих ситуациях",count:0}];
-      students.forEach(s=>{const a=(incoming.seat_positive.get(s.id)||0)>seatMean,b=(incoming.birthday_positive.get(s.id)||0)>birthdayMean;const idx=a&&b?0:a?1:b?2:3;compareBuckets[idx].count++;});
-      const compareColors=["#39885e","#5b91b7","#a58ac2","#d5a044"];const compareList=document.createElement("div");compareList.className="socio-bar-list";
-      compareBuckets.forEach((b,i)=>{const row=document.createElement("div");row.className="socio-bar-item";const name=document.createElement("span");name.className="socio-bar-name";name.textContent=b.label;const track=document.createElement("div");track.className="socio-track";const fill=document.createElement("div");fill.className="socio-fill";fill.style.width=(total?b.count/total*100:0)+"%";fill.style.background=compareColors[i];track.append(fill);const value=document.createElement("span");value.className="socio-bar-value";value.textContent=b.count+" чел.";row.append(name,track,value);compareList.append(row);});
-      compare.append(compareList);wrap.append(compare);
-      const groupsPanel=section("Микрогруппы и взаимные связи","Группы сформированы по цепочкам взаимных положительных выборов в учебной и/или личной ситуации. Это предварительные объединения связей, а не доказательство устойчивой дружеской компании.");
-      const groups=mutualGroups;
-      const groupGrid=document.createElement("div");groupGrid.className="socio-groups";
-      groups.forEach((ids,i)=>{const card=document.createElement("div");card.className="socio-group";const namesLine=ids.map(id=>byId.get(id)?.name||"Ученик").join(", ");addText(card,"strong","Объединение "+(i+1)+" · "+ids.length+" чел.");addText(card,"p",namesLine);groupGrid.append(card);});
-      if(!groups.length)addText(groupGrid,"p","Пока не выявлено объединений из двух и более участников с взаимными положительными выборами.");
-      groupsPanel.append(groupGrid);wrap.append(groupsPanel);
+      sociogramScroll.append(svg);
+      sociogramPanel.append(legendWrap,sociogramScroll);
+      addText(sociogramPanel,"p","В центре каждой микрогруппы расположен участник с наибольшим числом взаимных положительных связей внутри неё. Отдельно размещены учащиеся, не вошедшие в такие группы. Цвет ореола показывает относительный статус по положительным выборам; красная пунктирная окантовка и маленький маркер означают наличие полученных отрицательных выборов. Статусы являются описательными, не диагнозом и не ярлыком.","socio-subtitle");
+      if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся показаны отдельно; взаимные отрицательные связи, если они есть, также отображены.","socio-subtitle");
+      wrap.append(sociogramPanel);
+
       const risk=section("Зоны для дополнительного внимания","Эти признаки помогают выбрать направления для наблюдения и беседы. Они не устанавливают причины отношений и не являются доказательством травли.");
       const riskGrid=document.createElement("div");riskGrid.className="socio-grid";
       const riskCards=[
@@ -4819,7 +4896,7 @@
         {icon:"🌿",title:"Общая картина",description:"Охват класса, основные показатели и распределение социометрических статусов",count:total+" учащихся",nodes:[head,hero,distribution]},
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[mutualPanel]},
-        {icon:"🤝",title:"Климат и микрогруппы",description:"Описательные индексы климата, учебные и личные предпочтения, структура групп",count:climateMetrics.length+" индексов",nodes:[climatePanel,compare,groupsPanel]},
+        {icon:"🤝",title:"Климат и микрогруппы",description:"Единая схема класса: микрогруппы, взаимные связи, пол и социометрические статусы",count:students.length+" учащихся · "+mutualRelations.length+" взаимных связей",nodes:[sociogramPanel]},
         {icon:"🔎",title:"Индивидуальный анализ",description:"Зоны внимания, персональная сводка и предварительное аналитическое резюме",count:students.length+" учащихся",nodes:[risk,tablePanel,conclusion]}
       ];
       const renderAnalysisLanding=()=>{
