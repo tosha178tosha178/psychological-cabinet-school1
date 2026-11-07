@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/diagnostics-delete-functions.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
 }
-
 psyspace_check_same_origin();
 
 try {
@@ -22,93 +22,38 @@ try {
     $input = psyspace_read_json();
     $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
     $section = (string)($input['section'] ?? '');
+    $password = (string)($input['admin_password'] ?? '');
 
-    if (!$classId || $classId < 1 || !in_array($section, ['diagnostics', 'consultations', 'development', 'prevention'], true)) {
+    if (!$classId || $classId < 1 || $section !== 'diagnostics') {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
-
+    psyspace_require_destructive_admin($pdo, $user, $password);
     psyspace_require_class_access($pdo, $user, (int)$classId);
 
-    // These sections currently have folders only; their storage APIs and tables are not implemented yet.
-    if ($section !== 'diagnostics') {
-        psyspace_json(['ok' => false, 'error' => 'section_not_ready'], 409);
-    }
-
-    $countSessions = $pdo->prepare('SELECT COUNT(*) FROM sociometry_sessions WHERE class_id = :class_id');
-    $countSessions->execute(['class_id' => (int)$classId]);
-    $sessionsDeleted = (int)$countSessions->fetchColumn();
-
-    $countResponses = $pdo->prepare(
-        'SELECT COUNT(*)
-         FROM sociometry_responses r
-         INNER JOIN sociometry_sessions s ON s.id = r.session_id
-         WHERE s.class_id = :class_id'
-    );
-    $countResponses->execute(['class_id' => (int)$classId]);
-    $responsesDeleted = (int)$countResponses->fetchColumn();
-
-    $countChoices = $pdo->prepare(
-        'SELECT COUNT(*)
-         FROM sociometry_choices ch
-         INNER JOIN sociometry_responses r ON r.id = ch.response_id
-         INNER JOIN sociometry_sessions s ON s.id = r.session_id
-         WHERE s.class_id = :class_id'
-    );
-    $countChoices->execute(['class_id' => (int)$classId]);
-    $choicesDeleted = (int)$countChoices->fetchColumn();
+    $frontStmt = $pdo->prepare('SELECT id FROM front_test_sessions WHERE class_id = :class_id');
+    $frontStmt->execute(['class_id' => (int)$classId]);
+    $frontIds = array_map('intval', $frontStmt->fetchAll(PDO::FETCH_COLUMN));
+    $sociometryStmt = $pdo->prepare('SELECT id FROM sociometry_sessions WHERE class_id = :class_id');
+    $sociometryStmt->execute(['class_id' => (int)$classId]);
+    $sociometryIds = array_map('intval', $sociometryStmt->fetchAll(PDO::FETCH_COLUMN));
 
     $pdo->beginTransaction();
-
-    $deleteChoices = $pdo->prepare(
-        'DELETE ch
-         FROM sociometry_choices ch
-         INNER JOIN sociometry_responses r ON r.id = ch.response_id
-         INNER JOIN sociometry_sessions s ON s.id = r.session_id
-         WHERE s.class_id = :class_id'
-    );
-    $deleteChoices->execute(['class_id' => (int)$classId]);
-
-    $deleteResponses = $pdo->prepare(
-        'DELETE r
-         FROM sociometry_responses r
-         INNER JOIN sociometry_sessions s ON s.id = r.session_id
-         WHERE s.class_id = :class_id'
-    );
-    $deleteResponses->execute(['class_id' => (int)$classId]);
-
-    $tableExists = $pdo->prepare(
-        'SELECT COUNT(*)
-         FROM information_schema.tables
-         WHERE table_schema = DATABASE() AND table_name = :table_name'
-    );
-    foreach (['sociometry_pins', 'sociometry_connections'] as $tableName) {
-        $tableExists->execute(['table_name' => $tableName]);
-        if ((int)$tableExists->fetchColumn() > 0) {
-            $deleteRelated = $pdo->prepare(
-                'DELETE FROM ' . $tableName . '
-                 WHERE session_id IN (SELECT id FROM sociometry_sessions WHERE class_id = :class_id)'
-            );
-            $deleteRelated->execute(['class_id' => (int)$classId]);
-        }
-    }
-
-    $deleteSessions = $pdo->prepare('DELETE FROM sociometry_sessions WHERE class_id = :class_id');
-    $deleteSessions->execute(['class_id' => (int)$classId]);
-
+    $frontDeleted = psyspace_delete_front_test_sessions($pdo, $frontIds);
+    $sociometryDeleted = psyspace_delete_sociometry_sessions($pdo, $sociometryIds);
     psyspace_audit($pdo, $user, 'work.clear.diagnostics', 'class', (int)$classId);
     $pdo->commit();
 
+    $deleted = array_sum($frontDeleted) + array_sum($sociometryDeleted);
     psyspace_json([
         'ok' => true,
-        'deleted' => $sessionsDeleted + $responsesDeleted + $choicesDeleted,
-        'sessions_deleted' => $sessionsDeleted,
-        'responses_deleted' => $responsesDeleted,
-        'choices_deleted' => $choicesDeleted
+        'deleted' => $deleted,
+        'front_test_sessions_deleted' => $frontDeleted['front_sessions'],
+        'sociometry_sessions_deleted' => $sociometryDeleted['sessions'],
+        'responses_deleted' => $frontDeleted['responses'] + $sociometryDeleted['responses'],
+        'choices_deleted' => $frontDeleted['choices'] + $sociometryDeleted['choices']
     ]);
 } catch (Throwable $e) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('[PsySpace] Work clear failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
 }
