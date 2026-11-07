@@ -2304,6 +2304,51 @@
   byId("openDiagnosticsClassCatalog").addEventListener("click", openDiagnosticsClassCatalog);
   byId("backFromDiagnosticsClasses").addEventListener("click", closeDiagnosticsCatalog);
   byId("openSociometryMethod").addEventListener("click", openDiagnosticsSociometry);
+  // Создание обычного социометрического тестирования: обязательно отменяем
+  // нативную отправку формы, иначе браузер перезагружает кабинет и теряет ответ API.
+  byId("sociometryCreateForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(!hasPermission("diagnostics.manage")||psyspaceCurrentUser?.role==="class_teacher")return;
+    if(!psyspaceMethodIsVisible("sociometry")){
+      alert("Социометрия скрыта администратором каталога. Верните её в каталог, чтобы создать новое тестирование.");
+      return;
+    }
+    const classId=Number(byId("sociometryCreateClass").value);
+    const title=byId("sociometryTitle").value.trim()||"Социометрия";
+    if(!classId){alert("Выберите класс для тестирования.");byId("sociometryCreateClass").focus();return;}
+    const button=event.submitter||byId("sociometryCreateForm").querySelector('button[type="submit"]');
+    if(button)button.disabled=true;
+    try{
+      const data=await apiRequest("api/sociometry-admin.php",{
+        method:"POST",
+        body:JSON.stringify({class_id:classId,title})
+      });
+      const url=new URL(data.url,location.href).href;
+      const box=byId("sociometryCreatedLink");
+      box.replaceChildren();
+      const note=document.createElement("p");
+      note.className="data-status";
+      note.textContent="Тестирование создано. Покажите ученикам QR-код и подготовьте индивидуальные PIN-коды.";
+      const link=document.createElement("a");
+      link.href=url;link.target="_blank";link.rel="noopener";
+      link.textContent="Открыть ученическую ссылку";
+      link.style.overflowWrap="anywhere";
+      box.append(note,link);
+      openSociometryQr(url,title,Number(data.session_id),classId);
+    }catch(error){
+      if(error.message==="class_needs_two_students"){
+        alert("Для проведения социометрии в классе должно быть не менее двух активных учащихся.");
+      }else if(error.message==="method_unavailable"){
+        alert("Социометрия скрыта администратором каталога. Верните её в каталог, чтобы создать новое тестирование.");
+      }else if(error.message==="forbidden"){
+        alert("У вашей учётной записи нет права создавать тестирования для выбранного класса.");
+      }else{
+        alert("Не удалось создать тестирование. Проверьте, что SQL-миграция каталога методик применена, и повторите попытку.");
+      }
+    }finally{
+      if(button)button.disabled=false;
+    }
+  });
   byId("methodCatalogAdminSelect").addEventListener("change",()=>{byId("hideMethodCatalogButton").disabled=!byId("methodCatalogAdminSelect").value;});
   byId("hideMethodCatalogButton").addEventListener("click",()=>{const key=byId("methodCatalogAdminSelect").value;if(key)changeMethodCatalogVisibility(key,"hide");});
   byId("backFromDiagnosticsMethod").addEventListener("click", closeDiagnosticsSociometry);
