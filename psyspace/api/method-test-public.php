@@ -37,7 +37,7 @@ try{
   if(!$q->rowCount())psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
   psyspace_json(['ok'=>true]);
  }
- $pin=trim((string)($in['pin']??''));if(!preg_match('/^\\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);$pin=trim((string)($in['pin']??''));if(!preg_match('/^\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
+ $pin=trim((string)($in['pin']??''));if(!preg_match('/^\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
  $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
  $limit=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip');$limit->execute(['sid'=>$sid,'ip'=>$ipHash]);$limitRow=$limit->fetch();
  if($limitRow&&$limitRow['blocked_until']&&strtotime((string)$limitRow['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
