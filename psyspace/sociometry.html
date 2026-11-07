@@ -123,6 +123,7 @@ let submitting=false;
 let connectionToken='';
 let heartbeatTimer=null;
 const answers=Object.fromEntries(defs.map(([key])=>[key,[]]));
+const noneAnswers=Object.fromEntries(defs.map(([key])=>[key,false]));
 function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
 const pageScrollToggle=document.getElementById('pageScrollToggle');
 let scrollUpdateFrame=0;
@@ -180,28 +181,43 @@ function renderStep(){
   const input=document.createElement('input');input.type='checkbox';input.name=key;input.value=String(student.id);input.checked=answers[key].includes(Number(student.id));
   input.addEventListener('change',()=>{
    const id=Number(input.value);
-   if(input.checked){if(answers[key].length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}answers[key].push(id);}
-   else answers[key]=answers[key].filter(value=>value!==id);
-   countValue.textContent=answers[key].length+' из 3 выбрано';updateNavigation();
-   setStatus(answers[key].length?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':'Выбери хотя бы одного одноклассника.');
+   if(input.checked){
+    if(answers[key].length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}
+    noneAnswers[key]=false;answers[key].push(id);
+    const noneInput=panel.querySelector('input[data-none="true"]');if(noneInput)noneInput.checked=false;
+   }else answers[key]=answers[key].filter(value=>value!==id);
+   countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';updateNavigation();
+   if(answers[key].length===3){scrollToNextButton();setStatus('Выбраны три человека. Можно переходить дальше.');}
+   else setStatus(answers[key].length?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':(noneAnswers[key]?'Выбран вариант «'+(key.startsWith('seat_')?'Ни с кем':'Никого')+'».':'Выбери одноклассника или вариант «'+(key.startsWith('seat_')?'Ни с кем':'Никого')+'».'));
   });
   const name=document.createElement('span');name.textContent=student.display_name;labelEl.append(input,name);grid.append(labelEl);
  });
+ const noneLabel=document.createElement('label');noneLabel.className='choice';
+ const noneInput=document.createElement('input');noneInput.type='checkbox';noneInput.name=key+'_none';noneInput.dataset.none='true';noneInput.checked=noneAnswers[key];
+ const noneText=document.createElement('span');noneText.textContent=key.startsWith('seat_')?'Ни с кем':'Никого';
+ noneInput.addEventListener('change',()=>{
+  if(noneInput.checked){noneAnswers[key]=true;answers[key]=[];grid.querySelectorAll('input[type="checkbox"]').forEach(el=>el.checked=false);}
+  else noneAnswers[key]=false;
+  countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';updateNavigation();
+  setStatus(noneAnswers[key]?'Выбран вариант «'+noneText.textContent+'».':'Выбери одноклассника или вариант «'+noneText.textContent+'».');
+ });
+ noneLabel.append(noneInput,noneText);grid.append(noneLabel);
  const countLabel=document.createElement('div');countLabel.className='selection-count';
  const countText=document.createElement('span');countText.textContent='Можно выбрать до трёх человек';
- const countValue=document.createElement('strong');countValue.textContent=answers[key].length+' из 3 выбрано';
+ const countValue=document.createElement('strong');countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';
  countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);panel._countValue=countValue;updateNavigation();
 }
-function updateNavigation(){next.disabled=answers[defs[currentStep][0]].length<1||submitting;back.disabled=submitting;}
+function updateNavigation(){const key=defs[currentStep][0];next.disabled=(!noneAnswers[key]&&answers[key].length<1)||submitting;back.disabled=submitting;}
+function scrollToNextButton(){requestAnimationFrame(()=>{const top=next.getBoundingClientRect().top+window.pageYOffset-window.innerHeight+next.offsetHeight+18;window.scrollTo({top:Math.max(0,top),left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
 function moveNext(){
- if(answers[defs[currentStep][0]].length<1){setStatus('Выбери хотя бы одного одноклассника, чтобы перейти дальше.','error');return;}
+ if(!noneAnswers[defs[currentStep][0]]&&answers[defs[currentStep][0]].length<1){setStatus('Выбери хотя бы одного одноклассника или вариант «'+(defs[currentStep][0].startsWith('seat_')?'Ни с кем':'Никого')+'», чтобы перейти дальше.','error');return;}
  if(currentStep<3){currentStep++;renderStep();scrollToCurrentStep();setStatus('Ответы сохраняются в форме и отправятся только после последнего шага.');return;}
  submitAnswers();
 }
 async function submitAnswers(){
  if(submitting)return;
  const payload={};defs.forEach(([key])=>payload[key]=answers[key].slice());
- if(defs.some(([key])=>payload[key].length<1||payload[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
+ if(defs.some(([key])=>(!noneAnswers[key]&&payload[key].length<1)||payload[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
  submitting=true;next.disabled=true;back.disabled=true;next.textContent='Отправляем…';
  try{
   await post({action:'submit',connection_token:connectionToken,answers:payload});
