@@ -1722,11 +1722,6 @@
             <div id="hiddenMethodCatalogList" class="mini-list"></div>
             <div id="methodCatalogAdminStatus" class="data-status" aria-live="polite"></div>
           </section>
-          <div class="classes-grid" id="diagnosticsMethodFolders">
-            <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
-              <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
-            </button>
-          </div>
           <div class="page-intro" style="margin-top:22px"><h2>Другие направления диагностики</h2><p>Откройте тематическую папку, чтобы выбрать анкету и создать тестирование.</p></div>
           <div class="classes-grid" id="additionalMethodCategories"></div>
         </section>
@@ -2310,7 +2305,6 @@
   byId("backFromDiagnosticsCatalog").addEventListener("click", closeDiagnosticsCatalog);
   byId("openDiagnosticsClassCatalog").addEventListener("click", openDiagnosticsClassCatalog);
   byId("backFromDiagnosticsClasses").addEventListener("click", closeDiagnosticsCatalog);
-  byId("openSociometryMethod").addEventListener("click", openDiagnosticsSociometry);
   // Создание обычного социометрического тестирования: обязательно отменяем
   // нативную отправку формы, иначе браузер перезагружает кабинет и теряет ответ API.
   byId("sociometryCreateForm").addEventListener("submit",async event=>{
