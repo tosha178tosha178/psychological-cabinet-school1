@@ -73,6 +73,7 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
   <div id="pinArea" class="pin-area" hidden>
     <h2 class="step-title">Введи свой PIN-код</h2>
     <p class="step-hint">Попроси у психолога индивидуальный восьмизначный код. После проверки откроются вопросы социометрии.</p>
+    <button id="showIdentity" class="btn-back" type="button" style="width:100%;margin:0 0 12px">Это мой не первый вход — войти по фамилии и секретному слову</button>
     <form id="pinForm" class="pin-form">
       <input id="pinInput" class="field pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 цифр" aria-label="Индивидуальный PIN-код" required>
       <button id="pinSubmit" class="btn" type="submit">Продолжить</button>
@@ -119,6 +120,7 @@ const surnameInput=document.getElementById('surnameInput');
 const secretWordInput=document.getElementById('secretWordInput');
 const identitySubmit=document.getElementById('identitySubmit');
 const showPinAgain=document.getElementById('showPinAgain');
+const showIdentity=document.getElementById('showIdentity');
 const panel=document.getElementById('stepPanel');
 const status=document.getElementById('status');
 const back=document.getElementById('back');
@@ -273,13 +275,13 @@ pinForm.addEventListener('submit',async event=>{
   const data=await post({action:'pin',connection_token:connectionToken,pin});
   selectedStudentId=Number(data.student_id);students=data.students||[];
   pinArea.hidden=true;
-  if(data.needs_identity){identitySetup=true;identityArea.hidden=false;surnameInput.focus();intro.textContent='PIN принят. Создай данные для повторного входа.';setStatus('Фамилия и секретное слово понадобятся, чтобы продолжить тестирование после закрытия вкладки.','success');return;}
+  if(data.needs_identity){identitySetup=true;showPinAgain.hidden=true;identityArea.hidden=false;surnameInput.focus();intro.textContent='PIN принят. Создай данные для повторного входа.';setStatus('Фамилия и секретное слово понадобятся, чтобы продолжить тестирование после закрытия вкладки.','success');return;}
   restoreSavedProgress(data.progress||{});area.hidden=false;renderStep();
   intro.textContent='Код принят. Можно начинать тестирование.';
   setStatus('Начни с первого вопроса. Ответы будут сохраняться автоматически.','success');scrollToCurrentStep();
  }catch(error){
   const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',identity_required:'Для этого тестирования уже настроен вход по фамилии и секретному слову.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
-  if(error.message==='identity_required'){identitySetup=false;pinArea.hidden=true;identityArea.hidden=false;setStatus(messages[error.message],'success');surnameInput.focus();}
+  if(error.message==='identity_required'){identitySetup=false;showPinAgain.hidden=true;pinArea.hidden=true;identityArea.hidden=false;setStatus(messages[error.message],'success');surnameInput.focus();}
   else setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
  }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
 });
@@ -302,7 +304,8 @@ identityForm.addEventListener('submit',async event=>{
  }finally{identitySubmit.disabled=false;identitySubmit.textContent='Продолжить';}
 });
 surnameInput.addEventListener('input',()=>{const value=surnameInput.value;if(value){const first=Array.from(value)[0],upper=first.toLocaleUpperCase('ru-RU');if(first!==upper)surnameInput.value=upper+value.slice(first.length);}});
-showPinAgain.addEventListener('click',()=>{identityArea.hidden=true;pinArea.hidden=false;pinInput.focus();});
+showIdentity.addEventListener('click',()=>{identitySetup=false;pinArea.hidden=true;identityArea.hidden=false;showPinAgain.hidden=false;intro.textContent='Введи фамилию и секретное слово, которые ты указал при первом входе.';setStatus('Повторный вход: PIN-код не нужен.');surnameInput.focus();});
+ showPinAgain.addEventListener('click',()=>{identityArea.hidden=true;pinArea.hidden=false;pinInput.focus();});
 async function start(){
  if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';setStatus('Попроси психолога показать актуальный QR-код.','error');return;}
  try{
@@ -314,8 +317,8 @@ async function start(){
   connectionToken=connected.connection_token;localStorage.setItem(storageKey(),connectionToken);startHeartbeat();
   if(connected.completed){intro.textContent='Тестирование уже завершено.';setStatus('Твои ответы уже отправлены. Эту страницу можно закрыть.','success');return;}
   if(connected.connections_open===false||localStorage.getItem('psyspace_socio_identity_'+token)==='1'){
-   identitySetup=false;identityArea.hidden=false;surnameInput.focus();setStatus('Введи фамилию и секретное слово, чтобы продолжить тестирование.');
-  }else{pinArea.hidden=false;pinInput.focus();setStatus('Первый вход: введи PIN-код психолога.');}
+   identitySetup=false;showPinAgain.hidden=connected.connections_open===false;identityArea.hidden=false;surnameInput.focus();setStatus('Введи фамилию и секретное слово, чтобы продолжить тестирование.');
+  }else{pinArea.hidden=false;pinInput.focus();setStatus('Первый вход: введи PIN-код психолога. Если ты уже задавал фамилию и секретное слово, выбери повторный вход.');}
  }catch(error){
   intro.textContent='Не удалось подключиться к тестированию.';
   const msg=error.message==='connections_closed'?'Психолог уже закрыл подключение. Обратись к нему, чтобы получить помощь.':'Возможно, срок ссылки истёк или тестирование закрыто. Обратись к психологу.';
