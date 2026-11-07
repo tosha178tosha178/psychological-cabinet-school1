@@ -63,6 +63,27 @@ function psyspace_delete_sociometry_sessions(PDO $pdo, array $sessionIds): array
     return compact('sessions', 'responses', 'choices', 'pins', 'connections');
 }
 
+function psyspace_delete_method_test_sessions(PDO $pdo, array $sessionIds): array
+{
+    $sessionIds = array_values(array_unique(array_filter(array_map('intval', $sessionIds), static fn($id) => $id > 0)));
+    if (!$sessionIds) return ['sessions' => 0, 'responses' => 0, 'pins' => 0, 'connections' => 0, 'attempt_limits' => 0];
+
+    // Удаляем все связанные записи явно, чтобы не зависеть от настроек внешних ключей.
+    $responses = psyspace_delete_ids($pdo, 'method_test_responses', 'session_id', $sessionIds);
+    $pins = psyspace_delete_ids($pdo, 'method_test_pins', 'session_id', $sessionIds);
+    $connections = psyspace_delete_ids($pdo, 'method_test_connections', 'session_id', $sessionIds);
+    $attemptLimits = psyspace_delete_ids($pdo, 'method_test_attempt_limits', 'session_id', $sessionIds);
+    $sessions = psyspace_delete_ids($pdo, 'method_test_sessions', 'id', $sessionIds);
+
+    return [
+        'sessions' => $sessions,
+        'responses' => $responses,
+        'pins' => $pins,
+        'connections' => $connections,
+        'attempt_limits' => $attemptLimits,
+    ];
+}
+
 function psyspace_delete_front_test_sessions(PDO $pdo, array $frontSessionIds): array
 {
     $frontSessionIds = array_values(array_unique(array_filter(array_map('intval', $frontSessionIds), static fn($id) => $id > 0)));
