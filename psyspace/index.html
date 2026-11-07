@@ -844,6 +844,28 @@
     .direction-card--development{--folder-accent:#9a8054;--folder-icon-bg:#f6f0e5;--folder-tint:#fbf8f1;--folder-orb:rgba(154,128,84,.10);--folder-border:#eee7d9;--folder-border-hover:#dfcfad}
     .direction-card--prevention{--folder-accent:#66875f;--folder-icon-bg:#eef4e9;--folder-tint:#f7faf4;--folder-orb:rgba(102,135,95,.10);--folder-border:#e3ebdd;--folder-border-hover:#c9d9bd}
     .method-card--sociometry{--folder-accent:#527b72;--folder-icon-bg:#e8f2ef;--folder-tint:#f5f9f6;--folder-orb:rgba(82,123,114,.10);--folder-border:#dce9e4;--folder-border-hover:#b8d2c7}
+    /* Аккуратный счётчик методик на тематических папках каталога. */
+    .method-card.method-category-folder{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;column-gap:13px;row-gap:8px;align-content:center}
+    .method-category-heading{grid-column:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;padding-right:26px}
+    .method-category-heading strong{margin:0!important;font-size:16px!important;line-height:1.3}
+    .method-category-count{
+      display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+      padding:5px 10px;border:1px solid #d4e7d9;border-radius:999px;
+      background:linear-gradient(135deg,#edf7ef,#e2f1e6);color:#286b46;
+      font-size:10px;font-weight:800;line-height:1.2;letter-spacing:.15px;
+      white-space:nowrap;box-shadow:0 2px 7px rgba(39,105,66,.07)
+    }
+    .method-category-count:before{content:"";width:6px;height:6px;border-radius:50%;background:#4b9a68;box-shadow:0 0 0 3px rgba(75,154,104,.12)}
+    .method-category-description{grid-column:2;display:block;max-width:360px;color:#718078;font-size:12px;line-height:1.55}
+    .method-card.method-category-folder .class-card-icon{grid-column:1;grid-row:1 / span 2;align-self:center}
+    @media(max-width:760px){
+      .method-card.method-category-folder{grid-template-columns:42px minmax(0,1fr);column-gap:10px;row-gap:7px;min-height:130px}
+      .method-category-heading{gap:7px;padding-right:20px}
+      .method-category-heading strong{font-size:14px!important}
+      .method-category-count{padding:4px 8px;font-size:9px}
+      .method-category-description{font-size:11px;line-height:1.5}
+    }
+
     .classes-dropdown{overflow:hidden}
     .classes-dropdown-summary{background:linear-gradient(90deg,#fff,#fbfdfb)}
     .classes-dropdown[open]>.classes-dropdown-summary{border-bottom:1px solid var(--line)}
@@ -5686,12 +5708,17 @@ function renderExtraMethodCategories(){
  psyspaceExtraMethodGroups.forEach(group=>{
   const items=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
   if(!items.length)return;
-  const b=document.createElement("button");b.type="button";b.className="class-card method-card";
+  const b=document.createElement("button");b.type="button";b.className="class-card method-card method-category-folder";
   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=group.icon;
+  const heading=document.createElement("span");heading.className="method-category-heading";
   const title=document.createElement("strong");title.textContent=group.title;
-  const desc=document.createElement("span");desc.textContent=items.length+" методик · "+group.description;
+  const count=document.createElement("span");count.className="method-category-count";
+  const countWord=items.length===1?"методика":items.length>=2&&items.length<=4?"методики":"методик";
+  count.textContent=items.length+" "+countWord;
+  heading.append(title,count);
+  const desc=document.createElement("span");desc.className="method-category-description";desc.textContent=group.description;
   const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
-  b.append(icon,title,desc,arrow);b.addEventListener("click",()=>openExtraMethodGroup(group.key));root.append(b);
+  b.append(icon,heading,desc,arrow);b.addEventListener("click",()=>openExtraMethodGroup(group.key));root.append(b);
  });
 }
 function openExtraMethodGroup(key){
