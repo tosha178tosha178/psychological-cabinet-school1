@@ -26,8 +26,11 @@
     /* Не позволяем display:grid/flex переопределять HTML-атрибут hidden. */
     [hidden] { display:none !important; }
     html { scroll-behavior: smooth; }
-    /* Запрещаем pinch-to-zoom, сохраняя обычную прокрутку страницы. */
-    html, body { touch-action: pan-x pan-y; }
+    /* Не передаём горизонтальный overscroll браузеру: жест от левого края не должен листать историю. */
+    html, body {
+      touch-action: pan-y;
+      overscroll-behavior-x: none;
+    }
     body.auth-pending .app { visibility: hidden; }
     .auth-loading-screen{
       display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;
@@ -4165,9 +4168,40 @@
   document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
   document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
   document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
+
+  // Блокируем системный жест «назад» от левого края внутри веб-приложения.
+  // Вертикальная прокрутка и обычные касания в остальных зонах не затрагиваются.
+  let leftEdgeTouchStart = null;
+  document.addEventListener("touchstart", event => {
+    if (!event.touches || event.touches.length !== 1) {
+      leftEdgeTouchStart = null;
+      return;
+    }
+    const touch = event.touches[0];
+    leftEdgeTouchStart = touch.clientX <= 28
+      ? {x: touch.clientX, y: touch.clientY}
+      : null;
+  }, {passive:true, capture:true});
+
   document.addEventListener("touchmove", event => {
-    if (event.touches && event.touches.length > 1) event.preventDefault();
-  }, {passive:false});
+    if (event.touches && event.touches.length > 1) {
+      event.preventDefault();
+      leftEdgeTouchStart = null;
+      return;
+    }
+    if (!leftEdgeTouchStart || !event.touches || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - leftEdgeTouchStart.x;
+    const deltaY = Math.abs(touch.clientY - leftEdgeTouchStart.y);
+    if (deltaX > 8 && deltaX > deltaY * 1.15) {
+      event.preventDefault();
+      leftEdgeTouchStart = null;
+    }
+  }, {passive:false, capture:true});
+
+  const clearLeftEdgeTouch = () => { leftEdgeTouchStart = null; };
+  document.addEventListener("touchend", clearLeftEdgeTouch, {passive:true, capture:true});
+  document.addEventListener("touchcancel", clearLeftEdgeTouch, {passive:true, capture:true});
 
   window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
   initializePsyspaceAuth();
