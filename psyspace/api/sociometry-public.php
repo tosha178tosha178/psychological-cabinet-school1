@@ -86,9 +86,9 @@ try{
  if(!is_array($answers))psyspace_json(['ok'=>false,'error'=>'answers_required'],400);
  foreach($questions as $question){
   $ids=$answers[$question]??null;
-  if(!is_array($ids)||count($ids)<1||count($ids)>3)psyspace_json(['ok'=>false,'error'=>'select_one_to_three'],400);
+  if(!is_array($ids)||count($ids)>3)psyspace_json(['ok'=>false,'error'=>'select_one_to_three'],400);
   $ids=array_map('intval',$ids);
-  if(count(array_unique($ids))!==count($ids)||min($ids)<1)psyspace_json(['ok'=>false,'error'=>'invalid_choices'],400);
+  if(count(array_unique($ids))!==count($ids)||(count($ids)>0&&min($ids)<1))psyspace_json(['ok'=>false,'error'=>'invalid_choices'],400);
   $answers[$question]=$ids;
  }
  $pdo->beginTransaction();
@@ -101,7 +101,11 @@ try{
  $allIds=array_values(array_unique($allIds));$marks=implode(',',array_fill(0,count($allIds),'?'));
  $check=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.')');
  $check->execute(array_merge([(int)$session['class_id']],$allIds));
- if((int)$check->fetchColumn()!==count($allIds)){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'choice_not_in_class'],400);}
+ if($allIds){$marks=implode(',',array_fill(0,count($allIds),'?'));
+  $check=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.')');
+  $check->execute(array_merge([(int)$session['class_id']],$allIds));
+  if((int)$check->fetchColumn()!==count($allIds)){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'choice_not_in_class'],400);}
+ }
  $pin=$pdo->prepare('SELECT id,used_at FROM sociometry_pins WHERE session_id=:session_id AND student_id=:student_id FOR UPDATE');
  $pin->execute(['session_id'=>$sessionId,'student_id'=>$studentId]);$pinRow=$pin->fetch();
  if(!$pinRow||$pinRow['used_at']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
