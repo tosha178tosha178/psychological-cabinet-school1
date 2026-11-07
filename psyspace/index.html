@@ -8314,12 +8314,7 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
  savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});
 });
 // Наполняем каталог методик при запуске приложения, а не только при переходе по папкам.
-renderExtraMethodCategories();
-activatePsyspaceHistoryGuard();
-  initializePsyspaceAuth();
-</script>
-<script>
-(()=> {
+{
  const byId=id=>document.getElementById(id);
  const overlay=byId('customMethodBuilder');if(!overlay)return;
  let folderRows=[],customRows=[];
@@ -8395,5 +8390,10 @@ activatePsyspaceHistoryGuard();
  const originalRender=renderExtraMethodCategories;
  renderExtraMethodCategories=function(){originalRender();const root=byId('additionalMethodCategories');if(!root||root.querySelector('#addCustomMethodCard'))return;const b=document.createElement('button');b.id='addCustomMethodCard';b.type='button';b.className='class-card method-card method-category-folder';b.style.cssText='border:1px dashed #7eaf8c;background:#f5fbf6;cursor:pointer';const ic=document.createElement('span');ic.className='class-card-icon';ic.textContent='＋';const h=document.createElement('span');h.className='method-category-heading';const strong=document.createElement('strong');strong.textContent='Добавить методику';h.append(strong);const d=document.createElement('span');d.className='method-category-description';d.textContent='Создать авторскую или стандартизированную методику и выбрать папку размещения';b.append(ic,h,d);b.addEventListener('click',()=>{loadCatalog().then(open).catch(()=>{open();byId('customMethodStatus').textContent='Не удалось загрузить папки. Сначала примените миграцию конструктора.';});});root.append(b);};
  loadCatalog().catch(()=>{});
-})();
+
+}
+renderExtraMethodCategories();
+activatePsyspaceHistoryGuard();
+  initializePsyspaceAuth();
 </script>
+
