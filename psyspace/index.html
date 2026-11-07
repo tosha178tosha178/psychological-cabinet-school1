@@ -3682,7 +3682,7 @@
 </div>
 <div id="sociometryPinsOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryPinsTitle">
   <section class="pins-dialog">
-    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Индивидуальные PIN-коды</h2><p class="pins-caption">Показывайте каждому ученику только его код. Не выводите этот список на общий экран.</p></div><div class="pins-header-actions"><span id="sociometryPinsCounter" class="pins-completion" role="status" aria-live="polite">Завершили: —/—</span><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div></div>
+    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Основные PIN-коды учеников</h2><p class="pins-caption">Основные коды для первичного входа. Резервные коды находятся в отдельном служебном окне психолога.</p></div><div class="pins-header-actions"><span id="sociometryPinsCounter" class="pins-completion" role="status" aria-live="polite">Завершили: —/—</span><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div></div>
     <div id="sociometryPinsList" class="pins-list"></div>
     <div class="qr-actions"><button type="button" id="sociometryPinsPrint" class="primary-btn">Распечатать список для психолога</button></div>
   </section>
@@ -4270,7 +4270,8 @@
           addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","▦","Ссылка и QR-код","Открыть QR-код и счётчик подключений в фирменном окне PsySpace",()=>{
           const url=new URL("front-test.html",location.href);url.searchParams.set("token",data.session.public_token);
           openSociometryQr(url.href,String(data.session.title||"Фронтальное тестирование"),Number(item.id),Number(classId),"front");
-        });
+          });
+        }
         addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","✓","Завершить тестирование","Закрыть комплекс и зафиксировать полученные результаты",async()=>{
           if(!confirm("Завершить фронтальное тестирование? После этого ученики не смогут отправлять ответы."))return;
           try{await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadFrontTestFolder();}
@@ -7274,7 +7275,7 @@
     }
   }
   async function openSociometryPins(classId,sessionId,title,mode="sociometry"){
-    const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="Коды доступа и восстановления · "+(title||"Социометрия");
+    const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="Основные PIN-коды · "+(title||"Тестирование");
     const loading=document.createElement("p");loading.className="data-status";loading.textContent="Подготавливаем индивидуальные коды…";list.append(loading);
     pinsOverlay.hidden=false;document.body.style.overflow="hidden";
     sociometryPinsClassId=Number(classId)||0;sociometryPinsSessionId=Number(sessionId)||0;sociometryPinsMode=mode;
