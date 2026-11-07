@@ -1971,11 +1971,19 @@
     sidebarBackdrop.classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
   }
+  function openSidebar() {
+    // Каждый раз показываем боковое меню с самого верха, а не с прежней позиции прокрутки.
+    sidebar.scrollTop = 0;
+    sidebar.classList.add("open");
+    sidebarBackdrop.classList.add("visible");
+    byId("mobileMenu").setAttribute("aria-expanded","true");
+  }
   function toggleSidebar() {
-    const willOpen = !sidebar.classList.contains("open");
-    sidebar.classList.toggle("open",willOpen);
-    sidebarBackdrop.classList.toggle("visible",willOpen);
-    byId("mobileMenu").setAttribute("aria-expanded",String(willOpen));
+    if (sidebar.classList.contains("open")) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
   }
   byId("mobileMenu").addEventListener("click",toggleSidebar);
   sidebarBackdrop.addEventListener("click",closeSidebar);
@@ -4239,9 +4247,7 @@
       event.preventDefault();
       leftEdgeTouchStart = null;
       if (!sidebar.classList.contains("open")) {
-        sidebar.classList.add("open");
-        sidebarBackdrop.classList.add("visible");
-        byId("mobileMenu").setAttribute("aria-expanded","true");
+        openSidebar();
       }
     }
   }, {passive:false, capture:true});
