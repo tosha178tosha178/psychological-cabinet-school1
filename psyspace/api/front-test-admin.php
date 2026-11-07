@@ -48,7 +48,7 @@ try {
         psyspace_require_class_access($pdo, $user, (int)$classId);
         $sessionId = filter_var($_GET['session_id'] ?? null, FILTER_VALIDATE_INT);
         if ($sessionId) {
-            $stmt = $pdo->prepare('SELECT id,class_id,title,status,created_at,closed_at,expires_at,public_token FROM front_test_sessions WHERE id=:id AND class_id=:class_id');
+            $stmt = $pdo->prepare('SELECT id,class_id,title,status,connections_open,created_at,closed_at,expires_at,public_token FROM front_test_sessions WHERE id=:id AND class_id=:class_id');
             $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
             $session = $stmt->fetch();
             if (!$session) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
