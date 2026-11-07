@@ -4255,7 +4255,7 @@
       };
       addAction("results","Результаты комплекса","Каждая методика открывается в собственной папке выше","↻","Обновить результаты","Повторно загрузить актуальные данные по всем методикам комплекса",()=>openFrontTestDetail(classId,item));
       if(isOpen&&canManage){
-        addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды учащихся","Показать индивидуальные коды доступа в фирменном окне PsySpace",()=>openSociometryPins(Number(classId),Number(item.id),String(data.session.title||"Фронтальное тестирование"),"front"));
+        addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды и восстановление","Показать основные и резервные коды доступа учащихся",()=>openSociometryPins(Number(classId),Number(item.id),String(data.session.title||"Фронтальное тестирование"),"front"));
         if(data.session.public_token)addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","▦","Ссылка и QR-код","Открыть QR-код и счётчик подключений в фирменном окне PsySpace",()=>{
           const url=new URL("front-test.html",location.href);url.searchParams.set("token",data.session.public_token);
           openSociometryQr(url.href,String(data.session.title||"Фронтальное тестирование"),Number(item.id),Number(classId),"front");
@@ -6274,7 +6274,7 @@
       addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}),"danger");
     }
     if(isOpen && canManage){
-      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
+      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды и восстановление","Просмотр основных и резервных кодов учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
       if(item.public_token && Number(item.connections_open)===1){
         addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>{
           const link=new URL("sociometry.html",location.href);link.searchParams.set("token",item.public_token);
@@ -7277,9 +7277,12 @@
         const surname=parts.shift()||"Ученик";
         const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
         name.textContent=initials?surname+" "+initials:surname;
+        const normalLabel=document.createElement("small");normalLabel.className="pin-code-label";normalLabel.textContent="Основной PIN";
         const code=document.createElement("code");code.textContent=item.pin;
-        const state=document.createElement("small");state.textContent=item.used?"Ответ уже отправлен":"Ожидает прохождения";
-        card.append(name,code,state);list.append(card);
+        const recoveryLabel=document.createElement("small");recoveryLabel.className="pin-code-label recovery";recoveryLabel.textContent="Резервный PIN · вход к незавершённому тестированию";
+        const recoveryCode=document.createElement("code");recoveryCode.className="recovery-pin-code";recoveryCode.textContent=item.recovery_pin||"Не создан";
+        const state=document.createElement("small");state.textContent=item.used?"Тестирование завершено":"Можно войти и продолжить тестирование";
+        card.append(name,normalLabel,code,recoveryLabel,recoveryCode,state);list.append(card);
       });
       if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
       refreshSociometryPinsCounter();
@@ -8179,7 +8182,7 @@ async function openExtraMethodResult(classId,item){
    addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
   }
   if(active&&canManage&&!item.front_test_parent){
-   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
+   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды и восстановление","Просмотр основных и резервных кодов учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
    if(item.public_token){
     const connectionsOpen=Number(item.connections_open)===1;
     addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код",connectionsOpen?"Открыть QR-код · подключение открыто":"Открыть QR-код · подключение закрыто",()=>{
