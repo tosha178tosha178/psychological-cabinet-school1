@@ -9,7 +9,7 @@ function method_public_secret(): string {
 }
 function method_public_session(PDO $pdo,string $token): ?array {
  if(!preg_match('/^[a-f0-9]{64}$/',$token))return null;
- $q=$pdo->prepare("SELECT m.id,m.class_id,m.method_key,m.title,m.status,m.expires_at,c.name AS class_name FROM method_test_sessions m INNER JOIN classes c ON c.id=m.class_id AND c.is_active=1 WHERE m.public_token=:token LIMIT 1");$q->execute(['token'=>$token]);$s=$q->fetch();
+ $q=$pdo->prepare("SELECT m.id,m.class_id,m.method_key,m.title,m.status,m.expires_at,m.connections_open,c.name AS class_name FROM method_test_sessions m INNER JOIN classes c ON c.id=m.class_id AND c.is_active=1 WHERE m.public_token=:token LIMIT 1");$q->execute(['token'=>$token]);$s=$q->fetch();
  if(!$s||$s['status']!=='open'||strtotime((string)$s['expires_at'])<time())return null;return $s;
 }
 try{
