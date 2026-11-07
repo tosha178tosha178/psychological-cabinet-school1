@@ -425,6 +425,32 @@
     .socio-analysis th{color:var(--muted);font-weight:700;background:#f7faf7}
     .socio-analysis td.num{text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
     .socio-analysis .socio-callout{padding:12px 14px;border-radius:12px;background:#f3f8f4;color:#52665a;font-size:12px;line-height:1.6}
+    .socio-general-report{display:grid;gap:16px;margin-top:18px;color:var(--ink)}
+    .socio-report-cover{position:relative;overflow:hidden;padding:25px 27px;border:1px solid #cfe4d4;border-radius:20px;background:radial-gradient(circle at 92% 8%,#d8efdf 0,transparent 31%),linear-gradient(120deg,#f8fcf8,#eaf5ed 62%,#e1f0e5);box-shadow:0 9px 26px #1e5a3510}
+    .socio-report-kicker{display:inline-flex;padding:6px 10px;border:1px solid #c8dfce;border-radius:30px;background:#ffffffb8;color:#477557;font-size:10px;font-weight:850;letter-spacing:.09em}
+    .socio-report-cover h3{margin:12px 0 7px;color:#205d3c;font-size:clamp(21px,2.5vw,29px);line-height:1.2;letter-spacing:-.5px}
+    .socio-report-cover p{margin:0;color:#536d5b;font-size:13px;line-height:1.55}
+    .socio-report-cover small{display:block;margin-top:12px;color:#819187;font-size:10px}
+    .socio-report-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .socio-report-stat{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;padding:13px;border:1px solid #e0eae2;border-radius:15px;background:linear-gradient(145deg,#fff,#f7faf7);min-width:0}
+    .socio-report-stat>span{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eaf5ed;font-size:17px}
+    .socio-report-stat strong{font-size:22px;line-height:1.1;color:#286a48;font-weight:850;font-variant-numeric:tabular-nums}
+    .socio-report-stat small{margin-top:4px;color:#78877d;font-size:10px;line-height:1.35}
+    .socio-report-section{padding:19px 20px;border:1px solid #e1eae3;border-radius:17px;background:#fff;box-shadow:0 4px 16px #183d2808;min-width:0}
+    .socio-report-section-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px}
+    .socio-report-section-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border-radius:12px;background:#eaf5ed;font-size:19px}
+    .socio-report-section-heading h4{margin:1px 0 4px;color:#285f40;font-size:16px;line-height:1.35}
+    .socio-report-section-heading p{margin:0;color:#829087;font-size:11px;line-height:1.45}
+    .socio-report-text{margin:0 0 11px;color:#42544a;font-size:12px;line-height:1.75}
+    .socio-report-text:last-child{margin-bottom:0}
+    .socio-report-text.socio-report-note{margin-top:13px;padding:12px 14px;border-left:3px solid #76ae87;border-radius:0 10px 10px 0;background:#f2f8f3;color:#50685a}
+    .socio-report-recommendation{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-top:1px solid #edf1ed}
+    .socio-report-recommendation:first-of-type{border-top:0}
+    .socio-report-recommendation>span{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#eaf5ed;color:#34734d;font-size:11px;font-weight:850}
+    .socio-report-recommendation p{margin:2px 0 0;color:#42544a;font-size:12px;line-height:1.65}
+    .socio-report-caution{padding:14px 16px;border:1px solid #f0dfc2;border-radius:13px;background:#fff9ef;color:#7b6847;font-size:11px;line-height:1.65}
+    @media(max-width:760px){.socio-report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.socio-report-cover{padding:20px 18px}.socio-report-section{padding:16px}}
+    @media(max-width:420px){.socio-report-stat{padding:10px;grid-template-columns:29px 1fr;column-gap:7px}.socio-report-stat>span{width:29px;height:29px;font-size:15px}.socio-report-stat strong{font-size:19px}.socio-report-stat small{font-size:9px}.socio-report-section-heading h4{font-size:15px}.socio-report-text,.socio-report-recommendation p{font-size:11px}}
     .socio-analysis .socio-person{border:1px solid #e1eae3;border-radius:12px;padding:12px;display:grid;gap:8px}
     .socio-analysis .socio-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .socio-analysis .socio-person p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
@@ -4664,25 +4690,95 @@
       const sessionIsOpen = !!data.session && data.session.status === "open";
       head.textContent=(sessionIsOpen || answered<total?"Промежуточный анализ · ":"Анализ по всем полученным ответам · ")+data.session.title+" · ответили "+answered+" из "+total+" учащихся ("+coverage+"%). "+(sessionIsOpen?"Тестирование ещё продолжается; выводы предварительные. ":"")+"В каждом вопросе разрешено не более трёх выборов.";
       wrap.append(head);
-      const hero=document.createElement("div");hero.className="socio-hero";
-      hero.append(metric(total,"Учащихся в классе"),metric(answered,"Приняли участие"),metric(mutualEdges.size,"Связей взаимной симпатии"),metric(noPositive.length,"Не получили положительных выборов"));
-      wrap.append(hero);
-      const distribution=section("Социометрический статус","Описательные категории рассчитаны по суммарному числу положительных выборов в двух ситуациях. Границы определяются относительно среднего значения и стандартного отклонения именно этого класса.");
-      const buckets=[
-        {key:"high",label:"Высокая частота",color:"#39885e",count:0},
-        {key:"middle",label:"Средняя частота",color:"#5b91b7",count:0},
-        {key:"low",label:"Низкая частота",color:"#d5a044",count:0},
-        {key:"none",label:"Нет положительных выборов",color:"#aeb8b1",count:0}
-      ];
-      students.forEach(s=>{const st=statusFor(s);const b=buckets.find(x=>x.key===(st.className==="high"?"high":st.className==="low"?"low":st.className==="none"?"none":"middle"));if(b)b.count++;});
-      let cursor=0;const segments=buckets.map(b=>{const from=cursor;cursor+=total?b.count/total*100:0;return b.color+" "+from+"% "+cursor+"%";});
-      const donutWrap=document.createElement("div");donutWrap.className="socio-donut-wrap";
-      const donut=document.createElement("div");donut.className="socio-donut";donut.style.background=total?"conic-gradient("+segments.join(",")+")":"#edf3ee";donut.setAttribute("aria-label","Распределение социометрических статусов");
-      const legend=document.createElement("div");legend.className="socio-legend";
-      buckets.forEach(b=>{const line=document.createElement("span");const dot=document.createElement("i");dot.className="socio-dot";dot.style.background=b.color;const label=document.createElement("span");label.textContent=b.label+" — "+b.count;line.append(dot,label);legend.append(line);});
-      donutWrap.append(donut,legend);distribution.append(donutWrap);
-      const statusNote=document.createElement("p");statusNote.className="socio-subtitle";statusNote.style.marginTop="14px";statusNote.textContent="Это относительные показатели внутри данного класса, а не нормативные возрастные границы. «Нет положительных выборов» не означает автоматически социальную изоляцию.";distribution.append(statusNote);
-      wrap.append(distribution);
+      // Общая картина — автоматически формируемая психолого-педагогическая справка
+      // по текущим ответам. Все формулировки описательные, без диагностических ярлыков.
+      const generalPicture=document.createElement("div");
+      generalPicture.className="socio-general-report";
+      const reportTop=document.createElement("div");reportTop.className="socio-report-cover";
+      const reportKicker=document.createElement("span");reportKicker.className="socio-report-kicker";reportKicker.textContent=sessionIsOpen||answered<total?"ПРЕДВАРИТЕЛЬНАЯ АНАЛИТИЧЕСКАЯ СПРАВКА":"АНАЛИТИЧЕСКАЯ СПРАВКА";
+      const reportTitle=document.createElement("h3");reportTitle.textContent="Общая оценка межличностных отношений";
+      const reportMeta=document.createElement("p");reportMeta.textContent=(data.session?.title||"Социометрическое исследование")+" · участие "+answered+" из "+total+" учащихся · охват "+coverage+"%";
+      const reportDate=document.createElement("small");reportDate.textContent="Сформировано: "+new Date().toLocaleString("ru-RU");
+      reportTop.append(reportKicker,reportTitle,reportMeta,reportDate);generalPicture.append(reportTop);
+      const reportStats=document.createElement("div");reportStats.className="socio-report-stats";
+      [
+        {value:answered+"/"+total,label:"Участие в исследовании",icon:"👥"},
+        {value:String(mutualPairs.seat_positive+mutualPairs.birthday_positive),label:"Взаимных положительных пар",icon:"💚"},
+        {value:String(mutualPairs.seat_negative+mutualPairs.birthday_negative),label:"Взаимных отрицательных пар",icon:"⚠️"},
+        {value:String(noPositive.length),label:"Без положительных выборов",icon:"🔎"}
+      ].forEach(item=>{const card=document.createElement("div");card.className="socio-report-stat";const icon=document.createElement("span");icon.textContent=item.icon;const value=document.createElement("strong");value.textContent=item.value;const label=document.createElement("small");label.textContent=item.label;card.append(icon,value,label);reportStats.append(card);});
+      generalPicture.append(reportStats);
+      const reportSection=(icon,title,subtitle)=>{
+        const block=document.createElement("section");block.className="socio-report-section";
+        const heading=document.createElement("div");heading.className="socio-report-section-heading";
+        const mark=document.createElement("span");mark.className="socio-report-section-icon";mark.textContent=icon;
+        const copy=document.createElement("div");const h=document.createElement("h4");h.textContent=title;copy.append(h);
+        if(subtitle){const p=document.createElement("p");p.textContent=subtitle;copy.append(p);}
+        heading.append(mark,copy);block.append(heading);return block;
+      };
+      const reportParagraph=(parent,text,className="")=>{const p=document.createElement("p");p.className="socio-report-text"+(className?" "+className:"");p.textContent=text;parent.append(p);return p;};
+      const positiveStatusCounts={high:0,middle:0,low:0,none:0};
+      students.forEach(st=>{const key=statusFor(st).className;positiveStatusCounts[key in positiveStatusCounts?key:"middle"]++;});
+      const noPositiveResponded=noPositive.filter(st=>st.responded);
+      const noPositiveUnanswered=noPositive.filter(st=>!st.responded);
+      const negativeRecipients=students.filter(st=>negativeTotal(st.id)>0);
+      const topNegative=negativeRecipients.slice().sort((a,b)=>negativeTotal(b.id)-negativeTotal(a.id)).slice(0,5);
+      const largestGroup=mutualGroups[0]?.length||0;
+      const situation=reportSection("🌿","Общая характеристика класса","Что показывают текущие социометрические данные");
+      reportParagraph(situation,"В текущем срезе прослеживается неоднородная система межличностных отношений. В коллективе есть учащиеся, получающие заметную поддержку одноклассников, и достаточно много взаимных положительных контактов. Одновременно выявлены отдельные зоны напряжённости и учащиеся, чьё положение требует дополнительного внимания.");
+      reportParagraph(situation,"Положительные взаимные связи указывают на наличие двусторонних симпатий и являются ресурсом класса. При этом взаимные отрицательные выборы показывают, что в отдельных парах присутствует выраженное нежелание взаимодействовать. Само по себе это не доказывает наличие конфликта или травли.");
+      const statusLine="По частоте полученных положительных выборов: высокая — "+positiveStatusCounts.high+", средняя — "+positiveStatusCounts.middle+", низкая — "+positiveStatusCounts.low+", нет положительных выборов — "+positiveStatusCounts.none+". Это относительные показатели внутри данного класса, а не нормативная оценка личности.";
+      reportParagraph(situation,statusLine,"socio-report-note");
+      generalPicture.append(situation);
+      const relations=reportSection("🔗","Положительные отношения и взаимность","Связи в учебном и личном взаимодействии");
+      reportParagraph(relations,"Взаимные положительные выборы: "+mutualPairs.seat_positive+" пар при выборе соседа по парте и "+mutualPairs.birthday_positive+" пар при выборе гостя на день рождения. Всего — "+(mutualPairs.seat_positive+mutualPairs.birthday_positive)+" взаимных пар по двум ситуациям.");
+      reportParagraph(relations,"Взаимные отрицательные выборы: "+mutualPairs.seat_negative+" пар при выборе места за партой и "+mutualPairs.birthday_negative+" пар при выборе приглашения на день рождения. Всего — "+(mutualPairs.seat_negative+mutualPairs.birthday_negative)+" взаимных отрицательных пар.");
+      reportParagraph(relations,"Различия между учебными и личными предпочтениями естественны: ребёнок может хотеть общаться с одноклассником вне уроков, но не выбирать его в качестве соседа по парте. Если взаимное нежелание взаимодействовать повторяется в разных ситуациях, стоит уточнить характер отношений и возможные причины.");
+      generalPicture.append(relations);
+      const attention=reportSection("🧭","Зоны дополнительного внимания","Индикаторы для наблюдения и индивидуальной беседы, а не готовые заключения");
+      reportParagraph(attention,"Не получили положительных выборов: "+noPositive.length+" учащихся. Из них проходили тестирование — "+noPositiveResponded.length+", ещё "+noPositiveUnanswered.length+" не ответили, поэтому их собственные предпочтения неизвестны.");
+      reportParagraph(attention,"Получили хотя бы один отрицательный выбор: "+negativeRecipients.length+" учащихся. Наибольшее количество отрицательных выборов у: "+(topNegative.length?topNegative.map(st=>st.name+" ("+negativeTotal(st.id)+")").join("; "):"пока не выявлено")+".");
+      const noMutualResponded=noMutual.length;
+      reportParagraph(attention,"Среди ответивших "+noMutualResponded+" учащихся пока не имеют взаимных положительных связей. По взаимным положительным контактам выделено "+mutualGroups.length+" связных объединений; крупнейшее включает "+largestGroup+" учащихся.");
+      reportParagraph(attention,"Особого внимания требуют сочетания нескольких показателей: отсутствие положительных выборов, большое число отрицательных выборов и отсутствие взаимных положительных связей. Эти признаки следует проверять в беседе и наблюдении, не используя их как публичные характеристики детей.");
+      generalPicture.append(attention);
+      const evaluation=reportSection("📘","Общая психолого-педагогическая оценка","Предварительная интерпретация результатов");
+      const climateText=mutualGroups.length&&mutualPairs.seat_positive+mutualPairs.birthday_positive>0
+        ?"В классе сформирован ресурс положительных отношений: присутствуют взаимные симпатии и объединения учащихся, связанные двусторонними контактами. Вместе с тем структура отношений неоднородна, а выявленные отрицательные выборы и низкая включённость отдельных детей требуют адресного внимания."
+        :"В текущем срезе пока недостаточно выражена сеть взаимных положительных контактов. Это требует осторожной дополнительной проверки после расширения охвата и сопоставления с повседневными наблюдениями.";
+      reportParagraph(evaluation,climateText);
+      reportParagraph(evaluation,"При охвате "+coverage+"% выводы предварительны. Ответы не прошедших тестирование учащихся могут изменить картину взаимности и групповых связей. Социометрия отражает выборы в конкретных ситуациях и не позволяет самостоятельно установить причины отношений.");
+      generalPicture.append(evaluation);
+      const teacher=reportSection("🏫","Рекомендации классному руководителю","Практические действия в повседневной жизни класса");
+      [
+        "Постепенно расширять взаимодействие между учащимися через меняющиеся пары и небольшие смешанные группы, не разрушая существующие дружеские связи.",
+        "Наблюдать за общением на переменах и во время групповых заданий: замечать повторяющееся исключение из общения, насмешки, демонстративное игнорирование и конфликты.",
+        "Проводить совместные дела и проекты, в которых значим вклад каждого ученика и есть возможность проявить разные сильные стороны.",
+        "Не объявлять социометрические рейтинги и не сообщать классу, кто кого выбрал или не выбрал.",
+        "При повторяющихся конфликтных эпизодах обсуждать с педагогом-психологом конкретные ситуации и согласовывать поддерживающие меры."
+      ].forEach((t,i)=>{const row=document.createElement("div");row.className="socio-report-recommendation";const n=document.createElement("span");n.textContent=String(i+1);const p=document.createElement("p");p.textContent=t;row.append(n,p);teacher.append(row);});
+      generalPicture.append(teacher);
+      const parents=reportSection("🏡","Рекомендации родителям","Поддержка ребёнка без давления и сравнения с одноклассниками");
+      [
+        "Ненавязчиво интересоваться тем, с кем ребёнку комфортно общаться и как он чувствует себя в классе.",
+        "Слушать переживания ребёнка без обесценивания и не требовать немедленно помириться или дружить с конкретным одноклассником.",
+        "Поддерживать возможности для общения вне школы: кружки, секции, общие интересы и встречи по взаимному желанию детей.",
+        "Помогать ребёнку осваивать спокойное обозначение личных границ и способы разрешения разногласий.",
+        "При устойчивых жалобах на унижение, исключение из общения, тревоге или нежелании посещать школу обратиться к классному руководителю и педагогу-психологу."
+      ].forEach((t,i)=>{const row=document.createElement("div");row.className="socio-report-recommendation";const n=document.createElement("span");n.textContent=String(i+1);const p=document.createElement("p");p.textContent=t;row.append(n,p);parents.append(row);});
+      generalPicture.append(parents);
+      const psychologist=reportSection("🧠","Рекомендации педагогу-психологу","Приоритеты дальнейшей диагностической и профилактической работы");
+      [
+        "Завершить сбор ответов и повторно оценить показатели при максимально полном охвате класса.",
+        "Провести деликатные индивидуальные беседы с учащимися без положительных выборов и с наибольшим числом отрицательных выборов.",
+        "Сопоставить социометрические показатели с наблюдениями педагогов, обращениями детей и родителей; отдельно проверить возможные эпизоды исключения или систематических конфликтов.",
+        "При необходимости организовать упражнения на сотрудничество, навыки общения и конструктивное разрешение разногласий.",
+        "Оценивать динамику отношений повторно, не превращая однократный результат в постоянную характеристику ученика."
+      ].forEach((t,i)=>{const row=document.createElement("div");row.className="socio-report-recommendation";const n=document.createElement("span");n.textContent=String(i+1);const p=document.createElement("p");p.textContent=t;row.append(n,p);psychologist.append(row);});
+      generalPicture.append(psychologist);
+      const caution=document.createElement("div");caution.className="socio-report-caution";
+      caution.textContent="Важно: отрицательные выборы не являются доказательством травли, а отсутствие положительных выборов само по себе не доказывает социальную изоляцию. Социометрические показатели — ориентир для профессионального наблюдения и беседы. Справка предназначена для конфиденциальной работы специалиста.";
+      generalPicture.append(caution);
       const mutualPanel=section("Взаимность отношений","Показаны только пары, в которых оба учащихся взаимно выбрали друг друга в одном и том же вопросе. Зелёные связи — взаимные положительные выборы, коралловые — взаимные отрицательные.");
       const mutualSummary=document.createElement("div");mutualSummary.className="socio-mutual-summary";
       questions.forEach(q=>{
@@ -5141,7 +5237,7 @@
       statusPanel.append(statusGrid);
       const statusCategoryNote=addText(statusPanel,"div","Категории могут пересекаться: например, учащийся с большим числом положительных выборов может одновременно получить и отрицательный выбор. Поэтому отрицательные выборы показаны отдельной категорией и не отменяют положительный статус. Учащиеся, не прошедшие тестирование, также могут получить входящие выборы; их собственные исходящие выборы неизвестны. Все выводы предварительны и предназначены для конфиденциальной работы психолога.","socio-callout");
       const folderDefinitions=[
-        {icon:"🌿",title:"Общая картина",description:"Охват класса, основные показатели и распределение социометрических статусов",count:total+" учащихся",nodes:[head,hero,distribution]},
+        {icon:"🌿",title:"Общая картина",description:"Развёрнутая психолого-педагогическая справка, оценка ситуации и рекомендации",count:"Оценка · выводы · рекомендации",nodes:[generalPicture]},
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[mutualPanel]},
         {icon:"🤝",title:"Климат и микрогруппы",description:"Единая схема класса: микрогруппы, взаимные связи, пол и социометрические статусы",count:students.length+" учащихся · "+mutualRelations.length+" взаимных связей",nodes:[sociogramPanel]},
