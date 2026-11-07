@@ -2039,6 +2039,52 @@
     sidebarBackdrop.classList.toggle("visible",willOpen);
     byId("mobileMenu").setAttribute("aria-expanded",String(willOpen));
   }
+  // Свайп от левого края на корневом экране открывает меню; внутри раздела — шаг назад.
+  function isPsyspaceSectionEntryRoute(route){
+    if(!route||!pageNames[route.page])return false;
+    if(route.page==="home")return true;
+    if(route.page==="diagnostics")return ["main","methods","classes"].includes(route.view||"main");
+    return (route.view||"main")==="main";
+  }
+  let edgeMenuGesture=null;
+  document.addEventListener("touchstart",event=>{
+    if(!event.touches||event.touches.length!==1){edgeMenuGesture=null;return;}
+    const touch=event.touches[0];
+    if(touch.clientX>24){edgeMenuGesture=null;return;}
+    const menuOpen=sidebar.classList.contains("open");
+    const route=readPsyspaceRoute()||history.state?.psyspaceRoute;
+    edgeMenuGesture={startX:touch.clientX,startY:touch.clientY,lastX:touch.clientX,menuOpen,openMenu:!menuOpen&&isPsyspaceSectionEntryRoute(route),claimed:false};
+  },{passive:true});
+  document.addEventListener("touchmove",event=>{
+    if(!edgeMenuGesture||!event.touches||event.touches.length!==1)return;
+    const touch=event.touches[0];
+    const dx=touch.clientX-edgeMenuGesture.startX;
+    const dy=touch.clientY-edgeMenuGesture.startY;
+    edgeMenuGesture.lastX=touch.clientX;
+    if(Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(dy)>12){edgeMenuGesture=null;return;}
+    if(dx>10&&(edgeMenuGesture.menuOpen||edgeMenuGesture.openMenu)){
+      edgeMenuGesture.claimed=true;
+      if(event.cancelable)event.preventDefault();
+    }
+  },{passive:false});
+  document.addEventListener("touchend",event=>{
+    if(!edgeMenuGesture)return;
+    const gesture=edgeMenuGesture;edgeMenuGesture=null;
+    const touch=event.changedTouches&&event.changedTouches[0];
+    if(!touch)return;
+    const dx=touch.clientX-gesture.startX;
+    const dy=touch.clientY-gesture.startY;
+    if(dx>75&&Math.abs(dy)<Math.max(55,dx*0.65)){
+      if(gesture.menuOpen){
+        // Меню уже открыто: свайп от края не должен менять экран истории.
+        if(event.cancelable)event.preventDefault();
+      }else if(gesture.openMenu){
+        if(event.cancelable)event.preventDefault();
+        toggleSidebar();
+      }
+    }
+  },{passive:false});
+  document.addEventListener("touchcancel",()=>{edgeMenuGesture=null;},{passive:true});
   byId("mobileMenu").addEventListener("click",toggleSidebar);
   sidebarBackdrop.addEventListener("click",closeSidebar);
   byId("brandHome").addEventListener("click",() => {
