@@ -21,7 +21,23 @@ try{
  }
  if($http!=='POST'){header('Allow: GET, POST');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
  psyspace_check_same_origin();$in=psyspace_read_json();$s=method_public_session($pdo,trim((string)($in['token']??'')));if(!$s)psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404);
- $sid=(int)$s['id'];$pin=trim((string)($in['pin']??''));if(!preg_match('/^\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
+ $sid=(int)$s['id'];$action=(string)($in['action']??'');$connectionToken=trim((string)($in['connection_token']??''));
+ if($action==='connect'){
+  if($connectionToken!==''&&preg_match('/^[a-f0-9]{64}$/',$connectionToken)){
+   $q=$pdo->prepare('SELECT id FROM method_test_connections WHERE session_id=:sid AND connection_token_hash=:hash LIMIT 1');$q->execute(['sid'=>$sid,'hash'=>hash('sha256',$connectionToken)]);$existing=$q->fetchColumn();
+   if($existing){$pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$existing]);psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'connections_open'=>(bool)$s['connections_open']]);}
+  }
+  if(!(bool)$s['connections_open'])psyspace_json(['ok'=>false,'error'=>'connections_closed'],409);
+  $connectionToken=bin2hex(random_bytes(32));$q=$pdo->prepare('INSERT INTO method_test_connections(session_id,connection_token_hash) VALUES(:sid,:hash)');$q->execute(['sid'=>$sid,'hash'=>hash('sha256',$connectionToken)]);
+  psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'connections_open'=>true],201);
+ }
+ if($action==='heartbeat'){
+  if(!preg_match('/^[a-f0-9]{64}$/',$connectionToken))psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
+  $q=$pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE session_id=:sid AND connection_token_hash=:hash');$q->execute(['sid'=>$sid,'hash'=>hash('sha256',$connectionToken)]);
+  if(!$q->rowCount())psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
+  psyspace_json(['ok'=>true]);
+ }
+ $pin=trim((string)($in['pin']??''));if(!preg_match('/^\\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);$pin=trim((string)($in['pin']??''));if(!preg_match('/^\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
  $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
  $limit=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip');$limit->execute(['sid'=>$sid,'ip'=>$ipHash]);$limitRow=$limit->fetch();
  if($limitRow&&$limitRow['blocked_until']&&strtotime((string)$limitRow['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
