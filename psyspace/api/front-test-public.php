@@ -41,6 +41,17 @@ function front_public_completed_methods(PDO $pdo, int $sessionId, int $studentId
     }
     return $completed;
 }
+function front_public_progress(PDO $pdo, int $sessionId, int $studentId): array {
+    $stmt = $pdo->prepare('SELECT method_key,current_question_index,answers_json FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student');
+    $stmt->execute(['sid'=>$sessionId,'student'=>$studentId]);
+    $progress = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $answers = json_decode((string)$row['answers_json'], true);
+        if (!is_array($answers)) $answers = [];
+        $progress[(string)$row['method_key']] = ['current_question_index'=>(int)$row['current_question_index'],'answers'=>$answers];
+    }
+    return $progress;
+}
 function front_public_mark_if_complete(PDO $pdo, int $sessionId, int $studentId, int $connectionId): bool {
     $methods = $pdo->prepare('SELECT method_key,method_session_id FROM front_test_methods WHERE front_session_id=:id ORDER BY sort_order');
     $methods->execute(['id'=>$sessionId]);
@@ -98,6 +109,7 @@ try {
                 $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
                 $resume = ['ok' => true, 'connection_token' => $rawConnection, 'identified' => (bool)$known['student_id'], 'completed' => !empty($known['completed_at'])];
                 if (!empty($known['student_id']) && empty($known['completed_at'])) $resume['completed_methods'] = front_public_completed_methods($pdo,$sessionId,(int)$known['student_id']);
+                    $resume['progress'] = front_public_progress($pdo,$sessionId,(int)$known['student_id']);
                 if (!empty($known['student_id']) && empty($known['completed_at'])) {
                     $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
                     $roster->execute(['class_id' => (int)$session['class_id']]);
@@ -186,14 +198,62 @@ try {
         $pinRow->execute(['sid' => $sessionId, 'student' => $studentId]);
         $pinData = $pinRow->fetch();
         if (!$pinData || $pinData['used_at']) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
-        $other = $pdo->prepare('SELECT id FROM front_test_connections WHERE front_session_id=:sid AND student_id=:student AND id<>:id AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND) LIMIT 1 FOR UPDATE');
-        $other->execute(['sid' => $sessionId, 'student' => $studentId, 'id' => (int)$connection['id']]);
-        if ($other->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'pin_in_use'], 409); }
+        // Новый вход по PIN переносит активное подключение на текущее устройство, не затрагивая черновик.
+        $pdo->prepare('DELETE FROM front_test_connections WHERE front_session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sessionId,'student'=>$studentId,'id'=>(int)$connection['id']]);
         $pdo->prepare('UPDATE front_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student' => $studentId, 'id' => (int)$connection['id']]);
         $pdo->commit();
         $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
         $roster->execute(['class_id' => (int)$session['class_id']]);
-        psyspace_json(['ok' => true, 'student_id' => $studentId, 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId)]);
+        psyspace_json(['ok' => true, 'student_id' => $studentId, 'students' => $roster->fetchAll(), 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId), 'progress' => front_public_progress($pdo,$sessionId,$studentId)]);
+    }
+
+    if ($action === 'save_progress') {
+        $methodKey = trim((string)($input['method_key'] ?? ''));
+        $step = filter_var($input['current_question_index'] ?? null, FILTER_VALIDATE_INT);
+        $answers = $input['answers'] ?? null;
+        if (!is_array($answers) || $step === false || $step < 0) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+        $connection = front_public_connection($pdo,$sessionId,$rawConnection);
+        if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
+        $studentId = (int)$connection['student_id'];
+        $methodStmt = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id=:sid AND method_key=:key LIMIT 1');
+        $methodStmt->execute(['sid'=>$sessionId,'key'=>$methodKey]);
+        if (!(int)$methodStmt->fetchColumn()) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
+        $definitions = psyspace_method_definitions();
+        if ($methodKey === 'sociometry') $questionIds = ['seat_positive','seat_negative','birthday_positive','birthday_negative'];
+        else {
+            $definition = $definitions[$methodKey] ?? null;
+            if (!$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
+            $questionIds = array_map(static fn($q)=>(string)$q['id'],$definition['questions']);
+        }
+        if ($step >= count($questionIds)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+        $clean = [];
+        if ($methodKey === 'sociometry') {
+            $allowedIds = [];
+            $roster = $pdo->prepare('SELECT s.id FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');
+            $roster->execute(['cid'=>(int)$session['class_id']]);
+            foreach ($roster->fetchAll(PDO::FETCH_COLUMN) as $id) $allowedIds[(int)$id] = true;
+            foreach ($questionIds as $questionId) {
+                if (!array_key_exists($questionId,$answers)) continue;
+                $ids = $answers[$questionId];
+                if (!is_array($ids) || count($ids)<1 || count($ids)>3) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                $ids = array_map('intval',$ids);
+                if (count(array_unique($ids))!==count($ids)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                foreach ($ids as $id) if ($id<1 || $id===$studentId || !isset($allowedIds[$id])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                $clean[$questionId] = $ids;
+            }
+        } else {
+            $allowedKeys = array_fill_keys($questionIds,true);
+            foreach ($answers as $questionId=>$value) {
+                $questionId = (string)$questionId;
+                $number = filter_var($value,FILTER_VALIDATE_INT);
+                if (!isset($allowedKeys[$questionId]) || $number===false || $number<0 || $number>3) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                $clean[$questionId] = $number;
+            }
+        }
+        $pdo->prepare('INSERT INTO front_test_progress(front_session_id,student_id,method_key,current_question_index,answers_json) VALUES(:sid,:student,:key,:step,:answers) ON DUPLICATE KEY UPDATE current_question_index=VALUES(current_question_index),answers_json=VALUES(answers_json),updated_at=CURRENT_TIMESTAMP')
+            ->execute(['sid'=>$sessionId,'student'=>$studentId,'key'=>$methodKey,'step'=>$step,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+        $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
+        psyspace_json(['ok'=>true,'saved'=>true]);
     }
 
     if ($action === 'submit_sociometry') {
@@ -236,6 +296,7 @@ try {
         $responseId = (int)$pdo->lastInsertId();
         $insert = $pdo->prepare('INSERT INTO sociometry_choices (response_id,question_code,chosen_student_id) VALUES (:response,:question,:chosen)');
         foreach ($questions as $question) foreach ($answers[$question] as $chosenId) $insert->execute(['response' => $responseId, 'question' => $question, 'chosen' => $chosenId]);
+        $pdo->prepare('DELETE FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student AND method_key=\'sociometry\'')->execute(['sid'=>$sessionId,'student'=>$studentId]);
         $completed = front_public_mark_if_complete($pdo,$sessionId,$studentId,(int)$connection['id']);
         $pdo->commit();
         psyspace_json(['ok' => true, 'completed' => $completed, 'completed_methods' => front_public_completed_methods($pdo,$sessionId,$studentId)]);
@@ -274,6 +335,7 @@ try {
         $score = round($sum / count($clean),3);
         $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
         $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
+        $pdo->prepare('DELETE FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student AND method_key=:key')->execute(['sid'=>$sessionId,'student'=>$studentId,'key'=>$methodKey]);
         $completed = front_public_mark_if_complete($pdo,$sessionId,$studentId,(int)$connection['id']);
         $pdo->commit();
         psyspace_json(['ok'=>true,'completed'=>$completed,'completed_methods'=>front_public_completed_methods($pdo,$sessionId,$studentId)]);
