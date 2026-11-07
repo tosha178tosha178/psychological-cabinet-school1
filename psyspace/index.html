@@ -743,6 +743,10 @@
     .sociometry-results-folder-card>strong{font-size:15px;line-height:1.35}
     .sociometry-results-folder-description{color:#718078;font-size:11px;line-height:1.55}
     .sociometry-results-folder-count{margin-top:auto;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750}
+    .front-test-method-results{display:grid;gap:12px}
+    .front-test-method-results>strong{display:block;color:#344b3a;font-size:13px}
+    .front-test-method-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    .front-test-method-result-card{min-height:150px}
     .sociometry-result-section-screen{min-width:0}
     .sociometry-result-section-heading{margin:5px 0 17px;padding:0 0 14px;border-bottom:1px solid #e8eee9}
     .sociometry-result-section-heading h3{margin:0 0 6px;color:#2b4034;font-size:19px}
@@ -768,6 +772,7 @@
     .sociometry-result-answer-row strong{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
     @media(max-width:900px){.sociometry-results-folder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:600px){
+      .front-test-method-results-grid{grid-template-columns:1fr}
       .sociometry-results-heading{align-items:flex-start;flex-direction:column}
       .sociometry-results-folder-grid{grid-template-columns:1fr;gap:9px}
       .sociometry-results-folder-card{min-height:0;padding:15px;display:grid;grid-template-columns:43px minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center}
@@ -2140,6 +2145,7 @@
 
   let frontTestSessionCache=[];
   let frontTestDetailCache=null;
+  let psyspaceSociometryInsightReturnContext=null;
   async function openFrontTestCreateScreen(){
     if(!hasPermission("diagnostics.manage"))return;
     await loadSociometryClasses();
@@ -2213,8 +2219,33 @@
       const meta=document.createElement("p");meta.className="data-status";meta.textContent="Участники: "+done+" из "+total+" · Начато: "+new Date(data.session.created_at).toLocaleString("ru-RU")+(data.session.closed_at?" · Завершено: "+new Date(data.session.closed_at).toLocaleString("ru-RU"):"");
       byId("frontTestDetailMeta").append(meta);
       const methodBox=byId("frontTestDetailMethods");methodBox.replaceChildren();
-      const heading=document.createElement("strong");heading.textContent="Подключённые методики";methodBox.append(heading);
-      (data.methods||[]).forEach(m=>{const p=document.createElement("p");p.textContent=(m.method_key==="sociometry"?"Социометрия":m.method_key)+" · ответов: "+m.response_count;methodBox.append(p);});
+      methodBox.classList.add("front-test-method-results");
+      const heading=document.createElement("strong");heading.textContent="Результаты подключённых методик";methodBox.append(heading);
+      const methodGrid=document.createElement("div");methodGrid.className="front-test-method-results-grid";
+      (data.methods||[]).forEach(m=>{
+        const methodTitle=m.method_key==="sociometry"?"Социометрия":String(m.method_key||"Методика");
+        if(m.method_key==="sociometry"&&Number(m.method_session_id)>0){
+          const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card front-test-method-result-card";
+          const top=document.createElement("span");top.className="sociometry-results-folder-top";
+          const icon=document.createElement("span");icon.className="sociometry-results-folder-icon";icon.textContent="📊";
+          const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";top.append(icon,arrow);
+          const name=document.createElement("strong");name.textContent=methodTitle;
+          const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent="Открыть участие класса, сводку выборов и индивидуальные ответы";
+          const count=document.createElement("span");count.className="sociometry-results-folder-count";count.textContent=(Number(m.response_count)||0)+" ответов";
+          card.append(top,name,note,count);
+          card.addEventListener("click",()=>{
+            psyspaceSociometryInsightStack=[];
+            psyspaceCurrentSociometryInsight=null;
+            psyspaceSociometryInsightReturnContext={classId:Number(classId),frontSessionId:Number(item.id),frontTitle:String(data.session.title||"Фронтальное тестирование"),methodTitle};
+            loadSociometryResults(Number(classId),Number(m.method_session_id),true);
+          });
+          methodGrid.append(card);
+        }else{
+          const note=document.createElement("p");note.className="data-status";note.textContent=methodTitle+" · ответов: "+(Number(m.response_count)||0);methodGrid.append(note);
+        }
+      });
+      if(!(data.methods||[]).length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="В этом комплексе пока нет подключённых методик.";methodGrid.append(empty);}
+      methodBox.append(methodGrid);
       actions.replaceChildren();
       if(data.session.status==="open"&&hasPermission("diagnostics.manage")){
         const pins=document.createElement("button");pins.type="button";pins.className="secondary-btn";pins.textContent="Показать PIN-коды";pins.addEventListener("click",()=>showFrontTestPins(Number(item.id)));actions.append(pins);
@@ -4072,7 +4103,9 @@
     target.hidden=false;
     const isAnalysis=kind==="analysis";
     byId("sociometryInsightTitle").textContent=isAnalysis?"Социометрический анализ":"Результаты тестирования";
-    byId("sociometryInsightContext").textContent=isAnalysis?"Анализ · Социометрия":"Результаты · Социометрия";
+    const parentContext=psyspaceSociometryInsightReturnContext;
+    const methodContext=parentContext?.methodTitle||"Социометрия";
+    byId("sociometryInsightContext").textContent=isAnalysis?"Анализ · "+methodContext:"Результаты · "+methodContext;
     byId("sociometryInsightDescription").textContent=isAnalysis
       ?"Взаимные выборы, социальные связи и положение учащихся в группе."
       :"Ответы учащихся, участие в тестировании и сводка выборов.";
@@ -4083,7 +4116,7 @@
       {label:"Психодиагностика",page:"diagnostics"},
       {label:"Результаты тестирований"},
       {label:className},
-      {label:"Социометрия"},
+      {label:parentContext?.frontTitle||"Социометрия"},
       {label:isAnalysis?"Социометрический анализ":"Результаты"}
     ]);
     scrollToContentStart(screen);
@@ -4093,6 +4126,31 @@
     const previous=psyspaceSociometryInsightStack.pop();
     const screen=byId("sociometryInsightScreen");
     if(!previous)return;
+    if(previous.kind==="session" && psyspaceSociometryInsightReturnContext){
+      const parent=psyspaceSociometryInsightReturnContext;
+      psyspaceSociometryInsightReturnContext=null;
+      psyspaceCurrentSociometryInsight=null;
+      psyspaceSociometryInsightStack=[];
+      screen.hidden=true;
+      byId("sociometryResults").hidden=true;
+      byId("diagnosticsClassesDropdown").hidden=false;
+      byId("diagnosticsClassFolder").hidden=true;
+      byId("sociometryFolder").hidden=true;
+      byId("frontTestFolder").hidden=false;
+      byId("frontTestSessions").hidden=true;
+      byId("frontTestDetail").hidden=false;
+      savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:parent.classId});
+      renderBreadcrumb([
+        {label:"Рабочее пространство",page:"home"},
+        {label:"Психодиагностика",page:"diagnostics"},
+        {label:"Результаты тестирований"},
+        {label:psyspaceClasses.find(item=>Number(item.id)===parent.classId)?.name||"Класс"},
+        {label:"Фронтальное тестирование"},
+        {label:parent.frontTitle}
+      ]);
+      scrollToContentStart(byId("frontTestDetail"));
+      return;
+    }
     if(previous.kind==="session"){
       psyspaceCurrentSociometryInsight=null;
       screen.hidden=true;
