@@ -88,7 +88,7 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
       <button id="back" class="btn-back" type="button" hidden>Назад</button>
       <button id="next" class="btn" type="button" disabled>Далее</button>
     </div>
-    <div class="privacy-note"><span aria-hidden="true">🔒</span><span>Отвечай самостоятельно и не показывай свои ответы другим. Выбирай одноклассников по своему мнению — здесь нет правильных или неправильных ответов.</span></div>
+    <div class="privacy-note"><span aria-hidden="true">🔒</span><span>Отвечай самостоятельно и не показывай свои ответы другим. Ответы и текущий вопрос автоматически сохраняются после каждого выбора — можно закрыть вкладку и вернуться позже.</span></div>
   </div>
   <div id="status" class="status" role="status" aria-live="polite"></div>
 </main>
@@ -125,6 +125,7 @@ let submitting=false;
 let connectionToken='';
 let heartbeatTimer=null;
 let completedMethods=new Set();
+let progressSaveQueue=Promise.resolve();
 const answersByMethod={};
 function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
 const pageScrollToggle=document.getElementById('pageScrollToggle');
@@ -169,6 +170,9 @@ function methodQuestions(method){
 }
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
+function restoreProgress(progress){Object.keys(answersByMethod).forEach(key=>delete answersByMethod[key]);if(!progress||typeof progress!=='object')return;Object.entries(progress).forEach(([key,item])=>{if(item&&item.answers&&typeof item.answers==='object')answersByMethod[key]=item.answers;});}
+function restorePosition(progress){const method=currentMethod(),item=method&&progress&&progress[method.method_key];const max=Math.max(0,methodQuestions(method).length-1);currentStep=item?Math.min(max,Math.max(0,Number(item.current_question_index)||0)):0;}
+function persistProgress(){const method=currentMethod();if(!method||!connectionToken)return Promise.resolve();const snapshot={method_key:method.method_key,current_question_index:currentStep,answers:JSON.parse(JSON.stringify(currentAnswers(method)))};progressSaveQueue=progressSaveQueue.catch(()=>{}).then(()=>post({action:'save_progress',connection_token:connectionToken,...snapshot}));return progressSaveQueue;}
 function totalQuestionCount(){return methods.reduce((sum,method)=>sum+methodQuestions(method).length,0);}
 function completedQuestionCount(){
  let count=0;
@@ -211,7 +215,8 @@ function renderStep(){
     if(input.checked){if(list.length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}saved[question.id]=list.concat(id);}
     else saved[question.id]=list.filter(value=>value!==id);
     countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';updateNavigation();
-    setStatus((saved[question.id]||[]).length?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':'Выбери хотя бы одного одноклассника.');
+    persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжать в удобное время.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));
+    if(!(saved[question.id]||[]).length)setStatus('Выбери хотя бы одного одноклассника.');
    });
    const name=document.createElement('span');name.textContent=student.display_name;labelEl.append(input,name);grid.append(labelEl);
   });
@@ -224,7 +229,7 @@ function renderStep(){
   Object.entries(method.definition.scale||{}).forEach(([value,label])=>{
    const labelEl=document.createElement('label');labelEl.className='choice';
    const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=value;input.checked=Number(saved[question.id])===Number(value);
-   input.addEventListener('change',()=>{saved[question.id]=Number(value);updateNavigation();setStatus('Ответ отмечен. Можно переходить дальше.');});
+   input.addEventListener('change',()=>{saved[question.id]=Number(value);updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
    const name=document.createElement('span');name.textContent=label;labelEl.append(input,name);grid.append(labelEl);
   });
   panel.append(kicker,title,hint,grid);
@@ -270,7 +275,7 @@ async function submitCurrentMethod(){
 }
 async function moveNext(){
  if(!hasCurrentAnswer()){setStatus('Ответь на вопрос, чтобы продолжить.','error');return;}
- if(currentStep<methodQuestions(currentMethod()).length-1){currentStep++;renderStep();scrollToCurrentStep();return;}
+ if(currentStep<methodQuestions(currentMethod()).length-1){currentStep++;try{await persistProgress();}catch(error){currentStep--;setStatus('Не удалось сохранить прогресс. Проверь соединение и повтори попытку.','error');return;}renderStep();scrollToCurrentStep();return;}
  await submitCurrentMethod();
 }
 pinForm.addEventListener('submit',async event=>{
@@ -279,10 +284,10 @@ pinForm.addEventListener('submit',async event=>{
  pinSubmit.disabled=true;pinSubmit.textContent='Проверяем…';
  try{
   const data=await post({action:'pin',connection_token:connectionToken,pin});
-  selectedStudentId=Number(data.student_id);students=data.students||[];completedMethods=new Set(data.completed_methods||[]);
+  selectedStudentId=Number(data.student_id);students=data.students||[];completedMethods=new Set(data.completed_methods||[]);restoreProgress(data.progress||{});
   pinArea.hidden=true;area.hidden=false;methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
   if(methodIndex<0){finishStudentForm();return;}
-  renderStep();intro.textContent='Код принят. Можно начинать тестирование.';
+  restorePosition(data.progress||{});renderStep();intro.textContent='Код принят. Твой прогресс восстановлен, можно продолжать.';
   setStatus('Начни с первой доступной методики. Отвечай самостоятельно.','success');scrollToCurrentStep();
  }catch(error){
   const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
@@ -290,7 +295,7 @@ pinForm.addEventListener('submit',async event=>{
  }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
 });
 next.addEventListener('click',moveNext);
-back.addEventListener('click',()=>{if(currentStep>0&&!submitting){currentStep--;renderStep();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
+back.addEventListener('click',async()=>{if(currentStep>0&&!submitting){currentStep--;try{await persistProgress();}catch(error){setStatus('Не удалось сохранить положение. Проверь соединение.','error');}renderStep();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
 async function start(){
  if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';setStatus('Попроси психолога показать актуальный QR-код.','error');return;}
  try{
@@ -307,10 +312,10 @@ async function start(){
    selectedStudentId=Number(connected.student_id);
    // A previously identified connection is resumed with its saved identity and class roster.
    students=connected.students||[];
-   completedMethods=new Set(connected.completed_methods||[]);
+   completedMethods=new Set(connected.completed_methods||[]);restoreProgress(connected.progress||{});
    pinArea.hidden=true;area.hidden=false;methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
    if(methodIndex<0){finishStudentForm();return;}
-   renderStep();setStatus('Ты уже подтвердил свой PIN-код. Можно продолжить тестирование.','success');return;
+   restorePosition(connected.progress||{});renderStep();setStatus('Прогресс восстановлен. Продолжай с сохранённого вопроса.','success');return;
   }
   pinArea.hidden=false;pinInput.focus();setStatus('Подключение выполнено. Найди свой PIN-код у психолога.');
  }catch(error){
