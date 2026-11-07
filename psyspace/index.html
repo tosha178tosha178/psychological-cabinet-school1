@@ -5867,7 +5867,7 @@ async function openExtraMethodResult(classId,item){
   };
   const canManage=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
   if(!active||canManage||psyspaceCurrentUser?.role==="class_teacher"){
-   addAction("insights","Результаты и анализ","Изучение ответов и аналитическая картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>renderExtraMethodResultsLanding(classId,item,d));
+   addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>renderExtraMethodResultsLanding(classId,item,d));
   }
   if(psyspaceCurrentUser?.role==="admin"){
    addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
