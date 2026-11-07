@@ -55,7 +55,7 @@ try{
    psyspace_audit($pdo,$user,'method_test.results.view','method_test_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'method'=>$def,'responses'=>$responses,'roster'=>$roster,'students_total'=>count($roster)]);
   }
-  $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE class_id=:cid AND status='open' AND expires_at<=NOW()")->execute(['cid'=>(int)$classId]);
+  $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()),connections_open=0 WHERE class_id=:cid AND status='open' AND expires_at<=NOW()")->execute(['cid'=>(int)$classId]);
   $q=$pdo->prepare('SELECT d.id,d.method_key,d.title,d.status,d.created_at,d.closed_at,d.connections_open,CASE WHEN d.status=\'open\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM method_test_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM method_test_sessions d WHERE d.class_id=:cid ORDER BY d.id DESC');
   $q->execute(['cid'=>(int)$classId]);psyspace_json(['ok'=>true,'sessions'=>$q->fetchAll()]);
  }
@@ -94,7 +94,7 @@ try{
   psyspace_json(['ok'=>true,'connections_open'=>(bool)$open]);
  }
  if($action==='close'){
-  $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE id=:id")->execute(['id'=>(int)$sessionId]);
+  $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()),connections_open=0 WHERE id=:id")->execute(['id'=>(int)$sessionId]);
   psyspace_audit($pdo,$user,'method_test.session.close','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true]);
  }
  psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
