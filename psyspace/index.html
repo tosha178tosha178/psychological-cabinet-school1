@@ -4139,7 +4139,7 @@
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();if(psyspaceResultsSociometryReturn){byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;byId("backFromDiagnosticsSociometry").textContent="← Папка результатов";}else setDiagnosticsMethodFolderView(true);});
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();if(psyspaceResultsSociometryReturn){byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");}else setDiagnosticsMethodFolderView(true);});
   });
   byId("clearMethodTestWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
@@ -7694,7 +7694,7 @@ async function loadExtraMethodResults(){
   if(psyspaceResultsGroupKey&&psyspaceResultsCategoryKey&&psyspaceResultsMethodKey){
    const group=psyspaceResultsGroup(psyspaceResultsGroupKey),category=psyspaceResultsCategory(group,psyspaceResultsCategoryKey);
    if(psyspaceResultsMethodKey==="sociometry"&&group&&category){
-    await loadSociometryFolder();byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;byId("backFromDiagnosticsSociometry").textContent="← Папка результатов";psyspaceResultsSociometryReturn=true;return;
+    await loadSociometryFolder();byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");psyspaceResultsSociometryReturn=true;return;
    }
    if(group&&category){renderExtraMethodResultsForMethod(group,category,psyspaceResultsMethodKey,psyspaceMethodSessionCache.filter(item=>String(item.method_key)===String(psyspaceResultsMethodKey)));return;}
   }
@@ -7949,7 +7949,6 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
  }
  if(psyspaceResultsMethodKey&&psyspaceResultsGroupKey&&psyspaceResultsCategoryKey){openExtraMethodResultsCategory(psyspaceResultsGroupKey,psyspaceResultsCategoryKey);return;}
  if(psyspaceResultsCategoryKey&&psyspaceResultsGroupKey){openExtraMethodResultsGroup(psyspaceResultsGroupKey);return;}
- if(psyspaceResultsGroupKey){renderExtraMethodResultsRoot();return;}
  psyspaceResultsSociometryReturn=false;byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;byId("diagnosticsClassFolder").hidden=false;
  savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});
 });
