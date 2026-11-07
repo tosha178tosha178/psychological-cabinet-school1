@@ -1222,6 +1222,29 @@
       .page-scroll-toggle { left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); width:39px; height:39px; font-size:21px; }
     }
     @media(prefers-reduced-motion:reduce) { .page-scroll-toggle { transition:none; } }
+
+    /* Финальная настройка закреплённой навигации и шапки */
+    .folder-backbar{
+      background:transparent !important;
+      -webkit-backdrop-filter:none !important;
+      backdrop-filter:none !important;
+      border-bottom-color:transparent !important;
+    }
+    .topbar{
+      position:sticky !important;
+      top:0 !important;
+      z-index:100 !important;
+      margin:0 !important;
+      border-radius:0 !important;
+      background:rgba(255,255,255,.98) !important;
+    }
+    @media(max-width:760px){
+      .topbar{
+        top:0 !important;
+        margin:0 !important;
+        border-radius:0 !important;
+      }
+    }
 </style>
 </head>
 <body class="auth-pending">
