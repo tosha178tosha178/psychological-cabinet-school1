@@ -35,7 +35,7 @@ try{
  if($match['blocked_until']&&strtotime((string)$match['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
  if($match['used_at'])psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
  if(($in['action']??'')==='verify'){
-  $q=$pdo->prepare('SELECT display_name FROM students WHERE id=:id AND is_active=1');$q->execute(['id'=>(int)$match['student_id']]);$student=$q->fetchColumn();if(!$student)psyspace_json(['ok'=>false,'error'=>'student_unavailable'],404);
+  $q=$pdo->prepare('SELECT s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.id=:id AND s.is_active=1 AND h.class_id=:cid LIMIT 1');$q->execute(['id'=>(int)$match['student_id'],'cid'=>(int)$s['class_id']]);$student=$q->fetchColumn();if(!$student)psyspace_json(['ok'=>false,'error'=>'student_unavailable'],404);
   psyspace_json(['ok'=>true,'student_name'=>$student]);
  }
  if(($in['action']??'')!=='submit')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
