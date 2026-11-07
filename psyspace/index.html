@@ -1684,7 +1684,7 @@
             if(history.state?.psyspaceInternal&&currentRoute&&JSON.stringify(currentRoute)===JSON.stringify(stableRoute))return;
             history.pushState({psyspaceInternal:true,psyspaceRoute:stableRoute},"");
           }catch(e){}
-        },500);
+        },0);
       }
     }catch(e){}
   }
@@ -1707,6 +1707,8 @@
       document.body.classList.add("psyspace-route-restoring");
       try{
         sessionStorage.setItem(psyspaceRouteKey,JSON.stringify(route));
+        // Даём браузеру отрисовать заставку до начала асинхронного восстановления экрана.
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         await restorePsyspaceRoute();
       }catch(e){
         // При ошибке восстановления оставляем текущее состояние приложения без перезагрузки.
