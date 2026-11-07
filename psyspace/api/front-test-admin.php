@@ -99,7 +99,7 @@ try {
             } else {
                 $childToken = bin2hex(random_bytes(32));
                 $child = $pdo->prepare("INSERT INTO method_test_sessions (class_id,created_by,method_key,title,public_token,status,expires_at,connections_open) VALUES (:class_id,:created_by,:method_key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),0)");
-                $child->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'method_key'=>$key,'title'=>$definitions[$key]['title'].' · '.$title,'token'=>$childToken]);
+                $child->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'method_key'=>$key,'title'=>$definitions[$key]['title'],'token'=>$childToken]);
             }
             $childId = (int)$pdo->lastInsertId();
             $link->execute(['front'=>$frontId,'method'=>$key,'child'=>$childId,'sort_order'=>$index+1]);
