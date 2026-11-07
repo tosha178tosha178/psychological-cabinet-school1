@@ -139,7 +139,7 @@ try{
   if($match['blocked_until']&&strtotime((string)$match['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
   if($match['used_at'])psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
   if(!empty($match['surname_key'])&&!empty($match['secret_word_hash']))psyspace_json(['ok'=>false,'error'=>'identity_required'],409);
-  if(!(bool)$s['connections_open'])psyspace_json(['ok'=>false,'error'=>'connections_closed'],409);
+  // PIN уже подключившихся учеников принимается и после закрытия окна новых подключений.
   $studentQuery=$pdo->prepare('SELECT s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.id=:id AND s.is_active=1 AND h.class_id=:cid');$studentQuery->execute(['id'=>(int)$match['student_id'],'cid'=>(int)$s['class_id']]);$student=$studentQuery->fetchColumn();
   if(!$student)psyspace_json(['ok'=>false,'error'=>'student_unavailable'],404);
   $pdo->beginTransaction();
