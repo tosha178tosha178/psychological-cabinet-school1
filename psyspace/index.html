@@ -1717,6 +1717,24 @@
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
             </button>
           </div>
+          <div class="page-intro" style="margin-top:22px"><h2>Другие направления диагностики</h2><p>Откройте тематическую папку, чтобы выбрать анкету и создать тестирование.</p></div>
+          <div class="classes-grid" id="additionalMethodCategories"></div>
+        </section>
+        <section class="panel folder-screen" id="methodCategoryScreen" hidden style="margin-bottom:18px;padding:18px">
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodCategory" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Тематическая папка</span></div>
+          <div class="panel-head"><div><h3 id="methodCategoryTitle">Направление диагностики</h3><p id="methodCategoryDescription">Выберите методику.</p></div></div>
+          <div class="classes-grid" id="methodCategoryItems"></div>
+        </section>
+        <section class="panel folder-screen" id="methodDetailScreen" hidden style="margin-bottom:18px;padding:18px">
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodDetail" type="button">← Папка методик</button><span class="folder-context" id="methodDetailContext">Методика</span></div>
+          <div class="panel-head"><div><h3 id="methodDetailTitle">Методика</h3><p id="methodDetailDescription"></p></div></div>
+          <article class="planned-item" style="margin-bottom:16px"><strong>Важно о результатах</strong><span>Это авторская скрининговая анкета для первичного изучения школьной среды и обсуждения с педагогом-психологом. Она не является стандартизированным тестом или медицинской диагностикой.</span></article>
+          <form id="methodTestCreateForm" class="form-grid">
+            <div class="form-field"><label for="methodTestClass">Класс для тестирования</label><select id="methodTestClass" class="field" required><option value="">Выберите класс</option></select></div>
+            <div class="form-field"><label for="methodTestTitle">Название тестирования</label><input id="methodTestTitle" class="field" maxlength="150" required></div>
+            <div class="form-field"><button class="primary-btn" type="submit">Создать тестирование и ссылку</button></div>
+          </form>
+          <div id="methodTestCreated" class="mini-list" aria-live="polite"></div>
         </section>
         <div class="panel folder-screen" id="diagnosticsMethodScreen" hidden style="margin-bottom:18px;padding:18px">
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Социометрия</span></div>
@@ -1752,6 +1770,7 @@
             <div class="classes-grid direction-entry-grid" id="diagnosticsMethodFolders">
               <button class="class-card" id="openDiagnosticsSociometryFolder" type="button"><span class="class-card-icon">📊</span><strong>Социометрия</strong><span>Текущие и завершённые социометрические тестирования класса</span><span class="class-card-arrow">↗</span></button>
               <button class="class-card" id="openFrontTestFolder" type="button"><span class="class-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><strong>Фронтальное тестирование</strong><span>Активные и завершённые комплексные тестирования класса</span><span class="class-card-arrow">↗</span></button>
+              <button class="class-card" id="openAdditionalMethodResults" type="button"><span class="class-card-icon">🧭</span><strong>Другие методики</strong><span>Активные и завершённые тестирования по всем новым направлениям</span><span class="class-card-arrow">↗</span></button>
             </div>
           </div>
           <div id="frontTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
@@ -1764,6 +1783,16 @@
               <div id="frontTestDetailMeta" class="sociometry-session-overview"></div>
               <div id="frontTestDetailMethods" class="planned-item"></div>
               <div id="frontTestDetailActions" class="data-toolbar"></div>
+            </section>
+          </div>
+          <div id="methodTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
+            <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestFolder" type="button">← Папка класса</button><span class="folder-context">Дополнительные методики</span></div>
+            <div class="panel-head"><div><h3 id="methodTestFolderTitle">Другие методики</h3><p>Активные и завершённые тестирования, созданные по выбранным анкетам.</p></div></div>
+            <div id="methodTestSessions" class="mini-list"></div>
+            <section id="methodTestResultDetail" class="sociometry-session-detail" hidden>
+              <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestResult" type="button">← Все тестирования</button></div>
+              <div class="panel-head"><div><span class="muted-tag" id="methodTestResultStatus"></span><h3 id="methodTestResultTitle">Результаты</h3></div></div>
+              <div id="methodTestResultContent"></div>
             </section>
           </div>
           <div id="sociometryFolder" class="folder-screen" hidden style="padding:0 18px 18px">
@@ -2273,6 +2302,7 @@
 
   byId("backFromDiagnosticsFolder").addEventListener("click", () => {
     byId("sociometryFolder").hidden=true;
+    byId("methodTestFolder").hidden=true;
     byId("sociometryResults").hidden=true;
     setDiagnosticsFolderView(false);
   });
@@ -3863,6 +3893,7 @@
     byId("diagnosticsClassFolder").hidden=!opened;
     byId("sociometryFolder").hidden=true;
     byId("frontTestFolder").hidden=true;
+    byId("methodTestFolder").hidden=true;
     byId("sociometryResults").hidden=true;
     root.open=true;
     if (opened) {
@@ -5381,6 +5412,169 @@
     if(sociometryQrTimer)clearInterval(sociometryQrTimer);
     refreshSociometryConnections();sociometryQrTimer=setInterval(refreshSociometryConnections,3000);
   }
+
+
+// Дополнительные методики: единый каталог, создание, ученические формы и результаты.
+const psyspaceExtraMethodGroups=[
+ {key:"relations",title:"Отношения в коллективе",icon:"👥",description:"Сплочённость, поведение в конфликте и инициативность.",items:[
+  ["class_climate","Социально-психологический климат","Ощущение поддержки, доверия, принятия и комфорта в классе.","5–11 классы"],
+  ["conflict_strategies","Поведение в конфликте","Обычные способы действовать при разногласиях и сложностях общения.","5–11 классы"],
+  ["leadership_potential","Инициативность и организаторские навыки","Проявление инициативы, ответственности и готовности организовать совместную работу.","5–11 классы"]
+ ]},
+ {key:"wellbeing",title:"Психологическое благополучие",icon:"💚",description:"Школьное волнение, эмоциональное состояние и безопасность.",items:[
+  ["school_anxiety","Школьное волнение","Ситуации, которые могут вызывать напряжение в школе.","3–11 классы"],
+  ["psychological_safety","Психологическая безопасность","Ощущение защищённости и доступности помощи в школе.","4–11 классы"],
+  ["emotional_wellbeing","Эмоциональное благополучие","Самооценка повседневного эмоционального состояния и доступности поддержки.","3–11 классы"]
+ ]},
+ {key:"learning",title:"Учебная деятельность",icon:"🎓",description:"Интерес к знаниям и адаптация к школьной жизни.",items:[
+  ["learning_motivation","Учебная мотивация","Интерес к знаниям, настойчивость и отношение к учебным задачам.","2–11 классы"],
+  ["school_adaptation","Адаптация к школьной жизни","Комфорт, включённость и освоение школьных правил и нагрузки.","1–5 классы"]
+ ]},
+ {key:"personal",title:"Личностное развитие",icon:"🌱",description:"Уверенность в себе и личные жизненные ориентиры.",items:[
+  ["self_esteem","Уверенность в себе","Самовосприятие, уверенность в действиях и отношение к собственным успехам.","3–11 классы"],
+  ["values_orientation","Личные ценности и жизненные ориентиры","Принципы и отношения, которые ученик считает важными.","5–11 классы"]
+ ]},
+ {key:"career",title:"Профессиональная ориентация",icon:"🧭",description:"Знакомство с областями деятельности и профессиональными интересами.",items:[
+  ["career_interests","Профессиональные интересы","Предварительное знакомство с направлениями деятельности, которые вызывают интерес.","7–11 классы"]
+ ]},
+ {key:"social",title:"Социальные навыки",icon:"🤝",description:"Умение слушать, договариваться и сотрудничать.",items:[
+  ["communication_skills","Навыки общения и сотрудничества","Умение слушать, договариваться, сотрудничать и обращаться за помощью.","3–11 классы"]
+ ]}
+];
+let psyspaceSelectedExtraMethod=null;
+let psyspaceSelectedExtraGroup=null;
+let psyspaceMethodSessionCache=[];
+function renderExtraMethodCategories(){
+ const root=byId("additionalMethodCategories");if(!root)return;root.replaceChildren();
+ psyspaceExtraMethodGroups.forEach(group=>{
+  const b=document.createElement("button");b.type="button";b.className="class-card method-card";
+  const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=group.icon;
+  const title=document.createElement("strong");title.textContent=group.title;
+  const desc=document.createElement("span");desc.textContent=group.items.length+" методик · "+group.description;
+  const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+  b.append(icon,title,desc,arrow);b.addEventListener("click",()=>openExtraMethodGroup(group.key));root.append(b);
+ });
+}
+function openExtraMethodGroup(key){
+ const group=psyspaceExtraMethodGroups.find(x=>x.key===key);if(!group)return;psyspaceSelectedExtraGroup=key;
+ byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
+ const root=byId("methodCategoryItems");root.replaceChildren();
+ group.items.forEach(([key,title,desc,age])=>{
+  const b=document.createElement("button");b.type="button";b.className="class-card method-card";
+  const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="✳";
+  const name=document.createElement("strong");name.textContent=title;
+  const note=document.createElement("span");note.textContent=desc+" · "+age;
+  const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+  b.append(icon,name,note,arrow);b.addEventListener("click",()=>openExtraMethodDetail(key));root.append(b);
+ });
+ savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key});
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title}]);
+}
+function closeExtraMethodGroup(){
+ byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=true;byId("diagnosticsMethodsDropdown").hidden=false;
+ savePsyspaceRoute({page:"diagnostics",view:"methods"});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
+}
+function openExtraMethodDetail(key){
+ const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item)return;
+ if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
+ psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
+ byId("methodDetailTitle").textContent=item[1];byId("methodDetailDescription").textContent=item[2]+" Возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
+ byId("methodDetailContext").textContent=group.title+" · "+item[1];byId("methodTestTitle").value=item[1];
+ const select=byId("methodTestClass");select.replaceChildren(new Option("Выберите класс",""));
+ psyspaceClasses.forEach(x=>select.append(new Option(x.name+(x.academic_year?" · "+x.academic_year:""),String(x.id))));
+ byId("methodTestCreated").replaceChildren();
+ savePsyspaceRoute({page:"diagnostics",view:"method-detail",method:key});
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodDetail},{label:item[1]}]);
+ scrollToContentStart(byId("methodDetailScreen"));
+}
+function closeExtraMethodDetail(){
+ byId("methodDetailScreen").hidden=true;byId("methodCategoryScreen").hidden=false;
+ const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.title||"Методики"}]);
+}
+async function createExtraMethodTest(event){
+ event.preventDefault();if(!hasPermission("diagnostics.manage")||!psyspaceSelectedExtraMethod)return;
+ const classId=Number(byId("methodTestClass").value);if(!classId){alert("Выберите класс.");return;}
+ const button=event.submitter;if(button)button.disabled=true;
+ try{
+  const data=await apiRequest("api/method-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:psyspaceSelectedExtraMethod,title:byId("methodTestTitle").value.trim()})});
+  const url=new URL(data.url,location.href).href;const box=byId("methodTestCreated");box.replaceChildren();
+  const note=document.createElement("p");note.className="data-status";note.textContent="Тестирование создано. Подготовьте индивидуальные PIN-коды и передайте их ученикам вместе со ссылкой или QR-кодом.";box.append(note);
+  const qr=document.createElement("div");qr.style.cssText="display:flex;justify-content:center;padding:14px";box.append(qr);
+  if(typeof QRCode!=="undefined")new QRCode(qr,{text:url,width:210,height:210,colorDark:"#102b24",colorLight:"#ffffff"});
+  const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";link.textContent="Открыть ученическую форму";link.style.overflowWrap="anywhere";box.append(link);
+  const pins=document.createElement("button");pins.type="button";pins.className="secondary-btn";pins.textContent="Подготовить PIN-коды";pins.addEventListener("click",()=>showExtraMethodPins(Number(data.session_id),box));box.append(pins);
+  if(Number(byId("sociometryClass").value)===classId)await loadExtraMethodResults();
+ }catch(error){alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Проверьте миграцию и права доступа.");}
+ finally{if(button)button.disabled=false;}
+}
+async function showExtraMethodPins(sessionId,box){
+ try{const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
+  const section=document.createElement("section");section.className="planned-item";const title=document.createElement("strong");title.textContent="Индивидуальные PIN-коды";section.append(title);
+  (data.pins||[]).forEach(x=>{const row=document.createElement("p");row.textContent=x.display_name+" — "+x.pin+(x.used?" · ответ отправлен":"");section.append(row);});
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать список PIN-кодов";copy.addEventListener("click",()=>navigator.clipboard.writeText((data.pins||[]).map(x=>x.display_name+" — "+x.pin).join("\n")).then(()=>alert("Список PIN-кодов скопирован.")).catch(()=>alert("Не удалось скопировать список.")));section.append(copy);box.append(section);
+ }catch(e){alert("Не удалось подготовить PIN-коды. Проверьте конфигурацию.");}
+}
+async function loadExtraMethodResults(){
+ const classId=Number(byId("sociometryClass").value);if(!classId)return;
+ const selected=psyspaceClasses.find(x=>Number(x.id)===classId);byId("methodTestFolderTitle").textContent="Другие методики · "+(selected?.name||"Класс");
+ const wrap=byId("methodTestSessions");wrap.replaceChildren();byId("methodTestResultDetail").hidden=true;wrap.hidden=false;
+ try{
+  const data=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId));psyspaceMethodSessionCache=data.sessions||[];
+  const active=psyspaceMethodSessionCache.filter(x=>x.status==="open"),closed=psyspaceMethodSessionCache.filter(x=>x.status!=="open");
+  const section=(label,items,isActive)=>{
+   const group=document.createElement("section");group.className="sociometry-session-group"+(isActive?" active":" completed");
+   const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=label+" · "+items.length;group.append(h);
+   if(!items.length){const p=document.createElement("p");p.className="data-status";p.textContent=isActive?"Активных тестирований пока нет.":"Завершённых тестирований пока нет.";group.append(p);}
+   items.forEach(item=>{
+    const card=document.createElement("button");card.type="button";card.className="sociometry-session-card "+(isActive?"is-active":"is-completed");
+    const top=document.createElement("span");top.className="sociometry-session-card-top";const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent=psyspaceExtraMethodGroups.flatMap(g=>g.items).find(x=>x[0]===item.method_key)?.[1]||"Методика";
+    const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
+    const name=document.createElement("strong");name.className="sociometry-session-name";name.textContent=item.title;
+    const meta=document.createElement("span");meta.className="sociometry-session-date";meta.textContent="Начато: "+new Date(item.created_at).toLocaleString("ru-RU");
+    const progress=document.createElement("span");progress.className="sociometry-session-progress";progress.textContent="Ответили: "+item.response_count+" из "+item.students_total;
+    card.append(top,name,meta,progress);card.addEventListener("click",()=>openExtraMethodResult(classId,item));group.append(card);
+    if(isActive&&hasPermission("diagnostics.manage")){
+     const actions=document.createElement("div");actions.className="data-toolbar";
+     const pin=document.createElement("button");pin.type="button";pin.className="secondary-btn";pin.textContent="Показать PIN-коды";pin.addEventListener("click",()=>showExtraMethodPins(Number(item.id),actions));
+     const close=document.createElement("button");close.type="button";close.className="danger-btn";close.textContent="Завершить";close.addEventListener("click",async()=>{if(!confirm("Завершить сбор ответов?"))return;try{await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadExtraMethodResults();}catch(e){alert("Не удалось завершить тестирование.");}});actions.append(pin,close);group.append(actions);
+    }
+   });wrap.append(group);
+  };
+  section("Активные тестирования",active,true);section("Завершённые тестирования",closed,false);
+ }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
+}
+async function openExtraMethodResult(classId,item){
+ try{
+  const d=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
+  const wrap=byId("methodTestResultContent");wrap.replaceChildren();byId("methodTestSessions").hidden=true;byId("methodTestResultDetail").hidden=false;
+  byId("methodTestResultTitle").textContent=d.session.title;byId("methodTestResultStatus").textContent=d.session.status==="open"?"● Тестирование в работе":"✓ Тестирование завершено";
+  const done=d.responses.length,total=d.students_total,avg=done?d.responses.reduce((s,x)=>s+Number(x.score||0),0)/done:0;
+  const intro=document.createElement("p");intro.className="data-status";intro.textContent="Ответили: "+done+" из "+total+" учащихся · Среднее значение ответов: "+avg.toFixed(2)+" из 3. Показатель описательный и не является диагнозом.";wrap.append(intro);
+  const heading=document.createElement("h4");heading.textContent="Ответы по каждому утверждению";wrap.append(heading);
+  (d.method.questions||[]).forEach(q=>{
+   const values=[0,1,2,3].map(v=>d.responses.filter(r=>Number(r.answers[q.id])===v).length);const card=document.createElement("article");card.className="planned-item";card.style.marginBottom="10px";
+   const title=document.createElement("strong");title.textContent=q.text;card.append(title);
+   const labels=["Никогда","Редко","Часто","Почти всегда"];
+   values.forEach((n,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:12px;color:#52675a";const label=document.createElement("span");label.textContent=labels[i];const val=document.createElement("b");val.textContent=n+" ("+(done?Math.round(n/done*100):0)+"%)";row.append(label,val);card.append(row);});
+   wrap.append(card);
+  });
+  const rosterTitle=document.createElement("h4");rosterTitle.textContent="Участие учащихся";wrap.append(rosterTitle);
+  const list=document.createElement("div");list.className="mini-list";
+  (d.roster||[]).forEach(student=>{const row=document.createElement("div");row.className="mini-row";const r=d.responses.find(x=>Number(x.student_id)===Number(student.id));row.textContent=student.display_name+" — "+(r?"ответ отправлен · среднее "+Number(r.score).toFixed(2):"ещё не прошёл");list.append(row);});wrap.append(list);
+  scrollToContentStart(byId("methodTestResultDetail"));
+ }catch(e){alert("Не удалось открыть результаты тестирования.");}
+}
+byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
+byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
+byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
+byId("openAdditionalMethodResults").addEventListener("click",async()=>{
+ await loadExtraMethodResults();byId("diagnosticsClassFolder").hidden=true;byId("methodTestFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToContentStart(byId("methodTestFolder"));
+});
+byId("backFromMethodTestFolder").addEventListener("click",()=>{byId("methodTestFolder").hidden=true;byId("diagnosticsClassFolder").hidden=false;});
+byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;});
+renderExtraMethodCategories();
 
   byId("sociometryCreateForm").addEventListener("submit",async event => {
     event.preventDefault();
