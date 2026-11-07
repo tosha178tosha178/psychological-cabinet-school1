@@ -93,17 +93,22 @@ function psyspace_delete_front_test_sessions(PDO $pdo, array $frontSessionIds): 
     }
 
     $holders = implode(',', array_fill(0, count($frontSessionIds), '?'));
-    $childIds = [];
+    $sociometryIds = [];
+    $methodIds = [];
     if (psyspace_delete_table_exists($pdo, 'front_test_methods')) {
-        $stmt = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id IN (' . $holders . ')');
+        $stmt = $pdo->prepare('SELECT method_key,method_session_id FROM front_test_methods WHERE front_session_id IN (' . $holders . ')');
         $stmt->execute($frontSessionIds);
-        $childIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $child) {
+            if ((string)$child['method_key'] === 'sociometry') $sociometryIds[] = (int)$child['method_session_id'];
+            else $methodIds[] = (int)$child['method_session_id'];
+        }
     }
 
     $frontPins = psyspace_delete_ids($pdo, 'front_test_pins', 'front_session_id', $frontSessionIds);
     $frontConnections = psyspace_delete_ids($pdo, 'front_test_connections', 'front_session_id', $frontSessionIds);
     $methods = psyspace_delete_ids($pdo, 'front_test_methods', 'front_session_id', $frontSessionIds);
-    $sociometry = psyspace_delete_sociometry_sessions($pdo, $childIds);
+    $sociometry = psyspace_delete_sociometry_sessions($pdo, $sociometryIds);
+    $methodTests = psyspace_delete_method_test_sessions($pdo, $methodIds);
     $frontSessions = psyspace_delete_ids($pdo, 'front_test_sessions', 'id', $frontSessionIds);
 
     return [
@@ -111,10 +116,15 @@ function psyspace_delete_front_test_sessions(PDO $pdo, array $frontSessionIds): 
         'front_connections' => $frontConnections,
         'front_pins' => $frontPins,
         'methods' => $methods,
-        'sessions' => $sociometry['sessions'],
-        'responses' => $sociometry['responses'],
+        'sessions' => $sociometry['sessions'] + $methodTests['sessions'],
+        'responses' => $sociometry['responses'] + $methodTests['responses'],
         'choices' => $sociometry['choices'],
-        'pins' => $sociometry['pins'],
-        'connections' => $sociometry['connections'],
+        'pins' => $sociometry['pins'] + $methodTests['pins'],
+        'connections' => $sociometry['connections'] + $methodTests['connections'],
+        'method_sessions' => $methodTests['sessions'],
+        'method_responses' => $methodTests['responses'],
+        'method_pins' => $methodTests['pins'],
+        'method_connections' => $methodTests['connections'],
+        'method_attempt_limits' => $methodTests['attempt_limits'],
     ];
 }
