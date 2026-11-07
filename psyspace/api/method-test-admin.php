@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/_init.php';
 require_once __DIR__.'/permissions.php';
 require_once __DIR__.'/method-definitions.php';
+require_once __DIR__.'/method-catalog.php';
 
 function method_admin_secret(): string {
  $path=__DIR__.'/config.php'; if(!is_file($path)||!is_readable($path)) throw new RuntimeException('Configuration unavailable');
@@ -48,6 +49,7 @@ try{
  if($http==='POST'){
   $classId=filter_var($input['class_id']??null,FILTER_VALIDATE_INT);$key=(string)($input['method_key']??'');$title=trim((string)($input['title']??''));
   $defs=psyspace_method_definitions();if(!$classId||$classId<1||!isset($defs[$key])||$title===''||psyspace_text_length($title)>150)psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
+  psyspace_require_method_catalog_visible($pdo,$key);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$count->execute(['cid'=>(int)$classId]);
   if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
