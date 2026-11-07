@@ -2936,6 +2936,65 @@
       margin:0!important;
     }
 
+  
+    /* PsySpace method question count and green metadata 2026-11-07
+       Put question totals below method titles and make age/time chips easy to notice. */
+    #methodCategoryItems>.method-card-item .method-card-heading{
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      justify-content:flex-start!important;
+      gap:5px!important;
+    }
+    #methodCategoryItems>.method-card-item .method-question-count{
+      align-self:flex-start!important;
+      margin:0!important;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta{
+      display:flex!important;
+      flex-wrap:wrap!important;
+      align-items:center!important;
+      gap:8px!important;
+      margin-top:2px!important;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta span{
+      display:inline-flex!important;
+      align-items:center!important;
+      gap:6px!important;
+      padding:6px 10px!important;
+      border:1px solid #bfe0c8!important;
+      border-radius:10px!important;
+      background:linear-gradient(135deg,#f0fbf2 0%,#e1f4e6 100%)!important;
+      color:#236b40!important;
+      font-size:11px!important;
+      font-weight:750!important;
+      line-height:1.3!important;
+      box-shadow:0 2px 8px rgba(38,119,66,.12),inset 0 1px 0 rgba(255,255,255,.85)!important;
+      text-shadow:none!important;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta span:first-child:before{
+      content:"◷";
+      color:#2f8a50;
+      font-size:13px;
+      font-weight:800;
+      line-height:1;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta span:last-child:before{
+      content:"◴";
+      color:#2f8a50;
+      font-size:13px;
+      font-weight:800;
+      line-height:1;
+    }
+    @media(max-width:760px){
+      #methodCategoryItems>.method-card-item .method-card-heading{gap:5px!important}
+      #methodCategoryItems>.method-card-item .method-card-meta{gap:6px!important}
+      #methodCategoryItems>.method-card-item .method-card-meta span{
+        padding:5px 8px!important;
+        font-size:10px!important;
+      }
+    }
+
   </style>
 </head>
 <body class="auth-pending">
