@@ -89,8 +89,8 @@ try {
             $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_identified'], 409);
         }
         $secret = front_public_secret();
-        $stmt = $pdo->prepare('SELECT student_id,pin_hash FROM front_test_pins WHERE front_session_id=:sid');
-        $stmt->execute(['sid' => $sessionId]);
+        $stmt = $pdo->prepare('SELECT p.student_id,p.pin_hash FROM front_test_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.front_session_id=:sid AND s.is_active=1 AND h.class_id=:class_id');
+        $stmt->execute(['sid' => $sessionId, 'class_id' => (int)$session['class_id']]);
         $studentId = 0;
         foreach ($stmt->fetchAll() as $row) {
             $expected = hash_hmac('sha256', $sessionId . ':' . (int)$row['student_id'] . ':' . $pin, $secret);
