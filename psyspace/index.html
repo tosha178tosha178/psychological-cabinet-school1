@@ -256,7 +256,18 @@
     .planned-item { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:17px; }
     .planned-item strong { font-size:13px; display:block; margin-bottom:6px; }
     .planned-item span { font-size:11px; color:var(--muted); line-height:1.6; display:block; }
-    .sociometry-method-description{display:grid;gap:14px;margin:0 0 20px}
+    .sociometry-method-description{display:block;margin:0 0 20px;border:1px solid #dcebe0;border-radius:15px;background:#fff;overflow:hidden}
+    .socio-method-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%);transition:background .18s ease}
+    .socio-method-summary::-webkit-details-marker{display:none}
+    .socio-method-summary::marker{content:""}
+    .socio-method-summary:hover{background:#edf7ef}
+    .socio-method-summary-copy{display:grid;gap:5px;min-width:0}
+    .socio-method-summary .socio-method-eyebrow{margin:0}
+    .socio-method-summary-title{color:#245f40;font-size:15px;font-weight:750;line-height:1.35}
+    .socio-method-summary-subtitle{color:#64766a;font-size:11px;line-height:1.5}
+    .socio-method-chevron{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #b9dfc5;border-radius:10px;background:linear-gradient(135deg,#f4fbf5,#e5f4e9);color:#368653;font-size:22px;line-height:1;transition:transform .2s ease}
+    .sociometry-method-description[open] .socio-method-chevron{transform:rotate(180deg)}
+    .socio-method-content{display:grid;gap:14px;padding:0 14px 14px}
     .socio-method-lead{padding:21px 22px;border:1px solid #dcebe0;border-left:4px solid #4b9b69;border-radius:15px;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%)}
     .socio-method-eyebrow{display:block;margin-bottom:7px;color:#4b8c61;font-size:10px;font-weight:800;letter-spacing:1.25px}
     .socio-method-lead h4{margin:0 0 9px;color:#245f40;font-size:18px;line-height:1.35}
@@ -274,7 +285,7 @@
     .socio-method-privacy>span{font-size:17px;line-height:1.4}
     .socio-method-privacy p{flex:1}
     .socio-method-privacy strong{color:#315d40}
-    @media(max-width:760px){.socio-method-grid{grid-template-columns:1fr}.socio-method-lead{padding:18px 16px}.socio-method-lead h4{font-size:16px}.socio-method-block{padding:15px}.socio-method-block p,.socio-method-block ul,.socio-method-block ol,.socio-method-warning p,.socio-method-privacy p{font-size:12px}}
+    @media(max-width:760px){.socio-method-grid{grid-template-columns:1fr}.socio-method-summary{padding:14px}.socio-method-summary-title{font-size:14px}.socio-method-content{padding:0 10px 10px}.socio-method-lead{padding:18px 16px}.socio-method-lead h4{font-size:16px}.socio-method-block{padding:15px}.socio-method-block p,.socio-method-block ul,.socio-method-block ol,.socio-method-warning p,.socio-method-privacy p{font-size:12px}}
     .status { display:inline-block; margin-top:11px; border-radius:20px; padding:5px 8px; background:#f1f3f1; color:#77847b; font-size:10px; }
     .page-toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 16px; }
     .search { flex:1; min-width:180px; border:1px solid var(--line); background:white; border-radius:10px; padding:10px 12px; outline:none; color:var(--ink); }
@@ -3288,7 +3299,16 @@
         <div class="panel folder-screen" id="diagnosticsMethodScreen" hidden style="margin-bottom:18px;padding:18px">
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Социометрия</span></div>
           <div class="panel-head"><div><h3>Социометрия</h3><p>Готовая методика для изучения межличностных предпочтений и структуры отношений в классе.</p></div></div>
-          <section class="sociometry-method-description" aria-label="Полное описание методики социометрии">
+          <details class="sociometry-method-description">
+            <summary class="socio-method-summary">
+              <span class="socio-method-summary-copy">
+                <span class="socio-method-eyebrow">ПСИХОДИАГНОСТИЧЕСКАЯ МЕТОДИКА</span>
+                <span class="socio-method-summary-title">Полное описание методики</span>
+                <span class="socio-method-summary-subtitle">Цель, содержание опроса, проведение, анализ результатов и рекомендации</span>
+              </span>
+              <span class="socio-method-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div class="socio-method-content">
             <div class="socio-method-lead">
               <span class="socio-method-eyebrow">ПСИХОДИАГНОСТИЧЕСКАЯ МЕТОДИКА</span>
               <h4>Изучение межличностных отношений в классном коллективе</h4>
@@ -3341,8 +3361,8 @@
               <span aria-hidden="true">🔒</span>
               <p><strong>Конфиденциальность.</strong> Индивидуальные ответы предназначены для профессиональной работы педагога-психолога. Нельзя публиковать рейтинги, демонстрировать классу, кто кого выбрал или не выбрал, либо использовать результаты для публичного сравнения и маркировки детей.</p>
             </div>
-          </section>
-          <form id="sociometryCreateForm" class="form-grid">
+                      </div>
+          </details> <form id="sociometryCreateForm" class="form-grid">
             <div class="form-field"><label for="sociometryCreateClass">Класс для тестирования</label><select id="sociometryCreateClass" class="field" required><option value="">Выберите класс</option></select></div>
             <div class="form-field"><label for="sociometryTitle">Название тестирования</label><input id="sociometryTitle" class="field" maxlength="150" value="Социометрия"></div>
             <div class="form-field"><button class="primary-btn" type="submit">Создать тестирование и ссылку</button></div>
