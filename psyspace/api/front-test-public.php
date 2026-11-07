@@ -89,6 +89,34 @@ try {
             $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_identified'], 409);
         }
         $secret = front_public_secret();
+
+        // Дополнительное ограничение на уровне IP и комплекса: создание новых
+        // подключений не позволяет обнулить общий счётчик подбора PIN.
+        // Сохраняем только HMAC IP, сам адрес в базе не записывается.
+        $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if (!filter_var($clientIp, FILTER_VALIDATE_IP)) $clientIp = 'unknown';
+        $ipHash = hash_hmac('sha256', $sessionId . ':' . $clientIp, $secret);
+        $pdo->prepare('INSERT IGNORE INTO front_test_pin_limits (front_session_id,ip_hash,attempts,window_started_at) VALUES (:sid,:hash,0,NOW())')
+            ->execute(['sid' => $sessionId, 'hash' => $ipHash]);
+        $ipLimitStmt = $pdo->prepare('SELECT attempts,window_started_at,blocked_until FROM front_test_pin_limits WHERE front_session_id=:sid AND ip_hash=:hash FOR UPDATE');
+        $ipLimitStmt->execute(['sid' => $sessionId, 'hash' => $ipHash]);
+        $ipLimit = $ipLimitStmt->fetch();
+        if (!$ipLimit) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+        }
+        $windowStarted = strtotime((string)$ipLimit['window_started_at']);
+        if (!$windowStarted || $windowStarted <= time() - 600) {
+            $pdo->prepare('UPDATE front_test_pin_limits SET attempts=0,window_started_at=NOW(),blocked_until=NULL WHERE front_session_id=:sid AND ip_hash=:hash')
+                ->execute(['sid' => $sessionId, 'hash' => $ipHash]);
+            $ipLimit['attempts'] = 0;
+            $ipLimit['blocked_until'] = null;
+        }
+        if (!empty($ipLimit['blocked_until']) && strtotime((string)$ipLimit['blocked_until']) > time()) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'pin_temporarily_blocked'], 429);
+        }
+
         $stmt = $pdo->prepare('SELECT p.student_id,p.pin_hash FROM front_test_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.front_session_id=:sid AND s.is_active=1 AND h.class_id=:class_id');
         $stmt->execute(['sid' => $sessionId, 'class_id' => (int)$session['class_id']]);
         $studentId = 0;
@@ -98,10 +126,17 @@ try {
         }
         if (!$studentId) {
             $attempts = (int)$connection['pin_attempts'] + 1;
-            $blocked = $attempts >= 8 ? date('Y-m-d H:i:s', time() + 300) : null;
-            $pdo->prepare('UPDATE front_test_connections SET pin_attempts=:n,blocked_until=:b WHERE id=:id')->execute(['n' => $attempts, 'b' => $blocked, 'id' => (int)$connection['id']]);
+            $connectionBlocked = $attempts >= 8 ? date('Y-m-d H:i:s', time() + 300) : null;
+            $ipAttempts = (int)$ipLimit['attempts'] + 1;
+            // До 100 ошибочных вводов с одного IP за 10 минут; затем пауза 10 минут.
+            $ipBlocked = $ipAttempts >= 100 ? date('Y-m-d H:i:s', time() + 600) : null;
+            $pdo->prepare('UPDATE front_test_connections SET pin_attempts=:n,blocked_until=:b WHERE id=:id')
+                ->execute(['n' => $attempts, 'b' => $connectionBlocked, 'id' => (int)$connection['id']]);
+            $pdo->prepare('UPDATE front_test_pin_limits SET attempts=:attempts,blocked_until=:blocked WHERE front_session_id=:sid AND ip_hash=:hash')
+                ->execute(['attempts' => $ipAttempts, 'blocked' => $ipBlocked, 'sid' => $sessionId, 'hash' => $ipHash]);
             $pdo->commit();
-            psyspace_json(['ok' => false, 'error' => $blocked ? 'pin_temporarily_blocked' : 'invalid_pin'], $blocked ? 429 : 400);
+            $isBlocked = $connectionBlocked !== null || $ipBlocked !== null;
+            psyspace_json(['ok' => false, 'error' => $isBlocked ? 'pin_temporarily_blocked' : 'invalid_pin'], $isBlocked ? 429 : 400);
         }
         $pinRow = $pdo->prepare('SELECT used_at FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student FOR UPDATE');
         $pinRow->execute(['sid' => $sessionId, 'student' => $studentId]);
