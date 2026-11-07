@@ -42,7 +42,7 @@ try{
    psyspace_json(['ok'=>true,'session'=>$session,'method'=>$def,'responses'=>$responses,'roster'=>$roster,'students_total'=>count($roster)]);
   }
   $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE class_id=:cid AND status='open' AND expires_at<=NOW()")->execute(['cid'=>(int)$classId]);
-  $q=$pdo->prepare('SELECT d.id,d.method_key,d.title,d.status,d.created_at,d.closed_at,(SELECT COUNT(*) FROM method_test_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM method_test_sessions d WHERE d.class_id=:cid ORDER BY d.id DESC');
+  $q=$pdo->prepare('SELECT d.id,d.method_key,d.title,d.status,d.created_at,d.closed_at,d.connections_open,(SELECT COUNT(*) FROM method_test_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM method_test_sessions d WHERE d.class_id=:cid ORDER BY d.id DESC');
   $q->execute(['cid'=>(int)$classId]);psyspace_json(['ok'=>true,'sessions'=>$q->fetchAll()]);
  }
  psyspace_require_csrf_header();psyspace_require_permission($pdo,$user,'diagnostics.manage');$input=psyspace_read_json();
@@ -53,13 +53,13 @@ try{
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$count->execute(['cid'=>(int)$classId]);
   if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
-  $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY))");
+  $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at,connections_open) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),1)");
   $q->execute(['cid'=>(int)$classId,'uid'=>(int)$user['id'],'key'=>$key,'title'=>$title,'token'=>$token]);$id=(int)$pdo->lastInsertId();
   psyspace_audit($pdo,$user,'method_test.session.create','method_test_session',$id);
   psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'method-test.html?token='.$token],201);
  }
  $sessionId=filter_var($input['session_id']??null,FILTER_VALIDATE_INT);if(!$sessionId||$sessionId<1)psyspace_json(['ok'=>false,'error'=>'invalid_session'],400);
- $q=$pdo->prepare('SELECT id,class_id,method_key,status,expires_at FROM method_test_sessions WHERE id=:id');$q->execute(['id'=>(int)$sessionId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+ $q=$pdo->prepare('SELECT id,class_id,method_key,status,expires_at,connections_open FROM method_test_sessions WHERE id=:id');$q->execute(['id'=>(int)$sessionId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
  psyspace_require_class_access($pdo,$user,(int)$session['class_id']);$action=(string)($input['action']??'close');
  if($action==='get_pins'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
