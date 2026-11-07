@@ -1228,6 +1228,9 @@
       visibility:hidden !important;
       pointer-events:none !important;
     }
+    .folder-backbar.folder-backbar-context-hidden .folder-context{
+      display:none !important;
+    }
     .folder-backbar{
       background:transparent !important;
       -webkit-backdrop-filter:none !important;
@@ -1912,13 +1915,16 @@
     const stickyTop=window.matchMedia("(max-width:760px)").matches?80:92;
     let active=null;
     bars.forEach(bar=>{
-      bar.classList.remove("folder-backbar-replaced");
+      bar.classList.remove("folder-backbar-replaced","folder-backbar-context-hidden");
       if(!bar.getClientRects().length)return;
       if(bar.getBoundingClientRect().top<=stickyTop+2)active=bar;
     });
     bars.forEach(bar=>{
-      if(bar!==active && bar.getClientRects().length && bar.getBoundingClientRect().top<=stickyTop+2){
+      if(!bar.getClientRects().length)return;
+      if(bar!==active && bar.getBoundingClientRect().top<=stickyTop+2){
         bar.classList.add("folder-backbar-replaced");
+      }else if(bar===active && bar.getBoundingClientRect().top<=stickyTop+2){
+        bar.classList.add("folder-backbar-context-hidden");
       }
     });
   }
