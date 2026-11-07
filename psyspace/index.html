@@ -4185,8 +4185,11 @@
   document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
   document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
 
-  // Свайп от левого края открывает боковое меню из любого раздела PsySpace.
-  // Если меню уже открыто, жест не переключает его и не закрывает.
+  // Свайп открывает боковое меню из любого раздела PsySpace.
+  // В iOS Safari системный жест «Назад» может перехватываться раньше JavaScript,
+  // поэтому для Safari используем безопасную полосу чуть внутри экрана, не у самого края.
+  const psyspaceIsSafari = /Safari/i.test(navigator.userAgent) &&
+    !/(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/i.test(navigator.userAgent);
   let leftEdgeTouchStart = null;
   document.addEventListener("touchstart", event => {
     if (!event.touches || event.touches.length !== 1 || sidebar.classList.contains("open")) {
@@ -4194,9 +4197,11 @@
       return;
     }
     const touch = event.touches[0];
-    if (touch.clientX <= 28) {
-      // Забираем начало жеста у браузера, чтобы Safari не запускал возврат назад.
-      event.preventDefault();
+    const inMenuGestureZone = psyspaceIsSafari
+      ? touch.clientX >= 40 && touch.clientX <= 104
+      : touch.clientX <= 28;
+    if (inMenuGestureZone) {
+      if (!psyspaceIsSafari) event.preventDefault();
       leftEdgeTouchStart = {x: touch.clientX, y: touch.clientY};
     } else {
       leftEdgeTouchStart = null;
