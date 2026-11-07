@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/_init.php';
 require_once __DIR__.'/method-definitions.php';
+require_once __DIR__.'/method-catalog.php';
 
 function method_public_secret(): string {
  $path=__DIR__.'/config.php';if(!is_file($path)||!is_readable($path))throw new RuntimeException('Configuration unavailable');
@@ -26,11 +27,29 @@ function method_public_progress(PDO $pdo,int $sessionId,int $studentId): array {
  $answers=json_decode((string)$row['answers_json'],true);if(!is_array($answers))$answers=[];
  return ['current_question_index'=>(int)$row['current_question_index'],'answers'=>$answers];
 }
+
+function method_public_validate_answers(array $definition, array $answers, bool $partial): array {
+ $questions=$definition['questions']??[];$byId=[];foreach($questions as $q)$byId[(string)$q['id']]=$q;
+ $clean=[];$scoreSum=0.0;$scoreCount=0;
+ foreach($answers as $id=>$value){
+  $id=(string)$id;if(!isset($byId[$id]))throw new InvalidArgumentException('invalid_answers');
+  $q=$byId[$id];$type=(string)($q['type']??'scale');
+  if($type==='text'){if(!is_string($value))throw new InvalidArgumentException('invalid_answers');$value=trim($value);$max=min(5000,max(1,(int)($q['max_length']??1000)));if(mb_strlen($value,'UTF-8')>$max)throw new InvalidArgumentException('invalid_answers');$clean[$id]=$value;continue;}
+  $options=$q['options']??($definition['scale']??[]);$map=[];
+  foreach($options as $key=>$option){if(is_array($option))$map[(string)($option['value']??$key)]=$option;else $map[(string)$key]=['value'=>(string)$key,'label'=>(string)$option,'score'=>(float)$key];}
+  $selected=$type==='multiple'?$value:[$value];if(!is_array($selected)||($type!=='multiple'&&count($selected)!==1))throw new InvalidArgumentException('invalid_answers');
+  $normalized=[];$seen=[];foreach($selected as $choice){$choice=(string)$choice;if(!isset($map[$choice])||isset($seen[$choice]))throw new InvalidArgumentException('invalid_answers');$seen[$choice]=true;$normalized[]=$choice;if(isset($map[$choice]['score'])&&is_numeric($map[$choice]['score'])){$scoreSum+=(float)$map[$choice]['score'];$scoreCount++;}}
+  $clean[$id]=$type==='multiple'?$normalized:$normalized[0];
+ }
+ if(!$partial){foreach($byId as $id=>$q){if(!array_key_exists($id,$clean)&&(!array_key_exists('required',$q)||(bool)$q['required']))throw new InvalidArgumentException('invalid_answers');}}
+ return ['answers'=>$clean,'score'=>$scoreCount?round($scoreSum/$scoreCount,3):0.0];
+}
+
 try{
  $pdo=psyspace_db();$http=$_SERVER['REQUEST_METHOD']??'GET';
  if($http==='GET'){
   $s=method_public_session($pdo,trim((string)($_GET['token']??'')));if(!$s)psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404);
-  $def=psyspace_method_definitions()[$s['method_key']]??null;if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
+  $def=psyspace_method_definition($pdo,(string)$s['method_key']);if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
   unset($def['polarity']);psyspace_json(['ok'=>true,'session'=>['title'=>$s['title'],'class_name'=>$s['class_name']],'method'=>$def]);
  }
  if($http!=='POST'){header('Allow: GET, POST');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
@@ -155,7 +174,7 @@ try{
  }
  $connection=method_public_connection($pdo,$sid,$connectionToken);
  if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
- $studentId=(int)$connection['student_id'];$definition=psyspace_method_definitions()[$s['method_key']]??null;
+ $studentId=(int)$connection['student_id'];$definition=psyspace_method_definition($pdo,(string)$s['method_key']);
  if(!$definition)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
  $questionIds=array_map(static fn($q)=>(string)$q['id'],$definition['questions']);
  if($action==='save_progress'){
@@ -164,22 +183,22 @@ try{
   if($used!==null&&$used!==false||$responseCheck->fetchColumn())psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
   $step=filter_var($in['current_question_index']??null,FILTER_VALIDATE_INT);$answers=$in['answers']??null;
   if($step===false||$step<0||$step>=count($questionIds)||!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
-  $allowed=array_fill_keys($questionIds,true);$clean=[];
-  foreach($answers as $questionId=>$value){$questionId=(string)$questionId;$number=filter_var($value,FILTER_VALIDATE_INT);if(!isset($allowed[$questionId])||$number===false||$number<0||$number>3)psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);$clean[$questionId]=$number;}
+  try{$validated=method_public_validate_answers($definition,$answers,true);}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);}
+  $clean=$validated['answers'];
   $pdo->prepare('INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json) VALUES(:sid,:student,:step,:answers) ON DUPLICATE KEY UPDATE current_question_index=VALUES(current_question_index),answers_json=VALUES(answers_json),updated_at=CURRENT_TIMESTAMP')
    ->execute(['sid'=>$sid,'student'=>$studentId,'step'=>$step,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
   psyspace_json(['ok'=>true,'saved'=>true]);
  }
- $answers=$in['answers']??null;if(!is_array($answers)||count($answers)!==count($questionIds))psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
- $clean=[];$sum=0;
- foreach($questionIds as $questionId){$value=filter_var($answers[$questionId]??null,FILTER_VALIDATE_INT);if($value===false||$value<0||$value>3)psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);$clean[$questionId]=$value;$sum+=$value;}
+ $answers=$in['answers']??null;if(!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
+ try{$validated=method_public_validate_answers($definition,$answers,false);}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);}
+ $clean=$validated['answers'];
  $pdo->beginTransaction();
  $pinLock=$pdo->prepare('SELECT id,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student FOR UPDATE');$pinLock->execute(['sid'=>$sid,'student'=>$studentId]);$pinRow=$pinLock->fetch();
  if(!$pinRow||$pinRow['used_at']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
  $existing=$pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$existing->execute(['sid'=>$sid,'student'=>$studentId]);
  if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
- $score=round($sum/count($clean),3);
+ $score=(float)$validated['score'];
  $insert=$pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
  $insert->execute(['sid'=>$sid,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
  $pdo->prepare('UPDATE method_test_pins SET used_at=NOW() WHERE id=:id')->execute(['id'=>(int)$pinRow['id']]);
