@@ -278,12 +278,13 @@ pinForm.addEventListener('submit',async event=>{
   intro.textContent='Код принят. Можно начинать тестирование.';
   setStatus('Начни с первого вопроса. Ответы будут сохраняться автоматически.','success');scrollToCurrentStep();
  }catch(error){
-  const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
-  setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
+  const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',identity_required:'Для этого тестирования уже настроен вход по фамилии и секретному слову.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
+  if(error.message==='identity_required'){identitySetup=false;pinArea.hidden=true;identityArea.hidden=false;setStatus(messages[error.message],'success');surnameInput.focus();}
+  else setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
  }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
 });
 next.addEventListener('click',moveNext);
-back.addEventListener('click',()=>{if(currentStep>0&&!submitting){currentStep--;renderStep();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
+back.addEventListener('click',()=>{if(currentStep>0&&!submitting){currentStep--;renderStep();persistProgress();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
 identityForm.addEventListener('submit',async event=>{
  event.preventDefault();const surname=surnameInput.value.trim(),secretWord=secretWordInput.value.trim();
  if(surname.length<2||secretWord.length<3){setStatus('Укажи фамилию и секретное слово не короче трёх символов.','error');return;}
