@@ -724,8 +724,23 @@
     .sociometry-session-group{display:flex;flex-direction:column;gap:11px}
     .sociometry-session-group-title{margin:0;color:#344b3a;font-size:14px;font-weight:800}
     .sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
-    .sociometry-session-card{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+    .sociometry-session-card-wrap{display:flex;align-items:stretch;gap:8px;width:100%}
+    .sociometry-session-card{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+    .sociometry-session-delete{flex:0 0 auto;align-self:center;min-height:44px;padding:9px 12px;border:1px solid #efd5d2;border-radius:12px;background:#fff8f7;color:#a0443b;font-size:11px;font-weight:800;cursor:pointer}
+    .sociometry-session-delete:hover{background:#fff0ee;border-color:#dfaaa4}
+    @media(max-width:480px){.sociometry-session-card-wrap{gap:6px}.sociometry-session-delete{padding:8px;font-size:10px}}
     .sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
+
+    .admin-password-dialog{width:min(440px,calc(100vw - 28px));max-width:440px;padding:0;border:1px solid #dce8de;border-radius:20px;background:#fff;color:#263b2d;box-shadow:0 24px 80px rgba(13,39,24,.28)}
+    .admin-password-dialog::backdrop{background:rgba(13,31,21,.56);backdrop-filter:blur(3px)}
+    .admin-password-dialog form{display:flex;flex-direction:column;gap:14px;padding:22px}
+    .admin-password-dialog h3{margin:0;color:#214b32;font-size:18px}
+    .admin-password-dialog p{margin:0;color:#6d7e72;font-size:13px;line-height:1.55}
+    .admin-password-dialog label{display:flex;flex-direction:column;gap:7px;color:#415b49;font-size:12px;font-weight:750}
+    .admin-password-dialog input{width:100%;min-height:46px;padding:11px 13px;border:1px solid #cbdacf;border-radius:11px;font:inherit;font-size:16px;color:#21382a;background:#fbfdfb}
+    .admin-password-dialog input:focus{outline:3px solid rgba(71,145,91,.16);border-color:#55966a}
+    .admin-password-dialog .admin-password-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:3px}
+
     .sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite}
     @keyframes sociometryActiveBorder{
       0%,100%{box-shadow:0 0 0 1px rgba(67,151,91,.22),0 0 0 3px rgba(67,151,91,.10),0 4px 14px rgba(35,95,52,.08),inset 0 0 0 1px rgba(67,151,91,.12),inset 0 0 10px rgba(67,151,91,.05)}
@@ -1550,7 +1565,7 @@
           </div>
           <div id="frontTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestFolder" type="button">← Папка класса</button><span class="folder-context">Комплексные запуски</span></div>
-            <div class="panel-head"><div><h3 id="frontTestFolderTitle">Фронтальное тестирование</h3><p>Активные комплексы остаются открытыми, пока администратор не завершит их вручную.</p></div></div>
+            <div class="panel-head"><div><h3 id="frontTestFolderTitle">Фронтальное тестирование</h3><p>Активные комплексы остаются открытыми, пока администратор не завершит их вручную.</p></div><button id="clearFrontTestWork" class="danger-btn" type="button">Очистить работу</button></div>
             <div id="frontTestSessions" class="mini-list"></div>
             <section id="frontTestDetail" class="sociometry-session-detail" hidden>
               <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestDetail" type="button">← Все фронтальные тестирования</button></div>
@@ -2106,14 +2121,23 @@
         const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=label+" · "+items.length;group.append(h);
         if(!items.length){const p=document.createElement("p");p.className="data-status";p.textContent=isActive?"Активных фронтальных тестирований пока нет.":"Завершённых комплексов пока нет.";group.append(p);}
         items.forEach(item=>{
+          const cardWrap=document.createElement("div");cardWrap.className="sociometry-session-card-wrap";
           const card=document.createElement("button");card.type="button";card.className="sociometry-session-card "+(isActive?"is-active":"is-completed");
+          card.addEventListener("click",()=>openFrontTestDetail(classId,item));
           const top=document.createElement("span");top.className="sociometry-session-card-top";
           const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent="▣ Фронтальный комплекс";
           const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
           const name=document.createElement("strong");name.className="sociometry-session-name";name.textContent=item.title||"Фронтальное тестирование";
           const meta=document.createElement("span");meta.className="sociometry-session-date";meta.textContent="Начато: "+new Date(item.created_at).toLocaleString("ru-RU")+" · Методик: "+item.methods_count;
           const progress=document.createElement("span");progress.className="sociometry-session-progress";progress.textContent="Завершили: "+item.completed_students+" из "+item.students_total;
-          card.append(top,name,meta,progress);card.addEventListener("click",()=>openFrontTestDetail(classId,item));group.append(card);
+          card.append(top,name,meta,progress);
+          cardWrap.append(card);
+          if(psyspaceCurrentUser?.role==="admin"){
+            const remove=document.createElement("button");remove.type="button";remove.className="sociometry-session-delete";remove.textContent="Удалить";remove.setAttribute("aria-label","Безвозвратно удалить "+(item.title||"фронтальное тестирование"));
+            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("front_test",Number(item.id),item.title,async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);});});
+            cardWrap.append(remove);
+          }
+          group.append(cardWrap);
         });
         wrap.append(group);
       };
@@ -2143,6 +2167,11 @@
           if(!confirm("Завершить фронтальное тестирование? После этого ученики не смогут отправлять ответы."))return;
           try{await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadFrontTestFolder();}catch(e){alert("Не удалось завершить комплекс.");}
         });actions.append(close);
+      }
+      if(psyspaceCurrentUser?.role==="admin"){
+        const remove=document.createElement("button");remove.type="button";remove.className="danger-btn";remove.textContent="Удалить тестирование безвозвратно";
+        remove.addEventListener("click",()=>deleteDiagnosticSession("front_test",Number(item.id),data.session.title,async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);}));
+        actions.append(remove);
       }
       scrollToContentStart(detail);
     }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
@@ -2204,7 +2233,12 @@
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, loadSociometryFolder);
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);});
+  });
+  byId("clearFrontTestWork").addEventListener("click", () => {
+    const classId = Number(byId("sociometryClass").value);
+    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);});
   });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
@@ -2271,6 +2305,7 @@
     const diagnosticsNav = document.querySelector('.nav button[data-page="diagnostics"]');
     if (diagnosticsNav) diagnosticsNav.hidden = !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"));
     const isTeacher = isClassTeacher();
+    const isAdmin = psyspaceCurrentUser?.role === "admin";
     const canManageSociometry = hasPermission("diagnostics.manage");
     const sociometryCreateForm = byId("sociometryCreateForm");
     const clearDiagnosticsWork = byId("clearDiagnosticsWork");
@@ -2297,7 +2332,9 @@
         if (title) title.textContent = "Мой класс";
       });
     }
-    if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !canManageSociometry;
+    if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !isAdmin;
+    const clearFrontTestWork = byId("clearFrontTestWork");
+    if (clearFrontTestWork) clearFrontTestWork.hidden = !isAdmin;
     if (isTeacher) {
       const allowedPages = new Set(["home","security","students","class-list","diagnostics","consultations","development","prevention"]);
       document.querySelectorAll(".nav [data-page], .module[data-page]").forEach(el => {
@@ -3743,6 +3780,83 @@
     }
   }
 
+  async function requestAdminPassword(title, description) {
+    if (psyspaceCurrentUser?.role !== "admin") return null;
+    return new Promise(resolve => {
+      const dialog = document.createElement("dialog");
+      dialog.className = "admin-password-dialog";
+      const form = document.createElement("form");
+      form.noValidate = true;
+      const heading = document.createElement("h3");
+      heading.textContent = title || "Подтверждение администратора";
+      const note = document.createElement("p");
+      note.textContent = description || "Для продолжения введите пароль текущей учётной записи администратора.";
+      const label = document.createElement("label");
+      label.textContent = "Пароль администратора";
+      const input = document.createElement("input");
+      input.type = "password";
+      input.autocomplete = "current-password";
+      input.maxLength = 4096;
+      input.required = true;
+      input.placeholder = "Введите пароль";
+      label.append(input);
+      const actions = document.createElement("div");
+      actions.className = "admin-password-actions";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "secondary-btn";
+      cancel.textContent = "Отмена";
+      const submit = document.createElement("button");
+      submit.type = "submit";
+      submit.className = "danger-btn";
+      submit.textContent = "Подтвердить";
+      actions.append(cancel, submit);
+      form.append(heading, note, label, actions);
+      dialog.append(form);
+      document.body.append(dialog);
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+        if (dialog.open) dialog.close();
+        dialog.remove();
+      };
+      cancel.addEventListener("click", () => finish(null));
+      dialog.addEventListener("cancel", event => { event.preventDefault(); finish(null); });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const password = input.value;
+        if (!password) { input.focus(); return; }
+        finish(password);
+      });
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) finish(null);
+      });
+      dialog.showModal();
+      input.focus();
+    });
+  }
+
+  async function deleteDiagnosticSession(kind, sessionId, title, onSuccess) {
+    if (psyspaceCurrentUser?.role !== "admin" || !sessionId) return;
+    const label = title || "выбранное тестирование";
+    if (!window.confirm("Безвозвратно удалить «" + label + "»?\n\nБудут удалены карточка тестирования, ответы и связанные результаты. Восстановить их будет нельзя.")) return;
+    const password = await requestAdminPassword("Удаление тестирования", "Подтвердите действие паролем текущей учётной записи администратора.");
+    if (!password) return;
+    try {
+      await apiRequest("api/diagnostics-session-delete.php", {
+        method: "POST",
+        body: JSON.stringify({kind, session_id: Number(sessionId), admin_password: password})
+      });
+      alert("Тестирование безвозвратно удалено из истории.");
+      if (typeof onSuccess === "function") await onSuccess();
+    } catch (error) {
+      if (error.message === "admin_password_invalid") alert("Пароль администратора не подошёл. Тестирование не удалено.");
+      else alert("Не удалось удалить тестирование. Данные не были изменены.");
+    }
+  }
+
   async function clearClassWork(section, classId, className, onSuccess) {
     if (!classId || !className) return;
     const sectionNames = {
@@ -3755,19 +3869,25 @@
     if (!sectionName) return;
     const confirmed = window.confirm(
       "Очистить работу в разделе «" + sectionName + "» для класса " + className + "?\n\n" +
-      "Будут удалены все сохранённые тестирования и результаты только этого класса в текущем разделе. Отменить удаление будет нельзя."
+      "Будут безвозвратно удалены все текущие и завершённые тестирования этого класса, ответы и результаты. Восстановить данные будет нельзя."
     );
     if (!confirmed) return;
+    const password = section === "diagnostics"
+      ? await requestAdminPassword("Очистка психодиагностики", "Для удаления всех тестирований и результатов класса введите пароль текущей учётной записи администратора.")
+      : null;
+    if (section === "diagnostics" && !password) return;
     try {
       const data = await apiRequest("api/work-clear.php", {
         method: "POST",
-        body: JSON.stringify({section, class_id: classId})
+        body: JSON.stringify({section, class_id: classId, ...(password ? {admin_password: password} : {})})
       });
       window.alert("Готово. Удалено записей: " + Number(data.deleted || 0) + ".");
       if (typeof onSuccess === "function") await onSuccess();
     } catch (error) {
       if (error.message === "section_not_ready") {
         window.alert("В разделе «" + sectionName + "» пока нет подключённого хранилища записей. Поэтому удалять пока нечего. Кнопка уже предусмотрена; очистка заработает после подключения сохранения этой работы.");
+      } else if (error.message === "admin_password_invalid") {
+        window.alert("Пароль администратора не подошёл. Данные не были изменены.");
       } else {
         window.alert("Не удалось очистить папку класса. Данные не были изменены. Проверьте разрешения и подключение к базе данных.");
       }
@@ -3986,6 +4106,9 @@
     };
     addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id),true));
     addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id),true));
+    if(psyspaceCurrentUser?.role==="admin"){
+      addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}),"danger");
+    }
     if(isOpen && canManage){
       addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
       if(item.public_token && Number(item.connections_open)===1){
@@ -4032,6 +4155,7 @@
         const heading=document.createElement("h4");heading.className="sociometry-session-group-title";heading.textContent=title+" · "+items.length;section.append(heading);
         if(!items.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent=isActive?"Сейчас нет тестирований в работе.":"Завершённых тестирований пока нет.";section.append(empty);}
         items.forEach(item=>{
+          const cardWrap=document.createElement("div");cardWrap.className="sociometry-session-card-wrap";
           const card=document.createElement("button");card.type="button";card.className="sociometry-session-card"+(isActive?" is-active":" is-completed");
           card.addEventListener("click",()=>openSociometrySessionDetail(classId,item));
           const top=document.createElement("span");top.className="sociometry-session-card-top";
@@ -4049,7 +4173,14 @@
           const progressInner=document.createElement("span");progressInner.className="sociometry-session-progress-badge-inner";progressInner.textContent=answered+"/"+total;progress.append(progressInner);
           meta.append(dates,progress);
           const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";
-          card.append(top,name,meta,arrow);section.append(card);
+          card.append(top,name,meta,arrow);
+          cardWrap.append(card);
+          if(psyspaceCurrentUser?.role==="admin"){
+            const remove=document.createElement("button");remove.type="button";remove.className="sociometry-session-delete";remove.textContent="Удалить";remove.setAttribute("aria-label","Безвозвратно удалить "+(item.title||"социометрию"));
+            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);});});
+            cardWrap.append(remove);
+          }
+          section.append(cardWrap);
         });
         wrap.append(section);
       };
