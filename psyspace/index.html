@@ -1165,21 +1165,22 @@
     }
     /* Компактная кнопка перехода между началом текущей папки и низом страницы. */
     .page-scroll-toggle {
-      position:fixed; z-index:35; right:18px; bottom:calc(20px + env(safe-area-inset-bottom));
+      position:fixed; z-index:35; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
       width:42px; height:42px; display:grid; place-items:center;
       border:1px solid #a9d9b8; border-radius:50%;
       color:#176f43; background:linear-gradient(145deg,#f4fff6,#d9f1e0);
       box-shadow:0 5px 18px rgba(25,91,51,.2),0 1px 4px rgba(25,91,51,.12);
       font-size:23px; font-weight:800; line-height:1;
+      transform:translateX(-50%);
       transition:opacity .18s,transform .18s,background .18s;
       -webkit-tap-highlight-color:transparent;
     }
-    .page-scroll-toggle:hover { transform:translateY(-2px); background:linear-gradient(145deg,#e5f8eb,#c9ebd4); }
-    .page-scroll-toggle:active { transform:scale(.94); }
+    .page-scroll-toggle:hover { transform:translate(-50%,-2px); background:linear-gradient(145deg,#e5f8eb,#c9ebd4); }
+    .page-scroll-toggle:active { transform:translateX(-50%) scale(.94); }
     .page-scroll-toggle:focus-visible { outline:3px solid #a9d9b8; outline-offset:3px; }
     .page-scroll-toggle[hidden] { display:none !important; }
     @media(max-width:760px) {
-      .page-scroll-toggle { right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); width:39px; height:39px; font-size:21px; }
+      .page-scroll-toggle { left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); width:39px; height:39px; font-size:21px; }
     }
     @media(prefers-reduced-motion:reduce) { .page-scroll-toggle { transition:none; } }
 </style>
@@ -1790,7 +1791,7 @@
   function updatePageScrollToggle() {
     if(!pageScrollToggle)return;
     const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-    const canScroll=maxScroll>100;
+    const canScroll=maxScroll>24;
     const atBottom=window.scrollY>=maxScroll-70;
     pageScrollToggle.hidden=!canScroll;
     pageScrollToggle.dataset.direction=atBottom?"up":"down";
