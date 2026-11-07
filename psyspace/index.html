@@ -2132,11 +2132,6 @@
           const progress=document.createElement("span");progress.className="sociometry-session-progress";progress.textContent="Завершили: "+item.completed_students+" из "+item.students_total;
           card.append(top,name,meta,progress);
           cardWrap.append(card);
-          if(psyspaceCurrentUser?.role==="admin"){
-            const remove=document.createElement("button");remove.type="button";remove.className="sociometry-session-delete";remove.textContent="Удалить";remove.setAttribute("aria-label","Безвозвратно удалить "+(item.title||"фронтальное тестирование"));
-            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("front_test",Number(item.id),item.title,refreshFrontTestFolder);});
-            cardWrap.append(remove);
-          }
           group.append(cardWrap);
         });
         wrap.append(group);
@@ -4184,11 +4179,6 @@
           const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";
           card.append(top,name,meta,arrow);
           cardWrap.append(card);
-          if(psyspaceCurrentUser?.role==="admin"){
-            const remove=document.createElement("button");remove.type="button";remove.className="sociometry-session-delete";remove.textContent="Удалить";remove.setAttribute("aria-label","Безвозвратно удалить "+(item.title||"социометрию"));
-            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);});});
-            cardWrap.append(remove);
-          }
           section.append(cardWrap);
         });
         wrap.append(section);
