@@ -29,15 +29,34 @@
     /* Запрещаем pinch-to-zoom, сохраняя обычную прокрутку страницы. */
     html, body { touch-action: pan-x pan-y; }
     body.auth-pending .app { visibility: hidden; }
-    body.auth-pending::before{
-      content:"";position:fixed;inset:0;z-index:9998;background:#f3f6f3;
+    .auth-loading-screen{
+      display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;
+      flex-direction:column;gap:22px;padding:28px 22px;background:
+        radial-gradient(ellipse at 50% 43%,rgba(194,232,204,.38) 0%,rgba(243,248,244,.92) 42%,#f3f6f3 76%);
+      color:#244b36;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
     }
-    body.auth-pending::after{
-      content:"Открываем Психологический кабинет МБОУ СОШ 1…";position:fixed;z-index:9999;left:50%;top:50%;
-      transform:translate(-50%,-50%);padding:18px 22px;border:1px solid #dce9df;
-      border-radius:16px;background:#fff;color:#315d43;font:600 14px/1.4 system-ui,sans-serif;
-      box-shadow:0 12px 35px rgba(25,61,43,.08);
+    body.auth-pending .auth-loading-screen{display:flex;}
+    .auth-loading-spinner{
+      position:relative;width:76px;height:76px;border-radius:50%;
+      border:3px solid rgba(49,130,82,.13);
+      border-top-color:#2b9a5c;border-right-color:#75c98b;
+      box-shadow:0 0 0 8px rgba(86,177,112,.07),0 0 28px rgba(58,164,91,.27),inset 0 0 18px rgba(80,174,105,.08);
+      animation:auth-loading-spin 1.15s linear infinite;
     }
+    .auth-loading-spinner::before{
+      content:"";position:absolute;inset:10px;border-radius:50%;
+      border:1px solid rgba(70,157,93,.18);box-shadow:0 0 16px rgba(74,170,100,.2);
+    }
+    .auth-loading-spinner::after{
+      content:"";position:absolute;width:9px;height:9px;top:4px;left:12px;border-radius:50%;
+      background:#8cdda0;box-shadow:0 0 12px 3px rgba(83,190,111,.65);
+    }
+    .auth-loading-copy{display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.25;}
+    .auth-loading-kicker{font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#72927c;}
+    .auth-loading-title{font-size:clamp(17px,4.5vw,21px);font-weight:750;letter-spacing:-.035em;color:#214b34;}
+    .auth-loading-school{font-size:15px;font-weight:650;color:#52745d;}
+    @keyframes auth-loading-spin{to{transform:rotate(360deg);}}
+    @media(prefers-reduced-motion:reduce){.auth-loading-spinner{animation:none;}}
     .profile-menu-wrap { position:relative; }
     .profile-trigger { border:0; background:transparent; color:inherit; cursor:pointer; }
     .profile-trigger:hover .avatar, .profile-trigger[aria-expanded="true"] .avatar { background:#d7efdf; }
@@ -1186,6 +1205,14 @@
 </style>
 </head>
 <body class="auth-pending">
+<div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
+  <div class="auth-loading-spinner" aria-hidden="true"></div>
+  <div class="auth-loading-copy">
+    <span class="auth-loading-kicker">Открываем</span>
+    <span class="auth-loading-title">Психологический кабинет</span>
+    <span class="auth-loading-school">МБОУ «СОШ № 1»</span>
+  </div>
+</div>
 <div class="app">
   <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
   <aside class="sidebar" id="sidebar">
