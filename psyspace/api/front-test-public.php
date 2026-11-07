@@ -106,9 +106,8 @@ try {
         if ($rawConnection !== '') {
             $known = front_public_connection($pdo, $sessionId, $rawConnection);
             if ($known) {
-                // Каждый новый запуск страницы (в том числе после закрытия вкладки)
-                // требует повторного ввода PIN. Черновики и завершённые методики
-                // остаются привязаны к student_id в таблицах ответов/прогресса.
+                // При повторном запуске страница просит подтвердить личность фамилией и секретным словом.
+                // Связь с учеником на этом соединении сбрасывается, ответы и прогресс остаются в своих таблицах.
                 if (!empty($known['completed_at'])) {
                     $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
                     psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>true,'connections_open'=>(bool)$session['connections_open']]);
@@ -118,8 +117,8 @@ try {
                 psyspace_json(['ok'=>true,'connection_token'=>$rawConnection,'identified'=>false,'completed'=>false,'connections_open'=>(bool)$session['connections_open']]);
             }
         }
-        // Закрытие подключения запрещает автоматический вход без PIN,
-        // но не блокирует новый вход по индивидуальному PIN с другого устройства.
+        // Новое устройство может открыть форму входа даже после закрытия общего подключения.
+        // Для уже зарегистрированного ученика API потребует фамилию и секретное слово.
         $rawConnection = bin2hex(random_bytes(32));
         $stmt = $pdo->prepare('INSERT INTO front_test_connections (front_session_id,connection_token_hash) VALUES (:id,:hash)');
         $stmt->execute(['id' => $sessionId, 'hash' => hash('sha256', $rawConnection)]);
@@ -195,10 +194,11 @@ try {
             $isBlocked = $connectionBlocked !== null || $ipBlocked !== null;
             psyspace_json(['ok' => false, 'error' => $isBlocked ? 'pin_temporarily_blocked' : 'invalid_pin'], $isBlocked ? 429 : 400);
         }
-        $pinRow = $pdo->prepare('SELECT used_at FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student FOR UPDATE');
+        $pinRow = $pdo->prepare('SELECT used_at,surname_key,secret_word_hash FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student FOR UPDATE');
         $pinRow->execute(['sid' => $sessionId, 'student' => $studentId]);
         $pinData = $pinRow->fetch();
         if (!$pinData || $pinData['used_at']) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
+        if (!empty($pinData['surname_key']) && !empty($pinData['secret_word_hash'])) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'identity_required'],409); }
         // Новый вход по PIN переносит активное подключение на текущее устройство, не затрагивая черновик.
         $pdo->prepare('DELETE FROM front_test_connections WHERE front_session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sessionId,'student'=>$studentId,'id'=>(int)$connection['id']]);
         $pdo->prepare('UPDATE front_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student' => $studentId, 'id' => (int)$connection['id']]);
