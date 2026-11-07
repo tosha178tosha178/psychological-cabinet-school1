@@ -4107,7 +4107,7 @@
       const heading=document.createElement("strong");heading.textContent="Результаты подключённых методик";methodBox.append(heading);
       const methodGrid=document.createElement("div");methodGrid.className="front-test-method-results-grid";
       (data.methods||[]).forEach(m=>{
-        const methodTitle=m.method_key==="sociometry"?"Социометрия":String(m.method_key||"Методика");
+        const methodTitle=m.method_key==="sociometry"?"Социометрия":psyspaceMethodTitle(String(m.method_key||""));
         if(m.method_key==="sociometry"&&Number(m.method_session_id)>0){
           const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card front-test-method-result-card";
           const top=document.createElement("span");top.className="sociometry-results-folder-top";
