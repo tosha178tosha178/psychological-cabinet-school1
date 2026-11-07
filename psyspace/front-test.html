@@ -331,6 +331,7 @@ pinForm.addEventListener('submit',async event=>{
   enterTest(data);
  }catch(error){
   const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',identity_already_set:'Для этого ученика уже создан вход по фамилии и секретному слову. Вернись и используй его.',identity_required:'Ты уже создавал секретное слово. Вернись и войди по фамилии и секретному слову.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
+  if(error.message==='identity_required')showIdentityForm();
   setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
  }finally{pinSubmit.disabled=false;pinSubmit.textContent='Продолжить';pinInput.value='';}
 });
@@ -378,7 +379,7 @@ async function start(){
   }
   const preferIdentity=localStorage.getItem(storageKey()+'_identity')==='1'||connected.connections_open===false;
   if(preferIdentity){showIdentityForm();setStatus('Введи фамилию и секретное слово для продолжения тестирования.');}
-  else{showPinForm();setStatus('Первый вход: найди свой PIN-код у психолога. Если ты уже задавал секретное слово, нажми «Продолжить по фамилии и секретному слову».');}
+  else{showPinForm();setStatus('Первый вход: найди свой PIN-код у психолога. Если ты уже задавал секретное слово, нажми «Я уже задавал фамилию и секретное слово».');}
 
  }catch(error){
   intro.textContent='Не удалось подключиться к тестированию.';
