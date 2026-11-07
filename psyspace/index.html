@@ -747,6 +747,11 @@
     .front-test-method-results>strong{display:block;color:#344b3a;font-size:13px}
     .front-test-method-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
     .front-test-method-result-card{min-height:150px}
+    .socio-analysis-folder-screen{min-width:0}
+    .socio-analysis-folder-content{margin-top:0}
+    .socio-analysis-folder-content>.socio-panel,.socio-analysis-folder-content>.socio-callout{min-width:0}
+    .sociometry-analysis-folder-grid{margin-top:4px}
+    .socio-analysis-folder-content .socio-table-wrap{max-width:100%;overscroll-behavior-x:contain}
     .sociometry-result-section-screen{min-width:0}
     .sociometry-result-section-heading{margin:5px 0 17px;padding:0 0 14px;border-bottom:1px solid #e8eee9}
     .sociometry-result-section-heading h3{margin:0 0 6px;color:#2b4034;font-size:19px}
@@ -773,7 +778,11 @@
     @media(max-width:900px){.sociometry-results-folder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:600px){
       .front-test-method-results-grid{grid-template-columns:1fr}
-      .sociometry-results-heading{align-items:flex-start;flex-direction:column}
+      .socio-analysis-folder-content{gap:11px}
+      .socio-analysis-folder-content .socio-donut-wrap{gap:13px}
+      .socio-analysis-folder-content .socio-donut{width:128px;height:128px}
+      .socio-analysis-folder-content .socio-table-wrap{border-radius:10px}
+            .sociometry-results-heading{align-items:flex-start;flex-direction:column}
       .sociometry-results-folder-grid{grid-template-columns:1fr;gap:9px}
       .sociometry-results-folder-card{min-height:0;padding:15px;display:grid;grid-template-columns:43px minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center}
       .sociometry-results-folder-top{display:contents}
@@ -4720,7 +4729,52 @@
       lines.push("По взаимным положительным связям выделено "+groups.length+" связных объединений. При неполном охвате структура может измениться.");
       lines.forEach(t=>addText(conclusion,"p",t,"socio-subtitle"));
       const caveat=document.createElement("div");caveat.className="socio-callout";caveat.textContent="Методика отражает выборы в конкретный момент времени. Отрицательные выборы сами по себе не подтверждают конфликт или буллинг. Учащиеся, не прошедшие тестирование, не считаются отвергнутыми; их исходящие выборы неизвестны. Для выводов о классе желательно обеспечить максимально полный охват.";conclusion.append(caveat);wrap.append(conclusion);
-      target.append(controls,wrap);
+      const folderDefinitions=[
+        {icon:"🌿",title:"Общая картина",description:"Охват класса, основные показатели и распределение социометрических статусов",count:total+" учащихся",nodes:[head,hero,distribution]},
+        {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[chartGrid,mutualPanel]},
+        {icon:"🤝",title:"Климат и микрогруппы",description:"Описательные индексы климата, учебные и личные предпочтения, структура групп",count:climateMetrics.length+" индексов",nodes:[climatePanel,compare,groupsPanel]},
+        {icon:"🔎",title:"Индивидуальный анализ",description:"Зоны внимания, персональная сводка и предварительное аналитическое резюме",count:students.length+" учащихся",nodes:[risk,tablePanel,conclusion]}
+      ];
+      const renderAnalysisLanding=()=>{
+        target.replaceChildren();
+        const heading=document.createElement("div");heading.className="sociometry-results-heading";
+        const title=document.createElement("h3");title.textContent="Социометрический анализ";
+        const subtitle=document.createElement("p");subtitle.textContent="Выберите папку, чтобы открыть соответствующий блок аналитики на отдельном экране.";
+        heading.append(title,subtitle);
+        const grid=document.createElement("div");grid.className="sociometry-results-folder-grid sociometry-analysis-folder-grid";
+        folderDefinitions.forEach(folder=>{
+          const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
+          const top=document.createElement("span");top.className="sociometry-results-folder-top";
+          const icon=document.createElement("span");icon.className="sociometry-results-folder-icon";icon.textContent=folder.icon;
+          const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";top.append(icon,arrow);
+          const name=document.createElement("strong");name.textContent=folder.title;
+          const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent=folder.description;
+          const count=document.createElement("span");count.className="sociometry-results-folder-count";count.textContent=folder.count;
+          card.append(top,name,note,count);
+          card.addEventListener("click",()=>openAnalysisFolder(folder));
+          grid.append(card);
+        });
+        target.append(heading,controls,grid);
+      };
+      const openAnalysisFolder=folder=>{
+        target.replaceChildren();
+        const page=document.createElement("section");page.className="sociometry-result-section-screen socio-analysis-folder-screen";
+        const backbar=document.createElement("div");backbar.className="folder-backbar";
+        const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все разделы анализа";
+        back.addEventListener("click",renderAnalysisLanding);
+        const context=document.createElement("span");context.className="folder-context";context.textContent="Социометрический анализ · "+folder.title;
+        backbar.append(back,context);
+        const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
+        const h=document.createElement("h3");h.textContent=folder.title;
+        const p=document.createElement("p");p.textContent=folder.description;
+        heading.append(h,p);
+        const content=document.createElement("div");content.className="socio-analysis socio-analysis-folder-content";
+        folder.nodes.forEach(node=>content.append(node));
+        page.append(backbar,heading,content);
+        target.append(page);
+        scrollToContentStart(page);
+      };
+      renderAnalysisLanding();
     }catch(error){
       target.replaceChildren();const message=document.createElement("p");message.className="data-status";message.textContent="Не удалось построить анализ. Проверьте разрешения и актуальность базы данных.";target.append(message);
     }
