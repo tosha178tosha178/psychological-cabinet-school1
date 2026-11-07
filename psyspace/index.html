@@ -730,6 +730,58 @@
     .sociometry-session-delete:hover{background:#fff0ee;border-color:#dfaaa4}
     @media(max-width:480px){.sociometry-session-card-wrap{gap:6px}.sociometry-session-delete{padding:8px;font-size:10px}}
     .sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
+    .sociometry-results-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:2px 0 14px}
+    .sociometry-results-heading h3{margin:0 0 5px;color:#2b4034;font-size:18px;letter-spacing:-.3px}
+    .sociometry-results-heading p{margin:0;color:#708077;font-size:12px;line-height:1.5}
+    .sociometry-results-toolbar{margin:0 0 14px}
+    .sociometry-results-folder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .sociometry-results-folder-card{min-width:0;min-height:184px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;text-align:left;border:1px solid #dfe9e1;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#f8fbf8 100%);color:#294033;box-shadow:0 4px 15px rgba(35,65,45,.035);transition:border-color .18s,box-shadow .18s,transform .18s}
+    .sociometry-results-folder-card:hover{border-color:#a9cfb3;box-shadow:0 9px 22px rgba(35,85,50,.09);transform:translateY(-2px)}
+    .sociometry-results-folder-top{width:100%;display:flex;align-items:center;justify-content:space-between}
+    .sociometry-results-folder-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#e8f4eb;color:#286c47;font-size:21px}
+    .sociometry-results-folder-arrow{color:#8aa294;font-size:20px}
+    .sociometry-results-folder-card>strong{font-size:15px;line-height:1.35}
+    .sociometry-results-folder-description{color:#718078;font-size:11px;line-height:1.55}
+    .sociometry-results-folder-count{margin-top:auto;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750}
+    .sociometry-result-section-screen{min-width:0}
+    .sociometry-result-section-heading{margin:5px 0 17px;padding:0 0 14px;border-bottom:1px solid #e8eee9}
+    .sociometry-result-section-heading h3{margin:0 0 6px;color:#2b4034;font-size:19px}
+    .sociometry-result-section-heading p{margin:0;color:#718078;font-size:12px;line-height:1.6}
+    .sociometry-result-section-content{display:grid;gap:13px;min-width:0}
+    .sociometry-result-stat{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #dcebe0;border-radius:14px;background:linear-gradient(110deg,#f1f8f3,#fff)}
+    .sociometry-result-stat strong{color:#27744b;font-size:27px;line-height:1}
+    .sociometry-result-stat span{color:#617469;font-size:12px}
+    .sociometry-result-roster,.sociometry-result-individual-list{display:grid;gap:9px}
+    .sociometry-result-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e4ece5;border-radius:12px;background:#fff}
+    .sociometry-result-roster-row>strong{min-width:0;font-size:12px;overflow-wrap:anywhere}
+    .sociometry-result-response-state{flex:0 0 auto;padding:5px 8px;border-radius:20px;font-size:10px;font-weight:700}
+    .sociometry-result-response-state.is-done{background:#e9f5ec;color:#34754b}
+    .sociometry-result-response-state.is-waiting{background:#f3f4f2;color:#7b857e}
+    .sociometry-result-summary-card,.sociometry-result-individual-card{min-width:0;padding:16px;border:1px solid #e2ebe4;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(35,65,45,.025)}
+    .sociometry-result-summary-card h4,.sociometry-result-individual-card h4{margin:0 0 12px;color:#344b3a;font-size:13px;line-height:1.45}
+    .sociometry-result-summary-list{display:grid;gap:7px}
+    .sociometry-result-summary-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:9px;background:#f7faf7}
+    .sociometry-result-summary-row span{min-width:0;font-size:12px;overflow-wrap:anywhere}
+    .sociometry-result-summary-row strong{flex:0 0 auto;min-width:28px;text-align:center;padding:4px 7px;border-radius:8px;background:#e7f2e9;color:#2c7048}
+    .sociometry-result-answer-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:12px;padding:9px 0;border-top:1px solid #edf1ed}
+    .sociometry-result-answer-row span{color:#738078;font-size:11px;line-height:1.5}
+    .sociometry-result-answer-row strong{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+    @media(max-width:900px){.sociometry-results-folder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:600px){
+      .sociometry-results-heading{align-items:flex-start;flex-direction:column}
+      .sociometry-results-folder-grid{grid-template-columns:1fr;gap:9px}
+      .sociometry-results-folder-card{min-height:0;padding:15px;display:grid;grid-template-columns:43px minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center}
+      .sociometry-results-folder-top{display:contents}
+      .sociometry-results-folder-icon{grid-row:1 / span 3;grid-column:1}
+      .sociometry-results-folder-arrow{grid-row:1;grid-column:3}
+      .sociometry-results-folder-card>strong{grid-row:1;grid-column:2;padding-right:6px}
+      .sociometry-results-folder-description{grid-row:2;grid-column:2 / 4}
+      .sociometry-results-folder-count{grid-row:3;grid-column:2;margin-top:5px;justify-self:start}
+      .sociometry-result-roster-row{align-items:flex-start;flex-direction:column;gap:7px}
+      .sociometry-result-answer-row{grid-template-columns:1fr;gap:4px}
+      .sociometry-result-section-heading h3{font-size:17px}
+      .sociometry-result-stat strong{font-size:24px}
+    }
 
     .admin-password-dialog{width:min(440px,calc(100vw - 28px));max-width:440px;padding:0;border:1px solid #dce8de;border-radius:20px;background:#fff;color:#263b2d;box-shadow:0 24px 80px rgba(13,39,24,.28)}
     .admin-password-dialog::backdrop{background:rgba(13,31,21,.56);backdrop-filter:blur(3px)}
@@ -4215,74 +4267,141 @@
 
   async function loadSociometryResults(classId, sessionId, pushHistory=true) {
     openSociometryInsightScreen("results",classId,sessionId,pushHistory);
-    const target = byId("sociometryResults");
-    target.hidden = false;
+    const target=byId("sociometryResults");
+    target.hidden=false;
     target.replaceChildren();
     try {
-      const data = await apiRequest("api/sociometry-admin.php?class_id=" + classId + "&session_id=" + sessionId);
-      const title = document.createElement("h3");
-      title.textContent = "Результаты: " + data.session.title;
-      const summary = document.createElement("p");
-      summary.textContent = "Участников: " + data.responses.length + " из " + data.students_total;
-      target.append(title,summary);
-      if (data.session && data.session.status === "open") {
-        const note = document.createElement("p");
-        note.className = "data-status";
-        note.textContent = "Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";
-        target.append(note);
-      }
-      const refresh = document.createElement("button");
-      refresh.type = "button";
-      refresh.className = "secondary-btn";
-      refresh.textContent = "Обновить ответы";
-      refresh.addEventListener("click", () => loadSociometryResults(classId,sessionId,false));
-      target.append(refresh);
-      const rosterTitle = document.createElement("h3");
-      rosterTitle.textContent = "Кто прошёл тестирование";
-      target.append(rosterTitle);
-      const roster = Array.isArray(data.class_students) ? data.class_students : [];
-      const completed = roster.filter(student => student.responded === 1 || student.responded === "1").length;
-      const rosterSummary = document.createElement("p");
-      rosterSummary.textContent = "Завершили: " + completed + " из " + roster.length + " учащихся";
-      target.append(rosterSummary);
-      const rosterList = document.createElement("div");
-      rosterList.className = "planned-item";
-      roster.forEach(student => {
-        const line = document.createElement("p");
-        const responded = student.responded === 1 || student.responded === "1";
-        line.textContent = String(student.display_name || "Ученик") + " — " + (responded ? "ответ отправлен" : "ещё не прошёл");
-        rosterList.append(line);
-      });
-      target.append(rosterList);
-      const labels = {seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
-      const aggregateTitle = document.createElement("h3");
-      aggregateTitle.textContent = "Сводка выборов по классу";
-      target.append(aggregateTitle);
-      Object.keys(labels).forEach(key => {
-        const card = document.createElement("div"); card.className = "planned-item";
-        const heading = document.createElement("strong"); heading.textContent = labels[key];
-        const line = document.createElement("p");
-        const items = (data.summary && data.summary[key]) || [];
-        line.textContent = items.length ? items.map(item => item.name + " — " + item.count).join(" · ") : "Пока нет выборов";
-        card.append(heading,line); target.append(card);
-      });
-      const individualTitle = document.createElement("h3");
-      individualTitle.textContent = "Индивидуальные ответы";
-      target.append(individualTitle);
-      data.responses.forEach(response => {
-        const card = document.createElement("div"); card.className = "planned-item";
-        const name = document.createElement("strong"); name.textContent = response.display_name;
-        card.append(name);
-        Object.keys(labels).forEach(key => {
-          const line = document.createElement("p");
-          line.textContent = labels[key] + ": " + (response.answers[key] || []).map(x => x.name).join(", ");
-          card.append(line);
-        });
-        target.append(card);
-      });
-      if (!data.responses.length) { const empty=document.createElement("p");empty.textContent="Ответов пока нет.";target.append(empty); }
-    } catch (error) {
-      const message=document.createElement("p");message.textContent="Не удалось загрузить результаты. Проверьте разрешения.";target.append(message);
+      const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
+      const labels={
+        seat_positive:"Хотел бы сидеть за одной партой",
+        seat_negative:"Не хотел бы сидеть за одной партой",
+        birthday_positive:"Позвал бы на день рождения",
+        birthday_negative:"Не позвал бы на день рождения"
+      };
+      const roster=Array.isArray(data.class_students)?data.class_students:[];
+      const responses=Array.isArray(data.responses)?data.responses:[];
+      const responded=roster.filter(student=>student.responded===1||student.responded==="1").length;
+      const total=Number(data.students_total)||roster.length;
+      const makeFolder=(icon,title,description,count,unit,handler)=>{
+        const card=document.createElement("button");
+        card.type="button";
+        card.className="sociometry-results-folder-card";
+        card.setAttribute("aria-label","Открыть раздел: "+title);
+        const top=document.createElement("span");top.className="sociometry-results-folder-top";
+        const symbol=document.createElement("span");symbol.className="sociometry-results-folder-icon";symbol.textContent=icon;
+        const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";
+        top.append(symbol,arrow);
+        const name=document.createElement("strong");name.textContent=title;
+        const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent=description;
+        const meta=document.createElement("span");meta.className="sociometry-results-folder-count";meta.textContent=count+" "+unit;
+        card.append(top,name,note,meta);
+        card.addEventListener("click",handler);
+        return card;
+      };
+      const openSection=(title,description,render)=>{
+        target.replaceChildren();
+        const page=document.createElement("section");page.className="sociometry-result-section-screen";
+        const backbar=document.createElement("div");backbar.className="folder-backbar";
+        const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все разделы результатов";
+        back.addEventListener("click",renderLanding);
+        const context=document.createElement("span");context.className="folder-context";context.textContent="Результаты тестирования · "+title;
+        backbar.append(back,context);
+        const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
+        const h=document.createElement("h3");h.textContent=title;
+        const p=document.createElement("p");p.textContent=description;
+        heading.append(h,p);
+        const body=document.createElement("div");body.className="sociometry-result-section-content";
+        page.append(backbar,heading,body);
+        target.append(page);
+        render(body);
+        scrollToContentStart(page);
+      };
+      const renderLanding=()=>{
+        target.replaceChildren();
+        const heading=document.createElement("div");heading.className="sociometry-results-heading";
+        const title=document.createElement("h3");title.textContent="Результаты: "+(data.session?.title||"Социометрия");
+        const summary=document.createElement("p");summary.textContent="Ответили: "+responses.length+" из "+total+" учащихся";
+        heading.append(title,summary);
+        const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
+        const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
+        refresh.addEventListener("click",()=>loadSociometryResults(classId,sessionId,false));
+        toolbar.append(refresh);
+        const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+        grid.append(
+          makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",responded,"из "+total,body=>{
+            openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",content=>{
+              const stat=document.createElement("div");stat.className="sociometry-result-stat";
+              const value=document.createElement("strong");value.textContent=responded+" / "+total;
+              const caption=document.createElement("span");caption.textContent="Учащихся завершили тестирование";
+              stat.append(value,caption);content.append(stat);
+              const list=document.createElement("div");list.className="sociometry-result-roster";
+              if(!roster.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Список учащихся для этого класса не найден.";list.append(empty);}
+              roster.forEach(student=>{
+                const row=document.createElement("div");row.className="sociometry-result-roster-row";
+                const name=document.createElement("strong");name.textContent=String(student.display_name||"Ученик");
+                const state=document.createElement("span");const done=student.responded===1||student.responded==="1";
+                state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");
+                state.textContent=done?"Ответ отправлен":"Ожидает прохождения";
+                row.append(name,state);list.append(row);
+              });
+              content.append(list);
+            });
+          }),
+          makeFolder("📊","Сводка выборов","Распределение выборов по четырём вопросам",Object.keys(labels).length,"показателя",()=>{
+            openSection("Сводка выборов","Сколько положительных и отрицательных выборов получил каждый учащийся по каждому вопросу.",content=>{
+              Object.keys(labels).forEach(key=>{
+                const card=document.createElement("article");card.className="sociometry-result-summary-card";
+                const h=document.createElement("h4");h.textContent=labels[key];
+                const items=(data.summary&&data.summary[key])||[];
+                const list=document.createElement("div");list.className="sociometry-result-summary-list";
+                if(items.length){
+                  items.forEach(item=>{
+                    const row=document.createElement("div");row.className="sociometry-result-summary-row";
+                    const name=document.createElement("span");name.textContent=String(item.name||"Ученик");
+                    const count=document.createElement("strong");count.textContent=String(item.count||0);
+                    row.append(name,count);list.append(row);
+                  });
+                }else{
+                  const empty=document.createElement("p");empty.className="data-status";empty.textContent="Пока нет выборов по этому вопросу.";list.append(empty);
+                }
+                card.append(h,list);content.append(card);
+              });
+            });
+          }),
+          makeFolder("📝","Индивидуальные ответы","Ответы каждого участника по всем вопросам",responses.length,"участников",()=>{
+            openSection("Индивидуальные ответы","Персональные ответы учащихся в рамках выбранного тестирования.",content=>{
+              if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Ответов пока нет.";content.append(empty);return;}
+              const list=document.createElement("div");list.className="sociometry-result-individual-list";
+              responses.forEach(response=>{
+                const card=document.createElement("article");card.className="sociometry-result-individual-card";
+                const name=document.createElement("h4");name.textContent=String(response.display_name||"Ученик");card.append(name);
+                Object.keys(labels).forEach(key=>{
+                  const row=document.createElement("div");row.className="sociometry-result-answer-row";
+                  const label=document.createElement("span");label.textContent=labels[key];
+                  const value=document.createElement("strong");const choices=(response.answers&&response.answers[key])||[];
+                  value.textContent=choices.length?choices.map(item=>item.name).join(", "):"Нет выбора";
+                  row.append(label,value);card.append(row);
+                });
+                list.append(card);
+              });
+              content.append(list);
+            });
+          })
+        );
+        target.append(heading);
+        if(data.session&&data.session.status==="open"){
+          const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
+          note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";
+          target.append(note);
+        }
+        target.append(toolbar,grid);
+      };
+      renderLanding();
+    } catch(error) {
+      target.replaceChildren();
+      const message=document.createElement("p");message.className="data-status";
+      message.textContent="Не удалось загрузить результаты. Проверьте разрешения.";
+      target.append(message);
     }
   }
 
