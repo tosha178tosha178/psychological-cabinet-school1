@@ -1224,6 +1224,10 @@
     @media(prefers-reduced-motion:reduce) { .page-scroll-toggle { transition:none; } }
 
     /* Финальная настройка закреплённой навигации и шапки */
+    .folder-backbar.folder-backbar-replaced{
+      visibility:hidden !important;
+      pointer-events:none !important;
+    }
     .folder-backbar{
       background:transparent !important;
       -webkit-backdrop-filter:none !important;
@@ -1903,7 +1907,23 @@
   let psyspaceFolderScrollTarget=null;
   let psyspaceScrollFrame=0;
   const pageScrollToggle=byId("pageScrollToggle");
+  function updateFolderBackbarVisibility() {
+    const bars=Array.from(document.querySelectorAll(".folder-backbar"));
+    const stickyTop=window.matchMedia("(max-width:760px)").matches?80:92;
+    let active=null;
+    bars.forEach(bar=>{
+      bar.classList.remove("folder-backbar-replaced");
+      if(!bar.getClientRects().length)return;
+      if(bar.getBoundingClientRect().top<=stickyTop+2)active=bar;
+    });
+    bars.forEach(bar=>{
+      if(bar!==active && bar.getClientRects().length && bar.getBoundingClientRect().top<=stickyTop+2){
+        bar.classList.add("folder-backbar-replaced");
+      }
+    });
+  }
   function updatePageScrollToggle() {
+    updateFolderBackbarVisibility();
     if(!pageScrollToggle)return;
     const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     const canScroll=maxScroll>24;
