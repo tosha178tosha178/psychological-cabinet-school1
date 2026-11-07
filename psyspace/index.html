@@ -4198,7 +4198,7 @@
     }
     const touch = event.touches[0];
     const inMenuGestureZone = psyspaceIsSafari
-      ? touch.clientX >= 28 && touch.clientX <= 92
+      ? touch.clientX >= 1 && touch.clientX <= 65
       : touch.clientX <= 28;
     if (inMenuGestureZone) {
       if (!psyspaceIsSafari) event.preventDefault();
@@ -4218,7 +4218,8 @@
     const touch = event.touches[0];
     const deltaX = touch.clientX - leftEdgeTouchStart.x;
     const deltaY = Math.abs(touch.clientY - leftEdgeTouchStart.y);
-    if (deltaX > 18 && deltaX > deltaY * 1.15) {
+    const swipeThreshold = psyspaceIsSafari ? 32 : 18;
+    if (deltaX > swipeThreshold && deltaX > deltaY * 1.25) {
       event.preventDefault();
       leftEdgeTouchStart = null;
       if (!sidebar.classList.contains("open")) {
