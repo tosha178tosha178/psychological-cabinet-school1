@@ -11,7 +11,7 @@ function psyspace_method_definitions(): array {
  $make=static function(string $key,string $title,string $category,string $description,string $age,array $questions,string $polarity='positive') use($scale): array {
   return ['key'=>$key,'title'=>$title,'category'=>$category,'description'=>$description,'age'=>$age,'scale'=>$scale,'polarity'=>$polarity,'questions'=>array_map(static fn($q,$i)=>['id'=>'q'.($i+1),'text'=>$q],$questions,array_keys($questions))];
  };
- return [
+ $definitions = [
   $make('class_climate','Социально-психологический климат','Отношения в коллективе','Ощущение поддержки, доверия, принятия и комфорта в классе.','5–11 классы',[
    'Мне комфортно находиться в нашем классе.','Одноклассники готовы помочь, если у меня что-то не получается.','Я могу спокойно высказать своё мнение.','В классе обычно уважительно относятся к разным мнениям.','Мне легко обратиться к одноклассникам с просьбой.','Я чувствую себя частью класса.','В нашем классе удаётся мирно обсуждать разногласия.','Я могу рассчитывать на поддержку сверстников.'
   ]),
@@ -49,4 +49,9 @@ function psyspace_method_definitions(): array {
    'Я понимаю, к кому обратиться, если мне нужна помощь в школе.','Мне понятно, что от меня ожидают на уроках.','Я чувствую себя частью своего класса.','Я успеваю привыкать к школьному расписанию и правилам.','Мне удаётся находить общий язык с одноклассниками.','Я могу справляться с обычными школьными заданиями.','В школе есть взрослые, рядом с которыми я чувствую поддержку.','Мне в целом хочется приходить в школу.'
   ])
  ];
+ $indexed = [];
+ foreach ($definitions as $definition) {
+  $indexed[$definition['key']] = $definition;
+ }
+ return $indexed;
 }
