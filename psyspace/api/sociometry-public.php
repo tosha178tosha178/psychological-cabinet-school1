@@ -98,9 +98,7 @@ try{
  if(!$connection||!(int)$connection['student_id']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_required'],403);}
  $studentId=(int)$connection['student_id'];
  $allIds=[];foreach($questions as $q){if(in_array($studentId,$answers[$q],true)){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'invalid_choices'],400);}$allIds=array_merge($allIds,$answers[$q]);}
- $allIds=array_values(array_unique($allIds));$marks=implode(',',array_fill(0,count($allIds),'?'));
- $check=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.')');
- $check->execute(array_merge([(int)$session['class_id']],$allIds));
+ $allIds=array_values(array_unique($allIds));
  if($allIds){$marks=implode(',',array_fill(0,count($allIds),'?'));
   $check=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.')');
   $check->execute(array_merge([(int)$session['class_id']],$allIds));
