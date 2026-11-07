@@ -235,7 +235,7 @@ try {
             foreach ($questionIds as $questionId) {
                 if (!array_key_exists($questionId,$answers)) continue;
                 $ids = $answers[$questionId];
-                if (!is_array($ids) || count($ids)<1 || count($ids)>3) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                if (!is_array($ids) || count($ids)>3) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
                 $ids = array_map('intval',$ids);
                 if (count(array_unique($ids))!==count($ids)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
                 foreach ($ids as $id) if ($id<1 || $id===$studentId || !isset($allowedIds[$id])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
