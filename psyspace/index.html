@@ -2017,6 +2017,232 @@
       #methodCategoryScreen .method-card-item .method-card-details{margin-left:42px}
     }
 
+
+    /* PsySpace unified diagnostics-card format 2026-11-07
+       Каталог методик использует тот же базовый вид, что и основные разделы психодиагностики. */
+    #additionalMethodCategories,
+    #methodCategoryItems{
+      display:grid!important;
+      grid-template-columns:minmax(0,1fr)!important;
+      grid-auto-flow:row;
+      gap:12px!important;
+      width:100%;
+      min-width:0;
+    }
+    #additionalMethodCategories>.method-category-folder,
+    #methodCategoryItems>.method-card-item{
+      position:relative!important;
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      justify-content:center!important;
+      gap:8px!important;
+      box-sizing:border-box;
+      width:100%!important;
+      max-width:none!important;
+      min-width:0!important;
+      min-height:126px!important;
+      margin:0!important;
+      padding:18px!important;
+      overflow:hidden;
+      border:1px solid var(--line)!important;
+      border-radius:17px!important;
+      background:var(--surface)!important;
+      color:var(--ink)!important;
+      box-shadow:0 4px 16px rgba(35,65,45,.035)!important;
+      text-align:left;
+      transform:none;
+    }
+    #additionalMethodCategories>.method-category-folder:before,
+    #additionalMethodCategories>.method-category-folder:after,
+    #methodCategoryItems>.method-card-item:before,
+    #methodCategoryItems>.method-card-item:after{
+      content:none!important;
+      display:none!important;
+    }
+    #additionalMethodCategories>.method-category-folder:hover,
+    #methodCategoryItems>.method-card-item:hover{
+      border-color:#b8d3bf!important;
+      box-shadow:0 12px 27px rgba(35,79,49,.085)!important;
+      transform:translateY(-2px);
+    }
+    #additionalMethodCategories>.method-category-folder>.class-card-icon,
+    #methodCategoryItems>.method-card-item .method-card-symbol{
+      display:grid!important;
+      place-items:center;
+      width:41px!important;
+      height:41px!important;
+      min-width:41px;
+      margin:0!important;
+      border-radius:11px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:19px!important;
+      box-shadow:none!important;
+    }
+    #additionalMethodCategories>.method-category-folder .method-category-heading{
+      display:flex!important;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:8px;
+      min-width:0;
+      width:100%;
+      padding:0 38px 0 0!important;
+    }
+    #additionalMethodCategories>.method-category-folder .method-category-heading strong,
+    #methodCategoryItems>.method-card-item .method-card-heading strong{
+      display:block;
+      min-width:0;
+      margin:0!important;
+      color:var(--ink)!important;
+      font-size:16px!important;
+      font-weight:750;
+      line-height:1.35!important;
+      letter-spacing:-.25px;
+      overflow-wrap:anywhere;
+    }
+    #additionalMethodCategories>.method-category-folder .method-category-count,
+    #methodCategoryItems>.method-card-item .method-question-count{
+      display:inline-flex;
+      align-items:center;
+      flex:0 0 auto;
+      padding:4px 9px;
+      border:1px solid #dce9df;
+      border-radius:999px;
+      background:#f3f8f4;
+      color:#477557;
+      font-size:10px;
+      font-weight:750;
+      line-height:1.3;
+      white-space:nowrap;
+      box-shadow:none;
+    }
+    #additionalMethodCategories>.method-category-folder .method-category-count:before,
+    #methodCategoryItems>.method-card-item .method-question-count:before{
+      content:none!important;
+      display:none!important;
+    }
+    #additionalMethodCategories>.method-category-folder .method-category-description,
+    #methodCategoryItems>.method-card-item .method-card-teaser{
+      display:block!important;
+      width:100%;
+      max-width:none!important;
+      min-width:0;
+      margin:0!important;
+      color:var(--muted)!important;
+      font-size:11px!important;
+      line-height:1.55!important;
+      overflow-wrap:anywhere;
+    }
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+    #methodCategoryItems>.method-card-item .method-card-open-arrow{
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center;
+      width:27px!important;
+      height:27px!important;
+      margin:0!important;
+      border:0;
+      border-radius:9px!important;
+      background:#edf5ef!important;
+      color:#789482!important;
+      font-size:17px!important;
+      line-height:1;
+    }
+    #methodCategoryItems>.method-card-item .method-card-main{
+      position:static!important;
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      justify-content:center!important;
+      gap:8px!important;
+      width:100%!important;
+      min-width:0!important;
+      min-height:0!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      color:inherit!important;
+      text-align:left!important;
+      box-shadow:none!important;
+      cursor:pointer;
+    }
+    #methodCategoryItems>.method-card-item .method-card-heading{
+      display:flex!important;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:8px;
+      width:100%;
+      min-width:0;
+      padding-right:38px;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta{
+      display:flex!important;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:7px;
+      width:100%;
+      margin:0;
+      color:var(--muted)!important;
+      font-size:10px!important;
+      font-weight:650!important;
+      line-height:1.35;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta span{
+      display:inline-flex;
+      align-items:center;
+      padding:4px 8px;
+      border:1px solid #e5ebe6;
+      border-radius:8px;
+      background:#f8faf8;
+      color:#66766c!important;
+      font-size:10px!important;
+      font-weight:650!important;
+      text-shadow:none!important;
+      box-shadow:none!important;
+    }
+    #methodCategoryItems>.method-card-item .method-card-meta span:before{content:none!important;display:none!important}
+    #methodCategoryItems>.method-card-item .method-card-open-arrow{pointer-events:none}
+    @media(max-width:760px){
+      #additionalMethodCategories,
+      #methodCategoryItems{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+      #additionalMethodCategories>.method-category-folder,
+      #methodCategoryItems>.method-card-item{
+        min-height:112px!important;
+        padding:13px!important;
+        border-radius:14px!important;
+      }
+      #additionalMethodCategories>.method-category-folder>.class-card-icon,
+      #methodCategoryItems>.method-card-item .method-card-symbol{
+        width:36px!important;height:36px!important;min-width:36px;
+        font-size:17px!important;
+      }
+      #additionalMethodCategories>.method-category-folder .method-category-heading strong,
+      #methodCategoryItems>.method-card-item .method-card-heading strong{font-size:14px!important}
+      #additionalMethodCategories>.method-category-folder .method-category-description,
+      #methodCategoryItems>.method-card-item .method-card-teaser{font-size:10.5px!important}
+      #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+      #methodCategoryItems>.method-card-item .method-card-open-arrow{top:12px!important;right:12px!important}
+    }
+    @media(max-width:420px){
+      #additionalMethodCategories>.method-category-folder,
+      #methodCategoryItems>.method-card-item{padding:12px!important}
+      #additionalMethodCategories>.method-category-folder .method-category-heading,
+      #methodCategoryItems>.method-card-item .method-card-heading{gap:5px 7px}
+      #additionalMethodCategories>.method-category-folder .method-category-heading strong,
+      #methodCategoryItems>.method-card-item .method-card-heading strong{font-size:13px!important}
+      #additionalMethodCategories>.method-category-folder .method-category-count,
+      #methodCategoryItems>.method-card-item .method-question-count{font-size:9px}
+    }
+    @media(hover:none){
+      #additionalMethodCategories>.method-category-folder:hover,
+      #methodCategoryItems>.method-card-item:hover{transform:none}
+    }
+
   </style>
 </head>
 <body class="auth-pending">
