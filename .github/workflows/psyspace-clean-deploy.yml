@@ -83,9 +83,16 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('psyspace/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (scripts.length !== 1) throw new Error('Expected one inline application script');
-          fs.writeFileSync('/tmp/psyspace-inline.js', scripts[0][1]);
+          const libraryTag = html.indexOf('qrcode.min.js');
+          const appScriptStart = html.indexOf('<script>', libraryTag);
+          if (libraryTag === -1 || appScriptStart === -1) {
+            throw new Error('Could not locate the main inline application script after the QRCode library');
+          }
+          const appCodeStart = appScriptStart + '<script>'.length;
+          const appScriptEnd = html.indexOf('</script>', appCodeStart);
+          const appCode = html.slice(appCodeStart, appScriptEnd === -1 ? html.length : appScriptEnd).trim();
+          if (!appCode) throw new Error('Main inline application script is empty');
+          fs.writeFileSync('/tmp/psyspace-inline.js', appCode);
           const studentHtml = fs.readFileSync('psyspace/sociometry.html', 'utf8');
           const studentScripts = [...studentHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (studentScripts.length !== 1) throw new Error('Expected one sociometry student script');
