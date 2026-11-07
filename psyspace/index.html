@@ -5501,6 +5501,7 @@ function openExtraMethodDetail(key){
 function closeExtraMethodDetail(){
  byId("methodDetailScreen").hidden=true;byId("methodCategoryScreen").hidden=false;
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
+ savePsyspaceRoute({page:"diagnostics",view:"method-category",category:psyspaceSelectedExtraGroup});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.title||"Методики"}]);
 }
 async function createExtraMethodTest(event){
@@ -5523,7 +5524,7 @@ async function showExtraMethodPins(sessionId,box){
  try{const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
   const section=document.createElement("section");section.className="planned-item";const title=document.createElement("strong");title.textContent="Индивидуальные PIN-коды";section.append(title);
   (data.pins||[]).forEach(x=>{const row=document.createElement("p");row.textContent=x.display_name+" — "+x.pin+(x.used?" · ответ отправлен":"");section.append(row);});
-  const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать список PIN-кодов";copy.addEventListener("click",()=>navigator.clipboard.writeText((data.pins||[]).map(x=>x.display_name+" — "+x.pin).join("\n")).then(()=>alert("Список PIN-кодов скопирован.")).catch(()=>alert("Не удалось скопировать список.")));section.append(copy);box.append(section);
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать список PIN-кодов";copy.addEventListener("click",()=>{const value=(data.pins||[]).map(x=>x.display_name+" — "+x.pin).join("\\n");if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>alert("Список PIN-кодов скопирован.")).catch(()=>prompt("Скопируйте PIN-коды:",value));else prompt("Скопируйте PIN-коды:",value);});section.append(copy);box.append(section);
  }catch(e){alert("Не удалось подготовить PIN-коды. Проверьте конфигурацию.");}
 }
 async function loadExtraMethodResults(){
