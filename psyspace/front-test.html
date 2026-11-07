@@ -72,7 +72,7 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
   <p id="intro" class="intro">Загрузка формы…</p>
   <div id="pinArea" class="pin-area" hidden>
     <h2 class="step-title">Введи свой PIN-код</h2>
-    <p class="step-hint">Попроси у психолога индивидуальный восьмизначный код. После проверки откроются вопросы социометрии.</p>
+    <p class="step-hint">Попроси у психолога индивидуальный восьмизначный код. После проверки откроются все подключённые методики по очереди.</p>
     <form id="pinForm" class="pin-form">
       <input id="pinInput" class="field pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 цифр" aria-label="Индивидуальный PIN-код" required>
       <button id="pinSubmit" class="btn" type="submit">Продолжить</button>
@@ -169,12 +169,11 @@ function methodQuestions(method){
 }
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
-function totalQuestionCount(){return methods.reduce((sum,method)=>sum+(completedMethods.has(method.method_key)?0:methodQuestions(method).length),0);}
+function totalQuestionCount(){return methods.reduce((sum,method)=>sum+methodQuestions(method).length,0);}
 function completedQuestionCount(){
  let count=0;
  methods.forEach((method,index)=>{
-  if(completedMethods.has(method.method_key))return;
-  if(index<methodIndex)count+=methodQuestions(method).length;
+  if(completedMethods.has(method.method_key)||index<methodIndex)count+=methodQuestions(method).length;
   else if(index===methodIndex)count+=currentStep;
  });
  return count;
