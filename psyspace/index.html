@@ -7600,7 +7600,7 @@ function openExtraMethodResultsGroup(groupKey){
  psyspaceResultsGroupKey=group.key;psyspaceResultsCategoryKey=null;psyspaceResultsMethodKey=null;
  const wrap=byId("methodTestSessions");wrap.replaceChildren();wrap.hidden=false;byId("methodTestResultDetail").hidden=true;
  byId("methodTestFolderTitle").textContent=group.title+" · "+(psyspaceClasses.find(x=>Number(x.id)===Number(byId("sociometryClass").value))?.name||"Класс");
- psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Все методики");
+ psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Папка класса");
  const grid=document.createElement("div");grid.className="classes-grid direction-entry-grid";
  (group.categories||[]).forEach(category=>{
   const keys=category.methodKeys.filter(key=>group.items.some(item=>item[0]===key)&&psyspaceMethodIsVisible(key));
