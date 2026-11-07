@@ -5561,7 +5561,7 @@ function openExtraMethodGroup(key){
  byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
  byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
  const root=byId("methodCategoryItems");root.replaceChildren();
- visibleItems.forEach(([key,title,desc,age])=>{}
+ visibleItems.forEach(([key,title,desc,age])=>{
   const b=document.createElement("button");b.type="button";b.className="class-card method-card";
   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="✳";
   const name=document.createElement("strong");name.textContent=title;
