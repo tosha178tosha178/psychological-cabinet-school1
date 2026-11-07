@@ -306,14 +306,9 @@ async function start(){
   if(connected.completed){finishStudentForm();return;}
   if(connected.identified){
    selectedStudentId=Number(connected.student_id);
-   const roster=await post({action:'pin',connection_token:connectionToken,pin:'00000000'}).catch(()=>null);
-   // A previously identified connection is resumed with its saved identity and roster.
-   if(connected.students)students=connected.students;
+   // A previously identified connection is resumed with its saved identity and class roster.
+   students=connected.students||[];
    completedMethods=new Set(connected.completed_methods||[]);
-   if(!students.length){
-    const resume=await post({action:'resume',connection_token:connectionToken}).catch(()=>null);
-    if(resume&&resume.students)students=resume.students;
-   }
    pinArea.hidden=true;area.hidden=false;methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
    if(methodIndex<0){finishStudentForm();return;}
    renderStep();setStatus('Ты уже подтвердил свой PIN-код. Можно продолжить тестирование.','success');return;
