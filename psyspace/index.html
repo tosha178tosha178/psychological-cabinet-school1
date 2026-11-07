@@ -5397,8 +5397,8 @@
   });
   const qrOverlay=byId("sociometryQrOverlay");
   const pinsOverlay=byId("sociometryPinsOverlay");
-  let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null;
-  let sociometryPinsTimer=null,sociometryPinsClassId=0,sociometryPinsSessionId=0;
+  let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null,sociometryQrMode="sociometry";
+  let sociometryPinsTimer=null,sociometryPinsClassId=0,sociometryPinsSessionId=0,sociometryPinsMode="sociometry";
   function closeSociometryQr(){qrOverlay.hidden=true;if(sociometryQrTimer){clearInterval(sociometryQrTimer);sociometryQrTimer=null;}document.body.style.overflow=pinsOverlay.hidden?"": "hidden";}
   function closeSociometryPins(){pinsOverlay.hidden=true;if(sociometryPinsTimer){clearInterval(sociometryPinsTimer);sociometryPinsTimer=null;}document.body.style.overflow=qrOverlay.hidden?"":"hidden";}
   byId("sociometryQrClose").addEventListener("click",closeSociometryQr);
@@ -5410,7 +5410,8 @@
   async function refreshSociometryConnections(){
     if(!sociometryQrSessionId||qrOverlay.hidden)return;
     try{
-      const data=await apiRequest("api/sociometry-admin.php?class_id="+sociometryQrClassId+"&session_id="+sociometryQrSessionId+"&action=connection_status");
+      const endpoint=sociometryQrMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php";
+      const data=await apiRequest(endpoint+"?class_id="+encodeURIComponent(sociometryQrClassId)+"&session_id="+encodeURIComponent(sociometryQrSessionId)+"&action=connection_status");
       byId("sociometryQrCounter").textContent=data.connected+"/"+data.students_total;
       byId("sociometryQrCounterText").textContent=data.connected+" из "+data.students_total+" устройств класса активно подключены";
       const open=!!data.connections_open;
@@ -5422,24 +5423,26 @@
   async function refreshSociometryPinsCounter(){
     if(!sociometryPinsSessionId||pinsOverlay.hidden)return;
     try{
-      const url="api/sociometry-admin.php?class_id="+encodeURIComponent(sociometryPinsClassId)+"&session_id="+encodeURIComponent(sociometryPinsSessionId)+"&action=pin_status";
+      const endpoint=sociometryPinsMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php";
+      const url=endpoint+"?class_id="+encodeURIComponent(sociometryPinsClassId)+"&session_id="+encodeURIComponent(sociometryPinsSessionId)+"&action=pin_status";
       const data=await apiRequest(url);
       byId("sociometryPinsCounter").textContent="Завершили: "+data.completed+"/"+data.students_total;
     }catch(e){
       byId("sociometryPinsCounter").textContent="Счётчик временно недоступен";
     }
   }
-  async function openSociometryPins(classId,sessionId,title){
+  async function openSociometryPins(classId,sessionId,title,mode="sociometry"){
     const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="PIN-коды · "+(title||"Социометрия");
     const loading=document.createElement("p");loading.className="data-status";loading.textContent="Подготавливаем индивидуальные коды…";list.append(loading);
     pinsOverlay.hidden=false;document.body.style.overflow="hidden";
-    sociometryPinsClassId=Number(classId)||0;sociometryPinsSessionId=Number(sessionId)||0;
+    sociometryPinsClassId=Number(classId)||0;sociometryPinsSessionId=Number(sessionId)||0;sociometryPinsMode=mode;
     byId("sociometryPinsCounter").textContent="Завершили: —/—";
     if(sociometryPinsTimer)clearInterval(sociometryPinsTimer);
     refreshSociometryPinsCounter();
     sociometryPinsTimer=setInterval(refreshSociometryPinsCounter,3000);
     try{
-      const data=await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
+      const endpoint=mode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php";
+      const data=await apiRequest(endpoint,{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
       list.replaceChildren();
       (data.pins||[]).forEach(item=>{
         const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
@@ -5462,13 +5465,14 @@
     if(!sociometryQrSessionId)return;
     const button=byId("sociometryQrCloseConnections");button.disabled=true;
     try{
-      await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sociometryQrSessionId,action:"close_connections"})});
-      await refreshSociometryConnections();const classId=sociometryQrClassId,sessionId=sociometryQrSessionId,title=byId("sociometryQrTitle").textContent;
-      closeSociometryQr();await loadSociometryFolder();await openSociometryPins(classId,sessionId,title);
+      const endpoint=sociometryQrMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php";
+      await apiRequest(endpoint,{method:"PATCH",body:JSON.stringify({session_id:sociometryQrSessionId,action:"close_connections"})});
+      await refreshSociometryConnections();const classId=sociometryQrClassId,sessionId=sociometryQrSessionId,title=byId("sociometryQrTitle").textContent,mode=sociometryQrMode;
+      closeSociometryQr();if(mode==="sociometry")await loadSociometryFolder();else await loadExtraMethodResults();await openSociometryPins(classId,sessionId,title,mode);
     }catch(e){alert("Не удалось закрыть подключение. Попробуйте ещё раз.");button.disabled=false;}
   });
-  function openSociometryQr(url,title,sessionId=0,classId=0){
-    sociometryCreatedUrl=url;sociometryQrSessionId=Number(sessionId)||0;sociometryQrClassId=Number(classId)||0;
+  function openSociometryQr(url,title,sessionId=0,classId=0,mode="sociometry"){
+    sociometryCreatedUrl=url;sociometryQrSessionId=Number(sessionId)||0;sociometryQrClassId=Number(classId)||0;sociometryQrMode=mode;
     byId("sociometryQrTitle").textContent=title||"Ссылка на тестирование";
     const target=byId("sociometryQrCode");target.replaceChildren();byId("sociometryQrCopy").textContent="Скопировать ссылку";
     if(typeof QRCode==="undefined"){target.textContent="Генератор QR-кода не загрузился. Проверьте подключение к интернету и обновите страницу.";}
@@ -5650,21 +5654,16 @@ async function createExtraMethodTest(event){
  try{
   const data=await apiRequest("api/method-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:psyspaceSelectedExtraMethod,title:byId("methodTestTitle").value.trim()})});
   const url=new URL(data.url,location.href).href;const box=byId("methodTestCreated");box.replaceChildren();
-  const note=document.createElement("p");note.className="data-status";note.textContent="Тестирование создано. Подготовьте индивидуальные PIN-коды и передайте их ученикам вместе со ссылкой или QR-кодом.";box.append(note);
-  const qr=document.createElement("div");qr.style.cssText="display:flex;justify-content:center;padding:14px";box.append(qr);
-  if(typeof QRCode!=="undefined")new QRCode(qr,{text:url,width:210,height:210,colorDark:"#102b24",colorLight:"#ffffff"});
-  const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";link.textContent="Открыть ученическую форму";link.style.overflowWrap="anywhere";box.append(link);
-  const pins=document.createElement("button");pins.type="button";pins.className="secondary-btn";pins.textContent="Подготовить PIN-коды";pins.addEventListener("click",()=>showExtraMethodPins(Number(data.session_id),box));box.append(pins);
+  const note=document.createElement("p");note.className="data-status";note.textContent="Тестирование создано. Управление подключением, QR-код и индивидуальные PIN-коды открываются в отдельных окнах, как в социометрии.";box.append(note);
+  openSociometryQr(url,byId("methodTestTitle").value.trim()||"Тестирование",Number(data.session_id),classId,"method");
   if(Number(byId("sociometryClass").value)===classId)await loadExtraMethodResults();
  }catch(error){alert(error.message==="class_needs_two_students"?"В классе должно быть не менее двух активных учащихся.":"Не удалось создать тестирование. Проверьте миграцию и права доступа.");}
  finally{if(button)button.disabled=false;}
 }
 async function showExtraMethodPins(sessionId,box){
- try{const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
-  const section=document.createElement("section");section.className="planned-item";const title=document.createElement("strong");title.textContent="Индивидуальные PIN-коды";section.append(title);
-  (data.pins||[]).forEach(x=>{const row=document.createElement("p");row.textContent=x.display_name+" — "+x.pin+(x.used?" · ответ отправлен":"");section.append(row);});
-  const copy=document.createElement("button");copy.type="button";copy.className="secondary-btn";copy.textContent="Скопировать список PIN-кодов";copy.addEventListener("click",()=>{const value=(data.pins||[]).map(x=>x.display_name+" — "+x.pin).join("\n");if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>alert("Список PIN-кодов скопирован.")).catch(()=>prompt("Скопируйте PIN-коды:",value));else prompt("Скопируйте PIN-коды:",value);});section.append(copy);box.append(section);
- }catch(e){alert("Не удалось подготовить PIN-коды. Проверьте конфигурацию.");}
+ const classId=Number(byId("sociometryClass").value)||Number(byId("methodTestClass").value)||0;
+ const item=psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(sessionId));
+ await openSociometryPins(classId,sessionId,item?.title||byId("methodTestTitle").value||"Тестирование","method");
 }
 async function loadExtraMethodResults(){
  const classId=Number(byId("sociometryClass").value);if(!classId)return;
@@ -5687,8 +5686,9 @@ async function loadExtraMethodResults(){
     card.append(top,name,meta,progress);card.addEventListener("click",()=>openExtraMethodResult(classId,item));group.append(card);
     if(isActive&&hasPermission("diagnostics.manage")){
      const actions=document.createElement("div");actions.className="data-toolbar";
+     const qr=document.createElement("button");qr.type="button";qr.className="secondary-btn";qr.textContent="Открыть QR-код";qr.addEventListener("click",async()=>{try{await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});const url=new URL("method-test.html?token="+encodeURIComponent(item.public_token||""),location.href).href;openSociometryQr(url,item.title,Number(item.id),classId,"method");}catch(e){alert("Не удалось открыть QR-код. Проверьте состояние тестирования.");}});
      const pin=document.createElement("button");pin.type="button";pin.className="secondary-btn";pin.textContent="Показать PIN-коды";pin.addEventListener("click",()=>showExtraMethodPins(Number(item.id),actions));
-     const close=document.createElement("button");close.type="button";close.className="danger-btn";close.textContent="Завершить";close.addEventListener("click",async()=>{if(!confirm("Завершить сбор ответов?"))return;try{await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadExtraMethodResults();}catch(e){alert("Не удалось завершить тестирование.");}});actions.append(pin,close);group.append(actions);
+     const close=document.createElement("button");close.type="button";close.className="danger-btn";close.textContent="Завершить";close.addEventListener("click",async()=>{if(!confirm("Завершить сбор ответов?"))return;try{await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadExtraMethodResults();}catch(e){alert("Не удалось завершить тестирование.");}});actions.append(qr,pin,close);group.append(actions);
     }
    });wrap.append(group);
   };
