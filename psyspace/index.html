@@ -1753,7 +1753,8 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
-      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"){
+      if(route.view==="front-test-create"){await openFrontTestCreateScreen();return;}
+      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"){
         openDiagnosticsClassCatalog();
         // Сначала загружаем доступные классы и создаём option в select,
         // только затем восстанавливаем сохранённый classId.
@@ -1766,7 +1767,7 @@
           savePsyspaceRoute({page:"diagnostics",view:"class-level",level:route.level,classId:null});
           return;
         }
-        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder")&&route.classId){
+        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder")&&route.classId){
           const restoredClassId=String(route.classId);
           const classIsAvailable=psyspaceClasses.some(item=>String(item.id)===restoredClassId);
           const classSelect=byId("sociometryClass");
@@ -1775,6 +1776,7 @@
             await loadSociometryFolder();
             setDiagnosticsFolderView(true);
             if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
+            if(route.view==="front-test-folder"){byId("diagnosticsClassFolder").hidden=true;byId("frontTestFolder").hidden=false;await loadFrontTestFolder();}
           }else{
             // Класс больше недоступен текущей учётной записи — оставляем безопасный список классов.
             savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
