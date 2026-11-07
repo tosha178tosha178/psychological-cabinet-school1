@@ -780,6 +780,28 @@
       .method-card-details{margin-left:44px}
       .method-card-description{padding:10px 11px;font-size:11px}
     }
+    /* Полное описание находится внутри открытой карточки методики, под её названием. */
+    .method-detail-expanded{margin-top:12px;padding-top:11px;border-top:1px solid #e5eee7}
+    .method-detail-expanded summary{
+      display:inline-flex;align-items:center;gap:8px;cursor:pointer;list-style:none;
+      padding:7px 11px;border:1px solid #cfe3d4;border-radius:10px;
+      background:linear-gradient(135deg,#f1f8f2,#e8f4eb);color:#26734c;
+      font-size:12px;font-weight:750
+    }
+    .method-detail-expanded summary::-webkit-details-marker{display:none}
+    .method-detail-expanded summary:after{content:"⌄";font-size:16px;transition:transform .18s}
+    .method-detail-expanded[open] summary:after{transform:rotate(180deg)}
+    .method-detail-expanded .method-card-description{
+      margin:11px 0 3px;padding:15px 17px;border:1px solid #e1ece4;border-radius:13px;
+      background:linear-gradient(145deg,#f8fbf8,#f1f7f2);color:#53665a;
+      font-size:13px;line-height:1.8
+    }
+    .method-detail-expanded .method-card-age{display:block;margin-top:9px;color:#829087;font-size:11px;line-height:1.6}
+    @media(max-width:760px){
+      .method-detail-expanded .method-card-description{padding:12px;font-size:12px;line-height:1.7}
+      .method-detail-expanded summary{font-size:11px}
+    }
+
     /* Direction folders: recognizable accents within one calm design system */
     .direction-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
     .direction-card,.method-card{
@@ -5692,11 +5714,7 @@ function openExtraMethodGroup(key){
   const teaser=document.createElement("span");teaser.className="method-card-teaser";teaser.textContent=shortDescription;
   const arrow=document.createElement("span");arrow.className="method-card-open-arrow";arrow.textContent="›";
   main.append(icon,heading,teaser,arrow);main.addEventListener("click",()=>openExtraMethodDetail(methodKey));
-  const details=document.createElement("details");details.className="method-card-details";
-  const summary=document.createElement("summary");summary.textContent="Подробнее о методике";
-  const description=document.createElement("p");description.className="method-card-description";description.textContent=info.description;
-  const ageNote=document.createElement("span");ageNote.className="method-card-age";ageNote.textContent="Рекомендуемый возраст: "+age+". Авторская скрининговая анкета; не заменяет комплексную диагностику.";
-  details.append(summary,description,ageNote);card.append(main,details);root.append(card);
+  card.append(main);root.append(card);
  });
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title}]);
@@ -5710,7 +5728,16 @@ function openExtraMethodDetail(key){
  if(key==="sociometry"){closeExtraMethodGroup();openDiagnosticsSociometry();return;}
  if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
  psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
- byId("methodDetailTitle").textContent=item[1];byId("methodDetailDescription").textContent=item[2]+" Возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
+ const info=psyspaceMethodPresentation[key]||{questions:8,description:item[2]};
+ byId("methodDetailTitle").textContent=item[1];
+ byId("methodDetailDescription").textContent=item[2]+" В анкете "+info.questions+" вопросов. Рекомендуемый возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
+ const detailHead=byId("methodDetailDescription").parentElement;
+ const previous=byId("methodDetailExpandedDescription");if(previous)previous.remove();
+ const expanded=document.createElement("details");expanded.id="methodDetailExpandedDescription";expanded.className="method-detail-expanded";
+ const summary=document.createElement("summary");summary.textContent="Полное описание методики";
+ const description=document.createElement("p");description.className="method-card-description";description.textContent=info.description;
+ const ageNote=document.createElement("span");ageNote.className="method-card-age";ageNote.textContent="Рекомендуемый возраст: "+item[3]+". Авторская скрининговая анкета; не является стандартизированным тестом или медицинской диагностикой и не заменяет комплексное обследование.";
+ expanded.append(summary,description,ageNote);detailHead.append(expanded);
  byId("methodDetailContext").textContent=group.title+" · "+item[1];byId("methodTestTitle").value=item[1];
  const select=byId("methodTestClass");select.replaceChildren(new Option("Выберите класс",""));
  psyspaceClasses.forEach(x=>select.append(new Option(x.name+(x.academic_year?" · "+x.academic_year:""),String(x.id))));
