@@ -464,7 +464,7 @@
     .socio-analysis .socio-sociogram-scroll{width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
     .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
     .socio-sociogram-orientation-hint{margin:10px 2px 2px;color:#718078;text-align:center;font-size:12px;line-height:1.5}
-    .socio-sociogram-gender-symbol{font-family:Arial,sans-serif;font-weight:800}
+    .socio-sociogram-gender-symbol{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:400}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
@@ -4874,7 +4874,7 @@
         const surname=svgEl("tspan",{x:0,dy:0,textLength:104,lengthAdjust:"spacingAndGlyphs"});surname.textContent=parts[0]||"Ученик";label.append(surname);
         if(parts.length>1){const firstName=svgEl("tspan",{x:0,dy:14,textLength:104,lengthAdjust:"spacingAndGlyphs"});firstName.textContent=parts[1];label.append(firstName);}
         const genderSymbol=svgEl("text",{class:"socio-sociogram-gender-symbol",x:0,y:31,"text-anchor":"middle","font-size":20,fill:genderClass==="girl"?"#bd6485":genderClass==="boy"?"#477eae":"#7b8780"});
-        genderSymbol.textContent=genderClass==="girl"?"♀":genderClass==="boy"?"♂":"·";
+        genderSymbol.textContent=genderClass==="girl"?"💁‍♀️":genderClass==="boy"?"💁‍♂️":"👤";
         label.append(genderSymbol);
         node.append(label);
         if(negativeTotal(st.id)>0){
