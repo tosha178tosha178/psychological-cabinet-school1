@@ -2153,28 +2153,38 @@
   }
 
   let psyspaceHistoryGuardActive = false;
+  const PSYSPACE_HISTORY_GUARD_DEPTH = 24;
+
   function activatePsyspaceHistoryGuard() {
     if (psyspaceHistoryGuardActive) return;
     psyspaceHistoryGuardActive = true;
-    const pushGuardEntry = () => {
+
+    // Держим перед текущей страницей несколько внутренних записей истории.
+    // Это не даёт одному нажатию «Назад» сразу увести пользователя из кабинета.
+    const refillHistoryGuard = () => {
       try {
-        const currentState = history.state && typeof history.state === "object" ? history.state : {};
-        history.pushState(Object.assign({}, currentState, {psyspaceStayInCabinet:true}), "", location.href);
+        for (let i = 0; i < PSYSPACE_HISTORY_GUARD_DEPTH; i++) {
+          const currentState = history.state && typeof history.state === "object"
+            ? history.state
+            : {};
+          history.pushState(
+            Object.assign({}, currentState, { psyspaceStayInCabinet: true }),
+            "",
+            location.href
+          );
+        }
       } catch (error) {}
     };
-    // Safari may skip history entries created automatically during page load.
-    // Add a fresh cabinet entry on the first real user interaction as well.
-    const armGuardAfterInteraction = () => {
-      const currentState = history.state && typeof history.state === "object" ? history.state : {};
-      if (!currentState.psyspaceStayInCabinet) pushGuardEntry();
-    };
-    document.addEventListener("pointerdown", armGuardAfterInteraction, {capture:true, once:true});
-    document.addEventListener("touchstart", armGuardAfterInteraction, {capture:true, once:true, passive:true});
-    document.addEventListener("keydown", armGuardAfterInteraction, {capture:true, once:true});
-    document.addEventListener("click", armGuardAfterInteraction, {capture:true, once:true});
-    pushGuardEntry();
+
+    // Заполняем защитный запас сразу, а после каждого popstate восстанавливаем его.
+    refillHistoryGuard();
     window.addEventListener("popstate", () => {
-      pushGuardEntry();
+      refillHistoryGuard();
+    });
+
+    // Возвращение из BFCache также должно оставлять защиту активной.
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) refillHistoryGuard();
     });
   }
 
