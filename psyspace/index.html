@@ -4228,6 +4228,35 @@
   document.addEventListener("touchend", clearLeftEdgeTouch, {passive:true, capture:true});
   document.addEventListener("touchcancel", clearLeftEdgeTouch, {passive:true, capture:true});
 
+  // Когда боковое меню открыто, свайп справа налево закрывает его.
+  // Жест распознаётся только при явном горизонтальном движении, чтобы не мешать прокрутке меню.
+  let sidebarCloseTouchStart = null;
+  document.addEventListener("touchstart", event => {
+    if (!sidebar.classList.contains("open") || !event.touches || event.touches.length !== 1) {
+      sidebarCloseTouchStart = null;
+      return;
+    }
+    const touch = event.touches[0];
+    sidebarCloseTouchStart = {x: touch.clientX, y: touch.clientY};
+  }, {passive:true, capture:true});
+
+  document.addEventListener("touchmove", event => {
+    if (!sidebarCloseTouchStart || !sidebar.classList.contains("open") ||
+        !event.touches || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - sidebarCloseTouchStart.x;
+    const deltaY = Math.abs(touch.clientY - sidebarCloseTouchStart.y);
+    if (deltaX < -28 && Math.abs(deltaX) > deltaY * 1.15) {
+      event.preventDefault();
+      sidebarCloseTouchStart = null;
+      closeSidebar();
+    }
+  }, {passive:false, capture:true});
+
+  const clearSidebarCloseTouch = () => { sidebarCloseTouchStart = null; };
+  document.addEventListener("touchend", clearSidebarCloseTouch, {passive:true, capture:true});
+  document.addEventListener("touchcancel", clearSidebarCloseTouch, {passive:true, capture:true});
+
   window.addEventListener("load",()=>window.scrollTo({top:0,left:0,behavior:"auto"}),{once:true});
   // Защита истории включается сразу, до завершения сетевой авторизации.
   activatePsyspaceHistoryGuard();
