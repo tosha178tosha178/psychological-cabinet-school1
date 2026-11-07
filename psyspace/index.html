@@ -4127,7 +4127,7 @@
   byId("clearDiagnosticsWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);});
+    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();if(psyspaceResultsSociometryReturn){byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;byId("backFromDiagnosticsSociometry").textContent="← Папка результатов";}else setDiagnosticsMethodFolderView(true);});
   });
   byId("clearMethodTestWork").addEventListener("click", () => {
     const classId = Number(byId("sociometryClass").value);
@@ -7900,7 +7900,7 @@ async function openExtraMethodResult(classId,item){
   scrollToPageTop();
  }catch(e){alert("Не удалось открыть карточку тестирования.");}
 }
-byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:Number(byId("sociometryClass").value)||null});scrollToPageTop();});
+byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;byId("methodTestSessions").hidden=false;psyspaceResultsSaveRoute();scrollToPageTop();});
 byId("backFromMethodTestResults").addEventListener("click",()=>{const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}scrollToPageTop();});
 byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
 byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
