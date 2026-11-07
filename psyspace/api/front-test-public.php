@@ -1,0 +1,164 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+
+function front_public_session(PDO $pdo, string $token): ?array {
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
+    $stmt = $pdo->prepare("SELECT f.id,f.class_id,f.title,f.status,f.expires_at,c.name AS class_name FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 WHERE f.public_token=:token LIMIT 1");
+    $stmt->execute(['token' => $token]);
+    $row = $stmt->fetch();
+    if (!$row || $row['status'] !== 'open' || strtotime((string)$row['expires_at']) < time()) return null;
+    return $row;
+}
+function front_public_connection(PDO $pdo, int $sessionId, string $token, bool $lock = false): ?array {
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
+    $sql = 'SELECT id,student_id,pin_attempts,blocked_until FROM front_test_connections WHERE front_session_id=:sid AND connection_token_hash=:hash LIMIT 1' . ($lock ? ' FOR UPDATE' : '');
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['sid' => $sessionId, 'hash' => hash('sha256', $token)]);
+    return $stmt->fetch() ?: null;
+}
+function front_public_secret(): string {
+    $path = __DIR__ . '/config.php';
+    if (!is_file($path) || !is_readable($path)) throw new RuntimeException('Configuration unavailable');
+    $config = require $path;
+    $secret = is_array($config) ? (string)($config['setup_key'] ?? '') : '';
+    if (strlen($secret) < 32 || str_contains($secret, 'ВПИШИТЕ_')) throw new RuntimeException('Secret unavailable');
+    return $secret;
+}
+
+try {
+    $pdo = psyspace_db();
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if ($method === 'GET') {
+        $session = front_public_session($pdo, trim((string)($_GET['token'] ?? '')));
+        if (!$session) psyspace_json(['ok' => false, 'error' => 'session_unavailable'], 404);
+        $methods = $pdo->prepare("SELECT method_key,sort_order FROM front_test_methods WHERE front_session_id=:id ORDER BY sort_order");
+        $methods->execute(['id' => (int)$session['id']]);
+        psyspace_json(['ok' => true, 'title' => $session['title'], 'class_name' => $session['class_name'], 'methods' => $methods->fetchAll()]);
+    }
+    if ($method !== 'POST') {
+        header('Allow: GET, POST');
+        psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+    }
+    psyspace_check_same_origin();
+    $input = psyspace_read_json();
+    $session = front_public_session($pdo, trim((string)($input['token'] ?? '')));
+    if (!$session) psyspace_json(['ok' => false, 'error' => 'session_unavailable'], 404);
+    $sessionId = (int)$session['id'];
+    $action = (string)($input['action'] ?? '');
+    $rawConnection = trim((string)($input['connection_token'] ?? ''));
+
+    if ($action === 'connect') {
+        if ($rawConnection !== '') {
+            $known = front_public_connection($pdo, $sessionId, $rawConnection);
+            if ($known) {
+                $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$known['id']]);
+                psyspace_json(['ok' => true, 'connection_token' => $rawConnection, 'identified' => (bool)$known['student_id']]);
+            }
+        }
+        $rawConnection = bin2hex(random_bytes(32));
+        $stmt = $pdo->prepare('INSERT INTO front_test_connections (front_session_id,connection_token_hash) VALUES (:id,:hash)');
+        $stmt->execute(['id' => $sessionId, 'hash' => hash('sha256', $rawConnection)]);
+        psyspace_json(['ok' => true, 'connection_token' => $rawConnection, 'identified' => false], 201);
+    }
+
+    if ($action === 'heartbeat') {
+        $connection = front_public_connection($pdo, $sessionId, $rawConnection);
+        if (!$connection) psyspace_json(['ok' => false, 'error' => 'connection_expired'], 410);
+        $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$connection['id']]);
+        psyspace_json(['ok' => true]);
+    }
+
+    if ($action === 'pin') {
+        $pin = (string)($input['pin'] ?? '');
+        if (!preg_match('/^[0-9]{8}$/', $pin)) psyspace_json(['ok' => false, 'error' => 'invalid_pin'], 400);
+        $pdo->beginTransaction();
+        $connection = front_public_connection($pdo, $sessionId, $rawConnection, true);
+        if (!$connection) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'connection_expired'], 410); }
+        if (!empty($connection['blocked_until']) && strtotime((string)$connection['blocked_until']) > time()) {
+            $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'pin_temporarily_blocked'], 429);
+        }
+        if (!empty($connection['student_id'])) {
+            $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_identified'], 409);
+        }
+        $secret = front_public_secret();
+        $stmt = $pdo->prepare('SELECT student_id,pin_hash FROM front_test_pins WHERE front_session_id=:sid');
+        $stmt->execute(['sid' => $sessionId]);
+        $studentId = 0;
+        foreach ($stmt->fetchAll() as $row) {
+            $expected = hash_hmac('sha256', $sessionId . ':' . (int)$row['student_id'] . ':' . $pin, $secret);
+            if (hash_equals((string)$row['pin_hash'], $expected)) { $studentId = (int)$row['student_id']; break; }
+        }
+        if (!$studentId) {
+            $attempts = (int)$connection['pin_attempts'] + 1;
+            $blocked = $attempts >= 8 ? date('Y-m-d H:i:s', time() + 300) : null;
+            $pdo->prepare('UPDATE front_test_connections SET pin_attempts=:n,blocked_until=:b WHERE id=:id')->execute(['n' => $attempts, 'b' => $blocked, 'id' => (int)$connection['id']]);
+            $pdo->commit();
+            psyspace_json(['ok' => false, 'error' => $blocked ? 'pin_temporarily_blocked' : 'invalid_pin'], $blocked ? 429 : 400);
+        }
+        $pinRow = $pdo->prepare('SELECT used_at FROM front_test_pins WHERE front_session_id=:sid AND student_id=:student FOR UPDATE');
+        $pinRow->execute(['sid' => $sessionId, 'student' => $studentId]);
+        $pinData = $pinRow->fetch();
+        if (!$pinData || $pinData['used_at']) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
+        $other = $pdo->prepare('SELECT id FROM front_test_connections WHERE front_session_id=:sid AND student_id=:student AND id<>:id AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND) LIMIT 1 FOR UPDATE');
+        $other->execute(['sid' => $sessionId, 'student' => $studentId, 'id' => (int)$connection['id']]);
+        if ($other->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'pin_in_use'], 409); }
+        $pdo->prepare('UPDATE front_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student' => $studentId, 'id' => (int)$connection['id']]);
+        $pdo->commit();
+        $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
+        $roster->execute(['class_id' => (int)$session['class_id']]);
+        psyspace_json(['ok' => true, 'student_id' => $studentId, 'students' => $roster->fetchAll()]);
+    }
+
+    if ($action === 'submit_sociometry') {
+        $answers = $input['answers'] ?? null;
+        $questions = ['seat_positive','seat_negative','birthday_positive','birthday_negative'];
+        if (!is_array($answers)) psyspace_json(['ok' => false, 'error' => 'answers_required'], 400);
+        foreach ($questions as $question) {
+            $ids = $answers[$question] ?? null;
+            if (!is_array($ids) || count($ids) < 1 || count($ids) > 3) psyspace_json(['ok' => false, 'error' => 'select_one_to_three'], 400);
+            $ids = array_map('intval', $ids);
+            if (count(array_unique($ids)) !== count($ids) || min($ids) < 1) psyspace_json(['ok' => false, 'error' => 'invalid_choices'], 400);
+            $answers[$question] = $ids;
+        }
+        $pdo->beginTransaction();
+        $connection = front_public_connection($pdo, $sessionId, $rawConnection, true);
+        if (!$connection || empty($connection['student_id'])) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'pin_required'], 403); }
+        $studentId = (int)$connection['student_id'];
+        $methodStmt = $pdo->prepare("SELECT method_session_id FROM front_test_methods WHERE front_session_id=:id AND method_key='sociometry' LIMIT 1");
+        $methodStmt->execute(['id' => $sessionId]);
+        $sociometrySessionId = (int)$methodStmt->fetchColumn();
+        if (!$sociometrySessionId) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'method_unavailable'], 409); }
+        $lock = $pdo->prepare("SELECT id FROM front_test_sessions WHERE id=:id AND status='open' AND expires_at>NOW() FOR UPDATE");
+        $lock->execute(['id' => $sessionId]);
+        if (!$lock->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'session_unavailable'], 404); }
+        $allIds = [];
+        foreach ($questions as $question) {
+            if (in_array($studentId, $answers[$question], true)) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'invalid_choices'], 400); }
+            $allIds = array_merge($allIds, $answers[$question]);
+        }
+        $allIds = array_values(array_unique($allIds));
+        $marks = implode(',', array_fill(0, count($allIds), '?'));
+        $check = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN (' . $marks . ')');
+        $check->execute(array_merge([(int)$session['class_id']], $allIds));
+        if ((int)$check->fetchColumn() !== count($allIds)) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'choice_not_in_class'], 400); }
+        $existing = $pdo->prepare('SELECT id FROM sociometry_responses WHERE session_id=:sid AND student_id=:student');
+        $existing->execute(['sid' => $sociometrySessionId, 'student' => $studentId]);
+        if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
+        $response = $pdo->prepare('INSERT INTO sociometry_responses (session_id,student_id) VALUES (:sid,:student)');
+        $response->execute(['sid' => $sociometrySessionId, 'student' => $studentId]);
+        $responseId = (int)$pdo->lastInsertId();
+        $insert = $pdo->prepare('INSERT INTO sociometry_choices (response_id,question_code,chosen_student_id) VALUES (:response,:question,:chosen)');
+        foreach ($questions as $question) foreach ($answers[$question] as $chosenId) $insert->execute(['response' => $responseId, 'question' => $question, 'chosen' => $chosenId]);
+        $pdo->prepare('UPDATE front_test_pins SET used_at=NOW() WHERE front_session_id=:sid AND student_id=:student AND used_at IS NULL')->execute(['sid' => $sessionId, 'student' => $studentId]);
+        $pdo->prepare('UPDATE front_test_connections SET completed_at=NOW(),last_seen_at=NOW() WHERE id=:id')->execute(['id' => (int)$connection['id']]);
+        $pdo->commit();
+        psyspace_json(['ok' => true, 'completed' => true]);
+    }
+
+    psyspace_json(['ok' => false, 'error' => 'invalid_action'], 400);
+} catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
+    error_log('[PsySpace] Front public API failure: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
