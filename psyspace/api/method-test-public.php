@@ -90,6 +90,7 @@ try{
   $pdo->beginTransaction();
   $pinLock=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE id=:id FOR UPDATE');$pinLock->execute(['id'=>(int)$match['id']]);
   if($pinLock->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
+  if(!empty($connection['student_id'])&&(int)$connection['student_id']!==(int)$match['student_id']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_already_bound'],409);}
   $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sid,'student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->prepare('UPDATE method_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->commit();
