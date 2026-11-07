@@ -4740,12 +4740,12 @@
       addText(genderLegend,"strong","Пол учащихся:","socio-sociogram-legend-title");
       [["boy","Мальчики"],["girl","Девочки"],["unknown","Не указан"]].forEach(([kind,label])=>{
         const item=document.createElement("span");item.className="socio-sociogram-legend-item";
-        const mark=document.createElement("i");mark.className="socio-sociogram-gender-mark "+kind;
+        const mark=document.createElement("span");mark.className="socio-sociogram-gender-symbol socio-sociogram-gender-symbol-legend";mark.textContent=kind==="girl"?"💁‍♀️":kind==="boy"?"💁‍♂️":"👤";
         item.append(mark,document.createTextNode(label));genderLegend.append(item);
       });
       const statusLegend=document.createElement("div");statusLegend.className="socio-sociogram-legend-row";
-      addText(statusLegend,"strong","Цветной ореол — статус:","socio-sociogram-legend-title");
-      [["Звёзды","#23865d"],["Предпочитаемые","#4388c7"],["Принятые","#d5a02b"],["Низкая частота","#e18a43"],["Нет положительных выборов","#929b96"]].forEach(([label,color])=>{
+      addText(statusLegend,"strong","Цвет обводки — статус:","socio-sociogram-legend-title");
+      [["Звёзды","#23865d"],["Предпочитаемые","#4388c7"],["Принятые","#d5a02b"],["Низкая частота","#d9534f"],["Нет положительных выборов","#929b96"]].forEach(([label,color])=>{
         const item=document.createElement("span");item.className="socio-sociogram-legend-item";
         const mark=document.createElement("i");mark.className="socio-sociogram-status-mark";mark.style.background=color;
         item.append(mark,document.createTextNode(label));statusLegend.append(item);
@@ -4779,7 +4779,7 @@
         const p=positiveTotal(st.id);
         if(p>posMean+posSd&&p>posMean)return {label:"Звёзды",color:"#23865d"};
         if(p>posMean)return {label:"Предпочитаемые",color:"#4388c7"};
-        if(p>0&&statusFor(st).className==="low")return {label:"Низкая частота положительных выборов",color:"#e18a43"};
+        if(p>0&&statusFor(st).className==="low")return {label:"Низкая частота положительных выборов",color:"#d9534f"};
         if(p>0)return {label:"Принятые",color:"#d5a02b"};
         return {label:"Нет полученных положительных выборов",color:"#929b96"};
       };
@@ -4863,19 +4863,15 @@
         const title=svgEl("title");
         title.textContent=st.name+" · "+(gender==="Ж"?"Девочка":gender==="М"?"Мальчик":"Пол не указан")+" · "+info.label+" · положительных выборов: "+positiveTotal(st.id)+" · отрицательных: "+negativeTotal(st.id);
         node.append(title);
-        node.append(svgEl("circle",{r:72,fill:info.color,opacity:.17}));
-        node.append(svgEl("circle",{r:67,fill:"none",stroke:info.color,"stroke-width":5}));
-        if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:76,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
-        const fill=genderClass==="girl"?"#fff0f5":genderClass==="boy"?"#edf5ff":"#f2f4f2";
-        const stroke=genderClass==="girl"?"#d98ca8":genderClass==="boy"?"#7ca7d6":"#aab4ad";
-        node.append(svgEl("circle",{r:59,fill,stroke,"stroke-width":2.5}));
-        const parts=String(st.name||"Ученик").trim().split(/\s+/).filter(Boolean);
-        const label=svgEl("text",{x:0,y:parts.length>1?-12:-3,"text-anchor":"middle","font-size":11,"font-weight":750,fill:"#263a30"});
-        const surname=svgEl("tspan",{x:0,dy:0,textLength:104,lengthAdjust:"spacingAndGlyphs"});surname.textContent=parts[0]||"Ученик";label.append(surname);
-        if(parts.length>1){const firstName=svgEl("tspan",{x:0,dy:14,textLength:104,lengthAdjust:"spacingAndGlyphs"});firstName.textContent=parts[1];label.append(firstName);}
-        const genderSymbol=svgEl("text",{class:"socio-sociogram-gender-symbol",x:0,y:31,"text-anchor":"middle","font-size":20,fill:genderClass==="girl"?"#bd6485":genderClass==="boy"?"#477eae":"#7b8780"});
+        node.append(svgEl("circle",{r:31,fill:"none",stroke:info.color,"stroke-width":5}));
+        if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:37,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
+        const genderSymbol=svgEl("text",{class:"socio-sociogram-gender-symbol",x:0,y:14,"text-anchor":"middle","font-size":37});
         genderSymbol.textContent=genderClass==="girl"?"💁‍♀️":genderClass==="boy"?"💁‍♂️":"👤";
-        label.append(genderSymbol);
+        node.append(genderSymbol);
+        const parts=String(st.name||"Ученик").trim().split(/\s+/).filter(Boolean);
+        const shortName=(parts[0]||"Ученик")+(parts[1]?" "+Array.from(parts[1])[0]+".":"");
+        const label=svgEl("text",{x:0,y:54,"text-anchor":"middle","font-size":12,"font-weight":750,fill:"#263a30"});
+        label.textContent=shortName;
         node.append(label);
         if(negativeTotal(st.id)>0){
           const badge=svgEl("g",{transform:"translate(34 -34)"});
