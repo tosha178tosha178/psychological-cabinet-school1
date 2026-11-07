@@ -231,6 +231,11 @@ try {
         $identity = $pinRow->fetch();
         if (!$identity) psyspace_json(['ok'=>false,'error'=>'identity_unavailable'],404);
         if (!empty($identity['surname_key']) || !empty($identity['secret_word_hash'])) psyspace_json(['ok'=>false,'error'=>'identity_already_set'],409);
+        $sameSurname = $pdo->prepare('SELECT secret_word_hash FROM front_test_pins WHERE front_session_id=:sid AND surname_key=:surname AND student_id<>:student');
+        $sameSurname->execute(['sid'=>$sessionId,'surname'=>$surnameKey,'student'=>$studentId]);
+        foreach ($sameSurname->fetchAll(PDO::FETCH_COLUMN) as $existingHash) {
+            if ($existingHash && password_verify($secretWord,(string)$existingHash)) psyspace_json(['ok'=>false,'error'=>'identity_conflict'],409);
+        }
         $pdo->prepare('UPDATE front_test_pins SET surname_key=:surname,secret_word_hash=:secret WHERE front_session_id=:sid AND student_id=:student')
             ->execute(['surname'=>$surnameKey,'secret'=>password_hash($secretWord,PASSWORD_DEFAULT),'sid'=>$sessionId,'student'=>$studentId]);
         $pdo->commit();
