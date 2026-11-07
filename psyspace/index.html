@@ -3629,8 +3629,8 @@
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
-      if(route.view==="method-category"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups[0];openExtraMethodGroup(restoredGroup?.key);return;}
-      if(route.view==="method-detail"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups.find(g=>g.items.some(item=>item[0]===route.method))||psyspaceExtraMethodGroups[0];openExtraMethodGroup(restoredGroup?.key);openExtraMethodDetail(route.method);return;}
+      if(route.view==="method-category"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups[0];openExtraMethodGroup(restoredGroup?.key);return;}\n      if(route.view==="method-subcategory"){openDiagnosticsCatalog();openExtraMethodSubcategory(route.category,route.subcategory);return;}
+      if(route.view==="method-detail"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups.find(g=>g.items.some(item=>item[0]===route.method))||psyspaceExtraMethodGroups[0];if(route.subcategory)openExtraMethodSubcategory(restoredGroup?.key,route.subcategory);else openExtraMethodGroup(restoredGroup?.key);openExtraMethodDetail(route.method);return;}
       if(route.view==="front-test-create"){await openFrontTestCreateScreen();return;}
       if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"){
         openDiagnosticsClassCatalog();
@@ -7071,9 +7071,16 @@ const psyspaceExtraMethodGroups=[
   ["values_orientation","Личные ценности и жизненные ориентиры","Принципы и отношения, которые ученик считает важными.","5–11 классы"],
   ["career_interests","Профессиональные интересы","Предварительное знакомство с направлениями деятельности, которые вызывают интерес.","7–11 классы"],
   ["communication_skills","Навыки общения и сотрудничества","Умение слушать, договариваться, сотрудничать и обращаться за помощью.","3–11 классы"]
+ ],categories:[
+  {key:"school-wellbeing",title:"Психологическое благополучие и школьная среда",icon:"🌿",description:"Самочувствие, чувство безопасности, адаптация и восприятие психологического климата.",methodKeys:["class_climate","psychological_safety","emotional_wellbeing","school_anxiety","school_adaptation"]},
+  {key:"communication-relations",title:"Общение и межличностные отношения",icon:"🤝",description:"Коммуникация, сотрудничество, поведение в конфликте и инициативность в группе.",methodKeys:["conflict_strategies","communication_skills","leadership_potential"]},
+  {key:"personal-development",title:"Личностное развитие и самовосприятие",icon:"✨",description:"Уверенность в себе, представления о собственных возможностях и личные ценности.",methodKeys:["self_esteem","values_orientation"]},
+  {key:"learning-career",title:"Учебная мотивация и профессиональные интересы",icon:"🎓",description:"Отношение к учёбе, познавательная активность и интерес к будущей профессиональной деятельности.",methodKeys:["learning_motivation","career_interests"]}
  ]},
  {key:"standardized",title:"Стандартизированные методики",icon:"📊",description:"Методики, вынесенные в каталог стандартизированных инструментов психодиагностики.",items:[
   ["sociometry","Социометрия","Изучение межличностных предпочтений и структуры отношений в классе.","2–11 классы"]
+ ],categories:[
+  {key:"sociometry-relations",title:"Межличностные отношения и положение в коллективе",icon:"👥",description:"Социометрическое изучение системы выборов, взаимных предпочтений и структуры отношений в классе.",methodKeys:["sociometry"]}
  ]}
 ];
 const psyspaceMethodPresentation={
@@ -7220,6 +7227,7 @@ const psyspaceMethodDescriptionSections={
 
 let psyspaceSelectedExtraMethod=null;
 let psyspaceSelectedExtraGroup=null;
+let psyspaceSelectedExtraSubcategory=null;
 let psyspaceMethodSessionCache=[];
 let psyspaceHiddenMethodKeys=new Set();
 function psyspaceMethodIsVisible(key){return !psyspaceHiddenMethodKeys.has(String(key));}
@@ -7314,14 +7322,28 @@ function renderExtraMethodCategories(){
   b.append(icon,heading,desc,arrow);b.addEventListener("click",()=>openExtraMethodGroup(group.key));root.append(b);
  });
 }
-function openExtraMethodGroup(key){
- const group=psyspaceExtraMethodGroups.find(x=>x.key===key);if(!group)return;psyspaceSelectedExtraGroup=key;
- const visibleItems=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
- if(!visibleItems.length){closeExtraMethodGroup();return;}
- byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
- byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
+function renderExtraMethodSubcategoryFolders(group){
  const root=byId("methodCategoryItems");root.replaceChildren();
- visibleItems.forEach(([methodKey,title,shortDescription,age])=>{
+ (group.categories||[]).forEach(category=>{
+  const items=group.items.filter(item=>category.methodKeys.includes(item[0])&&psyspaceMethodIsVisible(item[0]));
+  if(!items.length)return;
+  const card=document.createElement("button");card.type="button";card.className="class-card method-card method-category-folder";
+  const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=category.icon;
+  const heading=document.createElement("span");heading.className="method-category-heading";
+  const title=document.createElement("strong");title.textContent=category.title;
+  const count=document.createElement("span");count.className="method-category-count";
+  const word=items.length===1?"методика":items.length>=2&&items.length<=4?"методики":"методик";
+  count.textContent=items.length+" "+word;heading.append(title,count);
+  const description=document.createElement("span");description.className="method-category-description";description.textContent=category.description;
+  const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+  card.append(icon,heading,description,arrow);
+  card.addEventListener("click",()=>openExtraMethodSubcategory(group.key,category.key));
+  root.append(card);
+ });
+}
+function renderExtraMethodItems(group,items){
+ const root=byId("methodCategoryItems");root.replaceChildren();
+ items.filter(item=>psyspaceMethodIsVisible(item[0])).forEach(([methodKey,title,shortDescription,age])=>{
   const info=psyspaceMethodPresentation[methodKey]||{questions:8,description:shortDescription};
   const methodIcons={
    class_climate:"🌿",school_anxiety:"🫧",psychological_safety:"🛡️",
@@ -7346,13 +7368,41 @@ function openExtraMethodGroup(key){
   main.append(icon,heading,teaser,meta,arrow);main.addEventListener("click",()=>openExtraMethodDetail(methodKey));
   card.append(main);root.append(card);
  });
- savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key});
+}
+function openExtraMethodGroup(key){
+ const group=psyspaceExtraMethodGroups.find(x=>x.key===key);if(!group)return;
+ psyspaceSelectedExtraGroup=key;psyspaceSelectedExtraSubcategory=null;
+ const visibleItems=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
+ if(!visibleItems.length){closeExtraMethodGroup();return;}
+ byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
+ renderExtraMethodSubcategoryFolders(group);
+ savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key,subcategory:null});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title}]);
  scrollToPageTop();
 }
+function openExtraMethodSubcategory(groupKey,subcategoryKey){
+ const group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);
+ const category=group?.categories?.find(x=>x.key===subcategoryKey);if(!group||!category)return;
+ const items=group.items.filter(item=>category.methodKeys.includes(item[0])&&psyspaceMethodIsVisible(item[0]));
+ if(!items.length)return;
+ psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory=subcategoryKey;
+ byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ byId("methodCategoryTitle").textContent=category.title;byId("methodCategoryDescription").textContent=category.description;
+ renderExtraMethodItems(group,items);
+ savePsyspaceRoute({page:"diagnostics",view:"method-subcategory",category:groupKey,subcategory:subcategoryKey});
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodGroup},{label:category.title}]);
+ scrollToPageTop();
+}
 function closeExtraMethodGroup(){
+ if(psyspaceSelectedExtraSubcategory){
+  const group=psyspaceExtraMethodGroups.find(x=>x.key===psyspaceSelectedExtraGroup);
+  psyspaceSelectedExtraSubcategory=null;
+  if(group){openExtraMethodGroup(group.key);return;}
+ }
  byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=true;byId("diagnosticsMethodsDropdown").hidden=false;
- savePsyspaceRoute({page:"diagnostics",view:"methods"});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
+ psyspaceSelectedExtraSubcategory=null;
+ savePsyspaceRoute({page:"diagnostics",view:"methods",subcategory:null});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
  scrollToPageTop();
 }
 function renderExtraMethodDescription(key,item,info){
@@ -7416,19 +7466,19 @@ function openExtraMethodDetail(key){
  byId("methodDetailTitle").textContent=item[1];
  byId("methodDetailDescription").textContent=item[2]+" В анкете "+info.questions+" вопросов. Рекомендуемый возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
  renderExtraMethodDescription(key,item,info);
- byId("methodDetailContext").textContent=group.title+" · "+item[1];byId("methodTestTitle").value=item[1];
+ byId("methodDetailContext").textContent=(group.categories?.find(category=>category.key===psyspaceSelectedExtraSubcategory)?.title||group.title)+" · "+item[1];byId("methodTestTitle").value=item[1];
  const select=byId("methodTestClass");select.replaceChildren(new Option("Выберите класс",""));
  psyspaceClasses.forEach(x=>select.append(new Option(x.name+(x.academic_year?" · "+x.academic_year:""),String(x.id))));
  byId("methodTestCreated").replaceChildren();
- savePsyspaceRoute({page:"diagnostics",view:"method-detail",category:psyspaceSelectedExtraGroup,method:key});
+ savePsyspaceRoute({page:"diagnostics",view:"method-detail",category:psyspaceSelectedExtraGroup,subcategory:psyspaceSelectedExtraSubcategory,method:key});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group.title,onClick:closeExtraMethodDetail},{label:item[1]}]);
  scrollToPageTop();
 }
 function closeExtraMethodDetail(){
  byId("methodDetailScreen").hidden=true;byId("methodCategoryScreen").hidden=false;
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
- savePsyspaceRoute({page:"diagnostics",view:"method-category",category:psyspaceSelectedExtraGroup});
- renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.title||"Методики"}]);
+ savePsyspaceRoute({page:"diagnostics",view:psyspaceSelectedExtraSubcategory?"method-subcategory":"method-category",category:psyspaceSelectedExtraGroup,subcategory:psyspaceSelectedExtraSubcategory});
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.categories?.find(category=>category.key===psyspaceSelectedExtraSubcategory)?.title||group?.title||"Методики"}]);
  scrollToPageTop();
 }
 async function createExtraMethodTest(event){
