@@ -46,8 +46,26 @@ try {
         $deleted = psyspace_delete_front_test_sessions($pdo, [(int)$sessionId]);
         psyspace_audit($pdo, $user, 'diagnostics.session.delete.front_test', 'front_test_session', (int)$sessionId);
     } elseif ($kind === 'method_test') {
-        $deleted = psyspace_delete_method_test_sessions($pdo, [(int)$sessionId]);
-        psyspace_audit($pdo, $user, 'diagnostics.session.delete.method_test', 'method_test_session', (int)$sessionId);
+        // Если авторская методика создана внутри фронтального комплекса,
+        // удаляем родительский комплекс целиком, а не оставляем пустую последовательность.
+        $parent = $pdo->prepare("SELECT front_session_id FROM front_test_methods WHERE method_key<>'sociometry' AND method_session_id=:id LIMIT 1");
+        $parent->execute(['id'=>(int)$sessionId]);
+        $frontId = (int)($parent->fetchColumn() ?: 0);
+        if ($frontId > 0) {
+            $front = $pdo->prepare('SELECT id,class_id FROM front_test_sessions WHERE id=:id LIMIT 1');
+            $front->execute(['id'=>$frontId]);
+            $frontSession = $front->fetch();
+            if ($frontSession && (int)$frontSession['class_id'] === $classId) {
+                $deleted = psyspace_delete_front_test_sessions($pdo,[$frontId]);
+                psyspace_audit($pdo,$user,'diagnostics.session.delete.front_test','front_test_session',$frontId);
+            } else {
+                $deleted = psyspace_delete_method_test_sessions($pdo,[(int)$sessionId]);
+                psyspace_audit($pdo,$user,'diagnostics.session.delete.method_test','method_test_session',(int)$sessionId);
+            }
+        } else {
+            $deleted = psyspace_delete_method_test_sessions($pdo,[(int)$sessionId]);
+            psyspace_audit($pdo,$user,'diagnostics.session.delete.method_test','method_test_session',(int)$sessionId);
+        }
     } else {
         // Если социометрия была создана как часть фронтального комплекса,
         // удаляем весь комплекс, чтобы в истории не осталось пустой карточки.
