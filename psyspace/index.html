@@ -4857,16 +4857,21 @@
       });
       students.forEach(st=>{
         const point=positions.get(st.id);if(!point)return;
-        const info=statusInfo(st),gender=String(st.gender||"").trim().toUpperCase();
-        const genderClass=gender==="Ж"?"girl":gender==="М"?"boy":"unknown";
+        const info=statusInfo(st),genderRaw=String(st.gender||"").trim().toUpperCase();
+        const gender=genderRaw.replace(/Ё/g,"Е");
+        const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(gender)||gender.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(gender)||gender.startsWith("МУЖ"))?"boy":"unknown";
         const node=svgEl("g",{class:"socio-sociogram-node",transform:"translate("+point.x+" "+point.y+")"});
         const title=svgEl("title");
-        title.textContent=st.name+" · "+(gender==="Ж"?"Девочка":gender==="М"?"Мальчик":"Пол не указан")+" · "+info.label+" · положительных выборов: "+positiveTotal(st.id)+" · отрицательных: "+negativeTotal(st.id);
+        title.textContent=st.name+" · "+(genderClass==="girl"?"Девочка":genderClass==="boy"?"Мальчик":"Пол не указан")+" · "+info.label+" · положительных выборов: "+positiveTotal(st.id)+" · отрицательных: "+negativeTotal(st.id);
         node.append(title);
         node.append(svgEl("circle",{r:31,fill:"none",stroke:info.color,"stroke-width":5}));
         if(negativeTotal(st.id)>0)node.append(svgEl("circle",{r:37,fill:"none",stroke:"#d66b5e","stroke-width":2,"stroke-dasharray":"5 5"}));
-        const genderSymbol=svgEl("text",{class:"socio-sociogram-gender-symbol",x:0,y:14,"text-anchor":"middle","font-size":37});
-        genderSymbol.textContent=genderClass==="girl"?"💁‍♀️":genderClass==="boy"?"💁‍♂️":"👤";
+        const genderSymbol=svgEl("foreignObject",{x:-27,y:-27,width:54,height:54});
+        const genderIcon=document.createElement("div");
+        genderIcon.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+        genderIcon.style.cssText="width:54px;height:54px;display:flex;align-items:center;justify-content:center;font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-size:38px;line-height:1;";
+        genderIcon.textContent=genderClass==="girl"?"💁‍♀️":genderClass==="boy"?"💁‍♂️":"👤";
+        genderSymbol.append(genderIcon);
         node.append(genderSymbol);
         const parts=String(st.name||"Ученик").trim().split(/\s+/).filter(Boolean);
         const shortName=(parts[0]||"Ученик")+(parts[1]?" "+Array.from(parts[1])[0]+".":"");
