@@ -7,7 +7,7 @@ function front_public_session(PDO $pdo, string $token): ?array {
     $stmt = $pdo->prepare("SELECT f.id,f.class_id,f.title,f.status,f.expires_at,c.name AS class_name FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 WHERE f.public_token=:token LIMIT 1");
     $stmt->execute(['token' => $token]);
     $row = $stmt->fetch();
-    if (!$row || $row['status'] !== 'open' || strtotime((string)$row['expires_at']) < time()) return null;
+    if (!$row || $row['status'] !== 'open') return null;
     return $row;
 }
 function front_public_connection(PDO $pdo, int $sessionId, string $token, bool $lock = false): ?array {
