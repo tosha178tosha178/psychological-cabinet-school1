@@ -2134,7 +2134,7 @@
           cardWrap.append(card);
           if(psyspaceCurrentUser?.role==="admin"){
             const remove=document.createElement("button");remove.type="button";remove.className="sociometry-session-delete";remove.textContent="Удалить";remove.setAttribute("aria-label","Безвозвратно удалить "+(item.title||"фронтальное тестирование"));
-            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("front_test",Number(item.id),item.title,async()=>{await loadFrontTestFolder();setDiagnosticsMethodFolderView(true);});});
+            remove.addEventListener("click",event=>{event.stopPropagation();deleteDiagnosticSession("front_test",Number(item.id),item.title,refreshFrontTestFolder);});
             cardWrap.append(remove);
           }
           group.append(cardWrap);
@@ -2144,6 +2144,15 @@
       section("Активные тестирования",active,true);section("Завершённые тестирования",closed,false);
     }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить фронтальные тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
   }
+  async function refreshFrontTestFolder(){
+    await loadFrontTestFolder();
+    byId("diagnosticsClassFolder").hidden=true;
+    byId("sociometryFolder").hidden=true;
+    byId("frontTestFolder").hidden=false;
+    savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)||null});
+    scrollToContentStart(byId("frontTestFolder"));
+  }
+
   async function openFrontTestDetail(classId,item){
     const detail=byId("frontTestDetail"),list=byId("frontTestSessions"),actions=byId("frontTestDetailActions");
     try{
