@@ -78,6 +78,16 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
       <button id="pinSubmit" class="btn" type="submit">Продолжить</button>
     </form>
   </div>
+  <div id="identityArea" class="pin-area" hidden>
+    <h2 class="step-title">Создай данные для повторного входа</h2>
+    <p class="step-hint">Укажи свою фамилию и придумай секретное слово. Запомни их: по ним ты сможешь вернуться к тестированию с любого устройства.</p>
+    <form id="identityForm" class="pin-form" style="display:grid;gap:12px">
+      <input id="surnameInput" class="field" type="text" autocomplete="family-name" maxlength="100" placeholder="Фамилия" required>
+      <input id="secretWordInput" class="field" type="password" autocomplete="new-password" minlength="3" maxlength="100" placeholder="Секретное слово" required>
+      <button id="identitySubmit" class="btn" type="submit">Продолжить</button>
+    </form>
+    <button id="showPinAgain" class="btn-back" type="button" hidden>Вернуться к PIN-коду</button>
+  </div>
   <div id="formArea" hidden>
     <div class="progress-wrap" aria-label="Прогресс заполнения">
       <div class="progress-meta"><span id="stepLabel">Вопрос 1 из 4</span><strong id="stepPercent">25%</strong></div>
@@ -103,6 +113,12 @@ const pinArea=document.getElementById('pinArea');
 const pinForm=document.getElementById('pinForm');
 const pinInput=document.getElementById('pinInput');
 const pinSubmit=document.getElementById('pinSubmit');
+const identityArea=document.getElementById('identityArea');
+const identityForm=document.getElementById('identityForm');
+const surnameInput=document.getElementById('surnameInput');
+const secretWordInput=document.getElementById('secretWordInput');
+const identitySubmit=document.getElementById('identitySubmit');
+const showPinAgain=document.getElementById('showPinAgain');
 const panel=document.getElementById('stepPanel');
 const status=document.getElementById('status');
 const back=document.getElementById('back');
@@ -124,6 +140,23 @@ let connectionToken='';
 let heartbeatTimer=null;
 const answers=Object.fromEntries(defs.map(([key])=>[key,[]]));
 const noneAnswers=Object.fromEntries(defs.map(([key])=>[key,false]));
+let identitySetup=false;
+let progressSavePromise=Promise.resolve();
+function persistProgress(){
+ if(!selectedStudentId||!connectionToken)return Promise.resolve();
+ const payload={};defs.forEach(([key])=>payload[key]=answers[key].slice());
+ const none={...noneAnswers};
+ progressSavePromise=post({action:'save_progress',connection_token:connectionToken,current_step:currentStep,answers:payload,none}).catch(()=>{setStatus('Не удалось сохранить прогресс. Проверь соединение.','error');});
+ return progressSavePromise;
+}
+function restoreSavedProgress(progress){
+ const saved=progress&&progress.answers?progress.answers:{};
+ const answerMap=saved.answers&&typeof saved.answers==='object'?saved.answers:saved;
+ defs.forEach(([key])=>{answers[key]=Array.isArray(answerMap[key])?answerMap[key].map(Number):[];});
+ const none=saved.none&&typeof saved.none==='object'?saved.none:{};
+ defs.forEach(([key])=>{noneAnswers[key]=!!none[key];});
+ currentStep=Math.max(0,Math.min(3,Number(progress?.current_step)||0));
+}
 function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
 const pageScrollToggle=document.getElementById('pageScrollToggle');
 let scrollUpdateFrame=0;
@@ -187,6 +220,7 @@ function renderStep(){
     const noneInput=panel.querySelector('input[data-none="true"]');if(noneInput)noneInput.checked=false;
    }else answers[key]=answers[key].filter(value=>value!==id);
    countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';updateNavigation();
+   persistProgress();
    if(answers[key].length===3){scrollToNextButton();setStatus('Выбраны три человека. Можно переходить дальше.');}
    else setStatus(answers[key].length?'Выбор сохранён в форме. Нажми «Далее», чтобы продолжить.':(noneAnswers[key]?'Выбран вариант «'+(key.startsWith('seat_')?'Ни с кем':'Никого')+'».':'Выбери одноклассника или вариант «'+(key.startsWith('seat_')?'Ни с кем':'Никого')+'».'));
   });
@@ -199,6 +233,7 @@ function renderStep(){
   if(noneInput.checked){noneAnswers[key]=true;answers[key]=[];grid.querySelectorAll('input[type="checkbox"]:not([data-none="true"])').forEach(el=>el.checked=false);}
   else noneAnswers[key]=false;
   countValue.textContent=noneAnswers[key]?'Ни один человек не выбран':answers[key].length+' из 3 выбрано';updateNavigation();
+  persistProgress();
   setStatus(noneAnswers[key]?'Выбран вариант «'+noneText.textContent+'».':'Выбери одноклассника или вариант «'+noneText.textContent+'».');
  });
  noneLabel.append(noneInput,noneText);grid.append(noneLabel);
@@ -211,7 +246,7 @@ function updateNavigation(){const key=defs[currentStep][0];next.disabled=(!noneA
 function scrollToNextButton(){requestAnimationFrame(()=>{const top=next.getBoundingClientRect().top+window.pageYOffset-window.innerHeight+next.offsetHeight+18;window.scrollTo({top:Math.max(0,top),left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
 function moveNext(){
  if(!noneAnswers[defs[currentStep][0]]&&answers[defs[currentStep][0]].length<1){setStatus('Выбери хотя бы одного одноклассника или вариант «'+(defs[currentStep][0].startsWith('seat_')?'Ни с кем':'Никого')+'», чтобы перейти дальше.','error');return;}
- if(currentStep<3){currentStep++;renderStep();scrollToCurrentStep();setStatus('Ответы сохраняются в форме и отправятся только после последнего шага.');return;}
+ if(currentStep<3){currentStep++;renderStep();await persistProgress();scrollToCurrentStep();setStatus('Ответы сохраняются. Можно закрыть вкладку и вернуться позже.');return;}
  submitAnswers();
 }
 async function submitAnswers(){
@@ -220,8 +255,9 @@ async function submitAnswers(){
  if(defs.some(([key])=>(!noneAnswers[key]&&payload[key].length<1)||payload[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
  submitting=true;next.disabled=true;back.disabled=true;next.textContent='Отправляем…';
  try{
+  await progressSavePromise;
   await post({action:'submit',connection_token:connectionToken,answers:payload});
-  area.hidden=true;intro.textContent='Спасибо! Твои ответы сохранены.';setStatus('Ответы успешно отправлены психологу. Эту страницу можно закрыть.','success');
+  area.hidden=true;identityArea.hidden=true;intro.textContent='Спасибо! Твои ответы сохранены.';setStatus('Ответы успешно отправлены психологу. Эту страницу можно закрыть.','success');
   if(heartbeatTimer)clearInterval(heartbeatTimer);
  }catch(error){
   submitting=false;next.disabled=false;back.disabled=false;next.textContent='Отправить ответы';
@@ -236,9 +272,11 @@ pinForm.addEventListener('submit',async event=>{
  try{
   const data=await post({action:'pin',connection_token:connectionToken,pin});
   selectedStudentId=Number(data.student_id);students=data.students||[];
-  pinArea.hidden=true;area.hidden=false;currentStep=0;renderStep();
+  pinArea.hidden=true;
+  if(data.needs_identity){identitySetup=true;identityArea.hidden=false;surnameInput.focus();intro.textContent='PIN принят. Создай данные для повторного входа.';setStatus('Фамилия и секретное слово понадобятся, чтобы продолжить тестирование после закрытия вкладки.','success');return;}
+  restoreSavedProgress(data.progress||{});area.hidden=false;renderStep();
   intro.textContent='Код принят. Можно начинать тестирование.';
-  setStatus('Начни с первого вопроса. Отвечай самостоятельно.','success');scrollToCurrentStep();
+  setStatus('Начни с первого вопроса. Ответы будут сохраняться автоматически.','success');scrollToCurrentStep();
  }catch(error){
   const messages={invalid_pin:'Код не подошёл. Проверь цифры и попробуй ещё раз.',pin_temporarily_blocked:'Слишком много попыток. Позови психолога, чтобы он помог.',already_submitted:'По этому PIN-коду ответы уже отправлены. Обратись к психологу, если нужна помощь.',connection_already_bound:'Этот телефон уже связан с другим PIN-кодом. Обратись к психологу.',pin_in_use:'Этот PIN-код уже используется на другом телефоне. Позови психолога, чтобы он помог.',connections_closed:'Подключение закрыто. Если ты ещё не ввёл PIN-код, попроси психолога помочь.'};
   setStatus(messages[error.message]||'Не удалось проверить PIN-код. Попробуй ещё раз или обратись к психологу.','error');
@@ -246,17 +284,37 @@ pinForm.addEventListener('submit',async event=>{
 });
 next.addEventListener('click',moveNext);
 back.addEventListener('click',()=>{if(currentStep>0&&!submitting){currentStep--;renderStep();scrollToCurrentStep();setStatus('Можно проверить или изменить предыдущий ответ.');}});
+identityForm.addEventListener('submit',async event=>{
+ event.preventDefault();const surname=surnameInput.value.trim(),secretWord=secretWordInput.value.trim();
+ if(surname.length<2||secretWord.length<3){setStatus('Укажи фамилию и секретное слово не короче трёх символов.','error');return;}
+ identitySubmit.disabled=true;identitySubmit.textContent='Проверяем…';
+ try{
+  const data=await post({action:identitySetup?'register_identity':'resume_identity',connection_token:connectionToken,surname,secret_word:secretWord});
+  selectedStudentId=Number(data.student_id);students=data.students||[];
+  localStorage.setItem('psyspace_socio_identity_'+token,'1');
+  identityArea.hidden=true;
+  if(data.completed){intro.textContent='Тестирование уже завершено.';setStatus('Твои ответы уже отправлены. Эту страницу можно закрыть.','success');return;}
+  restoreSavedProgress(data.progress||{});area.hidden=false;renderStep();intro.textContent='С возвращением! Продолжай с сохранённого вопроса.';setStatus('Прогресс восстановлен.','success');scrollToCurrentStep();
+ }catch(error){
+  const messages={identity_not_found:'Не удалось найти сочетание фамилии и секретного слова. Проверь данные.',identity_conflict:'Такое сочетание уже используется. Придумай другое секретное слово.',identity_already_set:'Данные уже созданы. Используй вход по фамилии и секретному слову.',connection_expired:'QR-подключение устарело. Отсканируй QR-код ещё раз.'};
+  setStatus(messages[error.message]||'Не удалось выполнить вход. Проверь данные.','error');
+ }finally{identitySubmit.disabled=false;identitySubmit.textContent='Продолжить';}
+});
+surnameInput.addEventListener('input',()=>{const value=surnameInput.value;if(value){const first=Array.from(value)[0],upper=first.toLocaleUpperCase('ru-RU');if(first!==upper)surnameInput.value=upper+value.slice(first.length);}});
+showPinAgain.addEventListener('click',()=>{identityArea.hidden=true;pinArea.hidden=false;pinInput.focus();});
 async function start(){
  if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';setStatus('Попроси психолога показать актуальный QR-код.','error');return;}
  try{
   const response=await fetch('api/sociometry-public.php?token='+encodeURIComponent(token),{cache:'no-store'});const meta=await response.json();
   if(!response.ok||!meta.ok)throw Error('session_unavailable');
-  intro.textContent='Класс '+meta.class_name+' · '+meta.title+'. Для начала введи индивидуальный PIN-код.';
+  intro.textContent='Класс '+meta.class_name+' · '+meta.title+'.';
   const saved=localStorage.getItem(storageKey())||'';
   const connected=await post({action:'connect',connection_token:saved});
   connectionToken=connected.connection_token;localStorage.setItem(storageKey(),connectionToken);startHeartbeat();
-  pinArea.hidden=false;pinInput.focus();
-  setStatus('Подключение выполнено. Найди свой PIN-код у психолога.');
+  if(connected.completed){intro.textContent='Тестирование уже завершено.';setStatus('Твои ответы уже отправлены. Эту страницу можно закрыть.','success');return;}
+  if(connected.connections_open===false||localStorage.getItem('psyspace_socio_identity_'+token)==='1'){
+   identitySetup=false;identityArea.hidden=false;surnameInput.focus();setStatus('Введи фамилию и секретное слово, чтобы продолжить тестирование.');
+  }else{pinArea.hidden=false;pinInput.focus();setStatus('Первый вход: введи PIN-код психолога.');}
  }catch(error){
   intro.textContent='Не удалось подключиться к тестированию.';
   const msg=error.message==='connections_closed'?'Психолог уже закрыл подключение. Обратись к нему, чтобы получить помощь.':'Возможно, срок ссылки истёк или тестирование закрыто. Обратись к психологу.';
