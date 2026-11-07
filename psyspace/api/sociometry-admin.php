@@ -75,11 +75,8 @@ try{
    $stmt=$pdo->prepare('SELECT id,class_id,title,status,created_at,expires_at FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$stmt->fetch();
    if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
-   if(($user['role']??'')==='class_teacher' && ($session['status']??'')!=='closed'){
-    psyspace_json(['ok'=>false,'error'=>'session_in_progress'],409);
-   }
-   // Ответы и анализ доступны классному руководителю только после завершения.
-   // Активные тестирования видны в списке и по счётчикам хода прохождения.
+   // Классный руководитель может читать текущие результаты и анализ
+   // только своего назначенного класса; управляющие действия остаются закрыты.
    $responses=$pdo->prepare('SELECT r.id,r.student_id,s.display_name,r.submitted_at FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY s.display_name');
    $responses->execute(['id'=>(int)$sessionId]);$rows=$responses->fetchAll();
    $choices=$pdo->prepare('SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name');
