@@ -102,6 +102,9 @@ try{
  if(!$definition)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
  $questionIds=array_map(static fn($q)=>(string)$q['id'],$definition['questions']);
  if($action==='save_progress'){
+  $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);$used=$done->fetchColumn();
+  $responseCheck=$pdo->prepare('SELECT 1 FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$responseCheck->execute(['sid'=>$sid,'student'=>$studentId]);
+  if($used!==null&&$used!==false||$responseCheck->fetchColumn())psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
   $step=filter_var($in['current_question_index']??null,FILTER_VALIDATE_INT);$answers=$in['answers']??null;
   if($step===false||$step<0||$step>=count($questionIds)||!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
   $allowed=array_fill_keys($questionIds,true);$clean=[];
