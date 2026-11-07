@@ -8180,22 +8180,24 @@ async function openExtraMethodResult(classId,item){
   }
   if(active&&canManage&&!item.front_test_parent){
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды","Просмотр кодов доступа учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
-   if(item.public_token && Number(item.connections_open)===1){
-    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код","Открыть QR-код для подключения к тестированию",()=>{
+   if(item.public_token){
+    const connectionsOpen=Number(item.connections_open)===1;
+    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код",connectionsOpen?"Открыть QR-код · подключение открыто":"Открыть QR-код · подключение закрыто",()=>{
      const link=new URL("method-test.html",location.href);link.searchParams.set("token",item.public_token);
      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
     });
-   }else if(item.public_token){
-    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Снова открыть QR-код","Возобновить приём ответов по ссылке",async()=>{
-     try{
-      await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
-      const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
-      psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
-      await openExtraMethodResult(classId,latest);
-      const link=new URL("method-test.html",location.href);link.searchParams.set("token",latest.public_token||item.public_token);
-      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
-     }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
-    });
+    if(!connectionsOpen){
+     addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Возобновить подключение","Снова разрешить ученикам подключаться по этой ссылке",async()=>{
+      try{
+       await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
+       const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
+       psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
+       await openExtraMethodResult(classId,latest);
+       const link=new URL("method-test.html",location.href);link.searchParams.set("token",latest.public_token||item.public_token);
+       openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
+      }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
+     });
+    }
    }
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copyMethodTestLink(classId,Number(item.id)));
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
