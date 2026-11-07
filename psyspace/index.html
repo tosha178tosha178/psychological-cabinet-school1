@@ -4188,8 +4188,9 @@
   // Свайп открывает боковое меню из любого раздела PsySpace.
   // В iOS Safari системный жест «Назад» может перехватываться раньше JavaScript,
   // поэтому для Safari используем безопасную полосу чуть внутри экрана, не у самого края.
-  const psyspaceIsSafari = /Safari/i.test(navigator.userAgent) &&
-    !/(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/i.test(navigator.userAgent);
+  const psyspaceUserAgent = navigator.userAgent || "";
+  const psyspaceIsSafari = /Safari/i.test(psyspaceUserAgent) &&
+    !/(Chrome|Chromium|CriOS|Firefox|FxiOS|Edg|OPR|Opera|SamsungBrowser|DuckDuckGo|YaBrowser|Yandex)/i.test(psyspaceUserAgent);
   let leftEdgeTouchStart = null;
   document.addEventListener("touchstart", event => {
     if (!event.touches || event.touches.length !== 1 || sidebar.classList.contains("open")) {
