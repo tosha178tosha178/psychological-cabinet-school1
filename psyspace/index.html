@@ -3046,6 +3046,47 @@
     .front-method-picker-row button{flex:0 0 auto}
     .front-method-setup-note{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
     @media(max-width:560px){.front-method-setup-toggle{padding:14px}.front-method-setup-body{padding:0 14px 14px}.front-method-picker-row{flex-wrap:wrap}.front-method-picker-row select{flex:1 1 100%}.front-method-picker-row button{flex:1}}
+    /* Выбор набора и компактная кнопка запуска фронтального тестирования. */
+    .front-test-create-form{align-items:start;gap:14px 16px}
+    .front-test-create-form>.form-field{min-width:0;margin:0}
+    .front-test-source-field{grid-column:1/-1;padding:17px;border:1px solid #e0ebe2;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f5faf6)}
+    .front-test-section-label{display:block;margin:0 0 12px;color:#294b38;font-size:13px;font-weight:800;letter-spacing:.01em}
+    .front-test-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .front-test-source-card{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:86px;padding:14px;border:1px solid #dfe9e1;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
+    .front-test-source-card:hover{border-color:#9fc9aa;background:#fbfefb}
+    .front-test-source-card.is-selected{border-color:#4c9a68;background:linear-gradient(145deg,#f1faf3,#e8f5eb);box-shadow:0 0 0 2px #d9efdf inset,0 4px 12px rgba(43,112,67,.07)}
+    .front-test-source-card.is-disabled{opacity:.55;cursor:not-allowed}
+    .front-test-source-card>input{position:absolute;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+    .front-test-source-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#edf5ef;color:#34764c;font-size:20px}
+    .front-test-source-card.is-selected .front-test-source-icon{background:#d8eddd}
+    .front-test-source-copy{display:grid;gap:4px;min-width:0;flex:1}
+    .front-test-source-copy strong{color:#203b2b;font-size:13px;font-weight:800;line-height:1.3}
+    .front-test-source-copy small{color:#738078;font-size:11px;font-weight:500;line-height:1.45}
+    .front-test-source-check{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid #dce6de;border-radius:50%;background:#fff;color:transparent;font-size:12px;font-weight:900}
+    .front-test-source-card.is-selected .front-test-source-check{border-color:#3b8b57;background:#3b8b57;color:#fff}
+    .front-test-source-card:focus-within{outline:3px solid #c8e6cf;outline-offset:3px}
+    .front-test-selected-panel,.front-test-custom-panel{margin-top:12px;padding:14px;border:1px solid #dfeae1;border-radius:13px;background:#fff}
+    .front-test-selected-panel[hidden],.front-test-custom-panel[hidden]{display:none}
+    .front-test-selected-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .front-test-selected-heading strong{color:#31533d;font-size:12px;font-weight:800}
+    .front-test-selected-heading>span{padding:4px 8px;border-radius:20px;background:#edf6ef;color:#4a7956;font-size:10px;font-weight:750;white-space:nowrap}
+    .front-test-selected-list{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+    .front-test-selected-list li{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border-radius:9px;background:#f7faf7;color:#34483a;font-size:12px;line-height:1.4}
+    .front-test-selected-number{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:#e4f1e7;color:#36744a;font-size:10px;font-weight:800}
+    .front-test-source-note{display:block;margin:11px 1px 0;color:#78847c;font-size:10px;line-height:1.55}
+    .front-test-custom-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .front-test-method-option{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #e4ebe5;border-radius:10px;background:#fbfdfb;cursor:pointer;transition:border-color .15s,background .15s}
+    .front-test-method-option:has(input:checked){border-color:#78b88a;background:#eff8f1}
+    .front-test-method-option>input{flex:0 0 17px;width:17px;height:17px;margin:0;accent-color:#328653}
+    .front-test-method-option-title{flex:1;min-width:0;color:#33483a;font-size:11px;font-weight:650;line-height:1.4}
+    .front-test-method-option-check{display:none;color:#38834f;font-size:12px;font-weight:900}
+    .front-test-method-option:has(input:checked) .front-test-method-option-check{display:block}
+    .front-test-submit-row{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;padding-top:2px}
+    .front-test-submit{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:auto;min-width:245px;max-width:100%;padding:11px 18px;border:1px solid #216d49;border-radius:11px;background:linear-gradient(135deg,#32875a,#216d49);box-shadow:0 5px 13px rgba(34,112,71,.17);font-size:12px;font-weight:750;letter-spacing:.01em;white-space:normal}
+    .front-test-submit:hover{background:linear-gradient(135deg,#27784e,#194f37);box-shadow:0 7px 17px rgba(34,112,71,.22);transform:translateY(-1px)}
+    .front-test-submit>span{font-size:15px;color:#d8f3df}
+    @media(max-width:650px){.front-test-source-grid{grid-template-columns:1fr}.front-test-custom-panel{grid-template-columns:1fr}.front-test-submit-row{justify-content:stretch}.front-test-submit{width:100%;min-width:0}}
+    @media(prefers-reduced-motion:reduce){.front-test-source-card,.front-test-submit{transition:none}}
   </style>
 </head>
 <body class="auth-pending">
@@ -3425,18 +3466,30 @@
         <section class="panel folder-screen" id="frontTestCreateScreen" hidden style="margin-bottom:18px;padding:18px">
           <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestCreate" type="button">← Психодиагностика</button><span class="folder-context">Комплексное тестирование</span></div>
           <div class="panel-head"><div><h3>Провести фронтальное тестирование</h3><p>Один класс, одна ссылка и один PIN-код для последовательного прохождения подключённых методик.</p></div></div>
-          <form id="frontTestCreateForm" class="form-grid">
+          <form id="frontTestCreateForm" class="form-grid front-test-create-form">
             <div class="form-field"><label for="frontTestCreateClass">Класс</label><select id="frontTestCreateClass" class="field" required><option value="">Выберите класс</option></select></div>
             <div class="form-field"><label for="frontTestTitle">Название комплекса</label><input id="frontTestTitle" class="field" maxlength="150" value="Фронтальное тестирование"></div>
-            <div class="form-field">
-              <label>Как подключить методики</label>
-              <label class="choice"><input type="radio" name="frontTestMethodSource" value="configured" checked> Использовать сохранённую настройку</label>
-              <div id="frontTestConfiguredSummary" class="mini-list" aria-live="polite"></div>
-              <label class="choice"><input type="radio" name="frontTestMethodSource" value="custom"> Собрать свой набор для этого запуска</label>
-              <div id="frontTestCustomMethods" class="mini-list" hidden></div>
-              <small class="muted">Готовая настройка загружается из папки «Настройка фронтального тестирования» в этом браузере. Самостоятельный набор действует только для этого запуска и не изменяет сохранённую настройку. Методики проходят последовательно по одной ссылке и PIN-коду.</small>
+            <div class="form-field front-test-source-field">
+              <label class="front-test-section-label">Способ подключения методик</label>
+              <div class="front-test-source-grid">
+                <label class="front-test-source-card" for="frontTestSourceConfigured">
+                  <input id="frontTestSourceConfigured" type="radio" name="frontTestMethodSource" value="configured" checked>
+                  <span class="front-test-source-icon" aria-hidden="true">📚</span>
+                  <span class="front-test-source-copy"><strong>Готовый набор</strong><small>Использовать сохранённую последовательность методик</small></span>
+                  <span class="front-test-source-check" aria-hidden="true">✓</span>
+                </label>
+                <label class="front-test-source-card" for="frontTestSourceCustom">
+                  <input id="frontTestSourceCustom" type="radio" name="frontTestMethodSource" value="custom">
+                  <span class="front-test-source-icon" aria-hidden="true">✳</span>
+                  <span class="front-test-source-copy"><strong>Свой набор</strong><small>Выбрать методики только для этого запуска</small></span>
+                  <span class="front-test-source-check" aria-hidden="true">✓</span>
+                </label>
+              </div>
+              <div id="frontTestConfiguredSummary" class="front-test-selected-panel" aria-live="polite"></div>
+              <div id="frontTestCustomMethods" class="front-test-custom-panel" hidden></div>
+              <small class="front-test-source-note">Готовый набор берётся из папки «Настройка фронтального тестирования» в этом браузере. Свой набор не изменяет сохранённую настройку. Ученики проходят методики последовательно по одной ссылке и PIN-коду.</small>
             </div>
-            <div class="form-field"><button class="primary-btn" type="submit">Создать фронтальное тестирование</button></div>
+            <div class="form-field front-test-submit-row"><button class="primary-btn front-test-submit" type="submit"><span aria-hidden="true">✦</span> Создать фронтальное тестирование</button></div>
           </form>
           <div id="frontTestCreated" class="mini-list" aria-live="polite"></div>
         </section>
@@ -4004,26 +4057,37 @@
     psyspaceFrontMethodSetupRead();
     const options=psyspaceFrontMethodSetupOptions();
     const configured=psyspaceFrontMethodSetupKeys.filter(key=>options.some(item=>item[0]===key));
-    const configuredRadio=document.querySelector('input[name="frontTestMethodSource"][value="configured"]');
-    const customRadio=document.querySelector('input[name="frontTestMethodSource"][value="custom"]');
+    const configuredRadio=byId("frontTestSourceConfigured");
+    const customRadio=byId("frontTestSourceCustom");
     const summary=byId("frontTestConfiguredSummary"),custom=byId("frontTestCustomMethods");
+    const configuredCard=configuredRadio.closest(".front-test-source-card");
+    const customCard=customRadio.closest(".front-test-source-card");
+    configuredCard.classList.toggle("is-selected",configuredRadio.checked);
+    customCard.classList.toggle("is-selected",customRadio.checked);
+    customCard.classList.toggle("is-disabled",customRadio.disabled);
     configuredRadio.disabled=!configured.length;
     configuredRadio.checked=!!configured.length;
     customRadio.checked=!configured.length;
     summary.replaceChildren();
     if(configured.length){
-      const list=document.createElement("ol");list.style.cssText="margin:4px 0 8px;padding-left:22px";
-      configured.forEach(key=>{const li=document.createElement("li");li.textContent=psyspaceMethodTitle(key);list.append(li);});
-      summary.append(list);
+      const heading=document.createElement("div");heading.className="front-test-selected-heading";
+      const title=document.createElement("strong");title.textContent="В комплекс войдут";
+      const count=document.createElement("span");count.textContent=configured.length+" "+(configured.length===1?"методика":configured.length<5?"методики":"методик");
+      heading.append(title,count);
+      const list=document.createElement("ol");list.className="front-test-selected-list";
+      configured.forEach((key,index)=>{const li=document.createElement("li");const number=document.createElement("span");number.className="front-test-selected-number";number.textContent=String(index+1);const name=document.createElement("span");name.textContent=psyspaceMethodTitle(key);li.append(number,name);list.append(li);});
+      summary.append(heading,list);
     }else{
       const note=document.createElement("p");note.className="data-status";note.textContent="Сохранённая настройка пока не содержит доступных методик. Выберите самостоятельный набор или сначала заполните настройку в каталоге.";summary.append(note);
     }
     custom.replaceChildren();
     options.forEach(([key,title])=>{
-      const label=document.createElement("label");label.className="choice";
+      const label=document.createElement("label");label.className="front-test-method-option";
       const input=document.createElement("input");input.type="checkbox";input.name="frontTestMethod";input.value=key;
       input.checked=configured.length?configured.includes(key):key==="sociometry";
-      const caption=document.createElement("span");caption.textContent=title;label.append(input,caption);custom.append(label);
+      const caption=document.createElement("span");caption.className="front-test-method-option-title";caption.textContent=title;
+      const check=document.createElement("span");check.className="front-test-method-option-check";check.setAttribute("aria-hidden","true");check.textContent="✓";
+      label.append(input,caption,check);custom.append(label);
     });
     custom.hidden=!customRadio.checked;
   }
@@ -4192,6 +4256,11 @@
   byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
   document.querySelectorAll('input[name="frontTestMethodSource"]').forEach(input=>input.addEventListener("change",()=>{
     byId("frontTestCustomMethods").hidden=input.value!=="custom";
+    byId("frontTestConfiguredSummary").hidden=input.value!=="configured";
+    document.querySelectorAll(".front-test-source-card").forEach(card=>{
+      const radio=card.querySelector('input[name="frontTestMethodSource"]');
+      card.classList.toggle("is-selected",!!radio?.checked);
+    });
   }));
   byId("frontTestCreateForm").addEventListener("submit",async event=>{
     event.preventDefault();const classId=Number(byId("frontTestCreateClass").value);
