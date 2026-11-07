@@ -4126,7 +4126,6 @@
     if(w){w.document.write("<title>Фронтальное тестирование</title><main style='font:16px sans-serif;text-align:center;padding:24px'><h2>Фронтальное тестирование</h2><div id='qr' style='display:inline-block;margin:20px'></div><p></p></main><script src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'><\/script><script>new QRCode(document.getElementById('qr'),{text:"+JSON.stringify(url.href)+",width:240,height:240});document.querySelector('p').textContent="+JSON.stringify(url.href)+"<\/script>");}
     else prompt("Ссылка для учеников:",url.href);
   }
-  psyspaceFrontMethodSetupRead();
   byId("frontMethodSetupToggle").addEventListener("click",()=>{
     const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
     const expanded=button.getAttribute("aria-expanded")==="true";
@@ -4136,7 +4135,6 @@
   byId("frontMethodPickerSelect").addEventListener("change",()=>{byId("frontMethodPickerConfirm").disabled=!byId("frontMethodPickerSelect").value;});
   byId("frontMethodPickerConfirm").addEventListener("click",addFrontMethodFromPicker);
   byId("frontMethodPickerCancel").addEventListener("click",closeFrontMethodPicker);
-  renderFrontMethodSetup();
   byId("openFrontTestCreate").addEventListener("click",()=>openFrontTestCreateScreen());
   byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
   byId("frontTestCreateForm").addEventListener("submit",async event=>{
@@ -7383,6 +7381,8 @@ function addFrontMethodFromPicker(){
  if(!key||psyspaceFrontMethodSetupKeys.includes(key)||!psyspaceFrontMethodSetupOptions().some(item=>item[0]===key))return;
  psyspaceFrontMethodSetupKeys.push(key);psyspaceFrontMethodSetupSave();renderFrontMethodSetup();closeFrontMethodPicker();
 }
+psyspaceFrontMethodSetupRead();
+renderFrontMethodSetup();
 function renderMethodCatalogAdminTools(){
  const panel=byId("methodCatalogAdminTools");if(!panel)return;
  const isAdmin=psyspaceCurrentUser?.role==="admin";
