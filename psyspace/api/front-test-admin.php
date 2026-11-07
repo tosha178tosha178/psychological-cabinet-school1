@@ -80,7 +80,7 @@ try {
         if ((int)$rosterCount->fetchColumn() < 2) psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
         $pdo->beginTransaction();
         $token = bin2hex(random_bytes(32));
-        $create = $pdo->prepare("INSERT INTO front_test_sessions (class_id,created_by,title,public_token,status,expires_at) VALUES (:class_id,:created_by,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY))");
+        $create = $pdo->prepare("INSERT INTO front_test_sessions (class_id,created_by,title,public_token,status,expires_at) VALUES (:class_id,:created_by,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 10 YEAR))");
         $create->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'title'=>$title,'token'=>$token]);
         $frontId = (int)$pdo->lastInsertId();
         if (in_array('sociometry',$keys,true)) {
