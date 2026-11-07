@@ -5,7 +5,7 @@ require_once __DIR__ . '/method-definitions.php';
 
 function front_public_session(PDO $pdo, string $token): ?array {
     if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
-    $stmt = $pdo->prepare("SELECT f.id,f.class_id,f.title,f.status,f.expires_at,c.name AS class_name FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 WHERE f.public_token=:token LIMIT 1");
+    $stmt = $pdo->prepare("SELECT f.id,f.class_id,f.title,f.status,f.connections_open,f.expires_at,c.name AS class_name FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 WHERE f.public_token=:token LIMIT 1");
     $stmt->execute(['token' => $token]);
     $row = $stmt->fetch();
     if (!$row || $row['status'] !== 'open') return null;
@@ -119,6 +119,7 @@ try {
                 psyspace_json($resume);
             }
         }
+        if (empty($session['connections_open'])) psyspace_json(['ok'=>false,'error'=>'connections_closed'],403);
         $rawConnection = bin2hex(random_bytes(32));
         $stmt = $pdo->prepare('INSERT INTO front_test_connections (front_session_id,connection_token_hash) VALUES (:id,:hash)');
         $stmt->execute(['id' => $sessionId, 'hash' => hash('sha256', $rawConnection)]);
