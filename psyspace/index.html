@@ -465,7 +465,27 @@
     .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
-    @media(max-width:600px){.socio-analysis .socio-sociogram-scroll svg{min-width:920px;max-height:none}.socio-analysis .socio-sociogram-legend-row{gap:8px 12px}}
+    .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
+    .socio-sociogram-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(8,24,17,.82);backdrop-filter:blur(3px)}
+    .socio-sociogram-overlay[hidden]{display:none}
+    .socio-sociogram-dialog{display:flex;flex-direction:column;width:min(98vw,1800px);height:min(96dvh,1200px);max-height:96dvh;min-height:0;overflow:hidden;border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 24px 90px #0008}
+    .socio-sociogram-dialog-head{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid #e1eae3;background:#fff}
+    .socio-sociogram-dialog-head h2{margin:0;color:var(--ink);font-size:clamp(17px,2vw,23px);font-weight:800}
+    .socio-sociogram-close{flex:0 0 auto;border:0;border-radius:11px;padding:11px 17px;background:#edf5ef;color:var(--green-dark);font-size:14px;font-weight:800;cursor:pointer}
+    .socio-sociogram-close:hover{background:#dcefe2}
+    .socio-sociogram-modal-content{min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain}
+    .socio-sociogram-modal-content .socio-sociogram-scroll{min-height:0}
+    .socio-sociogram-modal-content .socio-sociogram-scroll svg{max-height:none}
+    @media(max-width:600px){
+      .socio-analysis .socio-sociogram-scroll svg{min-width:920px;max-height:none}
+      .socio-analysis .socio-sociogram-legend-row{gap:8px 12px}
+      .socio-sociogram-overlay{padding:5px}
+      .socio-sociogram-dialog{width:100%;height:calc(100dvh - 10px);max-height:calc(100dvh - 10px);border-radius:13px}
+      .socio-sociogram-dialog-head{padding:10px;gap:8px}
+      .socio-sociogram-dialog-head h2{font-size:16px}
+      .socio-sociogram-close{padding:10px 12px;font-size:13px}
+      .socio-sociogram-modal-content{padding:9px}
+    }
 
     @media(max-width:600px){.socio-analysis .socio-mutual-summary{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair-grid{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair{justify-content:center}}
     .socio-analysis .socio-status-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -4831,9 +4851,64 @@
         const empty=svgEl("text",{x:centerX,y:centerY,"text-anchor":"middle","font-size":22,fill:"#75847a"});empty.textContent="Нет данных для построения схемы";svg.append(empty);
       }
       sociogramScroll.append(svg);
-      sociogramPanel.append(legendWrap,sociogramScroll);
-      addText(sociogramPanel,"p","В центре каждой микрогруппы расположен участник с наибольшим числом взаимных положительных связей внутри неё. Отдельно размещены учащиеся, не вошедшие в такие группы. Цвет ореола показывает относительный статус по положительным выборам; красная пунктирная окантовка и маленький маркер означают наличие полученных отрицательных выборов. Статусы являются описательными, не диагнозом и не ярлыком.","socio-subtitle");
-      if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся показаны отдельно; взаимные отрицательные связи, если они есть, также отображены.","socio-subtitle");
+
+      const sociogramOpenButton=document.createElement("button");
+      sociogramOpenButton.type="button";
+      sociogramOpenButton.className="primary-btn sociogram-open-button";
+      sociogramOpenButton.textContent="Открыть интерактивную социограмму";
+      sociogramOpenButton.setAttribute("aria-haspopup","dialog");
+
+      const sociogramModal=document.createElement("div");
+      sociogramModal.className="socio-sociogram-overlay";
+      sociogramModal.hidden=true;
+      sociogramModal.setAttribute("role","dialog");
+      sociogramModal.setAttribute("aria-modal","true");
+      sociogramModal.setAttribute("aria-label","Интерактивная социограмма класса");
+      const sociogramDialog=document.createElement("section");
+      sociogramDialog.className="socio-sociogram-dialog";
+      const sociogramHead=document.createElement("div");
+      sociogramHead.className="socio-sociogram-dialog-head";
+      const sociogramTitle=document.createElement("h2");
+      sociogramTitle.textContent="Интерактивная социограмма класса";
+      const sociogramClose=document.createElement("button");
+      sociogramClose.type="button";
+      sociogramClose.className="socio-sociogram-close";
+      sociogramClose.textContent="Закрыть ✕";
+      sociogramHead.append(sociogramTitle,sociogramClose);
+      const sociogramModalContent=document.createElement("div");
+      sociogramModalContent.className="socio-analysis socio-sociogram-modal-content";
+      sociogramModalContent.append(legendWrap,sociogramScroll);
+      sociogramDialog.append(sociogramHead,sociogramModalContent);
+      sociogramModal.append(sociogramDialog);
+
+      let previousBodyOverflow="";
+      const closeSociogram=()=>{
+        sociogramModal.hidden=true;
+        sociogramModal.remove();
+        document.body.style.overflow=previousBodyOverflow;
+        document.removeEventListener("keydown",sociogramEscapeHandler);
+        sociogramOpenButton.focus();
+      };
+      const sociogramEscapeHandler=event=>{
+        if(event.key==="Escape"&&!sociogramModal.hidden)closeSociogram();
+      };
+      const openSociogram=()=>{
+        previousBodyOverflow=document.body.style.overflow;
+        document.body.append(sociogramModal);
+        sociogramModal.hidden=false;
+        document.body.style.overflow="hidden";
+        document.addEventListener("keydown",sociogramEscapeHandler);
+        sociogramClose.focus();
+      };
+      sociogramOpenButton.addEventListener("click",openSociogram);
+      sociogramClose.addEventListener("click",closeSociogram);
+      sociogramModal.addEventListener("click",event=>{
+        if(event.target===sociogramModal)closeSociogram();
+      });
+
+      addText(sociogramPanel,"p","Откройте схему в большом окне, чтобы рассмотреть микрогруппы, взаимные связи, пол и социометрические статусы каждого учащегося.","socio-subtitle");
+      sociogramPanel.append(sociogramOpenButton);
+      if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся будут показаны отдельно; взаимные отрицательные связи, если они есть, также отображаются.","socio-subtitle");
       wrap.append(sociogramPanel);
 
       const risk=section("Зоны для дополнительного внимания","Эти признаки помогают выбрать направления для наблюдения и беседы. Они не устанавливают причины отношений и не являются доказательством травли.");
