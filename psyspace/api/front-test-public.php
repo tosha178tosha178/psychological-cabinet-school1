@@ -222,6 +222,7 @@ try {
         $surname = mb_strtoupper($first,'UTF-8').mb_substr($surname,1,null,'UTF-8');
         $surnameKey = mb_strtolower($surname,'UTF-8');
         $secretWord = mb_strtolower($secretWord,'UTF-8');
+        $pdo->beginTransaction();
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
         if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
         $studentId = (int)$connection['student_id'];
@@ -232,6 +233,7 @@ try {
         if (!empty($identity['surname_key']) || !empty($identity['secret_word_hash'])) psyspace_json(['ok'=>false,'error'=>'identity_already_set'],409);
         $pdo->prepare('UPDATE front_test_pins SET surname_key=:surname,secret_word_hash=:secret WHERE front_session_id=:sid AND student_id=:student')
             ->execute(['surname'=>$surnameKey,'secret'=>password_hash($secretWord,PASSWORD_DEFAULT),'sid'=>$sessionId,'student'=>$studentId]);
+        $pdo->commit();
         $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
         $roster->execute(['class_id'=>(int)$session['class_id']]);
         psyspace_json(['ok'=>true,'student_id'=>$studentId,'students'=>$roster->fetchAll(),'completed_methods'=>front_public_completed_methods($pdo,$sessionId,$studentId),'progress'=>front_public_progress($pdo,$sessionId,$studentId)]);
@@ -247,6 +249,7 @@ try {
         $surname = mb_strtoupper(mb_substr($surname,0,1,'UTF-8'),'UTF-8').mb_substr($surname,1,null,'UTF-8');
         $surnameKey = mb_strtolower($surname,'UTF-8');
         $secretWord = mb_strtolower($secretWord,'UTF-8');
+        $pdo->beginTransaction();
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
         if (!$connection) psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
         if (!empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'already_identified'],409);
@@ -283,6 +286,7 @@ try {
             $blocked=$attempts>=20?date('Y-m-d H:i:s',time()+600):null;
             $pdo->prepare('UPDATE front_test_pin_limits SET attempts=:attempts,blocked_until=:blocked WHERE front_session_id=:sid AND ip_hash=:hash')
                 ->execute(['attempts'=>$attempts,'blocked'=>$blocked,'sid'=>$sessionId,'hash'=>$ipHash]);
+            $pdo->commit();
             psyspace_json(['ok'=>false,'error'=>$blocked?'identity_temporarily_blocked':'identity_not_found'],$blocked?429:400);
         }
         $pdo->prepare('UPDATE front_test_pin_limits SET attempts=0,window_started_at=NOW(),blocked_until=NULL WHERE front_session_id=:sid AND ip_hash=:hash')
@@ -294,6 +298,7 @@ try {
         $isCompleted = (bool)$pinStatus->fetchColumn();
         $pdo->prepare('UPDATE front_test_connections SET student_id=:student,completed_at=IF(:completed=1,COALESCE(completed_at,NOW()),NULL),last_seen_at=NOW() WHERE id=:id')
             ->execute(['student'=>$studentId,'completed'=>$isCompleted?1:0,'id'=>(int)$connection['id']]);
+        $pdo->commit();
         $roster = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
         $roster->execute(['class_id'=>(int)$session['class_id']]);
         psyspace_json(['ok'=>true,'student_id'=>$studentId,'completed'=>$isCompleted,'students'=>$roster->fetchAll(),'completed_methods'=>front_public_completed_methods($pdo,$sessionId,$studentId),'progress'=>front_public_progress($pdo,$sessionId,$studentId)]);
