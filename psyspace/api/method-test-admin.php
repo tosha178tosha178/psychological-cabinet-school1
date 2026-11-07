@@ -30,6 +30,20 @@ try{
   $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
+  $readAction=(string)($_GET['action']??'');
+  if($sessionId&&$readAction==='connection_status'){
+   $q=$pdo->prepare('SELECT id,connections_open FROM method_test_sessions WHERE id=:id AND class_id=:cid');$q->execute(['id'=>(int)$sessionId,'cid'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $active=$pdo->prepare('SELECT COUNT(*) FROM method_test_connections WHERE session_id=:sid AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND)');$active->execute(['sid'=>(int)$sessionId]);
+   $total=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$total->execute(['cid'=>(int)$classId]);
+   $responded=$pdo->prepare('SELECT COUNT(*) FROM method_test_responses WHERE session_id=:sid');$responded->execute(['sid'=>(int)$sessionId]);
+   psyspace_json(['ok'=>true,'connections_open'=>(bool)$session['connections_open'],'connected'=>(int)$active->fetchColumn(),'students_total'=>(int)$total->fetchColumn(),'responded'=>(int)$responded->fetchColumn()]);
+  }
+  if($sessionId&&$readAction==='pin_status'){
+   $q=$pdo->prepare('SELECT id FROM method_test_sessions WHERE id=:id AND class_id=:cid');$q->execute(['id'=>(int)$sessionId,'cid'=>(int)$classId]);if(!$q->fetchColumn())psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $done=$pdo->prepare('SELECT COUNT(*) FROM method_test_responses WHERE session_id=:sid');$done->execute(['sid'=>(int)$sessionId]);
+   $total=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$total->execute(['cid'=>(int)$classId]);
+   psyspace_json(['ok'=>true,'completed'=>(int)$done->fetchColumn(),'students_total'=>(int)$total->fetchColumn()]);
+  }
   if($sessionId){
    $q=$pdo->prepare('SELECT id,class_id,method_key,title,status,created_at,closed_at,expires_at FROM method_test_sessions WHERE id=:id AND class_id=:class_id');
    $q->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
@@ -71,6 +85,13 @@ try{
    $items[]=['student_id'=>$sid,'display_name'=>$student['display_name'],'pin'=>$pin,'used'=>$used];
   }
   psyspace_audit($pdo,$user,'method_test.session.pins.view','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true,'pins'=>$items]);
+ }
+ if($action==='close_connections'||$action==='open_connections'){
+  if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
+  $open=$action==='open_connections'?1:0;
+  $pdo->prepare('UPDATE method_test_sessions SET connections_open=:open WHERE id=:id')->execute(['open'=>$open,'id'=>(int)$sessionId]);
+  psyspace_audit($pdo,$user,'method_test.session.connections.'.($open?'open':'close'),'method_test_session',(int)$sessionId);
+  psyspace_json(['ok'=>true,'connections_open'=>(bool)$open]);
  }
  if($action==='close'){
   $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()) WHERE id=:id")->execute(['id'=>(int)$sessionId]);
