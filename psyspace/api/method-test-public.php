@@ -41,25 +41,21 @@ try{
    $known=method_public_connection($pdo,$sid,$connectionToken);
    if($known){
     $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$known['id']]);
-    $result=['ok'=>true,'connection_token'=>$connectionToken,'identified'=>!empty($known['student_id']),'connections_open'=>(bool)$s['connections_open']];
+    $result=['ok'=>true,'connection_token'=>$connectionToken,'identified'=>false,'connections_open'=>(bool)$s['connections_open']];
     if(!empty($known['student_id'])){
      $studentId=(int)$known['student_id'];
      $done=$pdo->prepare('SELECT 1 FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$done->execute(['sid'=>$sid,'student'=>$studentId]);
      if($done->fetchColumn())$result['completed']=true;
-     else{
-      $student=$pdo->prepare('SELECT display_name FROM students WHERE id=:id AND is_active=1');$student->execute(['id'=>$studentId]);
-      $result['student_name']=(string)($student->fetchColumn()?:'');
-      $result['progress']=method_public_progress($pdo,$sid,$studentId);
-     }
+     else $pdo->prepare('UPDATE method_test_connections SET student_id=NULL,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$known['id']]);
     }
     psyspace_json($result);
    }
   }
-  if(!(bool)$s['connections_open'])psyspace_json(['ok'=>false,'error'=>'connections_closed'],409);
+  // QR may still be opened after connections are closed; only an existing identity can resume then.
   $connectionToken=bin2hex(random_bytes(32));
   $q=$pdo->prepare('INSERT INTO method_test_connections(session_id,connection_token_hash) VALUES(:sid,:hash)');
   $q->execute(['sid'=>$sid,'hash'=>hash('sha256',$connectionToken)]);
-  psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'identified'=>false],201);
+  psyspace_json(['ok'=>true,'connection_token'=>$connectionToken,'identified'=>false,'connections_open'=>(bool)$s['connections_open']],201);
  }
  if($action==='heartbeat'){
   $connection=method_public_connection($pdo,$sid,$connectionToken);
@@ -67,8 +63,51 @@ try{
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
   psyspace_json(['ok'=>true]);
  }
- if(!in_array($action,['verify','save_progress','submit'],true))psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+ if(!in_array($action,['verify','register_identity','resume_identity','save_progress','submit'],true))psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
  $secret=method_public_secret();
+ if($action==='register_identity'||$action==='resume_identity'){
+  $surname=trim((string)($in['surname']??''));$secretWord=trim((string)($in['secret_word']??''));
+  $surname=preg_replace('/\\s+/u',' ',$surname)??'';
+  if($surname===''||mb_strlen($surname,'UTF-8')<2||mb_strlen($surname,'UTF-8')>100||$secretWord===''||mb_strlen($secretWord,'UTF-8')<3||mb_strlen($secretWord,'UTF-8')>100||strlen($secretWord)>72)psyspace_json(['ok'=>false,'error'=>'invalid_identity'],400);
+  $surname=mb_strtoupper(mb_substr($surname,0,1,'UTF-8'),'UTF-8').mb_substr($surname,1,null,'UTF-8');
+  $surnameKey=mb_strtolower($surname,'UTF-8');$secretWord=mb_strtolower($secretWord,'UTF-8');
+  $connection=method_public_connection($pdo,$sid,$connectionToken,true);if(!$connection)psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
+  $pdo->beginTransaction();
+  if($action==='register_identity'){
+   if(empty($connection['student_id'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_required'],403);}
+   $studentId=(int)$connection['student_id'];
+   $q=$pdo->prepare('SELECT surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid AND student_id=:student FOR UPDATE');$q->execute(['sid'=>$sid,'student'=>$studentId]);$identity=$q->fetch();
+   if(!$identity){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_unavailable'],404);}
+   if(!empty($identity['surname_key'])||!empty($identity['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_already_set'],409);}
+   $same=$pdo->prepare('SELECT secret_word_hash FROM method_test_pins WHERE session_id=:sid AND surname_key=:surname AND student_id<>:student');$same->execute(['sid'=>$sid,'surname'=>$surnameKey,'student'=>$studentId]);
+   foreach($same->fetchAll(PDO::FETCH_COLUMN) as $hash){if($hash&&password_verify($secretWord,(string)$hash)){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_conflict'],409);}}
+   $pdo->prepare('UPDATE method_test_pins SET surname_key=:surname,secret_word_hash=:hash WHERE session_id=:sid AND student_id=:student')
+    ->execute(['surname'=>$surnameKey,'hash'=>password_hash($secretWord,PASSWORD_DEFAULT),'sid'=>$sid,'student'=>$studentId]);
+  }else{
+   if(!empty($connection['student_id'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_identified'],409);}
+   if(!(bool)$s['connections_open']){
+    // Returning students can resume while the psychologist has closed new connections.
+   }
+   $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
+   $lim=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip FOR UPDATE');$lim->execute(['sid'=>$sid,'ip'=>$ipHash]);$limit=$lim->fetch();
+   if($limit&&$limit['blocked_until']&&strtotime((string)$limit['blocked_until'])>time()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_temporarily_blocked'],429);}
+   $find=$pdo->prepare('SELECT p.student_id,p.secret_word_hash FROM method_test_pins p INNER JOIN students st ON st.id=p.student_id AND st.is_active=1 INNER JOIN student_class_history h ON h.student_id=st.id AND h.end_date IS NULL AND h.class_id=:cid WHERE p.session_id=:sid AND p.surname_key=:surname');
+   $find->execute(['cid'=>(int)$s['class_id'],'sid'=>$sid,'surname'=>$surnameKey]);$studentId=0;
+   foreach($find->fetchAll() as $candidate){if(!empty($candidate['secret_word_hash'])&&password_verify($secretWord,(string)$candidate['secret_word_hash'])){$studentId=(int)$candidate['student_id'];break;}}
+   if(!$studentId){
+    $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=20,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
+    $up->execute(['sid'=>$sid,'ip'=>$ipHash]);$pdo->commit();psyspace_json(['ok'=>false,'error'=>'identity_not_found'],401);
+   }
+   $pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,0,NULL) ON DUPLICATE KEY UPDATE attempts=0,blocked_until=NULL')->execute(['sid'=>$sid,'ip'=>$ipHash]);
+   $done=$pdo->prepare('SELECT 1 FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$done->execute(['sid'=>$sid,'student'=>$studentId]);$completed=(bool)$done->fetchColumn();
+   $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sid,'student'=>$studentId,'id'=>(int)$connection['id']]);
+   $pdo->prepare('UPDATE method_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>$studentId,'id'=>(int)$connection['id']]);
+  }
+  $pdo->commit();
+  if($action==='register_identity')$studentId=(int)$connection['student_id'];
+  $student=$pdo->prepare('SELECT display_name FROM students WHERE id=:id AND is_active=1');$student->execute(['id'=>$studentId]);$studentName=(string)($student->fetchColumn()?:'');
+  psyspace_json(['ok'=>true,'student_name'=>$studentName,'completed'=>$action==='resume_identity'?$completed:false,'progress'=>method_public_progress($pdo,$sid,$studentId)]);
+ }
  if($action==='verify'){
   $pin=trim((string)($in['pin']??''));if(!preg_match('/^\d{8}$/',$pin))psyspace_json(['ok'=>false,'error'=>'invalid_pin'],400);
   $connection=method_public_connection($pdo,$sid,$connectionToken,true);if(!$connection)psyspace_json(['ok'=>false,'error'=>'connection_expired'],410);
@@ -76,7 +115,7 @@ try{
   $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown').'|'.substr((string)($_SERVER['HTTP_USER_AGENT']??''),0,180));
   $limit=$pdo->prepare('SELECT attempts,blocked_until FROM method_test_attempt_limits WHERE session_id=:sid AND ip_hash=:ip');$limit->execute(['sid'=>$sid,'ip'=>$ipHash]);$limitRow=$limit->fetch();
   if($limitRow&&$limitRow['blocked_until']&&strtotime((string)$limitRow['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
-  $q=$pdo->prepare('SELECT id,student_id,pin_hash,blocked_until,used_at FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;
+  $q=$pdo->prepare('SELECT id,student_id,pin_hash,blocked_until,used_at,surname_key,secret_word_hash FROM method_test_pins WHERE session_id=:sid');$q->execute(['sid'=>$sid]);$match=null;
   foreach($q->fetchAll() as $p){$expected=hash_hmac('sha256',$sid.':'.(int)$p['student_id'].':'.$pin,$secret);if(hash_equals((string)$p['pin_hash'],$expected)){$match=$p;break;}}
   if(!$match){
    $up=$pdo->prepare('INSERT INTO method_test_attempt_limits(session_id,ip_hash,attempts,blocked_until) VALUES(:sid,:ip,1,NULL) ON DUPLICATE KEY UPDATE attempts=attempts+1,blocked_until=IF(attempts>=20,DATE_ADD(NOW(),INTERVAL 10 MINUTE),blocked_until)');
@@ -85,11 +124,14 @@ try{
   $pdo->prepare('UPDATE method_test_attempt_limits SET attempts=0,blocked_until=NULL WHERE session_id=:sid AND ip_hash=:ip')->execute(['sid'=>$sid,'ip'=>$ipHash]);
   if($match['blocked_until']&&strtotime((string)$match['blocked_until'])>time())psyspace_json(['ok'=>false,'error'=>'pin_blocked'],429);
   if($match['used_at'])psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
+  if(!empty($match['surname_key'])&&!empty($match['secret_word_hash']))psyspace_json(['ok'=>false,'error'=>'identity_required'],409);
+  if(!(bool)$s['connections_open'])psyspace_json(['ok'=>false,'error'=>'connections_closed'],409);
   $studentQuery=$pdo->prepare('SELECT s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.id=:id AND s.is_active=1 AND h.class_id=:cid');$studentQuery->execute(['id'=>(int)$match['student_id'],'cid'=>(int)$s['class_id']]);$student=$studentQuery->fetchColumn();
   if(!$student)psyspace_json(['ok'=>false,'error'=>'student_unavailable'],404);
   $pdo->beginTransaction();
-  $pinLock=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE id=:id FOR UPDATE');$pinLock->execute(['id'=>(int)$match['id']]);
+  $pinLock=$pdo->prepare('SELECT used_at,surname_key,secret_word_hash FROM method_test_pins WHERE id=:id FOR UPDATE');$pinLock->execute(['id'=>(int)$match['id']]);
   if($pinLock->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
+  $pinIdentity=$pdo->prepare('SELECT surname_key,secret_word_hash FROM method_test_pins WHERE id=:id');$pinIdentity->execute(['id'=>(int)$match['id']]);$identityRow=$pinIdentity->fetch();if(!empty($identityRow['surname_key'])&&!empty($identityRow['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
   if(!empty($connection['student_id'])&&(int)$connection['student_id']!==(int)$match['student_id']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'connection_already_bound'],409);}
   $pdo->prepare('DELETE FROM method_test_connections WHERE session_id=:sid AND student_id=:student AND id<>:id')->execute(['sid'=>$sid,'student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
   $pdo->prepare('UPDATE method_test_connections SET student_id=:student,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student'=>(int)$match['student_id'],'id'=>(int)$connection['id']]);
