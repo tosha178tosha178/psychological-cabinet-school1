@@ -348,7 +348,7 @@ identityForm.addEventListener('submit',async event=>{
   const data=await post({action:identitySetup?'register_identity':'resume_identity',connection_token:connectionToken,surname,secret_word:secretWord});
   localStorage.setItem(storageKey()+'_identity','1');identitySetup=false;enterTest(data);
  }catch(error){
-  const messages={identity_not_found:'Не удалось найти такое сочетание фамилии и секретного слова. Проверь данные или обратись к психологу.',identity_temporarily_blocked:'Слишком много попыток. Подожди 10 минут или обратись к психологу.',invalid_identity:'Проверь фамилию и секретное слово.',connection_expired:'QR-подключение устарело. Отсканируй QR-код ещё раз.'};
+  const messages={identity_not_found:'Не удалось найти такое сочетание фамилии и секретного слова. Проверь данные или обратись к психологу.',identity_conflict:'Такое сочетание уже выбрал другой ученик. Придумай другое секретное слово.',identity_temporarily_blocked:'Слишком много попыток. Подожди 10 минут или обратись к психологу.',invalid_identity:'Проверь фамилию и секретное слово.',connection_expired:'QR-подключение устарело. Отсканируй QR-код ещё раз.'};
   setStatus(messages[error.message]||(identitySetup?'Не удалось сохранить фамилию и секретное слово. Проверь данные и попробуй ещё раз.':'Не удалось выполнить вход. Проверь данные и попробуй ещё раз.'),'error');
  }finally{identitySubmit.disabled=false;identitySubmit.textContent='Продолжить тестирование';}
 });
