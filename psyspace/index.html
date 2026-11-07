@@ -2342,11 +2342,7 @@
           const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent="Открыть участие класса, сводку выборов и индивидуальные ответы";
           const count=document.createElement("span");count.className="sociometry-results-folder-count";count.textContent=(Number(m.response_count)||0)+" ответов";
           card.append(top,name,note,count);
-          if(data.session.status==="open" && psyspaceCurrentUser?.role==="class_teacher"){
-            card.disabled=true;
-            note.textContent="Ответы и анализ станут доступны после завершения тестирования";
-            arrow.textContent="В работе";
-          }else card.addEventListener("click",()=>{
+          card.addEventListener("click",()=>{
             psyspaceSociometryInsightStack=[];
             psyspaceCurrentSociometryInsight=null;
             psyspaceSociometryInsightReturnContext={classId:Number(classId),frontSessionId:Number(item.id),frontTitle:String(data.session.title||"Фронтальное тестирование"),methodTitle};
@@ -4332,11 +4328,9 @@
       const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
       button.append(symbol,copy,arrow);button.addEventListener("click",handler);grid.append(button);return button;
     };
-    if(!isOpen || canManage){
+    if(!isOpen || canManage || psyspaceCurrentUser?.role==="class_teacher"){
       addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id),true));
       addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id),true));
-    }else if(psyspaceCurrentUser?.role==="class_teacher"){
-      const note=document.createElement("p");note.className="data-status";note.textContent="Тестирование ещё идёт. Здесь можно наблюдать за ходом прохождения; ответы и социометрический анализ откроются после завершения.";actions.append(note);
     }
     if(psyspaceCurrentUser?.role==="admin"){
       addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}),"danger");
