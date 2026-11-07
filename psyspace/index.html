@@ -3761,17 +3761,21 @@
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
       if (!target.isConnected || target.getClientRects().length === 0) return;
 
-      // Берём все реально видимые кнопки навигации текущего раздела
-      // и выбираем нижнюю по фактическому положению на экране.
+      // В первую очередь прокручиваем к кнопке возврата внутри
+      // именно того экрана, который открываем (например, «← Каталог методик»).
+      // Кнопка предыдущего раздела не должна перехватывать эту прокрутку.
+      const targetBackButton=target.matches?.(".folder-backbar .secondary-btn")
+        ? target
+        : target.querySelector?.(".folder-backbar .secondary-btn");
       const activePage=target.closest(".page-view")||document.querySelector(".page-view.active");
       const visibleBackButtons=activePage
         ? Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
             .filter(button=>button.getClientRects().length>0)
             .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)
         : [];
-      const scrollTarget=visibleBackButtons.length
-        ? visibleBackButtons[visibleBackButtons.length-1]
-        : target;
+      const scrollTarget=targetBackButton?.getClientRects().length
+        ? targetBackButton
+        : (visibleBackButtons[0]||target);
 
       psyspaceFolderScrollTarget=scrollTarget;
       const topbar=document.querySelector(".topbar");
@@ -3794,9 +3798,10 @@
       const visibleBackButtons=Array.from(activePage.querySelectorAll(".folder-backbar .secondary-btn"))
         .filter(button=>button.getClientRects().length>0)
         .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
-      scrollToContentStart(visibleBackButtons.length
-        ? visibleBackButtons[visibleBackButtons.length-1]
-        : activePage);
+      // После возврата ориентируемся на верхнюю видимую кнопку нового экрана.
+      // Так локальная кнопка «Назад к каталогу методик» имеет приоритет
+      // перед навигацией к предыдущему разделу.
+      scrollToContentStart(visibleBackButtons[0]||activePage);
     }));
   });
 
