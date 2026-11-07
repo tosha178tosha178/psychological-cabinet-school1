@@ -6446,11 +6446,6 @@
         const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
         refresh.addEventListener("click",()=>loadSociometryResults(classId,sessionId,false));
         toolbar.append(refresh);
-        if(psyspaceSociometryInsightReturnContext?.frontSessionId){
-          const analysis=document.createElement("button");analysis.type="button";analysis.className="primary-btn";analysis.textContent="📊 Социометрический анализ";
-          analysis.addEventListener("click",()=>loadSociometryAnalysis(classId,sessionId,true));
-          toolbar.append(analysis);
-        }
         const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
         grid.append(
           makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",responded,"из "+total,body=>{
@@ -6513,6 +6508,16 @@
             });
           })
         );
+        if(psyspaceSociometryInsightReturnContext?.frontSessionId){
+          grid.append(makeFolder(
+            "📈",
+            "Социометрический анализ",
+            "Аналитическая справка, взаимность выборов и структура отношений в классе",
+            "Полный",
+            "анализ",
+            ()=>loadSociometryAnalysis(classId,sessionId,true)
+          ));
+        }
         target.append(heading);
         if(data.session&&data.session.status==="open"){
           const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
