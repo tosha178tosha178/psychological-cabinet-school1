@@ -461,7 +461,7 @@
     .socio-analysis .socio-sociogram-gender-mark.unknown{background:#f2f4f2;border-color:#aab4ad}
     .socio-analysis .socio-sociogram-edge-mark{display:inline-block;width:25px;height:0;border-top:3px solid var(--legend-color);border-radius:4px}
     .socio-analysis .socio-sociogram-edge-mark.dashed{border-top-style:dashed}
-    .socio-analysis .socio-sociogram-scroll{width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
+    .socio-analysis .socio-sociogram-scroll{position:relative;width:100%;overflow:auto;border:1px solid #e1eae3;border-radius:16px;background:radial-gradient(circle at 50% 45%,#fbfefc 0,#f4f8f5 100%);overscroll-behavior:contain}
     .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh}
     .socio-sociogram-orientation-hint{margin:10px 2px 2px;color:#718078;text-align:center;font-size:12px;line-height:1.5}
     .socio-sociogram-gender-symbol{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:400}
@@ -475,7 +475,11 @@
     .socio-sociogram-dialog-head h2{margin:0;color:var(--ink);font-size:clamp(17px,2vw,23px);font-weight:800}
     .socio-sociogram-close{flex:0 0 auto;border:0;border-radius:11px;padding:11px 17px;background:#edf5ef;color:var(--green-dark);font-size:14px;font-weight:800;cursor:pointer}
     .socio-sociogram-close:hover{background:#dcefe2}
-    .socio-sociogram-modal-content{min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain}
+    .socio-sociogram-modal-content{position:relative;min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain}
+    .socio-sociogram-zoom-controls{position:absolute;z-index:5;top:18px;right:22px;display:flex;align-items:center;gap:6px;padding:5px;border:1px solid #dce8df;border-radius:12px;background:#ffffffed;box-shadow:0 3px 12px #173a241c}
+    .socio-sociogram-zoom-controls button{min-width:36px;min-height:34px;padding:5px 9px;border:0;border-radius:8px;background:#edf5ef;color:#24563b;font-size:17px;font-weight:800;cursor:pointer}
+    .socio-sociogram-zoom-controls button:last-child{font-size:11px}
+    .socio-sociogram-modal-content .socio-sociogram-scroll svg{min-width:0!important;max-width:none!important;max-height:none!important;touch-action:none;user-select:none;-webkit-user-select:none}
     .socio-sociogram-modal-content .socio-sociogram-scroll{min-height:0;flex:1 1 auto}
     .socio-sociogram-modal-content .socio-sociogram-scroll svg{max-height:none}
     .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
@@ -495,6 +499,8 @@
       .socio-sociogram-dialog-head h2{font-size:16px}
       .socio-sociogram-close{padding:10px 12px;font-size:13px}
       .socio-sociogram-modal-content{padding:9px}
+      .socio-sociogram-zoom-controls{top:12px;right:14px}
+      .socio-sociogram-zoom-controls button{min-width:34px;min-height:34px}
     }
 
     @media(max-width:600px){.socio-analysis .socio-mutual-summary{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair-grid{grid-template-columns:1fr}.socio-analysis .socio-mutual-pair{justify-content:center}}
@@ -4760,7 +4766,11 @@
         const mark=document.createElement("i");mark.className="socio-sociogram-edge-mark "+kind;mark.style.setProperty("--legend-color",color);
         item.append(mark,document.createTextNode(label));edgeLegend.append(item);
       });
-      legendWrap.append(genderLegend,statusLegend,edgeLegend);
+      const negativeLegend=document.createElement("div");negativeLegend.className="socio-sociogram-legend-row";
+      const negativeMark=document.createElement("span");negativeMark.style.cssText="display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#d66b5e;color:#fff;font-size:11px;font-weight:800";negativeMark.textContent="2";
+      const negativeText=document.createElement("span");negativeText.className="socio-sociogram-legend-item";negativeText.textContent="Цифра в красном кружке — количество полученных отрицательных выборов по вопросам о совместной парте и приглашении на день рождения.";
+      negativeLegend.append(negativeMark,negativeText);
+      legendWrap.append(genderLegend,statusLegend,edgeLegend,negativeLegend);
       const sociogramScroll=document.createElement("div");sociogramScroll.className="socio-sociogram-scroll";
       const svgNS="http://www.w3.org/2000/svg",svg=document.createElementNS(svgNS,"svg");
       const centerX=900,centerY=650;
@@ -4918,7 +4928,22 @@
       const orientationHint=document.createElement("p");
       orientationHint.className="socio-sociogram-orientation-hint";
       orientationHint.textContent="Для просмотра всей схемы разверните телефон горизонтально. В альбомной ориентации карта откроется на весь экран.";
-      sociogramModalContent.append(legendWrap,sociogramScroll,orientationHint);
+      const zoomControls=document.createElement("div");zoomControls.className="socio-sociogram-zoom-controls";zoomControls.setAttribute("aria-label","Управление масштабом схемы");
+      const zoomOut=document.createElement("button");zoomOut.type="button";zoomOut.textContent="−";zoomOut.setAttribute("aria-label","Уменьшить схему");
+      const zoomIn=document.createElement("button");zoomIn.type="button";zoomIn.textContent="+";zoomIn.setAttribute("aria-label","Увеличить схему");
+      const zoomReset=document.createElement("button");zoomReset.type="button";zoomReset.textContent="Сброс";zoomReset.setAttribute("aria-label","Сбросить масштаб схемы");
+      zoomControls.append(zoomOut,zoomIn,zoomReset);
+      sociogramModalContent.append(legendWrap,zoomControls,sociogramScroll,orientationHint);
+      let sociogramZoom=1;
+      const setSociogramZoom=value=>{sociogramZoom=Math.max(.6,Math.min(3,Number(value)||1));svg.style.width=(sociogramZoom*100)+"%";svg.style.minWidth="0";zoomReset.textContent=Math.round(sociogramZoom*100)+"%";};
+      zoomIn.addEventListener("click",()=>setSociogramZoom(sociogramZoom+.2));
+      zoomOut.addEventListener("click",()=>setSociogramZoom(sociogramZoom-.2));
+      zoomReset.addEventListener("click",()=>setSociogramZoom(1));
+      sociogramScroll.addEventListener("wheel",event=>{if(!event.ctrlKey&&!event.metaKey)return;event.preventDefault();setSociogramZoom(sociogramZoom+(event.deltaY<0?.12:-.12));},{passive:false});
+      let touchStartDistance=0,touchStartZoom=1,lastTouchX=0,lastTouchY=0;
+      const touchDistance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+      sociogramScroll.addEventListener("touchstart",event=>{if(event.touches.length===2){touchStartDistance=touchDistance(event.touches);touchStartZoom=sociogramZoom;}else if(event.touches.length===1){lastTouchX=event.touches[0].clientX;lastTouchY=event.touches[0].clientY;}},{passive:true});
+      sociogramScroll.addEventListener("touchmove",event=>{if(event.touches.length===2){event.preventDefault();const distance=touchDistance(event.touches);if(touchStartDistance>0)setSociogramZoom(touchStartZoom*distance/touchStartDistance);}else if(event.touches.length===1){event.preventDefault();const touch=event.touches[0];sociogramScroll.scrollLeft-=touch.clientX-lastTouchX;sociogramScroll.scrollTop-=touch.clientY-lastTouchY;lastTouchX=touch.clientX;lastTouchY=touch.clientY;}},{passive:false});
       sociogramDialog.append(sociogramHead,sociogramModalContent);
       sociogramModal.append(sociogramDialog);
 
@@ -4959,7 +4984,6 @@
 
       addText(sociogramPanel,"p","Откройте схему в большом окне, чтобы рассмотреть микрогруппы, взаимные связи, пол и социометрические статусы каждого учащегося.","socio-subtitle");
       sociogramPanel.append(sociogramOpenButton);
-      addText(sociogramPanel,"p","Для удобного просмотра схемы разверните телефон горизонтально.","socio-sociogram-orientation-hint");
       if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся будут показаны отдельно; взаимные отрицательные связи, если они есть, также отображаются.","socio-subtitle");
       wrap.append(sociogramPanel);
 
