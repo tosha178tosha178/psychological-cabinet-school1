@@ -47,9 +47,8 @@ try{
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
   $readAction=(string)($_GET['action']??'');
-  if(!$canManageSociometry && in_array($readAction,['pin_status','connection_status'],true)){
-   psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
-  }
+  // Счётчики прохождения — безопасные read-only данные; PIN-коды и
+  // управляющие действия остаются закрытыми для роли class_teacher.
   if($sessionId&&$readAction==='pin_status'){
    $sessionStmt=$pdo->prepare('SELECT id,class_id FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$sessionStmt->fetch();
@@ -77,11 +76,10 @@ try{
    $stmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$stmt->fetch();
    if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
    if(($user['role']??'')==='class_teacher' && ($session['status']??'')!=='closed'){
-    psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+    psyspace_json(['ok'=>false,'error'=>'session_in_progress'],409);
    }
-   // Классный руководитель получает доступ только к завершённым тестированиям.
-   // Просмотр результатов ограничен назначенным классом. Управляющие действия
-   // (QR, PIN, подключения и закрытие) ниже по-прежнему требуют diagnostics.manage.
+   // Ответы и анализ доступны классному руководителю только после завершения.
+   // Активные тестирования видны в списке и по счётчикам хода прохождения.
    $responses=$pdo->prepare('SELECT r.id,r.student_id,s.display_name,r.submitted_at FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY s.display_name');
    $responses->execute(['id'=>(int)$sessionId]);$rows=$responses->fetchAll();
    $choices=$pdo->prepare('SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name');
@@ -103,9 +101,9 @@ try{
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
   }
-  // Классный руководитель видит только завершённые тестирования.
-  // Управление и запуск тестирований доступны только пользователям с diagnostics.manage.
-  $sessionFilter=(($user['role']??'')==='class_teacher') ? ' AND d.status=\'closed\'' : '';
+  // Классный руководитель видит активные и завершённые тестирования.
+  // Публичные токены не выдаются без diagnostics.manage.
+  $sessionFilter='';
   $stmt=$pdo->prepare('SELECT d.id,d.title,d.status,d.created_at,d.closed_at,d.expires_at,d.connections_open,CASE WHEN d.status=\'open\' AND d.expires_at>NOW() THEN d.public_token ELSE NULL END AS public_token,(SELECT COUNT(*) FROM sociometry_responses r WHERE r.session_id=d.id) AS response_count,(SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=d.class_id) AS students_total FROM sociometry_sessions d WHERE d.class_id=:class_id AND NOT EXISTS (SELECT 1 FROM front_test_methods fm INNER JOIN front_test_sessions fs ON fs.id=fm.front_session_id WHERE fm.method_session_id=d.id AND fs.status=\'open\')'.$sessionFilter.' ORDER BY d.id DESC');
   $stmt->execute(['class_id'=>(int)$classId]);$sessions=$stmt->fetchAll();
   if(!$canManageSociometry){
