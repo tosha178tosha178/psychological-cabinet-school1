@@ -101,9 +101,9 @@ try{
   if($connection['blocked_until']&&strtotime((string)$connection['blocked_until'])>time()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'pin_temporarily_blocked'],429);}
   $secret=sociometry_public_secret();$pin=(string)$input['pin'];
   // The PIN hash is keyed by its student id, so test the small class roster without exposing names.
-  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.used_at,p.surname_key,p.secret_word_hash FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
-  $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;$matchedUsed=false;
-  foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);if(hash_equals((string)$row['pin_hash'],$expected)){$matchedId=(int)$row['student_id'];$matchedUsed=!empty($row['used_at']);break;}}
+  $candidate=$pdo->prepare('SELECT p.student_id,p.pin_hash,p.recovery_pin_hash,p.used_at,p.surname_key,p.secret_word_hash FROM sociometry_pins p INNER JOIN students s ON s.id=p.student_id INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE p.session_id=:session_id AND s.is_active=1 AND h.class_id=:class_id FOR UPDATE');
+  $candidate->execute(['session_id'=>$sessionId,'class_id'=>(int)$session['class_id']]);$matchedId=0;$matchedUsed=false;$isRecoveryPin=false;$matchedRow=null;
+  foreach($candidate->fetchAll() as $row){$expected=hash_hmac('sha256',$sessionId.':'.(int)$row['student_id'].':'.$pin,$secret);$normalMatch=hash_equals((string)$row['pin_hash'],$expected);$recoveryMatch=!empty($row['recovery_pin_hash'])&&hash_equals((string)$row['recovery_pin_hash'],$expected);if($normalMatch||$recoveryMatch){$matchedId=(int)$row['student_id'];$matchedUsed=!empty($row['used_at']);$isRecoveryPin=$recoveryMatch&&!$normalMatch;$matchedRow=$row;break;}}
   if(!$matchedId){
    $attempts=(int)$connection['pin_attempts']+1;$blocked=$attempts>=8?date('Y-m-d H:i:s',time()+300):null;
    $pdo->prepare('UPDATE sociometry_connections SET pin_attempts=:attempts,blocked_until=:blocked,last_seen_at=NOW() WHERE id=:id')->execute(['attempts'=>$attempts,'blocked'=>$blocked,'id'=>(int)$connection['id']]);
@@ -118,10 +118,10 @@ try{
   $existing->execute(['session_id'=>$sessionId,'student_id'=>$matchedId]);
   if($existing->fetchColumn()){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
   $pdo->prepare('UPDATE sociometry_connections SET student_id=:student_id,pin_attempts=0,blocked_until=NULL,last_seen_at=NOW() WHERE id=:id')->execute(['student_id'=>$matchedId,'id'=>(int)$connection['id']]);
-  if(!empty($row['surname_key'])&&!empty($row['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
+  if(!$isRecoveryPin&&!empty($matchedRow['surname_key'])&&!empty($matchedRow['secret_word_hash'])){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'identity_required'],409);}
   $pdo->commit();$roster=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE h.class_id=:class_id AND s.is_active=1 ORDER BY s.display_name');$roster->execute(['class_id'=>(int)$session['class_id']]);
   $progress=$pdo->prepare('SELECT current_step,answers_json FROM sociometry_progress WHERE session_id=:sid AND student_id=:student');$progress->execute(['sid'=>$sessionId,'student'=>$matchedId]);$pr=$progress->fetch();
-  psyspace_json(['ok'=>true,'identified'=>true,'needs_identity'=>empty($row['surname_key'])||empty($row['secret_word_hash']),'student_id'=>$matchedId,'students'=>$roster->fetchAll(),'progress'=>['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]]]);
+  psyspace_json(['ok'=>true,'identified'=>true,'needs_identity'=>!$isRecoveryPin&&(empty($matchedRow['surname_key'])||empty($matchedRow['secret_word_hash']),'student_id'=>$matchedId,'students'=>$roster->fetchAll(),'progress'=>['current_step'=>$pr?(int)$pr['current_step']:0,'answers'=>$pr?(json_decode((string)$pr['answers_json'],true)?:[]):[]]]);
  }
  if($action==='save_progress'){
   $connection=sociometry_connection($pdo,$sessionId,$connectionToken);if(!$connection||empty($connection['student_id']))psyspace_json(['ok'=>false,'error'=>'identity_required'],403);
