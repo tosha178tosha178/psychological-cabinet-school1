@@ -2086,6 +2086,16 @@
         history.pushState(Object.assign({}, currentState, {psyspaceStayInCabinet:true}), "", location.href);
       } catch (error) {}
     };
+    // Safari may skip history entries created automatically during page load.
+    // Add a fresh cabinet entry on the first real user interaction as well.
+    const armGuardAfterInteraction = () => {
+      const currentState = history.state && typeof history.state === "object" ? history.state : {};
+      if (!currentState.psyspaceStayInCabinet) pushGuardEntry();
+    };
+    document.addEventListener("pointerdown", armGuardAfterInteraction, {capture:true, once:true});
+    document.addEventListener("touchstart", armGuardAfterInteraction, {capture:true, once:true, passive:true});
+    document.addEventListener("keydown", armGuardAfterInteraction, {capture:true, once:true});
+    document.addEventListener("click", armGuardAfterInteraction, {capture:true, once:true});
     pushGuardEntry();
     window.addEventListener("popstate", () => {
       pushGuardEntry();
@@ -4198,9 +4208,16 @@
       return;
     }
     const touch = event.touches[0];
+    // Safari: suppress the left-edge back gesture where the page receives touch events,
+    // but never use that gesture to open the sidebar in Safari.
+    if (psyspaceIsSafari && touch.clientX <= 28) {
+      event.preventDefault();
+      leftEdgeTouchStart = null;
+      return;
+    }
     const inMenuGestureZone = !psyspaceIsSafari && touch.clientX <= 28;
     if (inMenuGestureZone) {
-      if (!psyspaceIsSafari) event.preventDefault();
+      event.preventDefault();
       leftEdgeTouchStart = {x: touch.clientX, y: touch.clientY};
     } else {
       leftEdgeTouchStart = null;
