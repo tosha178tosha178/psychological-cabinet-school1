@@ -1712,6 +1712,15 @@
             <h2>Каталог методик</h2>
             <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
           </div>
+          <section class="admin-panel" id="methodCatalogAdminTools" hidden>
+            <h3>Управление каталогом методик</h3>
+            <p>Администратор может убрать методику из списка доступных для новых тестирований. Проведённые исследования, ответы и результаты при этом сохраняются. Скрытые методики можно вернуть в каталог.</p>
+            <div class="form-field"><label for="methodCatalogAdminSelect">Методика в каталоге</label><select id="methodCatalogAdminSelect" class="admin-select"><option value="">Выберите методику</option></select></div>
+            <div class="admin-actions"><button class="danger-btn" id="hideMethodCatalogButton" type="button" disabled>Убрать из каталога</button></div>
+            <h3 style="margin-top:18px">Скрытые методики</h3>
+            <div id="hiddenMethodCatalogList" class="mini-list"></div>
+            <div id="methodCatalogAdminStatus" class="data-status" aria-live="polite"></div>
+          </section>
           <div class="classes-grid" id="diagnosticsMethodFolders">
             <button class="class-card method-card method-card--sociometry" id="openSociometryMethod" type="button">
               <span class="class-card-icon">◉</span><strong>Социометрия</strong><span>Открыть методику</span><span class="class-card-arrow">↗</span>
@@ -2295,6 +2304,8 @@
   byId("openDiagnosticsClassCatalog").addEventListener("click", openDiagnosticsClassCatalog);
   byId("backFromDiagnosticsClasses").addEventListener("click", closeDiagnosticsCatalog);
   byId("openSociometryMethod").addEventListener("click", openDiagnosticsSociometry);
+  byId("methodCatalogAdminSelect").addEventListener("change",()=>{byId("hideMethodCatalogButton").disabled=!byId("methodCatalogAdminSelect").value;});
+  byId("hideMethodCatalogButton").addEventListener("click",()=>{const key=byId("methodCatalogAdminSelect").value;if(key)changeMethodCatalogVisibility(key,"hide");});
   byId("backFromDiagnosticsMethod").addEventListener("click", closeDiagnosticsSociometry);
   byId("openConsultationsFolders").addEventListener("click",()=>openWorkClassCatalog("consultations"));
   byId("backFromConsultationsFolders").addEventListener("click",()=>closeWorkClassCatalog("consultations"));
@@ -2694,6 +2705,7 @@
       const access = await accessResponse.json();
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
+      await loadMethodCatalog();
       const name = data.user.full_name || data.user.login || "Профиль";
       const login = data.user.login || "";
       const initial = Array.from(name.trim())[0] || "П";
@@ -3941,6 +3953,7 @@
   function openDiagnosticsSociometry() {
     if (psyspaceCurrentUser?.role === "class_teacher") return;
     if (!hasPermission("diagnostics.view") && !hasPermission("diagnostics.manage")) return;
+    if (!psyspaceMethodIsVisible("sociometry")) return;
     savePsyspaceRoute({page:"diagnostics",view:"sociometry",classId:null});
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
@@ -4002,7 +4015,7 @@
     const isClassTeacher = psyspaceCurrentUser?.role === "class_teacher";
     byId("sociometryCreateForm").hidden = isClassTeacher;
     byId("clearDiagnosticsWork").hidden = isClassTeacher;
-    byId("openFrontTestCreate").hidden = isClassTeacher || !hasPermission("diagnostics.manage");
+    byId("openFrontTestCreate").hidden = isClassTeacher || !hasPermission("diagnostics.manage") || !psyspaceMethodIsVisible("sociometry");
     try {
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
@@ -5453,23 +5466,102 @@ const psyspaceExtraMethodGroups=[
 let psyspaceSelectedExtraMethod=null;
 let psyspaceSelectedExtraGroup=null;
 let psyspaceMethodSessionCache=[];
+let psyspaceHiddenMethodKeys=new Set();
+function psyspaceMethodIsVisible(key){return !psyspaceHiddenMethodKeys.has(String(key));}
+function psyspaceMethodTitle(key){
+ if(key==="sociometry")return "Социометрия";
+ return psyspaceExtraMethodGroups.flatMap(group=>group.items).find(item=>item[0]===key)?.[1]||String(key);
+}
+function renderMethodCatalogAdminTools(){
+ const panel=byId("methodCatalogAdminTools");if(!panel)return;
+ const isAdmin=psyspaceCurrentUser?.role==="admin";
+ panel.hidden=!isAdmin;if(!isAdmin)return;
+ const select=byId("methodCatalogAdminSelect"),previous=select.value;
+ select.replaceChildren(new Option("Выберите методику",""));
+ const all=psyspaceExtraMethodGroups.flatMap(group=>group.items).filter((item,index,items)=>items.findIndex(other=>other[0]===item[0])===index);
+ all.forEach(item=>{
+  if(psyspaceMethodIsVisible(item[0]))select.append(new Option(item[1],item[0]));
+ });
+ if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous;
+ byId("hideMethodCatalogButton").disabled=!select.value;
+ const list=byId("hiddenMethodCatalogList");list.replaceChildren();
+ const hidden=Array.from(psyspaceHiddenMethodKeys);
+ if(!hidden.length){
+  const empty=document.createElement("p");empty.className="data-status";empty.textContent="Скрытых методик пока нет.";list.append(empty);
+ }else{
+  hidden.forEach(key=>{
+   const row=document.createElement("div");row.className="mini-row";
+   const title=document.createElement("strong");title.textContent=psyspaceMethodTitle(key);
+   const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent="Вернуть в каталог";
+   button.addEventListener("click",()=>changeMethodCatalogVisibility(key,"restore"));
+   row.append(title,button);list.append(row);
+  });
+ }
+}
+async function loadMethodCatalog(){
+ try{
+  const data=await apiRequest("api/method-catalog-admin.php");
+  psyspaceHiddenMethodKeys=new Set((data.hidden_methods||[]).map(String));
+  const sociometry=byId("openSociometryMethod");
+  if(sociometry)sociometry.hidden=!psyspaceMethodIsVisible("sociometry");
+  const frontCheckbox=document.querySelector('input[name="frontTestMethod"][value="sociometry"]');
+  if(frontCheckbox){
+   frontCheckbox.checked=psyspaceMethodIsVisible("sociometry");
+   frontCheckbox.disabled=!psyspaceMethodIsVisible("sociometry");
+   const field=frontCheckbox.closest(".form-field");
+   if(field)field.hidden=!psyspaceMethodIsVisible("sociometry");
+  }
+  renderExtraMethodCategories();
+  renderMethodCatalogAdminTools();
+  return true;
+ }catch(error){
+  renderExtraMethodCategories();
+  renderMethodCatalogAdminTools();
+  const status=byId("methodCatalogAdminStatus");
+  if(status&&psyspaceCurrentUser?.role==="admin")status.textContent="Не удалось загрузить настройки каталога. Проверьте применение миграции управления методиками.";
+  return false;
+ }
+}
+async function changeMethodCatalogVisibility(key,action){
+ if(psyspaceCurrentUser?.role!=="admin")return;
+ const title=psyspaceMethodTitle(key);
+ if(action==="hide"&&!confirm("Убрать методику «"+title+"» из каталога? Уже созданные тестирования и результаты сохранятся."))return;
+ try{
+  await apiRequest("api/method-catalog-admin.php",{method:"PATCH",body:JSON.stringify({method_key:key,action})});
+  const status=byId("methodCatalogAdminStatus");
+  if(status)status.textContent=action==="hide"?"Методика «"+title+"» скрыта. История и результаты сохранены.":"Методика «"+title+"» возвращена в каталог.";
+  await loadMethodCatalog();
+  if(!byId("methodCategoryScreen").hidden&&psyspaceSelectedExtraGroup){
+   openExtraMethodGroup(psyspaceSelectedExtraGroup);
+  }
+  if(!byId("methodDetailScreen").hidden&&!psyspaceMethodIsVisible(psyspaceSelectedExtraMethod)){
+   closeExtraMethodDetail();closeExtraMethodGroup();
+  }
+ }catch(error){
+  alert("Не удалось изменить каталог. Проверьте права администратора и применение миграции.");
+ }
+}
 function renderExtraMethodCategories(){
  const root=byId("additionalMethodCategories");if(!root)return;root.replaceChildren();
  psyspaceExtraMethodGroups.forEach(group=>{
+  const items=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
+  if(!items.length)return;
   const b=document.createElement("button");b.type="button";b.className="class-card method-card";
   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=group.icon;
   const title=document.createElement("strong");title.textContent=group.title;
-  const desc=document.createElement("span");desc.textContent=group.items.length+" методик · "+group.description;
+  const desc=document.createElement("span");desc.textContent=items.length+" методик · "+group.description;
   const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
   b.append(icon,title,desc,arrow);b.addEventListener("click",()=>openExtraMethodGroup(group.key));root.append(b);
  });
 }
 function openExtraMethodGroup(key){
  const group=psyspaceExtraMethodGroups.find(x=>x.key===key);if(!group)return;psyspaceSelectedExtraGroup=key;
+ const visibleItems=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
+ if(!visibleItems.length){closeExtraMethodGroup();return;}
  byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
  byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
  const root=byId("methodCategoryItems");root.replaceChildren();
- group.items.forEach(([key,title,desc,age])=>{
+ visibleItems.forEach(([key,title,desc,age])=>{}
   const b=document.createElement("button");b.type="button";b.className="class-card method-card";
   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="✳";
   const name=document.createElement("strong");name.textContent=title;
@@ -5485,7 +5577,7 @@ function closeExtraMethodGroup(){
  savePsyspaceRoute({page:"diagnostics",view:"methods"});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
 }
 function openExtraMethodDetail(key){
- const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item)return;
+ const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item||!psyspaceMethodIsVisible(key))return;
  if(key==="sociometry"){closeExtraMethodGroup();openDiagnosticsSociometry();return;}
  if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
  psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
