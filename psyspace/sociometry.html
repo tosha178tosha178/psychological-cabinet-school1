@@ -146,7 +146,7 @@ function persistProgress(){
  if(!selectedStudentId||!connectionToken)return Promise.resolve();
  const payload={};defs.forEach(([key])=>payload[key]=answers[key].slice());
  const none={...noneAnswers};
- progressSavePromise=post({action:'save_progress',connection_token:connectionToken,current_step:currentStep,answers:payload,none}).catch(()=>{setStatus('Не удалось сохранить прогресс. Проверь соединение.','error');});
+ progressSavePromise=progressSavePromise.catch(()=>{}).then(()=>post({action:'save_progress',connection_token:connectionToken,current_step:currentStep,answers:payload,none})).catch(()=>{setStatus('Не удалось сохранить прогресс. Проверь соединение.','error');});
  return progressSavePromise;
 }
 function restoreSavedProgress(progress){
