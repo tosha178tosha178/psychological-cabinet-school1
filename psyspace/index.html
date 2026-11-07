@@ -1490,6 +1490,7 @@
         <div class="page-intro" id="diagnosticsPageIntro"><h2>Психодиагностика</h2><p>Методики и результаты диагностической работы.</p></div>
         <div class="classes-grid direction-entry-grid" id="diagnosticsLanding">
           <button class="class-card create-testing-card" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">＋</span><strong>Создать тестирование</strong><span>Выберите методику и перейдите к подготовке нового тестирования</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" id="openFrontTestCreate" type="button"><span class="class-card-icon">▣</span><strong>Провести фронтальное тестирование</strong><span>Объединить несколько методик в один запуск с единым PIN-кодом</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">📊</span><strong>Результаты тестирований</strong><span>Открыть результаты проведённых тестирований по классам</span><span class="class-card-arrow">↗</span></button>
         </div>
         <section class="diagnostics-methods-page" id="diagnosticsMethodsDropdown" hidden>
@@ -1515,6 +1516,17 @@
           </form>
           <div id="sociometryCreatedLink" class="mini-list" aria-live="polite"></div>
         </div>
+        <section class="panel folder-screen" id="frontTestCreateScreen" hidden style="margin-bottom:18px;padding:18px">
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestCreate" type="button">← Психодиагностика</button><span class="folder-context">Комплексное тестирование</span></div>
+          <div class="panel-head"><div><h3>Провести фронтальное тестирование</h3><p>Один класс, одна ссылка и один PIN-код для последовательного прохождения подключённых методик.</p></div></div>
+          <form id="frontTestCreateForm" class="form-grid">
+            <div class="form-field"><label for="frontTestCreateClass">Класс</label><select id="frontTestCreateClass" class="field" required><option value="">Выберите класс</option></select></div>
+            <div class="form-field"><label for="frontTestTitle">Название комплекса</label><input id="frontTestTitle" class="field" maxlength="150" value="Фронтальное тестирование"></div>
+            <div class="form-field"><label>Подключаемые методики</label><label class="choice"><input type="checkbox" name="frontTestMethod" value="sociometry" checked> Социометрия</label><small class="muted">Новые методики будут появляться здесь после подключения их ученических форм.</small></div>
+            <div class="form-field"><button class="primary-btn" type="submit">Создать фронтальное тестирование</button></div>
+          </form>
+          <div id="frontTestCreated" class="mini-list" aria-live="polite"></div>
+        </section>
         <section class="diagnostics-classes-page" id="diagnosticsClassesDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsClasses" type="button">← Психодиагностика</button></div>
           <div class="page-intro"><h2>Результаты тестирований</h2><p>Выберите класс, чтобы просмотреть историю проведённых психодиагностических тестирований и их результаты.</p><span class="muted-tag" id="diagnosticsClassCount">—</span></div>
@@ -1526,7 +1538,20 @@
             <div class="panel-head"><div><h3 id="diagnosticsClassFolderTitle">Папка класса</h3><p>Выберите методику, чтобы открыть текущие и завершённые тестирования.</p></div></div>
             <div class="classes-grid direction-entry-grid" id="diagnosticsMethodFolders">
               <button class="class-card" id="openDiagnosticsSociometryFolder" type="button"><span class="class-card-icon">📊</span><strong>Социометрия</strong><span>Текущие и завершённые социометрические тестирования класса</span><span class="class-card-arrow">↗</span></button>
+              <button class="class-card" id="openFrontTestFolder" type="button"><span class="class-card-icon">▣</span><strong>Фронтальное тестирование</strong><span>Активные и завершённые комплексные тестирования класса</span><span class="class-card-arrow">↗</span></button>
             </div>
+          </div>
+          <div id="frontTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
+            <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestFolder" type="button">← Папка класса</button><span class="folder-context">Комплексные запуски</span></div>
+            <div class="panel-head"><div><h3 id="frontTestFolderTitle">Фронтальное тестирование</h3><p>Активные комплексы остаются открытыми, пока администратор не завершит их вручную.</p></div></div>
+            <div id="frontTestSessions" class="mini-list"></div>
+            <section id="frontTestDetail" class="sociometry-session-detail" hidden>
+              <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestDetail" type="button">← Все фронтальные тестирования</button></div>
+              <div class="panel-head"><div><span class="muted-tag" id="frontTestDetailStatus"></span><h3 id="frontTestDetailTitle">Фронтальное тестирование</h3></div></div>
+              <div id="frontTestDetailMeta" class="sociometry-session-overview"></div>
+              <div id="frontTestDetailMethods" class="planned-item"></div>
+              <div id="frontTestDetailActions" class="data-toolbar"></div>
+            </section>
           </div>
           <div id="sociometryFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsSociometry" type="button">← Папка класса</button><span class="folder-context">Методика · Социометрия</span></div>
@@ -2013,6 +2038,124 @@
     byId("sociometryResults").hidden=true;
     setDiagnosticsFolderView(false);
   });
+
+  let frontTestSessionCache=[];
+  let frontTestDetailCache=null;
+  function openFrontTestCreateScreen(){
+    if(!hasPermission("diagnostics.manage"))return;
+    byId("diagnosticsLanding").hidden=true;
+    byId("diagnosticsMethodsDropdown").hidden=true;
+    byId("diagnosticsClassesDropdown").hidden=true;
+    byId("diagnosticsMethodScreen").hidden=true;
+    byId("frontTestCreateScreen").hidden=false;
+    const select=byId("frontTestCreateClass");
+    select.replaceChildren(new Option("Выберите класс",""));
+    psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
+    savePsyspaceRoute({page:"diagnostics",view:"front-test-create"});
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Фронтальное тестирование"}]);
+    scrollToContentStart(byId("frontTestCreateScreen"));
+  }
+  async function loadFrontTestFolder(){
+    const classId=Number(byId("sociometryClass").value);
+    const selected=psyspaceClasses.find(x=>Number(x.id)===classId);
+    if(!classId||!selected)return;
+    byId("frontTestFolderTitle").textContent="Фронтальное тестирование · "+selected.name;
+    byId("frontTestDetail").hidden=true;
+    byId("frontTestSessions").hidden=false;
+    const wrap=byId("frontTestSessions");wrap.replaceChildren();
+    try{
+      const data=await apiRequest("api/front-test-admin.php?class_id="+encodeURIComponent(classId));
+      frontTestSessionCache=data.sessions||[];
+      const active=frontTestSessionCache.filter(x=>x.status==="open");
+      const closed=frontTestSessionCache.filter(x=>x.status!=="open");
+      const section=(label,items,isActive)=>{
+        const group=document.createElement("section");group.className="sociometry-session-group"+(isActive?" active":" completed");
+        const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=label+" · "+items.length;group.append(h);
+        if(!items.length){const p=document.createElement("p");p.className="data-status";p.textContent=isActive?"Активных фронтальных тестирований пока нет.":"Завершённых комплексов пока нет.";group.append(p);}
+        items.forEach(item=>{
+          const card=document.createElement("button");card.type="button";card.className="sociometry-session-card "+(isActive?"is-active":"is-completed");
+          const top=document.createElement("span");top.className="sociometry-session-card-top";
+          const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent="▣ Фронтальный комплекс";
+          const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
+          const name=document.createElement("strong");name.className="sociometry-session-name";name.textContent=item.title||"Фронтальное тестирование";
+          const meta=document.createElement("span");meta.className="sociometry-session-date";meta.textContent="Начато: "+new Date(item.created_at).toLocaleString("ru-RU")+" · Методик: "+item.methods_count;
+          const progress=document.createElement("span");progress.className="sociometry-session-progress";progress.textContent="Завершили: "+item.completed_students+" из "+item.students_total;
+          card.append(top,name,meta,progress);card.addEventListener("click",()=>openFrontTestDetail(classId,item));group.append(card);
+        });
+        wrap.append(group);
+      };
+      section("Активные тестирования",active,true);section("Завершённые тестирования",closed,false);
+    }catch(e){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить фронтальные тестирования. Проверьте миграцию базы данных и права доступа.";wrap.append(p);}
+  }
+  async function openFrontTestDetail(classId,item){
+    const detail=byId("frontTestDetail"),list=byId("frontTestSessions"),actions=byId("frontTestDetailActions");
+    try{
+      const data=await apiRequest("api/front-test-admin.php?class_id="+classId+"&session_id="+item.id);
+      frontTestDetailCache=data;
+      list.hidden=true;detail.hidden=false;
+      byId("frontTestDetailTitle").textContent=data.session.title;
+      byId("frontTestDetailStatus").textContent=data.session.status==="open"?"● Тестирование в работе":"✓ Тестирование завершено";
+      const total=Number(data.students_total)||0,done=Number(data.completed_students)||0;
+      byId("frontTestDetailMeta").textContent="";
+      const meta=document.createElement("p");meta.className="data-status";meta.textContent="Участники: "+done+" из "+total+" · Начато: "+new Date(data.session.created_at).toLocaleString("ru-RU")+(data.session.closed_at?" · Завершено: "+new Date(data.session.closed_at).toLocaleString("ru-RU"):"");
+      byId("frontTestDetailMeta").append(meta);
+      const methodBox=byId("frontTestDetailMethods");methodBox.replaceChildren();
+      const heading=document.createElement("strong");heading.textContent="Подключённые методики";methodBox.append(heading);
+      (data.methods||[]).forEach(m=>{const p=document.createElement("p");p.textContent=(m.method_key==="sociometry"?"Социометрия":m.method_key)+" · ответов: "+m.response_count;methodBox.append(p);});
+      actions.replaceChildren();
+      if(data.session.status==="open"&&hasPermission("diagnostics.manage")){
+        const pins=document.createElement("button");pins.type="button";pins.className="secondary-btn";pins.textContent="Показать PIN-коды";pins.addEventListener("click",()=>showFrontTestPins(Number(item.id)));actions.append(pins);
+        const link=document.createElement("button");link.type="button";link.className="secondary-btn";link.textContent="Открыть ссылку и QR-код";link.addEventListener("click",()=>showFrontTestQr(data.session.public_token));actions.append(link);
+        const close=document.createElement("button");close.type="button";close.className="danger-btn";close.textContent="Завершить фронтальное тестирование";close.addEventListener("click",async()=>{
+          if(!confirm("Завершить фронтальное тестирование? После этого ученики не смогут отправлять ответы."))return;
+          try{await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await loadFrontTestFolder();}catch(e){alert("Не удалось завершить комплекс.");}
+        });actions.append(close);
+      }
+      scrollToContentStart(detail);
+    }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
+  }
+  async function showFrontTestPins(sessionId){
+    try{
+      const data=await apiRequest("api/front-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
+      const lines=(data.pins||[]).map(p=>p.display_name+" — "+p.pin).join("\n");
+      const w=window.open("","_blank","width=560,height=700");
+      if(w){w.document.write("<title>PIN-коды фронтального тестирования</title><pre style='font:16px/1.8 sans-serif;padding:24px;white-space:pre-wrap'></pre>");w.document.querySelector("pre").textContent=lines;}
+      else alert(lines);
+    }catch(e){alert("Не удалось получить PIN-коды. Проверьте настройки доступа.");}
+  }
+  function showFrontTestQr(token){
+    const url=new URL("front-test.html",location.href);url.searchParams.set("token",token);
+    const w=window.open("","_blank","width=460,height=560");
+    if(w){w.document.write("<title>Фронтальное тестирование</title><main style='font:16px sans-serif;text-align:center;padding:24px'><h2>Фронтальное тестирование</h2><div id='qr' style='display:inline-block;margin:20px'></div><p></p></main><script src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'><\/script><script>new QRCode(document.getElementById('qr'),{text:"+JSON.stringify(url.href)+",width:240,height:240});document.querySelector('p').textContent="+JSON.stringify(url.href)+"<\/script>");}
+    else prompt("Ссылка для учеников:",url.href);
+  }
+  byId("openFrontTestCreate").addEventListener("click",openFrontTestCreateScreen);
+  byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
+  byId("frontTestCreateForm").addEventListener("submit",async event=>{
+    event.preventDefault();const classId=Number(byId("frontTestCreateClass").value);
+    const methods=Array.from(document.querySelectorAll('input[name="frontTestMethod"]:checked')).map(x=>x.value);
+    if(!classId||!methods.length){alert("Выберите класс и хотя бы одну методику.");return;}
+    const button=event.submitter;if(button)button.disabled=true;
+    try{
+      const data=await apiRequest("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("frontTestTitle").value.trim()||"Фронтальное тестирование",methods})});
+      const box=byId("frontTestCreated");box.replaceChildren();
+      const p=document.createElement("p");p.className="data-status";p.textContent="Фронтальное тестирование создано. Сначала подготовьте PIN-коды, затем покажите ученикам QR-код.";box.append(p);
+      const qr=document.createElement("div");qr.style.cssText="display:flex;justify-content:center;padding:16px";box.append(qr);
+      if(typeof QRCode!=="undefined")new QRCode(qr,{text:new URL(data.url,location.href).href,width:210,height:210,colorDark:"#102b24",colorLight:"#ffffff"});
+      const a=document.createElement("a");a.href=data.url;a.target="_blank";a.rel="noopener";a.textContent="Открыть ученическую ссылку";box.append(a);
+      const pins=document.createElement("button");pins.type="button";pins.className="secondary-btn";pins.textContent="Подготовить и показать PIN-коды";pins.addEventListener("click",()=>showFrontTestPins(Number(data.session_id)));box.append(pins);
+      const qrBtn=document.createElement("button");qrBtn.type="button";qrBtn.className="secondary-btn";qrBtn.textContent="Показать QR-код";qrBtn.addEventListener("click",()=>showFrontTestQr(data.token));box.append(qrBtn);
+    }catch(e){alert("Не удалось создать фронтальное тестирование. Проверьте, выполнена ли миграция БД.");}
+    finally{if(button)button.disabled=false;}
+  });
+  byId("openFrontTestFolder").addEventListener("click",async()=>{
+    byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=false;
+    savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)});
+    await loadFrontTestFolder();scrollToContentStart(byId("frontTestFolder"));
+  });
+  byId("backFromFrontTestFolder").addEventListener("click",()=>{byId("frontTestFolder").hidden=true;setDiagnosticsFolderView(true);});
+  byId("backFromFrontTestDetail").addEventListener("click",()=>{byId("frontTestDetail").hidden=true;byId("frontTestSessions").hidden=false;});
+
   byId("openDiagnosticsSociometryFolder").addEventListener("click",async () => {
     await loadSociometryFolder();
     setDiagnosticsMethodFolderView(true);
@@ -3397,6 +3540,8 @@
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
+    byId("frontTestCreateScreen").hidden=true;
+    byId("frontTestFolder").hidden=true;
     byId("sociometryClass").value="";
     byId("sociometryFolder").hidden=true;
     byId("sociometryResults").hidden=true;
@@ -3423,6 +3568,7 @@
     byId("sociometryStatus").hidden=opened;
     byId("diagnosticsClassFolder").hidden=!opened;
     byId("sociometryFolder").hidden=true;
+    byId("frontTestFolder").hidden=true;
     byId("sociometryResults").hidden=true;
     root.open=true;
     if (opened) {
