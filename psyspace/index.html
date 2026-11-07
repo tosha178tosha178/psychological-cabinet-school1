@@ -3428,7 +3428,14 @@
           <form id="frontTestCreateForm" class="form-grid">
             <div class="form-field"><label for="frontTestCreateClass">Класс</label><select id="frontTestCreateClass" class="field" required><option value="">Выберите класс</option></select></div>
             <div class="form-field"><label for="frontTestTitle">Название комплекса</label><input id="frontTestTitle" class="field" maxlength="150" value="Фронтальное тестирование"></div>
-            <div class="form-field"><label>Подключаемые методики</label><label class="choice"><input type="checkbox" name="frontTestMethod" value="sociometry" checked> Социометрия</label><small class="muted">Дополнительные методики доступны для отдельного запуска из каталога. Комплексный запуск пока поддерживает социометрию.</small></div>
+            <div class="form-field">
+              <label>Как подключить методики</label>
+              <label class="choice"><input type="radio" name="frontTestMethodSource" value="configured" checked> Использовать сохранённую настройку</label>
+              <div id="frontTestConfiguredSummary" class="mini-list" aria-live="polite"></div>
+              <label class="choice"><input type="radio" name="frontTestMethodSource" value="custom"> Собрать свой набор для этого запуска</label>
+              <div id="frontTestCustomMethods" class="mini-list" hidden></div>
+              <small class="muted">Самостоятельный набор действует только для этого тестирования и не изменяет сохранённую настройку. Методики будут проходиться последовательно по одной ссылке и PIN-коду.</small>
+            </div>
             <div class="form-field"><button class="primary-btn" type="submit">Создать фронтальное тестирование</button></div>
           </form>
           <div id="frontTestCreated" class="mini-list" aria-live="polite"></div>
@@ -3992,8 +3999,35 @@
   let frontTestSessionCache=[];
   let frontTestDetailCache=null;
   let psyspaceSociometryInsightReturnContext=null;
+  function renderFrontTestCreateChoices(){
+    psyspaceFrontMethodSetupRead();
+    const options=psyspaceFrontMethodSetupOptions();
+    const configured=psyspaceFrontMethodSetupKeys.filter(key=>options.some(item=>item[0]===key));
+    const configuredRadio=document.querySelector('input[name="frontTestMethodSource"][value="configured"]');
+    const customRadio=document.querySelector('input[name="frontTestMethodSource"][value="custom"]');
+    const summary=byId("frontTestConfiguredSummary"),custom=byId("frontTestCustomMethods");
+    configuredRadio.disabled=!configured.length;
+    configuredRadio.checked=!!configured.length;
+    customRadio.checked=!configured.length;
+    summary.replaceChildren();
+    if(configured.length){
+      const list=document.createElement("ol");list.style.cssText="margin:4px 0 8px;padding-left:22px";
+      configured.forEach(key=>{const li=document.createElement("li");li.textContent=psyspaceMethodTitle(key);list.append(li);});
+      summary.append(list);
+    }else{
+      const note=document.createElement("p");note.className="data-status";note.textContent="Сохранённая настройка пока не содержит доступных методик. Выберите самостоятельный набор или сначала заполните настройку в каталоге.";summary.append(note);
+    }
+    custom.replaceChildren();
+    options.forEach(([key,title])=>{
+      const label=document.createElement("label");label.className="choice";
+      const input=document.createElement("input");input.type="checkbox";input.name="frontTestMethod";input.value=key;
+      input.checked=configured.length?configured.includes(key):key==="sociometry";
+      const caption=document.createElement("span");caption.textContent=title;label.append(input,caption);custom.append(label);
+    });
+    custom.hidden=!customRadio.checked;
+  }
   async function openFrontTestCreateScreen(){
-    if(!hasPermission("diagnostics.manage")||!psyspaceMethodIsVisible("sociometry"))return;
+    if(!hasPermission("diagnostics.manage")||!psyspaceFrontMethodSetupOptions().length)return;
     await loadSociometryClasses();
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=true;
@@ -4003,6 +4037,7 @@
     const select=byId("frontTestCreateClass");
     select.replaceChildren(new Option("Выберите класс",""));
     psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
+    renderFrontTestCreateChoices();
     savePsyspaceRoute({page:"diagnostics",view:"front-test-create"});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Фронтальное тестирование"}]);
     scrollToPageTop();
@@ -4137,9 +4172,15 @@
   byId("frontMethodPickerCancel").addEventListener("click",closeFrontMethodPicker);
   byId("openFrontTestCreate").addEventListener("click",()=>openFrontTestCreateScreen());
   byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
+  document.querySelectorAll('input[name="frontTestMethodSource"]').forEach(input=>input.addEventListener("change",()=>{
+    byId("frontTestCustomMethods").hidden=input.value!=="custom";
+  }));
   byId("frontTestCreateForm").addEventListener("submit",async event=>{
     event.preventDefault();const classId=Number(byId("frontTestCreateClass").value);
-    const methods=Array.from(document.querySelectorAll('input[name="frontTestMethod"]:checked')).map(x=>x.value);
+    const source=document.querySelector('input[name="frontTestMethodSource"]:checked')?.value||"configured";
+    const methods=source==="configured"
+      ?psyspaceFrontMethodSetupKeys.filter(key=>psyspaceFrontMethodSetupOptions().some(item=>item[0]===key))
+      :Array.from(document.querySelectorAll('input[name="frontTestMethod"]:checked')).map(x=>x.value);
     if(!classId||!methods.length){alert("Выберите класс и хотя бы одну методику.");return;}
     const button=event.submitter;if(button)button.disabled=true;
     try{
