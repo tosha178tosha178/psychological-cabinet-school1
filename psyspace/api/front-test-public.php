@@ -332,6 +332,7 @@ try {
         $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
         $existing->execute(['sid'=>$childId,'student'=>$studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
+        try { $progressSaveGuard = true; } catch (Throwable $ignored) {}
         $score = round($sum / count($clean),3);
         $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
         $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
