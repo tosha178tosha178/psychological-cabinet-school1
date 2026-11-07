@@ -1163,6 +1163,25 @@
       .module-arrow,.class-card-arrow { transition:none; }
       .module:hover .module-arrow,.class-card:hover .class-card-arrow { transform:none; }
     }
+    /* Компактная кнопка перехода между началом текущей папки и низом страницы. */
+    .page-scroll-toggle {
+      position:fixed; z-index:35; right:18px; bottom:calc(20px + env(safe-area-inset-bottom));
+      width:42px; height:42px; display:grid; place-items:center;
+      border:1px solid #a9d9b8; border-radius:50%;
+      color:#176f43; background:linear-gradient(145deg,#f4fff6,#d9f1e0);
+      box-shadow:0 5px 18px rgba(25,91,51,.2),0 1px 4px rgba(25,91,51,.12);
+      font-size:23px; font-weight:800; line-height:1;
+      transition:opacity .18s,transform .18s,background .18s;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .page-scroll-toggle:hover { transform:translateY(-2px); background:linear-gradient(145deg,#e5f8eb,#c9ebd4); }
+    .page-scroll-toggle:active { transform:scale(.94); }
+    .page-scroll-toggle:focus-visible { outline:3px solid #a9d9b8; outline-offset:3px; }
+    .page-scroll-toggle[hidden] { display:none !important; }
+    @media(max-width:760px) {
+      .page-scroll-toggle { right:12px; bottom:calc(16px + env(safe-area-inset-bottom)); width:39px; height:39px; font-size:21px; }
+    }
+    @media(prefers-reduced-motion:reduce) { .page-scroll-toggle { transition:none; } }
 </style>
 </head>
 <body class="auth-pending">
@@ -1553,6 +1572,7 @@
     </div>
   </main>
 </div>
+<button type="button" id="pageScrollToggle" class="page-scroll-toggle" hidden aria-label="Прокрутить страницу вниз" title="Вниз">↓</button>
 <div id="sociometryQrOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryQrTitle">
   <section class="qr-dialog">
     <div class="qr-dialog-head">
@@ -1764,14 +1784,56 @@
     return data;
   }
 
+  let psyspaceFolderScrollTarget=null;
+  let psyspaceScrollFrame=0;
+  const pageScrollToggle=byId("pageScrollToggle");
+  function updatePageScrollToggle() {
+    if(!pageScrollToggle)return;
+    const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    const canScroll=maxScroll>100;
+    const atBottom=window.scrollY>=maxScroll-70;
+    pageScrollToggle.hidden=!canScroll;
+    pageScrollToggle.dataset.direction=atBottom?"up":"down";
+    pageScrollToggle.textContent=atBottom?"↑":"↓";
+    pageScrollToggle.setAttribute("aria-label",atBottom?"Вернуться к началу текущей папки":"Прокрутить страницу вниз");
+    pageScrollToggle.title=atBottom?"К началу папки":"Вниз страницы";
+  }
+  function schedulePageScrollToggleUpdate() {
+    if(psyspaceScrollFrame)return;
+    psyspaceScrollFrame=window.requestAnimationFrame(()=>{psyspaceScrollFrame=0;updatePageScrollToggle();});
+  }
+  if(pageScrollToggle){
+    pageScrollToggle.addEventListener("click",()=>{
+      const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+      if(pageScrollToggle.dataset.direction==="up"){
+        let top=0;
+        if(psyspaceFolderScrollTarget?.isConnected){
+          const topbar=document.querySelector(".topbar");
+          const offset=(topbar?topbar.getBoundingClientRect().height:0)+12;
+          top=Math.max(0,window.scrollY+psyspaceFolderScrollTarget.getBoundingClientRect().top-offset);
+        }
+        window.scrollTo({top,left:0,behavior:"smooth"});
+      }else{
+        window.scrollTo({top:maxScroll,left:0,behavior:"smooth"});
+      }
+    });
+    window.addEventListener("scroll",schedulePageScrollToggleUpdate,{passive:true});
+    window.addEventListener("resize",schedulePageScrollToggleUpdate);
+    const scrollContentObserver=new MutationObserver(schedulePageScrollToggleUpdate);
+    scrollContentObserver.observe(document.querySelector(".main"),{childList:true,subtree:true});
+    schedulePageScrollToggleUpdate();
+  }
+
   function scrollToContentStart(target) {
     if (!target) return;
+    psyspaceFolderScrollTarget=target;
     window.requestAnimationFrame(() => {
       if (!target.isConnected || target.getClientRects().length === 0) return;
       const topbar=document.querySelector(".topbar");
       const offset=(topbar ? topbar.getBoundingClientRect().height : 0)+12;
       const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
       window.scrollTo({top, left:0, behavior:"smooth"});
+      schedulePageScrollToggleUpdate();
     });
   }
 
@@ -1793,7 +1855,9 @@
     byId("sidebar").classList.remove("open");
     byId("sidebarBackdrop").classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
+    psyspaceFolderScrollTarget=null;
     window.scrollTo({top:0, behavior:"smooth"});
+    schedulePageScrollToggleUpdate();
     if (name === "class-list" || (name === "students" && isClassTeacher())) loadClasses();
     if (name === "student-support") loadStudentSupportFolders();
     if (name === "student-cards") loadStudentCards();
