@@ -8,9 +8,15 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
-    $profileStmt = $pdo->prepare('SELECT bio, avatar_path FROM users WHERE id = :id LIMIT 1');
-    $profileStmt->execute(['id' => (int)$user['id']]);
-    $profile = $profileStmt->fetch() ?: [];
+    $profile = [];
+    try {
+        $profileStmt = $pdo->prepare('SELECT bio, avatar_path FROM users WHERE id = :id LIMIT 1');
+        $profileStmt->execute(['id' => (int)$user['id']]);
+        $profile = $profileStmt->fetch() ?: [];
+    } catch (PDOException $profileError) {
+        // До применения миграции профильные поля могут отсутствовать; вход в кабинет должен продолжать работать.
+        error_log('[PsySpace] Profile fields are not available yet: ' . $profileError->getMessage());
+    }
 
     if (empty($_SESSION['psyspace_csrf'])) {
         $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
