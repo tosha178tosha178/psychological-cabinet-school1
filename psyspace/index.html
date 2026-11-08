@@ -3271,7 +3271,15 @@
       .global-search-caption{padding:8px 9px 5px}
       .global-search-result{padding:10px 8px;gap:8px}
     }
-</style>
+
+    .settings-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+    .settings-category-grid .module{min-height:142px}
+    .settings-screen{min-width:0}
+    .settings-screen>.admin-panel{margin-bottom:14px}
+    .settings-screen .page-intro{margin-bottom:15px}
+    .settings-employee-access{max-width:760px}
+    @media(max-width:760px){.settings-category-grid{grid-template-columns:1fr}.settings-category-grid .module{min-height:112px}}
+  </style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -3823,37 +3831,61 @@
         </div>
       </section>
       <section class="page-view" id="page-settings">
-        <div class="page-intro"><h2>Настройки кабинета</h2><p>Управление учётными записями, индивидуальными разрешениями и назначениями классов. Раздел доступен только администратору.</p></div>
-        <div id="adminAccessStatus" class="data-status">Загрузка административных данных…</div>
-        <div class="admin-layout">
-          <div class="admin-panel"><h3>Разрешения сотрудника</h3><p>Выберите сотрудника, затем отметьте необходимые действия и классы. Для добавления, редактирования, архивирования, контактов, сопровождения и импорта сначала включите базовые права просмотра классов и учащихся. Управление контактами требует просмотра контактов; управление сопровождением — просмотра сопровождения.</p>
-            <div class="form-field"><label for="adminUserSelect">Учётная запись</label><select id="adminUserSelect" class="admin-select"></select></div>
-            <h3>Функциональные разрешения</h3><div id="adminPermissionChecks" class="check-grid"></div>
-            <h3 style="margin-top:16px">Доступные классы</h3><div id="adminClassChecks" class="check-grid"></div>
-            <div class="admin-actions"><button class="primary-btn" id="saveAccessButton" type="button">Сохранить права</button><button class="secondary-btn" id="toggleUserButton" type="button" hidden></button></div>
-          </div>
-          <div>
-            <div class="admin-panel"><h3>Создать учётную запись</h3><p>Создавайте отдельную запись для каждого уполномоченного сотрудника. Пароль — не менее 14 символов.</p>
-              <form id="createUserForm">
-                <div class="form-field"><label for="newUserName">ФИО сотрудника</label><input id="newUserName" maxlength="200" required></div>
-                <div class="form-field"><label for="newUserLogin">Логин</label><input id="newUserLogin" maxlength="100" pattern="[A-Za-z0-9._-]{3,100}" required></div>
-                <div class="form-field"><label for="newUserRole">Роль</label><select id="newUserRole"><option value="psychologist">Психолог</option><option value="assistant">Ассистент</option><option value="class_teacher">Классный руководитель</option></select></div>
-                <div class="form-field" id="newUserClassField" hidden><label for="newUserClass">Назначенный класс</label><select id="newUserClass" disabled><option value="">Выберите один класс</option></select></div>
-                <div class="form-field"><label for="newUserPassword">Временный пароль</label><input id="newUserPassword" type="password" minlength="14" maxlength="4096" required autocomplete="new-password"></div>
-                <button class="primary-btn" type="submit">Создать сотрудника</button>
-              </form>
-            </div>
-            <div class="admin-panel"><h3>Классы и учебный год</h3><p>Добавляйте классы, открывайте или закрывайте их для работы. Класс с активными учащимися нельзя архивировать.</p>
-              <form id="createClassForm" class="inline-form">
-                <div class="form-field"><label for="newClassName">Название класса</label><input id="newClassName" maxlength="50" placeholder="5А" required></div>
-                <div class="form-field"><label for="newClassYear">Учебный год</label><input id="newClassYear" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" value="2026-2027" required></div>
-                <button class="secondary-btn" type="submit">Добавить класс</button>
-              </form>
-              <div id="adminClassList" class="mini-list"></div>
-            </div>
-                        <div class="admin-panel"><h3>Журнал действий</h3><p>Последние операции в кабинете. Содержимое карточек учащихся и контакты в журнал не записываются.</p><div id="auditList" class="mini-list"></div></div>
+        <div id="settingsCatalogScreen">
+          <div class="page-intro"><h2>Настройки кабинета</h2><p>Выберите направление, которое хотите настроить. Каждый подраздел открывается на отдельном экране.</p></div>
+          <div id="adminAccessStatus" class="data-status">Загрузка административных данных…</div>
+          <div class="modules settings-category-grid">
+            <button type="button" class="module" data-settings-section="employees"><div class="module-top"><span class="module-icon">♙</span><span class="module-arrow">↗</span></div><h3>Сотрудники и учётные записи</h3><p>Создание учётных записей, просмотр сотрудников и управление их доступом к кабинету.</p></button>
+            <button type="button" class="module" data-settings-section="permissions"><div class="module-top"><span class="module-icon">◈</span><span class="module-arrow">↗</span></div><h3>Права доступа</h3><p>Настройка разрешённых действий и классов для каждого сотрудника.</p></button>
+            <button type="button" class="module" data-settings-section="classes"><div class="module-top"><span class="module-icon">▦</span><span class="module-arrow">↗</span></div><h3>Классы и учебный год</h3><p>Добавление классов, открытие и закрытие учебных групп.</p></button>
+            <button type="button" class="module" data-settings-section="audit"><div class="module-top"><span class="module-icon">▤</span><span class="module-arrow">↗</span></div><h3>Журнал действий</h3><p>История операций в кабинете и контроль активности.</p></button>
           </div>
         </div>
+
+        <section class="settings-screen" id="settingsScreenEmployees" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
+          <div class="page-intro"><h2>Сотрудники и учётные записи</h2><p>Создавайте учётные записи для сотрудников и управляйте их активностью.</p></div>
+          <div class="admin-panel settings-employee-access"><h3>Выберите сотрудника</h3><p>Выбранная учётная запись используется также при настройке прав доступа.</p><div class="form-field"><label for="adminUserSelect">Учётная запись</label><select id="adminUserSelect" class="admin-select"></select></div><div class="admin-actions"><button class="secondary-btn" id="toggleUserButton" type="button" hidden></button></div></div>
+          <div class="admin-panel"><h3>Создать учётную запись</h3><p>Создавайте отдельную запись для каждого уполномоченного сотрудника. Пароль — не менее 14 символов.</p>
+            <form id="createUserForm">
+              <div class="form-field"><label for="newUserName">ФИО сотрудника</label><input id="newUserName" maxlength="200" required></div>
+              <div class="form-field"><label for="newUserLogin">Логин</label><input id="newUserLogin" maxlength="100" pattern="[A-Za-z0-9._-]{3,100}" required></div>
+              <div class="form-field"><label for="newUserRole">Роль</label><select id="newUserRole"><option value="psychologist">Психолог</option><option value="assistant">Ассистент</option><option value="class_teacher">Классный руководитель</option></select></div>
+              <div class="form-field" id="newUserClassField" hidden><label for="newUserClass">Назначенный класс</label><select id="newUserClass" disabled><option value="">Выберите один класс</option></select></div>
+              <div class="form-field"><label for="newUserPassword">Временный пароль</label><input id="newUserPassword" type="password" minlength="14" maxlength="4096" required autocomplete="new-password"></div>
+              <button class="primary-btn" type="submit">Создать сотрудника</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="settings-screen" id="settingsScreenPermissions" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
+          <div class="page-intro"><h2>Права доступа</h2><p>Настройте, какие действия сотрудник может выполнять и к каким классам получать доступ. Сначала выберите сотрудника в подразделе «Сотрудники и учётные записи».</p></div>
+          <div class="admin-panel"><h3>Функциональные разрешения</h3><p>Для добавления, редактирования, архивирования, контактов, сопровождения и импорта сначала включите базовые права просмотра классов и учащихся. Управление контактами требует просмотра контактов; управление сопровождением — просмотра сопровождения.</p>
+            <div id="adminPermissionChecks" class="check-grid"></div>
+            <h3 style="margin-top:16px">Доступные классы</h3><div id="adminClassChecks" class="check-grid"></div>
+            <div class="admin-actions"><button class="primary-btn" id="saveAccessButton" type="button">Сохранить права</button></div>
+          </div>
+        </section>
+
+        <section class="settings-screen" id="settingsScreenClasses" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
+          <div class="page-intro"><h2>Классы и учебный год</h2><p>Добавляйте классы, открывайте или закрывайте их для работы. Класс с активными учащимися нельзя архивировать.</p></div>
+          <div class="admin-panel">
+            <form id="createClassForm" class="inline-form">
+              <div class="form-field"><label for="newClassName">Название класса</label><input id="newClassName" maxlength="50" placeholder="5А" required></div>
+              <div class="form-field"><label for="newClassYear">Учебный год</label><input id="newClassYear" maxlength="9" pattern="[0-9]{4}-[0-9]{4}" value="2026-2027" required></div>
+              <button class="secondary-btn" type="submit">Добавить класс</button>
+            </form>
+            <div id="adminClassList" class="mini-list"></div>
+          </div>
+        </section>
+
+        <section class="settings-screen" id="settingsScreenAudit" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
+          <div class="page-intro"><h2>Журнал действий</h2><p>Последние операции в кабинете. Содержимое карточек учащихся и контакты в журнал не записываются.</p></div>
+          <div class="admin-panel"><div id="auditList" class="mini-list"></div></div>
+        </section>
       </section>
 
       <div class="footer"><span>Психологический кабинет <span style="white-space:nowrap">МБОУ «СОШ № 1»</span></span><span>Рабочая версия интерфейса · 2026</span></div>
@@ -3977,6 +4009,7 @@
       return;
     }
     showPage(allowed);
+    if(allowed==="settings"&&route.view==="settings-section"&&["employees","permissions","classes","audit"].includes(route.section)){openSettingsSection(route.section,false);return;}
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
       if(route.view==="sociometry"){openDiagnosticsCatalog();openDiagnosticsSociometry();return;}
@@ -6023,6 +6056,26 @@
     "diagnostics.manage":"Управление психодиагностикой",
     "audit.view":"Просмотр журнала действий"
   };
+
+  const settingsSectionTitles={employees:"Сотрудники и учётные записи",permissions:"Права доступа",classes:"Классы и учебный год",audit:"Журнал действий"};
+  function openSettingsSection(section,persist=true){
+    if(!settingsSectionTitles[section]||psyspaceCurrentUser?.role!=="admin")return;
+    byId("settingsCatalogScreen").hidden=true;
+    Object.keys(settingsSectionTitles).forEach(key=>{byId("settingsScreen"+key[0].toUpperCase()+key.slice(1)).hidden=key!==section;});
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection(false)},{label:settingsSectionTitles[section]}]);
+    if(persist)savePsyspaceRoute({page:"settings",view:"settings-section",section,classId:null});
+    scrollToPageTop();
+    if(section==="audit")loadAudit("auditList");
+  }
+  function closeSettingsSection(persist=true){
+    Object.keys(settingsSectionTitles).forEach(key=>{byId("settingsScreen"+key[0].toUpperCase()+key.slice(1)).hidden=true;});
+    byId("settingsCatalogScreen").hidden=false;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета"}]);
+    if(persist)savePsyspaceRoute({page:"settings",view:"main",classId:null});
+    scrollToPageTop();
+  }
+  document.querySelectorAll("[data-settings-section]").forEach(button=>button.addEventListener("click",()=>openSettingsSection(button.dataset.settingsSection)));
+  document.querySelectorAll("[data-settings-back]").forEach(button=>button.addEventListener("click",()=>closeSettingsSection()));
 
   async function loadAdminPanel() {
     if (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin") return;
@@ -9055,4 +9108,3 @@ renderExtraMethodCategories();
 activatePsyspaceHistoryGuard();
   initializePsyspaceAuth();
 </script>
-
