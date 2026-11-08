@@ -19,6 +19,8 @@ try {
             'id' => (int)$user['id'],
             'login' => (string)$user['login'],
             'full_name' => (string)$user['full_name'],
+            'bio' => (string)($user['bio'] ?? ''),
+            'avatar_url' => !empty($user['avatar_path']) ? (string)$user['avatar_path'] : null,
             'role' => (string)$user['role'],
         ],
         'csrf_token' => $_SESSION['psyspace_csrf'],
