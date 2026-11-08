@@ -27,6 +27,20 @@ function sociometry_decrypt_pin(string $encoded,string $secret): string {
  return $pin;
 }
 
+function sociometry_data_fingerprint(PDO $pdo,int $sessionId,int $classId): array {
+ $sessionStmt=$pdo->prepare('SELECT status FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
+ $sessionStmt->execute(['id'=>$sessionId,'class_id'=>$classId]);
+ $status=(string)($sessionStmt->fetchColumn()?:'missing');
+ $responsesStmt=$pdo->prepare('SELECT r.id,r.student_id,r.submitted_at,s.display_name FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY r.id');
+ $responsesStmt->execute(['id'=>$sessionId]);$responses=$responsesStmt->fetchAll(PDO::FETCH_ASSOC);
+ $choicesStmt=$pdo->prepare('SELECT ch.response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.response_id,ch.question_code,ch.chosen_student_id');
+ $choicesStmt->execute(['id'=>$sessionId]);$choices=$choicesStmt->fetchAll(PDO::FETCH_ASSOC);
+ $rosterStmt=$pdo->prepare('SELECT s.id,s.display_name,s.gender FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.id');
+ $rosterStmt->execute(['class_id'=>$classId]);$roster=$rosterStmt->fetchAll(PDO::FETCH_ASSOC);
+ $payload=json_encode(['status'=>$status,'responses'=>$responses,'choices'=>$choices,'roster'=>$roster],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+ return ['fingerprint'=>hash('sha256',$payload),'response_count'=>count($responses),'status'=>$status];
+}
+
 $method=$_SERVER['REQUEST_METHOD']??'';
 if(!in_array($method,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PATCH');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
 if($method!=='GET')psyspace_check_same_origin();
@@ -54,17 +68,15 @@ try{
    $sessionStmt=$pdo->prepare('SELECT id,status FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$waitSession=$sessionStmt->fetch();
    if(!$waitSession)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $knownFingerprint=trim((string)($_GET['known_fingerprint']??''));
    $knownCount=max(0,(int)($_GET['known_count']??0));
-   $countStmt=$pdo->prepare('SELECT COUNT(*) FROM sociometry_responses WHERE session_id=:id');
-   $deadline=microtime(true)+20;$currentCount=0;
+   $deadline=microtime(true)+20;$snapshot=sociometry_data_fingerprint($pdo,(int)$sessionId,(int)$classId);
    do{
-    $countStmt->execute(['id'=>(int)$sessionId]);$currentCount=(int)$countStmt->fetchColumn();
-    if($currentCount!==$knownCount||$waitSession['status']!=='open')break;
-    usleep(700000);
-    $statusStmt=$pdo->prepare('SELECT status FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
-    $statusStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$waitSession['status']=(string)$statusStmt->fetchColumn();
+    if($knownFingerprint!=='' ? !hash_equals($knownFingerprint,$snapshot['fingerprint']) : $snapshot['response_count']!==$knownCount)break;
+    usleep(900000);
+    $snapshot=sociometry_data_fingerprint($pdo,(int)$sessionId,(int)$classId);
    }while(microtime(true)<$deadline);
-   psyspace_json(['ok'=>true,'changed'=>$currentCount!==$knownCount,'response_count'=>$currentCount,'status'=>$waitSession['status']]);
+   psyspace_json(['ok'=>true,'changed'=>$knownFingerprint!=='' ? !hash_equals($knownFingerprint,$snapshot['fingerprint']) : $snapshot['response_count']!==$knownCount,'response_count'=>$snapshot['response_count'],'fingerprint'=>$snapshot['fingerprint'],'status'=>$snapshot['status']]);
   }
   $readAction=(string)($_GET['action']??'');
   // Счётчики прохождения — безопасные read-only данные; PIN-коды и
@@ -116,7 +128,8 @@ try{
    $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id');
    $count->execute(['class_id'=>(int)$classId]);
    psyspace_audit($pdo,$user,'sociometry.results.view','sociometry_session',(int)$sessionId);
-   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows]);
+   $dataSnapshot=sociometry_data_fingerprint($pdo,(int)$sessionId,(int)$classId);
+   psyspace_json(['ok'=>true,'session'=>$session,'students_total'=>(int)$count->fetchColumn(),'class_students'=>$classStudents,'summary'=>$summary,'responses'=>$rows,'data_fingerprint'=>$dataSnapshot['fingerprint']]);
   }
   // Классный руководитель видит активные и завершённые тестирования.
   // Публичные токены не выдаются без diagnostics.manage.
