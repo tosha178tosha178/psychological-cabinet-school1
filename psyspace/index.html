@@ -8393,11 +8393,13 @@ function setDiagnosticsMethodFolderView(opened) {
       const positiveDegree=new Map(students.map(st=>[st.id,mutualAdj.get(st.id)?.size||0]));
       const knownInGroups=new Set(mutualGroups.flat());
       const ungroupedStudents=students.filter(st=>!knownInGroups.has(st.id));
+      // Основной цвет узла повторяет взаимоисключающие категории раздела
+      // «Социометрический статус учащихся». Отрицательные выборы отображаются
+      // отдельно пунктирным красным кольцом ниже и не меняют базовый статус.
       const statusInfo=st=>{
         const p=positiveTotal(st.id);
         if(p>posMean+posSd&&p>posMean)return {label:"Звёзды",color:"#23865d"};
         if(p>posMean)return {label:"Предпочитаемые",color:"#4388c7"};
-        if(p>0&&statusFor(st).className==="low")return {label:"Низкая частота положительных выборов",color:"#d9534f"};
         if(p>0)return {label:"Принятые",color:"#d5a02b"};
         return {label:"Нет полученных положительных выборов",color:"#929b96"};
       };
