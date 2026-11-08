@@ -663,7 +663,7 @@
     .socio-sociogram-overlay.is-portrait-warning .socio-sociogram-dialog{display:none}
     .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-legends,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-legend-scroll,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:auto;border:0;border-radius:0;touch-action:none}
@@ -8144,7 +8144,7 @@ function setDiagnosticsMethodFolderView(opened) {
         return m.value>=(m.label==="Положительная направленность"?60:m.label==="Взаимность симпатий"?40:m.label==="Социальная включённость"?80:70)?{label:"Выраженный показатель",tone:"high"}:m.value>=(m.label==="Положительная направленность"?45:m.label==="Взаимность симпатий"?25:m.label==="Социальная включённость"?60:40)?{label:"Умеренный показатель",tone:"low"}:{label:"Низкий показатель",tone:"none"};
       };
 
-      const climatePanel=section("Климат класса и микрогруппы","Показатели помогают увидеть общую структуру взаимодействия и распределение взаимных положительных связей. Это описательные ориентиры, а не диагностические нормы.");
+      const climatePanel=section("Показатели климата и структура микрогрупп","Показатели помогают увидеть общую структуру взаимодействия и распределение взаимных положительных связей. Это описательные ориентиры, а не диагностические нормы.");
       const climateMetricGrid=document.createElement("div");climateMetricGrid.className="socio-climate-metrics";
       climateMetrics.forEach(item=>{
         const band=climateBand(item);
@@ -8165,7 +8165,7 @@ function setDiagnosticsMethodFolderView(opened) {
       const climateSummary=document.createElement("div");climateSummary.className="socio-climate-summary";
       [
         {value:mutualGroups.length,label:"микрогрупп"},
-        {value:largestComponent,label:"учащихся в крупнейшей связной группе"},
+        {value:mutualGroups[0]?.length||0,label:"учащихся в крупнейшей микрогруппе"},
         {value:groupedStudentCount,label:"учащихся в микрогруппах"},
         {value:students.length-groupedStudentCount,label:"учащихся вне взаимных микрогрупп"}
       ].forEach(item=>{
@@ -8211,7 +8211,7 @@ function setDiagnosticsMethodFolderView(opened) {
       const climateNote=addText(climatePanel,"p","Показатели рассчитываются по текущим ответам. При незавершённом тестировании состав микрогрупп и индексы могут измениться после поступления новых ответов. Для профессионального вывода сопоставляйте данные с наблюдением и беседой.","socio-climate-note");
       wrap.append(climatePanel);
 
-      const sociogramPanel=section("Климат класса и микрогруппы","Единая схема взаимных отношений всего класса. Каждый учащийся показан один раз; микрогруппы образованы по взаимным положительным выборам.");
+      const sociogramPanel=section("Интерактивная социограмма","Единая схема взаимных отношений класса: состав микрогрупп, взаимные положительные и отрицательные связи, пол и социометрический статус каждого учащегося.");
       const legendWrap=document.createElement("div");legendWrap.className="socio-sociogram-legends";
       const genderLegend=document.createElement("div");genderLegend.className="socio-sociogram-legend-row";
       addText(genderLegend,"strong","Пол учащихся:","socio-sociogram-legend-title");
