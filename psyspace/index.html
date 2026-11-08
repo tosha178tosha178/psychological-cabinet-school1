@@ -7662,29 +7662,30 @@ function setDiagnosticsMethodFolderView(opened) {
   let psyspaceSociometryAnalysisOpenFolder="";
   let psyspaceSociometryChangeWatchController=null;
   let psyspaceSociometryChangeWatchKey="";
-  function startSociometryChangeWatch(kind,classId,sessionId,knownCount){
+  function startSociometryChangeWatch(kind,classId,sessionId,knownFingerprint){
     const key=kind+":"+Number(classId)+":"+Number(sessionId);
     if(psyspaceSociometryChangeWatchController)psyspaceSociometryChangeWatchController.abort();
     psyspaceSociometryChangeWatchController=null;
     psyspaceSociometryChangeWatchKey=key;
     const controller=new AbortController();psyspaceSociometryChangeWatchController=controller;
-    let lastCount=Math.max(0,Number(knownCount)||0);
+    let lastFingerprint=String(knownFingerprint||"");
     const watch=async()=>{
       while(!controller.signal.aborted&&psyspaceSociometryChangeWatchKey===key){
         const current=psyspaceCurrentSociometryInsight,screen=byId("sociometryInsightScreen");
         if(!screen||screen.hidden||!current||current.kind!==kind||Number(current.classId)!==Number(classId)||Number(current.sessionId)!==Number(sessionId))break;
         try{
-          const url="api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId)+"&action=wait_for_response&known_count="+encodeURIComponent(lastCount);
+          const url="api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId)+"&action=wait_for_response&known_fingerprint="+encodeURIComponent(lastFingerprint);
           const response=await fetch(url,{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});
           const data=await response.json();
           if(!response.ok||!data.ok)break;
-          lastCount=Number(data.response_count)||0;
+          lastFingerprint=String(data.fingerprint||lastFingerprint);
           if(data.changed){
             if(kind==="results")await loadSociometryResults(classId,sessionId,false,psyspaceSociometryResultsOpenPath.slice());
             else await loadSociometryAnalysis(classId,sessionId,false,psyspaceSociometryAnalysisOpenFolder);
             return;
           }
-          if(data.status!=="open")break;
+          // Наблюдение продолжается и после закрытия сессии: администратор
+          // может исправить или удалить ответы уже после завершения тестирования.
         }catch(error){
           if(error?.name!=="AbortError")console.warn("Не удалось дождаться нового ответа социометрии:",error);
           break;
@@ -7907,7 +7908,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.getAttribute("aria-label")==="Открыть раздел: "+title);
         if(card)card.click();
       });
-      startSociometryChangeWatch("results",classId,sessionId,responses.length);
+      startSociometryChangeWatch("results",classId,sessionId,data.data_fingerprint||"");
     } catch(error) {
       target.replaceChildren();
       const message=document.createElement("p");message.className="data-status";
@@ -9106,7 +9107,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolderTitle);
         if(card)card.click();
       }
-      startSociometryChangeWatch("analysis",classId,sessionId,responses.length);
+      startSociometryChangeWatch("analysis",classId,sessionId,data.data_fingerprint||"");
     }catch(error){
       console.error("Ошибка построения социометрического анализа:",error);
       target.replaceChildren();
