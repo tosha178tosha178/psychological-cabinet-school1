@@ -504,6 +504,9 @@
     .socio-analysis th{color:var(--muted);font-weight:700;background:#f7faf7}
     .socio-analysis td.num{text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
     .socio-analysis .socio-callout{padding:12px 14px;border-radius:12px;background:#f3f8f4;color:#52665a;font-size:12px;line-height:1.6}
+    .socio-analysis .socio-status-note{position:relative;display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:16px 18px 16px 16px;border:1px solid #cfe3d4;border-left:4px solid #4d9a69;border-radius:14px;background:linear-gradient(115deg,#f4faf5 0%,#edf6ef 100%);color:#496453;font-size:12px;line-height:1.7;box-shadow:0 5px 16px #245c3510}
+    .socio-analysis .socio-status-note::before{content:"ⓘ";display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;margin-top:1px;border:1px solid #c5dfcc;border-radius:9px;background:#fff;color:#398458;font-size:16px;font-weight:800;line-height:1}
+    @media(max-width:600px){.socio-analysis .socio-status-note{gap:10px;padding:13px 14px 13px 12px;font-size:11px;line-height:1.65}.socio-analysis .socio-status-note::before{flex-basis:25px;width:25px;height:25px}}
     .socio-general-report{display:grid;gap:16px;margin-top:18px;color:var(--ink)}
     .socio-report-cover{position:relative;overflow:hidden;padding:25px 27px;border:1px solid #cfe4d4;border-radius:20px;background:radial-gradient(circle at 92% 8%,#d8efdf 0,transparent 31%),linear-gradient(120deg,#f8fcf8,#eaf5ed 62%,#e1f0e5);box-shadow:0 9px 26px #1e5a3510}
     .socio-report-kicker{display:inline-flex;padding:6px 10px;border:1px solid #c8dfce;border-radius:30px;background:#ffffffb8;color:#477557;font-size:10px;font-weight:850;letter-spacing:.09em}
@@ -8295,7 +8298,7 @@ function setDiagnosticsMethodFolderView(opened) {
         card.append(top,desc,list);statusGrid.append(card);
       });
       statusPanel.append(statusGrid);
-      const statusCategoryNote=addText(statusPanel,"div","Категории могут пересекаться: например, учащийся с большим числом положительных выборов может одновременно получить и отрицательный выбор. Поэтому отрицательные выборы показаны отдельной категорией и не отменяют положительный статус. Учащиеся, не прошедшие тестирование, также могут получить входящие выборы; их собственные исходящие выборы неизвестны. Все выводы предварительны и предназначены для конфиденциальной работы психолога.","socio-callout");
+      const statusCategoryNote=addText(statusPanel,"div","Категории могут пересекаться: например, учащийся с большим числом положительных выборов может одновременно получить и отрицательный выбор. Поэтому отрицательные выборы показаны отдельной категорией и не отменяют положительный статус. Учащиеся, не прошедшие тестирование, также могут получить входящие выборы; их собственные исходящие выборы неизвестны. Все выводы предварительны и предназначены для конфиденциальной работы психолога.","socio-callout socio-status-note");
       const folderDefinitions=[
         {icon:"🌿",title:"Общая картина",description:"Развёрнутая психолого-педагогическая справка, оценка ситуации и рекомендации",count:"Оценка · выводы · рекомендации",nodes:[generalPicture]},
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
