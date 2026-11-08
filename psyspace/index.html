@@ -8414,68 +8414,85 @@ function setDiagnosticsMethodFolderView(opened) {
       // Самая слабая микрогруппа определяется по тому же совокупному индексу; сравнение имеет смысл при наличии минимум двух групп.
       let weakestGroupIndex=-1;
       if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
-      const layoutMargin=90,nodeGap=112;
+      // Радиальная композиция: лидер в центре, остальные микрогруппы вокруг,
+      // статусные категории — отдельными компактными островками по внешнему кольцу.
+      const nodeGap=104,nodeRadius=25,groupGap=190,categoryGap=220;
       const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
-        const radius=members.length>1?Math.max(88,(members.length-1)*nodeGap/(Math.PI*2)):0;
+        const radius=members.length>1?Math.max(58,(members.length-1)*nodeGap/(Math.PI*2)):0;
         return {members,radius};
       });
-      const maxGroupRadius=Math.max(88,...groupData.map(group=>group.radius));
-      const groupCellWidth=maxGroupRadius*2+nodeGap*1.6;
-      const groupColumns=Math.min(3,Math.max(1,orderedGroups.length));
-      const groupRows=Math.ceil(orderedGroups.length/groupColumns);
-      const canvasWidth=Math.max(1320,groupColumns*groupCellWidth+(groupColumns+1)*layoutMargin);
-      const groupAreaHeight=groupRows?groupRows*(maxGroupRadius*2+150)+layoutMargin:0;
-      groupData.forEach((group,index)=>{
-        const row=Math.floor(index/groupColumns),column=index%groupColumns;
-        const gx=layoutMargin+column*(groupCellWidth+layoutMargin)+groupCellWidth/2;
-        const gy=layoutMargin+row*(maxGroupRadius*2+150)+maxGroupRadius+35;
+      const placeGroup=(group,cx,cy)=>{
         const count=group.members.length;
         group.members.forEach((st,j)=>{
-          if(count===1){positions.set(st.id,{x:gx,y:gy});return;}
+          if(count===1){positions.set(st.id,{x:cx,y:cy});return;}
           const angle=-Math.PI/2+j*Math.PI*2/count;
-          positions.set(st.id,{x:gx+Math.cos(angle)*group.radius,y:gy+Math.sin(angle)*group.radius});
+          positions.set(st.id,{x:cx+Math.cos(angle)*group.radius,y:cy+Math.sin(angle)*group.radius});
         });
-      });
+      };
+      const leaderGroup=leaderGroupIndex>=0?groupData[leaderGroupIndex]:null;
+      const otherGroups=groupData.map((group,index)=>({group,index})).filter(item=>item.index!==leaderGroupIndex);
+      const leaderRadius=leaderGroup?.radius||nodeRadius;
+      let groupClusterRadius=leaderRadius;
+      placeGroup(leaderGroup||{members:[],radius:0},0,0);
+      if(otherGroups.length){
+        const maxOtherRadius=Math.max(nodeRadius,...otherGroups.map(item=>item.group.radius));
+        const count=otherGroups.length;
+        const ringForSeparation=count>1?(2*maxOtherRadius+groupGap)/(2*Math.sin(Math.PI/count)):0;
+        const groupRingRadius=Math.max(leaderRadius+maxOtherRadius+groupGap,ringForSeparation);
+        otherGroups.forEach((item,index)=>{
+          const angle=-Math.PI/2+index*Math.PI*2/count;
+          const cx=Math.cos(angle)*groupRingRadius,cy=Math.sin(angle)*groupRingRadius;
+          placeGroup(item.group,cx,cy);
+          groupClusterRadius=Math.max(groupClusterRadius,Math.hypot(cx,cy)+item.group.radius);
+        });
+      }
 
-      // Оставшиеся ученики собраны по существующим социометрическим статусам,
-      // но без фоновых зон и подписей: принадлежность уже видна по цвету кружка.
+      // Участники вне микрогрупп располагаются вокруг общего ядра.
+      // Внутри каждой категории — одинаковый шаг между узлами; между категориями
+      // оставлен увеличенный интервал, чтобы статусы визуально не смешивались.
       const statusBuckets=[
         {key:"stars",test:st=>statusInfo(st).label==="Звёзды"},
         {key:"preferred",test:st=>statusInfo(st).label==="Предпочитаемые"},
         {key:"accepted",test:st=>statusInfo(st).label==="Принятые"},
-        {key:"low",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"},
         {key:"isolated",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)===0},
-        {key:"noPositive",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)>0}
-      ].map(category=>({...category,members:ungroupedStudents.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(b.id)-negativeTotal(a.id)||a.name.localeCompare(b.name,"ru"))})).filter(category=>category.members.length);
-      const statusColumns=2,statusNodeColumns=5,statusGapX=112,statusGapY=112;
-      let statusY=groupAreaHeight+layoutMargin;
-      const statusCellWidth=(canvasWidth-layoutMargin*(statusColumns+1))/statusColumns;
-      for(let rowStart=0;rowStart<statusBuckets.length;rowStart+=statusColumns){
-        const rowCategories=statusBuckets.slice(rowStart,rowStart+statusColumns);
-        const rowHeights=rowCategories.map(category=>Math.ceil(category.members.length/statusNodeColumns)*statusGapY+70);
-        const rowHeight=Math.max(...rowHeights);
-        rowCategories.forEach((category,column)=>{
-          const cellX=layoutMargin+column*(statusCellWidth+layoutMargin);
-          const count=category.members.length;
-          const cols=Math.min(statusNodeColumns,Math.max(1,Math.floor((statusCellWidth-70)/statusGapX)));
-          const totalRows=Math.ceil(count/cols);
-          category.members.forEach((st,index)=>{
-            const col=index%cols,row=Math.floor(index/cols);
-            const rowWidth=(Math.min(cols,count-row*cols)-1)*statusGapX;
-            const startX=cellX+(statusCellWidth-rowWidth)/2;
-            positions.set(st.id,{x:startX+col*statusGapX,y:statusY+42+row*statusGapY});
+        {key:"rejected",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"||(positiveTotal(st.id)===0&&negativeTotal(st.id)>0)}
+      ].map(category=>({...category,members:ungroupedStudents.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(a.id)-negativeTotal(b.id)||a.name.localeCompare(b.name,"ru"))})).filter(category=>category.members.length);
+      const statusNodeGap=94,statusColumns=5;
+      const statusBlocks=statusBuckets.map(category=>{
+        const cols=Math.min(statusColumns,category.members.length);
+        const rows=Math.ceil(category.members.length/cols);
+        const width=Math.max(0,(cols-1)*statusNodeGap);
+        const height=Math.max(0,(rows-1)*statusNodeGap);
+        const radius=Math.hypot(width/2,height/2)+nodeRadius;
+        return {...category,cols,rows,width,height,radius};
+      });
+      if(statusBlocks.length){
+        const maxBlockRadius=Math.max(...statusBlocks.map(block=>block.radius));
+        const count=statusBlocks.length;
+        const ringForSeparation=count>1?(2*maxBlockRadius+categoryGap)/(2*Math.sin(Math.PI/count)):0;
+        const statusRingRadius=Math.max(groupClusterRadius+maxBlockRadius+categoryGap,ringForSeparation);
+        statusBlocks.forEach((block,index)=>{
+          const angle=-Math.PI/2+index*Math.PI*2/count;
+          const cx=Math.cos(angle)*statusRingRadius,cy=Math.sin(angle)*statusRingRadius;
+          block.members.forEach((st,memberIndex)=>{
+            const col=memberIndex%block.cols,row=Math.floor(memberIndex/block.cols);
+            const rowCount=Math.min(block.cols,block.members.length-row*block.cols);
+            const rowWidth=(rowCount-1)*statusNodeGap;
+            const startX=cx-rowWidth/2;
+            const x=startX+col*statusNodeGap;
+            const y=cy+(row-(block.rows-1)/2)*statusNodeGap;
+            positions.set(st.id,{x,y});
           });
         });
-        statusY+=rowHeight+layoutMargin*.55;
       }
       const nodeList=students.map(st=>positions.get(st.id)).filter(Boolean);
-      const nodePadding=100;
+      const nodePadding=145;
       const allX=nodeList.map(p=>p.x),allY=nodeList.map(p=>p.y);
       const minX=Math.min(0,...allX)-nodePadding;
-      const maxX=Math.max(canvasWidth,...allX)+nodePadding;
+      const maxX=Math.max(0,...allX)+nodePadding;
       const minY=Math.min(0,...allY)-nodePadding;
-      const maxY=Math.max(statusY,...allY)+nodePadding;
+      const maxY=Math.max(0,...allY)+nodePadding;
       positions.forEach(point=>{point.x-=minX;point.y-=minY;});
       svg.setAttribute("viewBox","0 0 "+(maxX-minX)+" "+(maxY-minY));
 
