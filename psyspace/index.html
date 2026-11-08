@@ -606,6 +606,39 @@
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
+    .socio-climate-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+    .socio-climate-metric{min-width:0;padding:13px 14px;border:1px solid #e1ebe3;border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbf8)}
+    .socio-climate-metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .socio-climate-metric-top strong{font-size:12px;line-height:1.4;color:#334b3c}
+    .socio-climate-metric-top b{flex:0 0 auto;color:#246b47;font-size:20px;line-height:1}
+    .socio-climate-track{height:7px;margin:11px 0 8px;overflow:hidden;border-radius:99px;background:#e8efe9}
+    .socio-climate-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#78bd8d,#2f8a59)}
+    .socio-climate-tone-low .socio-climate-track span{background:linear-gradient(90deg,#e6c36c,#c99a4b)}
+    .socio-climate-tone-none .socio-climate-track span{background:linear-gradient(90deg,#e5a18e,#c96d5e)}
+    .socio-climate-metric p{margin:0;color:#718078;font-size:10px;line-height:1.45}
+    .socio-climate-metric small{display:inline-flex;margin-top:7px;padding:4px 8px;border-radius:999px;background:#edf5ef;color:#557361;font-size:9px;font-weight:750}
+    .socio-climate-tone-low small{background:#fbf4e5;color:#92702e}
+    .socio-climate-tone-none small{background:#fbefed;color:#a65348}
+    .socio-climate-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 18px}
+    .socio-climate-summary-item{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid #deebe1;border-radius:12px;background:#f5faf6}
+    .socio-climate-summary-item strong{font-size:23px;line-height:1;color:#246b47}
+    .socio-climate-summary-item span{font-size:10px;line-height:1.35;color:#718078}
+    .socio-climate-subheading{margin:18px 0 5px;color:#294a36;font-size:14px}
+    .socio-climate-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}
+    .socio-climate-group-card{min-width:0;padding:14px;border:1px solid #dce9df;border-radius:14px;background:linear-gradient(145deg,#fff 0%,#f7fbf8 100%);box-shadow:0 3px 12px #183d2808}
+    .socio-climate-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .socio-climate-group-head strong{color:#24583a;font-size:13px}
+    .socio-climate-group-head span{flex:0 0 auto;padding:4px 8px;border-radius:999px;background:#e8f4ec;color:#34734c;font-size:10px;font-weight:750}
+    .socio-climate-group-card>p{margin:7px 0 10px;color:#758279;font-size:10px}
+    .socio-climate-group-members{display:flex;flex-wrap:wrap;gap:7px}
+    .socio-climate-member{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:7px 9px;border:1px solid #e4ece6;border-radius:9px;background:#fff;color:#304638;font-size:11px}
+    .socio-climate-member i{font-style:normal;font-size:14px}
+    .socio-climate-member b{overflow-wrap:anywhere}
+    .socio-climate-empty{display:grid;justify-items:center;gap:7px;padding:22px 18px;border:1px dashed #cadbd0;border-radius:13px;background:#f8fbf8;text-align:center}
+    .socio-climate-empty>span{font-size:25px}
+    .socio-climate-empty strong{font-size:13px;color:#365844}
+    .socio-climate-empty p{max-width:720px;margin:0;color:#718078;font-size:11px;line-height:1.55}
+    .socio-climate-note{margin:12px 0 0;padding:11px 13px;border-left:3px solid #79b88b;border-radius:0 10px 10px 0;background:#f0f7f1;color:#607468;font-size:10px;line-height:1.55}
     .socio-sociogram-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:clamp(4px,1.2vw,12px);background:rgba(8,24,17,.82);backdrop-filter:blur(3px);overflow:hidden}
     .socio-sociogram-overlay[hidden]{display:none}
     .socio-sociogram-dialog{display:flex;flex-direction:column;width:min(100%,1800px);height:100%;max-height:100%;min-height:0;overflow:hidden;border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 24px 90px #0008}
@@ -619,15 +652,29 @@
     .socio-sociogram-modal-content .socio-sociogram-scroll:active{cursor:grabbing}
     .socio-sociogram-modal-content .socio-sociogram-scroll svg{min-width:0!important;max-width:none!important;max-height:none!important;height:auto!important;margin-inline:auto;touch-action:none;user-select:none;-webkit-user-select:none}
     .socio-sociogram-modal-content .socio-sociogram-orientation-hint{flex:0 0 auto;min-width:0;max-width:100%;margin-top:6px;font-size:clamp(10px,1.6vw,12px);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+    .socio-sociogram-orientation-warning{display:none;position:relative;z-index:2;width:min(440px,calc(100% - 32px));padding:28px 24px 22px;border:1px solid #dcebe0;border-radius:22px;background:linear-gradient(150deg,#fff 0%,#f3faf5 100%);box-shadow:0 24px 80px #0005;text-align:center}
+    .socio-sociogram-warning-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 15px;border-radius:20px;background:#e6f4e9;font-size:34px}
+    .socio-sociogram-orientation-warning h2{margin:0;color:#214b34;font-size:clamp(20px,4vw,25px);line-height:1.2}
+    .socio-sociogram-orientation-warning p{margin:12px 0 20px;color:#63776a;font-size:13px;line-height:1.6}
+    .socio-sociogram-warning-close{width:100%;min-height:46px;border:0;border-radius:12px;background:#247a55;color:#fff;font-size:14px;font-weight:800}
+    .socio-sociogram-warning-close:hover{background:#1c6747}
+    .socio-sociogram-overlay.is-portrait-warning{padding:18px}
+    .socio-sociogram-overlay.is-portrait-warning .socio-sociogram-orientation-warning{display:block}
+    .socio-sociogram-overlay.is-portrait-warning .socio-sociogram-dialog{display:none}
     .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog-head,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-legends,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:auto;border:0;border-radius:0;touch-action:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{width:100%;height:auto!important;min-width:0;max-height:none}
+    @media(max-width:900px) and (orientation:portrait){
+      .socio-sociogram-overlay.is-portrait-warning{align-items:center;justify-content:center}
+      .socio-sociogram-orientation-warning{max-width:390px}
+    }
     @media(max-width:600px){
+      .socio-climate-metrics,.socio-climate-groups{grid-template-columns:1fr}
+      .socio-climate-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
       .socio-analysis .socio-sociogram-scroll svg{min-width:920px;max-height:none}
       .socio-analysis .socio-sociogram-legend-row{gap:8px 12px}
       .socio-sociogram-overlay{padding:5px}
@@ -8097,6 +8144,73 @@ function setDiagnosticsMethodFolderView(opened) {
         return m.value>=(m.label==="Положительная направленность"?60:m.label==="Взаимность симпатий"?40:m.label==="Социальная включённость"?80:70)?{label:"Выраженный показатель",tone:"high"}:m.value>=(m.label==="Положительная направленность"?45:m.label==="Взаимность симпатий"?25:m.label==="Социальная включённость"?60:40)?{label:"Умеренный показатель",tone:"low"}:{label:"Низкий показатель",tone:"none"};
       };
 
+      const climatePanel=section("Климат класса и микрогруппы","Показатели помогают увидеть общую структуру взаимодействия и распределение взаимных положительных связей. Это описательные ориентиры, а не диагностические нормы.");
+      const climateMetricGrid=document.createElement("div");climateMetricGrid.className="socio-climate-metrics";
+      climateMetrics.forEach(item=>{
+        const band=climateBand(item);
+        const card=document.createElement("article");card.className="socio-climate-metric socio-climate-tone-"+band.tone;
+        const top=document.createElement("div");top.className="socio-climate-metric-top";
+        const label=document.createElement("strong");label.textContent=item.label;
+        const value=document.createElement("b");value.textContent=item.value+"%";
+        top.append(label,value);
+        const track=document.createElement("div");track.className="socio-climate-track";
+        const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,item.value))+"%";track.append(fill);
+        const note=document.createElement("p");note.textContent=item.description;
+        const status=document.createElement("small");status.textContent=band.label;
+        card.append(top,track,note,status);climateMetricGrid.append(card);
+      });
+      climatePanel.append(climateMetricGrid);
+      const groupedStudentIds=new Set(mutualGroups.flat());
+      const groupedStudentCount=groupedStudentIds.size;
+      const climateSummary=document.createElement("div");climateSummary.className="socio-climate-summary";
+      [
+        {value:mutualGroups.length,label:"микрогрупп"},
+        {value:largestComponent,label:"учащихся в крупнейшей связной группе"},
+        {value:groupedStudentCount,label:"учащихся в микрогруппах"},
+        {value:students.length-groupedStudentCount,label:"учащихся вне взаимных микрогрупп"}
+      ].forEach(item=>{
+        const stat=document.createElement("div");stat.className="socio-climate-summary-item";
+        const value=document.createElement("strong");value.textContent=String(item.value);
+        const label=document.createElement("span");label.textContent=item.label;
+        stat.append(value,label);climateSummary.append(stat);
+      });
+      climatePanel.append(climateSummary);
+      const microGroupsHeading=addText(climatePanel,"h5","Состав взаимных микрогрупп","socio-climate-subheading");
+      const microGroupsIntro=addText(climatePanel,"p","В одну микрогруппу объединены учащиеся, связанные цепочкой взаимных положительных выборов хотя бы по одной из ситуаций. Это не означает, что каждый участник выбрал каждого.","socio-subtitle");
+      const microGroupsGrid=document.createElement("div");microGroupsGrid.className="socio-climate-groups";
+      if(mutualGroups.length){
+        mutualGroups.forEach((ids,index)=>{
+          const members=new Set(ids);
+          const internalLinks=ids.reduce((sum,id)=>sum+Array.from(mutualAdj.get(id)||[]).filter(other=>members.has(other)).length,0)/2;
+          const card=document.createElement("article");card.className="socio-climate-group-card";
+          const head=document.createElement("div");head.className="socio-climate-group-head";
+          const title=document.createElement("strong");title.textContent="Микрогруппа "+(index+1);
+          const size=document.createElement("span");size.textContent=ids.length+" "+(ids.length===1?"участник":ids.length>=2&&ids.length<=4?"участника":"участников");
+          head.append(title,size);
+          const detail=document.createElement("p");detail.textContent=internalLinks+" взаимных положительных "+(internalLinks===1?"связь":internalLinks>=2&&internalLinks<=4?"связи":"связей");
+          const people=document.createElement("div");people.className="socio-climate-group-members";
+          ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru")).forEach(st=>{
+            const person=document.createElement("span");person.className="socio-climate-member";
+            const gender=String(st.gender||"").trim().toUpperCase().replace(/Ё/g,"Е");
+            const isGirl=["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(gender)||gender.startsWith("ЖЕН");
+            const isBoy=["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(gender)||gender.startsWith("МУЖ");
+            const icon=document.createElement("i");icon.textContent=isGirl?"💁‍♀️":isBoy?"💁‍♂️":"👤";
+            const name=document.createElement("b");name.textContent=st.name;
+            person.append(icon,name);people.append(person);
+          });
+          card.append(head,detail,people);microGroupsGrid.append(card);
+        });
+      }else{
+        const empty=document.createElement("div");empty.className="socio-climate-empty";
+        const icon=document.createElement("span");icon.textContent="🧩";
+        const title=document.createElement("strong");title.textContent="Взаимные микрогруппы пока не выявлены";
+        const note=document.createElement("p");note.textContent="На текущем объёме ответов не обнаружено объединений из двух и более учащихся, связанных взаимными положительными выборами. Это не означает отсутствия общения или симпатий: возможны односторонние выборы, неполный охват или различия в ответах на конкретные ситуации.";
+        empty.append(icon,title,note);microGroupsGrid.append(empty);
+      }
+      climatePanel.append(microGroupsGrid);
+      const climateNote=addText(climatePanel,"p","Показатели рассчитываются по текущим ответам. При незавершённом тестировании состав микрогрупп и индексы могут измениться после поступления новых ответов. Для профессионального вывода сопоставляйте данные с наблюдением и беседой.","socio-climate-note");
+      wrap.append(climatePanel);
+
       const sociogramPanel=section("Климат класса и микрогруппы","Единая схема взаимных отношений всего класса. Каждый учащийся показан один раз; микрогруппы образованы по взаимным положительным выборам.");
       const legendWrap=document.createElement("div");legendWrap.className="socio-sociogram-legends";
       const genderLegend=document.createElement("div");genderLegend.className="socio-sociogram-legend-row";
@@ -8306,6 +8420,16 @@ function setDiagnosticsMethodFolderView(opened) {
       const sociogramModal=document.createElement("div");
       sociogramModal.className="socio-sociogram-overlay";
       sociogramModal.hidden=true;
+      const sociogramWarning=document.createElement("section");
+      sociogramWarning.className="socio-sociogram-orientation-warning";
+      sociogramWarning.setAttribute("role","alertdialog");
+      sociogramWarning.setAttribute("aria-modal","true");
+      sociogramWarning.setAttribute("aria-labelledby","socioSociogramOrientationTitle");
+      const warningIcon=document.createElement("span");warningIcon.className="socio-sociogram-warning-icon";warningIcon.textContent="📱";
+      const warningTitle=document.createElement("h2");warningTitle.id="socioSociogramOrientationTitle";warningTitle.textContent="Поверните телефон горизонтально";
+      const warningText=document.createElement("p");warningText.textContent="Интерактивная социограмма большого класса удобнее для просмотра в альбомной ориентации. Разверните устройство — схема автоматически откроется на весь экран.";
+      const warningClose=document.createElement("button");warningClose.type="button";warningClose.className="socio-sociogram-warning-close";warningClose.textContent="Закрыть";
+      sociogramWarning.append(warningIcon,warningTitle,warningText,warningClose);
       sociogramModal.setAttribute("role","dialog");
       sociogramModal.setAttribute("aria-modal","true");
       sociogramModal.setAttribute("aria-label","Интерактивная социограмма класса");
@@ -8386,7 +8510,7 @@ function setDiagnosticsMethodFolderView(opened) {
       sociogramScroll.addEventListener("pointerup",stopMousePan);
       sociogramScroll.addEventListener("pointercancel",stopMousePan);
       sociogramDialog.append(sociogramHead,sociogramModalContent);
-      sociogramModal.append(sociogramDialog);
+      sociogramModal.append(sociogramWarning,sociogramDialog);
 
       let previousBodyOverflow="";
       const closeSociogram=()=>{
@@ -8396,15 +8520,20 @@ function setDiagnosticsMethodFolderView(opened) {
         document.removeEventListener("keydown",sociogramEscapeHandler);
         window.removeEventListener("resize",syncSociogramOrientation);
         window.removeEventListener("orientationchange",syncSociogramOrientation);
-        sociogramModal.classList.remove("is-landscape-map");
+        sociogramModal.classList.remove("is-landscape-map","is-portrait-warning");
         sociogramOpenButton.focus();
       };
       const sociogramEscapeHandler=event=>{
         if(event.key==="Escape"&&!sociogramModal.hidden)closeSociogram();
       };
       const syncSociogramOrientation=()=>{
-        const landscape=window.matchMedia("(orientation: landscape) and (max-height: 600px)").matches;
-        sociogramModal.classList.toggle("is-landscape-map",!sociogramModal.hidden&&landscape);
+        const isOpen=!sociogramModal.hidden;
+        const mobilePortrait=window.matchMedia("(max-width: 900px) and (orientation: portrait)").matches;
+        const mobileLandscape=window.matchMedia("(max-width: 900px) and (orientation: landscape)").matches;
+        sociogramModal.classList.toggle("is-portrait-warning",isOpen&&mobilePortrait);
+        sociogramModal.classList.toggle("is-landscape-map",isOpen&&mobileLandscape);
+        if(isOpen&&mobilePortrait&&document.activeElement!==warningClose)warningClose.focus({preventScroll:true});
+        else if(isOpen&&mobileLandscape&&document.activeElement!==sociogramClose)sociogramClose.focus({preventScroll:true});
       };
       const openSociogram=()=>{
         previousBodyOverflow=document.body.style.overflow;
@@ -8415,10 +8544,11 @@ function setDiagnosticsMethodFolderView(opened) {
         document.addEventListener("keydown",sociogramEscapeHandler);
         window.addEventListener("resize",syncSociogramOrientation);
         window.addEventListener("orientationchange",syncSociogramOrientation);
-        sociogramClose.focus();
+        if(!window.matchMedia("(max-width: 900px) and (orientation: portrait)").matches)sociogramClose.focus();
       };
       sociogramOpenButton.addEventListener("click",openSociogram);
       sociogramClose.addEventListener("click",closeSociogram);
+      warningClose.addEventListener("click",closeSociogram);
       sociogramModal.addEventListener("click",event=>{
         if(event.target===sociogramModal)closeSociogram();
       });
