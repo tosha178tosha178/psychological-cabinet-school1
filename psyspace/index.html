@@ -6614,7 +6614,7 @@ async function loadDiagnosticsAggregate(status){
   const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";b.append(top,title,meta,arrow);
   b.addEventListener("click",async()=>{root.hidden=true;
    if(row.kind==="front"){byId("frontTestFolder").hidden=false;await loadFrontTestFolder();await openFrontTestDetail(cid,frontTestSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
-   else if(row.kind==="socio"){byId("sociometryFolder").hidden=false;await loadSociometryFolder();const item=sociometrySessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;openSociometrySessionDetail(cid,item);await loadSociometryResults(cid,Number(item.id));}
+   else if(row.kind==="socio"){byId("sociometryFolder").hidden=false;await loadSociometryFolder();const item=sociometrySessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;openSociometrySessionDetail(cid,item);}
    else{byId("methodTestFolder").hidden=false;byId("methodTestSessions").hidden=false;await openExtraMethodResult(cid,psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
   });group.append(b);
  });wrap.append(group);
