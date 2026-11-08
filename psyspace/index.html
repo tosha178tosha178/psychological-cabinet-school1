@@ -8453,10 +8453,7 @@ function setDiagnosticsMethodFolderView(opened) {
         mutualGroups.forEach((ids,index)=>{
           const members=new Set(ids);
           const internalLinks=ids.reduce((sum,id)=>sum+Array.from(mutualAdj.get(id)||[]).filter(other=>members.has(other)).length,0)/2;
-          const isLeader=index===leaderGroupIndex;
-          const isWeakest=weakestGroupIndex>=0&&index===weakestGroupIndex&&!isLeader;
-          const groupTone=isLeader?"is-leader":isWeakest?"is-weakest":"is-middle";
-          const card=document.createElement("article");card.className="socio-climate-group-card "+groupTone;
+          const card=document.createElement("article");card.className="socio-climate-group-card";
           const head=document.createElement("div");head.className="socio-climate-group-head";
           const title=document.createElement("strong");title.textContent="Микрогруппа "+(index+1);
           const size=document.createElement("span");size.textContent=ids.length+" "+(ids.length===1?"участник":ids.length>=2&&ids.length<=4?"участника":"участников");
@@ -8594,6 +8591,12 @@ function setDiagnosticsMethodFolderView(opened) {
       // Самая слабая микрогруппа определяется по тому же совокупному индексу; сравнение имеет смысл при наличии минимум двух групп.
       let weakestGroupIndex=-1;
       if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
+      // Окраска карточек использует те же категории, что и ореолы микрогрупп на социограмме.
+      Array.from(microGroupsGrid.children).forEach((card,index)=>{
+        const isLeader=index===leaderGroupIndex;
+        const isWeakest=weakestGroupIndex>=0&&index===weakestGroupIndex&&!isLeader;
+        card.classList.add(isLeader?"is-leader":isWeakest?"is-weakest":"is-middle");
+      });
       // Радиальная композиция: лидер в центре, остальные микрогруппы вокруг,
       // статусные категории — отдельными компактными островками по внешнему кольцу.
       // Увеличенный шаг рассчитан с запасом под внешний контур кружка и подпись ученика.
