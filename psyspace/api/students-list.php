@@ -6,6 +6,8 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    // Read-only search request: release the session lock before running queries.
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     psyspace_require_permission($pdo, $user, 'classes.view');
     psyspace_require_permission($pdo, $user, 'students.view');
 
