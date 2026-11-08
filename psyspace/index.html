@@ -7473,6 +7473,41 @@ function setDiagnosticsMethodFolderView(opened) {
     }
   }
 
+  let psyspaceSociometryChangeWatchController=null;
+  let psyspaceSociometryChangeWatchKey="";
+  function startSociometryChangeWatch(kind,classId,sessionId,knownCount){
+    const key=kind+":"+Number(classId)+":"+Number(sessionId);
+    if(psyspaceSociometryChangeWatchController)psyspaceSociometryChangeWatchController.abort();
+    psyspaceSociometryChangeWatchController=null;
+    psyspaceSociometryChangeWatchKey=key;
+    const controller=new AbortController();psyspaceSociometryChangeWatchController=controller;
+    let lastCount=Math.max(0,Number(knownCount)||0);
+    const watch=async()=>{
+      while(!controller.signal.aborted&&psyspaceSociometryChangeWatchKey===key){
+        const current=psyspaceCurrentSociometryInsight,screen=byId("sociometryInsightScreen");
+        if(!screen||screen.hidden||!current||current.kind!==kind||Number(current.classId)!==Number(classId)||Number(current.sessionId)!==Number(sessionId))break;
+        try{
+          const url="api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId)+"&action=wait_for_response&known_count="+encodeURIComponent(lastCount);
+          const response=await fetch(url,{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});
+          const data=await response.json();
+          if(!response.ok||!data.ok)break;
+          lastCount=Number(data.response_count)||0;
+          if(data.changed){
+            if(kind==="results")await loadSociometryResults(classId,sessionId,false);
+            else await loadSociometryAnalysis(classId,sessionId,false);
+            return;
+          }
+          if(data.status!=="open")break;
+        }catch(error){
+          if(error?.name!=="AbortError")console.warn("Не удалось дождаться нового ответа социометрии:",error);
+          break;
+        }
+      }
+      if(psyspaceSociometryChangeWatchController===controller)psyspaceSociometryChangeWatchController=null;
+    };
+    watch();
+  }
+
   async function loadSociometryResults(classId, sessionId, pushHistory=true) {
     openSociometryInsightScreen("results",classId,sessionId,pushHistory);
     const target=byId("sociometryResults");
@@ -7690,6 +7725,7 @@ function setDiagnosticsMethodFolderView(opened) {
         target.append(toolbar,grid);
       };
       renderLanding();
+      startSociometryChangeWatch("results",classId,sessionId,responses.length);
     } catch(error) {
       target.replaceChildren();
       const message=document.createElement("p");message.className="data-status";
@@ -8531,6 +8567,7 @@ function setDiagnosticsMethodFolderView(opened) {
         scrollToPageTop();
       };
       renderAnalysisLanding();
+      startSociometryChangeWatch("analysis",classId,sessionId,responses.length);
     }catch(error){
       console.error("Ошибка построения социометрического анализа:",error);
       target.replaceChildren();
