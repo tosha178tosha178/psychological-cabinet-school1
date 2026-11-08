@@ -19,13 +19,21 @@ try {
         $login = trim((string)($input['login'] ?? ''));
         $fullName = trim((string)($input['full_name'] ?? ''));
         $password = (string)($input['password'] ?? '');
-        $role = $input['role'] ?? 'psychologist';
+        $role = (string)($input['role'] ?? 'psychologist');
+        $roleName = trim((string)($input['role_name'] ?? ''));
         $classId = null;
         if (!preg_match('/^[A-Za-z0-9._-]{3,100}$/', $login) ||
             $fullName === '' || psyspace_text_length($fullName) > 200 ||
-            strlen($password) < 14 || strlen($password) > 4096 ||
-            !in_array($role, ['psychologist', 'assistant', 'class_teacher'], true)) {
+            strlen($password) < 14 || strlen($password) > 4096) {
             psyspace_json(['ok' => false, 'error' => 'invalid_user_data'], 400);
+        }
+        if ($role === '__new__') {
+            if ($roleName === '' || psyspace_text_length($roleName) > 80) psyspace_json(['ok' => false, 'error' => 'invalid_role_name'], 400);
+            $role = 'custom_' . substr(hash('sha256', function_exists('mb_strtolower') ? mb_strtolower($roleName, 'UTF-8') : strtolower($roleName)), 0, 16);
+        } else {
+            $roleCheck = $pdo->prepare('SELECT role_code FROM user_roles WHERE role_code = :code LIMIT 1');
+            $roleCheck->execute(['code' => $role]);
+            if (!$roleCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_role'], 400);
         }
         if ($role === 'class_teacher') {
             $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
@@ -37,6 +45,14 @@ try {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $pdo->beginTransaction();
         try {
+            if (str_starts_with($role, 'custom_')) {
+                $roleInsert = $pdo->prepare('INSERT IGNORE INTO user_roles (role_code, role_name) VALUES (:code, :name)');
+                $roleInsert->execute(['code' => $role, 'name' => $roleName]);
+                $roleLookup = $pdo->prepare('SELECT role_code FROM user_roles WHERE role_name = :name LIMIT 1');
+                $roleLookup->execute(['name' => $roleName]);
+                $role = (string)$roleLookup->fetchColumn();
+                if ($role === '') throw new RuntimeException('Custom role could not be created');
+            }
             $stmt = $pdo->prepare('INSERT INTO users (login, password_hash, full_name, role, is_active) VALUES (:login, :password_hash, :full_name, :role, 1)');
             $stmt->execute(['login' => $login, 'password_hash' => $hash, 'full_name' => $fullName, 'role' => $role]);
         } catch (PDOException $e) {
@@ -46,10 +62,6 @@ try {
         }
         $newId = (int)$pdo->lastInsertId();
         if ($role === 'class_teacher') {
-            $permissionInsert = $pdo->prepare('INSERT INTO user_permissions (user_id, permission_code, granted_by) VALUES (:user_id, :code, :granted_by)');
-            foreach (['classes.view', 'students.view', 'diagnostics.view'] as $code) {
-                $permissionInsert->execute(['user_id' => $newId, 'code' => $code, 'granted_by' => (int)$admin['id']]);
-            }
             $classInsert = $pdo->prepare('INSERT INTO user_class_access (user_id, class_id, granted_by) VALUES (:user_id, :class_id, :granted_by)');
             $classInsert->execute(['user_id' => $newId, 'class_id' => (int)$classId, 'granted_by' => (int)$admin['id']]);
         }
