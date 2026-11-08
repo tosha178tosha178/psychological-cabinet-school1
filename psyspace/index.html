@@ -4945,6 +4945,7 @@
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeProfileMenu();
+      if(!byId("profileEditOverlay").hidden)closeProfileEditor();
       closeStudentDialog();
     }
   });
