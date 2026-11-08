@@ -1748,10 +1748,18 @@
 
     /* Финальная настройка шапки */
     .folder-backbar{
-      background:transparent !important;
-      -webkit-backdrop-filter:none !important;
-      backdrop-filter:none !important;
-      border-bottom-color:transparent !important;
+      /* Панель возврата остаётся доступной при прокрутке всех экранов и вложенных карточек. */
+      position:sticky !important;
+      top:104px !important;
+      z-index:90 !important;
+      background:rgba(243,246,243,.97) !important;
+      -webkit-backdrop-filter:blur(12px) !important;
+      backdrop-filter:blur(12px) !important;
+      border-bottom:1px solid rgba(211,226,215,.9) !important;
+      padding-top:8px;
+    }
+    @media(max-width:760px){
+      .folder-backbar{top:82px !important}
     }
     .topbar{
       position:sticky !important;
