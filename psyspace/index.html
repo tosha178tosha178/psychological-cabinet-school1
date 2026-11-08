@@ -8818,7 +8818,7 @@ function setDiagnosticsMethodFolderView(opened) {
       sociogramDialog.append(sociogramModalContent);
       sociogramModal.append(sociogramWarning,sociogramDialog,sociogramClose,descriptionToggle,descriptionDrawer);
 
-      let previousBodyOverflow="";
+      let previousBodyOverflow="",refitOnViewportChange=null;
       const closeSociogram=()=>{
         sociogramModal.hidden=true;
         sociogramModal.remove();
@@ -8826,8 +8826,11 @@ function setDiagnosticsMethodFolderView(opened) {
         document.removeEventListener("keydown",sociogramEscapeHandler);
         window.removeEventListener("resize",syncSociogramOrientation);
         window.removeEventListener("orientationchange",syncSociogramOrientation);
-        window.removeEventListener("resize",refitOnViewportChange);
-        window.removeEventListener("orientationchange",refitOnViewportChange);
+        if(refitOnViewportChange){
+          window.removeEventListener("resize",refitOnViewportChange);
+          window.removeEventListener("orientationchange",refitOnViewportChange);
+          refitOnViewportChange=null;
+        }
         sociogramModal.classList.remove("is-landscape-map","is-portrait-warning","is-desktop-map","is-description-open");
         descriptionToggle.setAttribute("aria-expanded","false");
         sociogramOpenButton.focus();
@@ -8880,7 +8883,7 @@ function setDiagnosticsMethodFolderView(opened) {
         }));
         // После изменения ориентации/размера окна снова подбираем максимальный
         // масштаб, при котором вся схема остаётся внутри видимой области.
-        const refitOnViewportChange=()=>{
+        refitOnViewportChange=()=>{
           if(sociogramModal.hidden)return;
           requestAnimationFrame(()=>requestAnimationFrame(fitSociogramToScreen));
         };
