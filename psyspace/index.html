@@ -4170,6 +4170,7 @@
       showGlobalSearchMessage(wrap,"Поиск не завершился вовремя. Проверьте соединение и повторите запрос.");
       positionGlobalSearchResults();
     },fullSearch?18000:10000);
+    try{
     const results=[];
     const canViewDiagnostics=hasPermission("diagnostics.view")||hasPermission("diagnostics.manage");
     const canManageDiagnostics=hasPermission("diagnostics.manage");
@@ -4290,6 +4291,16 @@
       if(failed.length)showGlobalSearchMessage(wrap,"Часть данных временно недоступна: "+failed.join(", ")+". Остальные результаты показаны.");
     }
     positionGlobalSearchResults();
+    }catch(error){
+      console.error("PsySpace global search failed:",error);
+      if(runId===psyspaceGlobalSearchRunId){
+        wrap.replaceChildren();
+        showGlobalSearchMessage(wrap,"Не удалось выполнить поиск. Обновите страницу и попробуйте ещё раз.");
+        positionGlobalSearchResults();
+      }
+    }finally{
+      clearTimeout(loadingGuard);
+    }
   }
 
   const hasPermission = code => psyspaceCurrentUser && psyspaceCurrentUser.role === "admin"
