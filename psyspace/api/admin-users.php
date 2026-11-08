@@ -35,12 +35,16 @@ try {
             $roleCheck->execute(['code' => $role]);
             if (!$roleCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_role'], 400);
         }
-        $menuPages = $input['menu_pages'] ?? psyspace_sidebar_menu_codes();
-        if (!is_array($menuPages)) psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
-        $menuPages = array_values(array_unique(array_filter($menuPages, static fn($code) => is_string($code) && in_array($code, psyspace_sidebar_menu_codes(), true))));
-        if (count($menuPages) !== count(array_unique($input['menu_pages'] ?? $menuPages))) {
-            psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+        $requestedMenu = $input['menu_pages'] ?? psyspace_sidebar_menu_codes();
+        if (!is_array($requestedMenu)) psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+        $menuPages = [];
+        foreach ($requestedMenu as $menuCode) {
+            if (!is_string($menuCode) || !in_array($menuCode, psyspace_sidebar_menu_codes(), true)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+            }
+            $menuPages[] = $menuCode;
         }
+        $menuPages = array_values(array_unique($menuPages));
         if (!in_array('home', $menuPages, true)) $menuPages[] = 'home';
 
         if ($role === 'class_teacher') {
