@@ -1147,6 +1147,32 @@
     .sociometry-session-dates{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
     .sociometry-session-completed-date{color:#43815a;font-size:10px;line-height:1.45;font-weight:750}
     @media(max-width:620px){.sociometry-session-overview{grid-template-columns:1fr;gap:9px}.sociometry-overview-card{padding:12px 14px}.sociometry-overview-card.is-progress .sociometry-overview-value{font-size:20px}}
+    /* Единая компактная сводка тестирования вместо трёх разрозненных карточек. */
+    .sociometry-session-overview{
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,1.05fr);
+      align-items:center;gap:0;margin:12px 0 18px;padding:12px 16px;
+      border:1px solid #dce9df;border-radius:14px;
+      background:linear-gradient(112deg,#fff 0%,#f7fbf8 58%,#eff7f1 100%);
+      box-shadow:0 4px 14px rgba(35,75,45,.045);
+    }
+    .sociometry-session-overview>.sociometry-overview-card{
+      min-width:0;padding:4px 16px;border:0;border-radius:0;background:transparent;
+      box-shadow:none;border-top:0;border-right:1px solid #e0ebe3;
+    }
+    .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:4px}
+    .sociometry-session-overview>.sociometry-overview-card:last-child{padding-right:4px;border-right:0}
+    .sociometry-session-overview .sociometry-overview-label{margin-bottom:5px;font-size:9px;letter-spacing:.055em}
+    .sociometry-session-overview .sociometry-overview-value{font-size:14px;line-height:1.35}
+    .sociometry-session-overview .sociometry-overview-note{margin-top:3px;font-size:9px;line-height:1.35}
+    .sociometry-session-overview>.sociometry-overview-card.is-progress .sociometry-overview-value{font-size:21px}
+    .sociometry-session-overview .sociometry-overview-track{height:6px;margin-top:8px}
+    @media(max-width:620px){
+      .sociometry-session-overview{grid-template-columns:1fr 1fr;gap:0;padding:10px 12px}
+      .sociometry-session-overview>.sociometry-overview-card{padding:9px 10px;border-right:0}
+      .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:10px}
+      .sociometry-session-overview>.sociometry-overview-card:nth-child(2){border-left:1px solid #e0ebe3}
+      .sociometry-session-overview>.sociometry-overview-card:last-child{grid-column:1/-1;padding:10px;border-top:1px solid #e0ebe3}
+    }
     .sociometry-session-detail>.panel-head{margin:8px 0 12px}
     #sociometrySessionActions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}
     #sociometrySessionActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
