@@ -4328,7 +4328,7 @@
       if(failed.length)showGlobalSearchMessage(wrap,"Часть данных временно недоступна: "+failed.join(", ")+". Остальные результаты показаны.");
     }
     if(fullSearch){byId("globalSearchScreenQuery").textContent='По запросу «'+query+'» · найдено '+results.length;}
-    else{const go=document.createElement("button");go.type="button";go.className="global-search-go";go.textContent="Перейти к результатам →";go.addEventListener("click",()=>{openGlobalSearchScreen();runGlobalSearch({full:true});});wrap.append(go);positionGlobalSearchResults();}
+    else{const go=document.createElement("button");go.type="button";go.className="global-search-go";go.textContent="Перейти к результатам →";go.addEventListener("click",event=>{event.stopPropagation();openGlobalSearchScreen();runGlobalSearch({full:true});});wrap.append(go);positionGlobalSearchResults();}
     }catch(error){
       console.error("PsySpace global search failed:",error);
       if(runId===psyspaceGlobalSearchRunId){
