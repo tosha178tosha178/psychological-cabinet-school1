@@ -4082,7 +4082,7 @@
           savePsyspaceRoute({page:"diagnostics",view:"class-level",level:route.level,classId:null});
           return;
         }
-        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder")&&route.classId){
+        if((route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"||route.view==="diagnostics-active-tests"||route.view==="diagnostics-completed-tests")&&route.classId){
           const restoredClassId=String(route.classId);
           const classIsAvailable=psyspaceClasses.some(item=>String(item.id)===restoredClassId);
           const classSelect=byId("sociometryClass");
@@ -4091,6 +4091,7 @@
             await loadSociometryFolder();
             setDiagnosticsFolderView(true);
             if(route.view==="diagnostics-method-folder")setDiagnosticsMethodFolderView(true);
+            if(route.view==="diagnostics-active-tests"||route.view==="diagnostics-completed-tests")await loadDiagnosticsAggregate(route.view==="diagnostics-completed-tests"?"completed":"active");
             if(route.view==="front-test-folder"){byId("diagnosticsClassFolder").hidden=true;byId("frontTestFolder").hidden=false;await loadFrontTestFolder();}
             if(route.view==="method-test-folder"){
               byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
