@@ -4037,11 +4037,13 @@
     items[psyspaceGlobalSearchActiveIndex]?.button.scrollIntoView({block:"nearest"});
   }
   function closeGlobalSearch(){
+    clearTimeout(psyspaceGlobalSearchTimer);
     psyspaceGlobalSearchRunId++;
     const wrap=byId("globalSearchResults");
-    if(wrap){wrap.hidden=true;wrap.style.position="";wrap.style.left="";wrap.style.right="";wrap.style.top="";wrap.style.width="";wrap.style.maxWidth="";wrap.style.maxHeight="";}
+    if(wrap){wrap.hidden=true;wrap.replaceChildren();wrap.style.position="";wrap.style.left="";wrap.style.right="";wrap.style.top="";wrap.style.width="";wrap.style.maxWidth="";wrap.style.maxHeight="";}
     const input=byId("globalSearchInput");
-    if(input)input.setAttribute("aria-expanded","false");
+    if(input){input.value="";input.setAttribute("aria-expanded","false");}
+    psyspaceGlobalSearchItems=[];
     psyspaceGlobalSearchActiveIndex=-1;
   }
   function showGlobalSearchMessage(wrap,message,kind=""){
