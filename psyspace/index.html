@@ -5095,7 +5095,7 @@
     if (!isAdmin && Array.isArray(psyspaceCurrentUser?.sidebar_pages)) {
       const allowedMenu = new Set(psyspaceCurrentUser.sidebar_pages);
       document.querySelectorAll(".sidebar .nav [data-page], .module[data-page]").forEach(el => {
-        if (psyspaceMenuPageCodes.includes(el.dataset.page)) el.hidden = !allowedMenu.has(el.dataset.page);
+        if (psyspaceMenuPageCodes.includes(el.dataset.page)) el.hidden = el.hidden || !allowedMenu.has(el.dataset.page);
       });
     }
     const privacy = document.querySelector(".privacy-mini span");
