@@ -3414,7 +3414,18 @@
     .settings-screen .page-intro{margin-bottom:15px}
     .settings-employee-access{max-width:760px}
     @media(max-width:760px){.settings-category-grid{grid-template-columns:1fr}.settings-category-grid .module{min-height:112px}}
-  </style>
+      .socio-report-people-list{display:grid;gap:8px;margin:12px 0 4px}
+    .socio-report-person-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e1ebe3;border-radius:11px;background:#f8fbf8}
+    .socio-report-person-row strong{color:#254b35;font-size:12px;line-height:1.45}
+    .socio-report-person-row span{color:#68796e;font-size:11px;line-height:1.5;text-align:right}
+    .socio-report-group-row{display:grid;gap:5px;border-left:3px solid #72ad82}
+    .socio-report-group-row span{text-align:left}
+    .socio-report-negative-row{border-color:#f0d6d0;background:#fff8f6}
+    .socio-report-negative-row strong{color:#9a493d}
+    .socio-report-star-row{border-color:#e8d8a9;background:#fffaf0}
+    .socio-report-star-row strong{color:#80601c}
+    @media(max-width:600px){.socio-report-person-row{flex-direction:column;gap:3px}.socio-report-person-row span{text-align:left}}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -7805,6 +7816,90 @@ function setDiagnosticsMethodFolderView(opened) {
       reportParagraph(attention,"Среди ответивших "+noMutualResponded+" учащихся пока не имеют взаимных положительных связей. По взаимным положительным контактам выделено "+mutualGroups.length+" связных объединений; крупнейшее включает "+largestGroup+" учащихся.");
       reportParagraph(attention,"Особого внимания требуют сочетания нескольких показателей: отсутствие положительных выборов, большое число отрицательных выборов и отсутствие взаимных положительных связей. Эти признаки следует проверять в беседе и наблюдении, не используя их как публичные характеристики детей.");
       generalPicture.append(attention);
+      // Углублённая интерпретация микрогрупп, недостатка взаимности и положения звёздочек.
+      // Связная микрогруппа — компонент сети взаимных положительных связей, а не группа,
+      // в которой каждый участник обязательно выбрал каждого.
+      const groupsSection=reportSection("🕸️","Микрогруппы и взаимные связи","Как устроена сеть взаимной поддержки внутри класса");
+      reportParagraph(groupsSection,"По взаимным положительным выборам выделено "+mutualGroups.length+" связных микрогрупп. В крупнейшей — "+largestGroup+" учащихся. Участники одной микрогруппы связаны цепочкой взаимных положительных контактов; это не означает, что каждый из них обязательно состоит во взаимной паре со всеми остальными.");
+      if(mutualGroups.length){
+        const groupList=document.createElement("div");groupList.className="socio-report-people-list";
+        mutualGroups.slice(0,10).forEach((ids,index)=>{
+          const names=ids.map(id=>byId.get(id)?.name||"Ученик").sort((a,b)=>a.localeCompare(b,"ru"));
+          const item=document.createElement("div");item.className="socio-report-person-row socio-report-group-row";
+          const label=document.createElement("strong");label.textContent="Микрогруппа "+(index+1)+" · "+ids.length+" уч.";
+          const people=document.createElement("span");people.textContent=names.join(", ");
+          item.append(label,people);groupList.append(item);
+        });
+        groupsSection.append(groupList);
+        if(mutualGroups.length>10)reportParagraph(groupsSection,"В справке показаны 10 крупнейших микрогрупп из "+mutualGroups.length+". Остальные связи доступны на схеме микрогрупп.");
+      }else{
+        reportParagraph(groupsSection,"Пока не обнаружено объединений из двух и более учащихся, связанных взаимными положительными выборами. Это может быть связано с реальной разобщённостью, малым охватом, особенностями формулировок вопросов или тем, что дети выбирали разных одноклассников без взаимного совпадения.");
+      }
+      reportParagraph(groupsSection,"Если несколько устойчивых микрогрупп почти не связаны между собой, класс может быть разделён на компании. Это не обязательно проблема: важнее проверить, могут ли дети спокойно взаимодействовать за пределами своей привычной компании, нет ли закрытости, соперничества или исключения отдельных одноклассников.");
+      reportParagraph(groupsSection,"Что делать: использовать короткие совместные задания в меняющихся парах и тройках; объединять группы вокруг общей цели; давать каждому понятную и значимую роль; не разрушать дружеские связи принудительно и не назначать популярных детей ответственными за чужую адаптацию.");
+      generalPicture.append(groupsSection);
+
+      const inclusionSection=reportSection("🧭","Учащиеся без выборов и без взаимности","Разные показатели требуют разных вопросов и мер поддержки");
+      reportParagraph(inclusionSection,"Без полученных положительных выборов — "+noPositive.length+" учащихся. Среди них ответили на тест "+noPositiveResponded.length+", не ответили — "+noPositiveUnanswered.length+". Неучастие нельзя трактовать как отвержение: мы просто не знаем их собственных предпочтений, а отсутствие входящих выборов нужно перепроверять после расширения охвата.");
+      if(noPositive.length){
+        const list=document.createElement("div");list.className="socio-report-people-list";
+        noPositive.forEach(st=>{
+          const item=document.createElement("div");item.className="socio-report-person-row";
+          const name=document.createElement("strong");name.textContent=st.name;
+          const detail=document.createElement("span");detail.textContent=st.responded?"Не получил положительных выборов":"Не участвовал(а) в тестировании; исходящие выборы неизвестны";
+          item.append(name,detail);list.append(item);
+        });
+        inclusionSection.append(list);
+      }
+      reportParagraph(inclusionSection,"Почему так могло произойти: ребёнок недавно пришёл в класс или редко взаимодействует с одноклассниками; предпочитает общаться с детьми из другого класса или вне школы; стеснителен либо не проявляет инициативу; интересы и привычные компании не совпадают; в конкретных вопросах дети выбирали близких друзей, а не всех приятных им одноклассников. Возможны и трудности общения или исключение из группы — это отдельная гипотеза, которую нужно проверять, а не готовый вывод.");
+      reportParagraph(inclusionSection,"У "+noMutual.length+" ответивших учащихся нет ни одной взаимной положительной связи в рассмотренных ситуациях. При этом отсутствие взаимности не тождественно отсутствию симпатий: ребёнок мог выбирать одноклассников, которые не выбрали его, или получать односторонние выборы, не совпавшие по конкретному вопросу.");
+      if(noMutual.length){
+        const list=document.createElement("div");list.className="socio-report-people-list";
+        noMutual.forEach(st=>{
+          const item=document.createElement("div");item.className="socio-report-person-row";
+          const name=document.createElement("strong");name.textContent=st.name;
+          const detail=document.createElement("span");detail.textContent="Ответил(а), но взаимные положительные связи не выявлены";
+          item.append(name,detail);list.append(item);
+        });
+        inclusionSection.append(list);
+      }
+      reportParagraph(inclusionSection,"Как работать: сначала спокойно поговорить с ребёнком наедине — с кем ему комфортно, с кем хотелось бы общаться, как проходят перемены и групповые задания. Затем понаблюдать за реальными ситуациями, уточнить у педагогов, предложить добровольные пары по общим интересам и небольшие роли в совместных делах. Не говорить ребёнку «тебя никто не выбрал», не показывать ему рейтинги и не устраивать публичное обсуждение результатов.");
+      generalPicture.append(inclusionSection);
+
+      const negativeSection=reportSection("🛡️","Наибольшее число отрицательных выборов","Сигнал о напряжении во взаимодействии, который требует проверки контекста");
+      reportParagraph(negativeSection,"Больше всего отрицательных выборов получили: "+(topNegative.length?topNegative.map(st=>st.name+" — "+negativeTotal(st.id)).join("; "):"учащихся с отрицательными выборами не выявлено")+". Учитывается сумма по вопросам о совместной парте и приглашении на день рождения; отдельно важно смотреть, в какой именно ситуации возник выбор.");
+      if(topNegative.length){
+        const list=document.createElement("div");list.className="socio-report-people-list";
+        topNegative.forEach(st=>{
+          const item=document.createElement("div");item.className="socio-report-person-row socio-report-negative-row";
+          const name=document.createElement("strong");name.textContent=st.name;
+          const detail=document.createElement("span");detail.textContent=negativeTotal(st.id)+" отрицат. выбор(а)";
+          item.append(name,detail);list.append(item);
+        });
+        negativeSection.append(list);
+      }
+      reportParagraph(negativeSection,"Возможные причины: недавний спор или конкретный неприятный эпизод; несовпадение темпераментов и интересов; конкуренция; импульсивное поведение или трудности соблюдения границ; влияние мнения компании; накопившиеся конфликты. Иногда отрицательный выбор отражает только нежелание сидеть рядом или приглашать на личный праздник, а не общее отношение к ребёнку.");
+      reportParagraph(negativeSection,"Что делать: не обвинять и не маркировать ребёнка как «отвергаемого». Проверить повторяемость и направленность выборов, отдельно поговорить с участниками без раскрытия авторов ответов, наблюдать за конкретными эпизодами. Если есть признаки систематических унижений, угроз, изоляции или страха, провести отдельную проверку безопасности и действовать по школьному алгоритму профилактики травли. Не ограничиваться примирением сторон, пока не оценены безопасность и баланс сил.");
+      generalPicture.append(negativeSection);
+
+      const stars=students.filter(st=>statusFor(st).className==="high").sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
+      const starsSection=reportSection("⭐","Звёздочки — ресурс и влиятельные участники коллектива","Учащиеся с высокой частотой положительных выборов относительно показателей этого класса");
+      reportParagraph(starsSection,"По принятому в анализе критерию к этой группе отнесены "+stars.length+" учащихся: они получили больше положительных выборов, чем среднее значение по классу плюс одно стандартное отклонение. Это относительный статистический критерий, а не оценка ценности, лидерских качеств или личностной зрелости.");
+      if(stars.length){
+        const list=document.createElement("div");list.className="socio-report-people-list";
+        stars.forEach(st=>{
+          const item=document.createElement("div");item.className="socio-report-person-row socio-report-star-row";
+          const name=document.createElement("strong");name.textContent="⭐ "+st.name;
+          const detail=document.createElement("span");detail.textContent=positiveTotal(st.id)+" положительных выборов";
+          item.append(name,detail);list.append(item);
+        });
+        starsSection.append(list);
+      }
+      reportParagraph(starsSection,"Какую роль они могут занимать: быть заметными точками притяжения, инициаторами совместных дел, посредниками между одноклассниками или носителями групповых норм. Но популярность не всегда означает лидерство: важно выяснить, за что именно их выбирают, проявляют ли они заботу, умеют ли сотрудничать и не используют ли влияние для давления.");
+      reportParagraph(starsSection,"Как работать со звёздочками: давать возможность проявлять инициативу и ответственность в общих проектах; предлагать роли организатора, наставника или координатора только по желанию ребёнка; развивать эмпатию, включение менее заметных одноклассников и уважительное лидерство. Не делать их «помощниками психолога», не возлагать на них обязанность дружить со всеми и не создавать привилегий или публичного рейтинга.");
+      reportParagraph(starsSection,"Важно проверить и обратную сторону статуса: не становится ли ребёнок объектом зависти, чрезмерных ожиданий или давления; есть ли у него собственные близкие отношения и возможность обращаться за поддержкой. Звёздочка тоже нуждается в границах и поддержке, а её высокий показатель не отменяет возможных отрицательных выборов.");
+      generalPicture.append(starsSection);
+
       const evaluation=reportSection("📘","Общая психолого-педагогическая оценка","Предварительная интерпретация результатов");
       const climateText=mutualGroups.length&&mutualPairs.seat_positive+mutualPairs.birthday_positive>0
         ?"В классе сформирован ресурс положительных отношений: присутствуют взаимные симпатии и объединения учащихся, связанные двусторонними контактами. Вместе с тем структура отношений неоднородна, а выявленные отрицательные выборы и низкая включённость отдельных детей требуют адресного внимания."
