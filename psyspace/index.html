@@ -5343,6 +5343,23 @@
       const level=getClassLevel(item)||"other";
       groups.get(level).push(item);
     });
+    // Классному руководителю показываем сразу назначенный класс,
+    // минуя промежуточные папки ступеней обучения.
+    if(options.directClass && (items||[]).length===1){
+      target.replaceChildren();
+      target.classList.remove("class-level-picker");
+      const item=items[0];
+      const button=document.createElement("button");
+      button.type="button";button.className="class-card";
+      const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=options.classIcon||"▤";
+      const title=document.createElement("strong");title.textContent=item.name;
+      const desc=document.createElement("span");desc.textContent=options.itemDescription?options.itemDescription(item):"Открыть папку класса";
+      const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+      button.append(icon,title,desc,arrow);
+      button.addEventListener("click",()=>onChoose(item));
+      target.append(button);
+      return;
+    }
     const renderLevels=()=>{
       target.replaceChildren();
       target.classList.add("class-level-picker");
@@ -6612,7 +6629,7 @@
       renderWorkClassButtons("diagnosticsClassFolders","sociometryClass",async()=>{
         await loadSociometryFolder();
         setDiagnosticsFolderView(true);
-      },diagnosticsClassPickerOptions());
+      },Object.assign(diagnosticsClassPickerOptions(),{directClass:isClassTeacher}));
       if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Выбрать класс"}]);
       scrollToPageTop();
     }
@@ -6805,7 +6822,7 @@ function setDiagnosticsMethodFolderView(opened) {
     renderCategorizedClassFolders(targetId,psyspaceClasses,item=>{
       select.value=String(item.id);
       onChoose(item);
-    },Object.assign({classIcon:"▤",itemDescription:()=>"Открыть папку класса"},options));
+    },Object.assign({classIcon:"▤",itemDescription:()=>"Открыть папку класса",directClass:isClassTeacher()},options));
   }
 
   let psyspaceClassesLoadPromise=null;
