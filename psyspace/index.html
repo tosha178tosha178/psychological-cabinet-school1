@@ -6062,7 +6062,7 @@
     if(!settingsSectionTitles[section]||psyspaceCurrentUser?.role!=="admin")return;
     byId("settingsCatalogScreen").hidden=true;
     Object.keys(settingsSectionTitles).forEach(key=>{byId("settingsScreen"+key[0].toUpperCase()+key.slice(1)).hidden=key!==section;});
-    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection(false)},{label:settingsSectionTitles[section]}]);
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection()},{label:settingsSectionTitles[section]}]);
     if(persist)savePsyspaceRoute({page:"settings",view:"settings-section",section,classId:null});
     scrollToPageTop();
     if(section==="audit")loadAudit("auditList");
