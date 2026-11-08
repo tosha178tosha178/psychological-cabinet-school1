@@ -6802,7 +6802,8 @@ function setDiagnosticsMethodFolderView(opened) {
         await loadSociometryFolder();
         setDiagnosticsFolderView(true);
       },diagnosticsClassPickerOptions());
-      setStatus("diagnosticsClassCount",String(psyspaceClasses.length) + " классов");
+      const diagnosticsCount=byId("diagnosticsClassCount");
+      if(diagnosticsCount){const number=diagnosticsCount.querySelector("strong"),label=diagnosticsCount.querySelector("small");if(number)number.textContent=String(psyspaceClasses.length);if(label)label.textContent="классов";}
       if (byId("sociometryClass").value) { await loadSociometryFolder(); setDiagnosticsFolderView(true); }
       else {
         setDiagnosticsFolderView(false);
