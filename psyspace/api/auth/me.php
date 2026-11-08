@@ -8,6 +8,9 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    $profileStmt = $pdo->prepare('SELECT bio, avatar_path FROM users WHERE id = :id LIMIT 1');
+    $profileStmt->execute(['id' => (int)$user['id']]);
+    $profile = $profileStmt->fetch() ?: [];
 
     if (empty($_SESSION['psyspace_csrf'])) {
         $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
@@ -19,8 +22,8 @@ try {
             'id' => (int)$user['id'],
             'login' => (string)$user['login'],
             'full_name' => (string)$user['full_name'],
-            'bio' => (string)($user['bio'] ?? ''),
-            'avatar_url' => !empty($user['avatar_path']) ? (string)$user['avatar_path'] : null,
+            'bio' => (string)($profile['bio'] ?? ''),
+            'avatar_url' => !empty($profile['avatar_path']) ? (string)$profile['avatar_path'] : null,
             'role' => (string)$user['role'],
         ],
         'csrf_token' => $_SESSION['psyspace_csrf'],
