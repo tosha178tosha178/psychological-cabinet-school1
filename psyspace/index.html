@@ -6612,10 +6612,41 @@ async function loadDiagnosticsAggregate(status){
   const meta=document.createElement("span");meta.className="sociometry-session-card-meta";const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(row.item.created_at);meta.append(date);
   if(!active){const closed=document.createElement("span");closed.className="sociometry-session-completed-date";closed.textContent=formatSociometryCompletionDate(row.item.closed_at);meta.append(closed);}
   const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";b.append(top,title,meta,arrow);
-  b.addEventListener("click",async()=>{root.hidden=true;
-   if(row.kind==="front"){byId("frontTestFolder").hidden=false;await loadFrontTestFolder();await openFrontTestDetail(cid,frontTestSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
-   else if(row.kind==="socio"){byId("sociometryFolder").hidden=false;await loadSociometryFolder();const item=sociometrySessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;openSociometrySessionDetail(cid,item);}
-   else{byId("methodTestFolder").hidden=false;byId("methodTestSessions").hidden=false;await openExtraMethodResult(cid,psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
+  b.addEventListener("click",async()=>{
+   // Keep the selected class folder as the parent context. The aggregate view
+   // is a child screen of this class, never a route back to the class picker.
+   byId("sociometryClass").value=String(cid);
+   byId("diagnosticsClassesDropdown").hidden=false;
+   byId("diagnosticsClassesDropdown").open=true;
+   byId("diagnosticsClassFolders").hidden=true;
+   byId("sociometryStatus").hidden=true;
+   byId("diagnosticsClassFolder").hidden=true;
+   root.hidden=true;
+   byId("frontTestFolder").hidden=true;
+   byId("sociometryFolder").hidden=true;
+   byId("methodTestFolder").hidden=true;
+   byId("methodTestResultsScreen").hidden=true;
+   byId("sociometryInsightScreen").hidden=true;
+   if(row.kind==="front"){
+    byId("frontTestFolder").hidden=false;
+    await loadFrontTestFolder();
+    const item=frontTestSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;
+    await openFrontTestDetail(cid,item);
+   }else if(row.kind==="socio"){
+    await loadSociometryFolder();
+    // loadSociometryFolder deliberately leaves its folder hidden; explicitly
+    // enter the selected class's methodology folder before showing the card.
+    setDiagnosticsMethodFolderView(true);
+    const item=sociometrySessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;
+    openSociometrySessionDetail(cid,item);
+   }else{
+    byId("methodTestFolder").hidden=false;
+    byId("methodTestSessions").hidden=false;
+    savePsyspaceRoute({page:"diagnostics",view:"method-test-folder",classId:cid});
+    const item=psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;
+    await openExtraMethodResult(cid,item);
+   }
+   scrollToPageTop();
   });group.append(b);
  });wrap.append(group);
 }
