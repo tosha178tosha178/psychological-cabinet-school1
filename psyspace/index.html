@@ -4888,7 +4888,7 @@
   byId("frontMethodPickerConfirm").addEventListener("click",addFrontMethodFromPicker);
   byId("frontMethodPickerCancel").addEventListener("click",closeFrontMethodPicker);
   byId("openFrontTestCreate").addEventListener("click",()=>openFrontTestCreateScreen());
-  byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"main"});});
+  byId("backFromFrontTestCreate").addEventListener("click",()=>{byId("frontTestCreateScreen").hidden=true;byId("diagnosticsLanding").hidden=false;byId("diagnosticsPageIntro").hidden=psyspaceCurrentUser?.role==="class_teacher";savePsyspaceRoute({page:"diagnostics",view:"main"});});
   document.querySelectorAll('input[name="frontTestMethodSource"]').forEach(input=>input.addEventListener("change",()=>{
     byId("frontTestCustomMethods").hidden=input.value!=="custom";
     byId("frontTestConfiguredSummary").hidden=input.value!=="configured";
