@@ -7182,6 +7182,8 @@ function setDiagnosticsMethodFolderView(opened) {
     screen.hidden=false;
     target.hidden=false;
     const isAnalysis=kind==="analysis";
+    const insightHead=screen.querySelector(".panel-head");
+    if(insightHead)insightHead.hidden=!isAnalysis;
     byId("sociometryInsightTitle").textContent=isAnalysis?"Социометрический анализ":"Результаты тестирования";
     const parentContext=psyspaceSociometryInsightReturnContext;
     const methodContext=parentContext?.methodTitle||"Социометрия";
@@ -7481,10 +7483,6 @@ function setDiagnosticsMethodFolderView(opened) {
       const renderLanding=()=>{
         currentSection={title:"Результаты тестирования",render:renderLanding};
         target.replaceChildren();
-        const heading=document.createElement("div");heading.className="sociometry-results-heading";
-        const title=document.createElement("h3");title.textContent="Результаты: "+(data.session?.title||"Социометрия");
-        const summary=document.createElement("p");summary.textContent="Ответили: "+responses.length+" из "+total+" учащихся";
-        heading.append(title,summary);
         const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
         const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
         refresh.addEventListener("click",()=>loadSociometryResults(classId,sessionId,false));
@@ -7620,7 +7618,6 @@ function setDiagnosticsMethodFolderView(opened) {
           "анализ",
           ()=>loadSociometryAnalysis(classId,sessionId,true)
         ));
-        target.append(heading);
         if(data.session&&data.session.status==="open"){
           const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
           note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";
@@ -9225,9 +9222,6 @@ function renderExtraMethodResultsLanding(classId,item,data){
   const body=document.createElement("div");body.className="sociometry-result-section-content";
   page.append(backbar,heading,body);target.append(page);render(body);scrollToPageTop();
  };
- const heading=document.createElement("div");heading.className="sociometry-results-heading";
- const title=document.createElement("h3");title.textContent="Результаты: "+(data.session?.title||item.title||"Тестирование");
- const summary=document.createElement("p");summary.textContent="Ответили: "+answered+" из "+total+" учащихся";heading.append(title,summary);
  const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
  const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
  refresh.addEventListener("click",async()=>{await openExtraMethodResult(classId,item);});
@@ -9294,7 +9288,6 @@ function renderExtraMethodResultsLanding(classId,item,data){
    });
   })
  );
- target.append(heading);
  if(data.session?.status==="open"){const note=document.createElement("p");note.className="data-status sociometry-results-live-note";note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";target.append(note);}
  target.append(toolbar,grid);
 }
