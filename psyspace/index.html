@@ -649,7 +649,24 @@
     @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo,.socio-analysis .socio-sociogram-group-halo,.socio-analysis .socio-sociogram-weakest-halo{animation:none;opacity:.82;stroke-width:10}}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
-    .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
+    .socio-analysis .socio-sociogram-panel{overflow:hidden;background:linear-gradient(155deg,#ffffff 0%,#f5fbf6 58%,#edf7f0 100%);border-color:#d8e9dc}
+    .socio-analysis .socio-sociogram-panel>h4{margin:0 0 18px;color:#214b34;font-size:20px;line-height:1.25;letter-spacing:-.35px}
+    .socio-sociogram-hero-icon{display:grid;place-items:center;width:104px;height:104px;margin:0 auto 18px;border:1px solid #d7eadc;border-radius:30px;background:radial-gradient(circle at 35% 25%,#fff 0%,#e8f5eb 65%,#d8ecdf 100%);box-shadow:0 12px 28px rgba(44,112,68,.12);font-size:58px;line-height:1}
+    .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin:0 0 22px;padding:13px 20px;border:1px solid #28794b;border-radius:17px;background:linear-gradient(110deg,#1f7545 0%,#31965b 52%,#247b4a 100%);box-shadow:0 9px 20px rgba(35,119,69,.2),inset 0 1px 0 rgba(255,255,255,.24);color:#fff;font-size:15px;font-weight:850;letter-spacing:.1px;transition:transform .18s ease,box-shadow .18s ease}
+    .sociogram-open-button::before{content:"✦";margin-right:10px;font-size:18px}
+    .sociogram-open-button::after{content:"↗";margin-left:12px;font-size:18px}
+    .sociogram-open-button:hover{transform:translateY(-2px);box-shadow:0 13px 25px rgba(35,119,69,.25),inset 0 1px 0 rgba(255,255,255,.24)}
+    .sociogram-open-button:focus-visible{outline:3px solid #9bcfac;outline-offset:3px}
+    .socio-sociogram-intro{display:grid;gap:13px;padding:17px;border:1px solid #dcebe0;border-radius:17px;background:rgba(255,255,255,.78)}
+    .socio-sociogram-intro-heading{display:flex;align-items:center;gap:9px;margin:0;color:#28543a;font-size:15px;font-weight:850}
+    .socio-sociogram-intro-copy{margin:0;color:#617368;font-size:12px;line-height:1.7}
+    .socio-sociogram-intro-copy strong{color:#315d42;font-weight:850}
+    .socio-sociogram-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .socio-sociogram-feature{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:11px;border:1px solid #e3eee6;border-radius:13px;background:linear-gradient(145deg,#fff,#f7fbf8)}
+    .socio-sociogram-feature-icon{flex:0 0 auto;font-size:20px;line-height:1.2}
+    .socio-sociogram-feature strong{display:block;margin-bottom:4px;color:#355843;font-size:11px;line-height:1.35}
+    .socio-sociogram-feature small{display:block;color:#718078;font-size:10px;line-height:1.5}
+    @media(max-width:600px){.socio-sociogram-hero-icon{width:88px;height:88px;border-radius:25px;font-size:49px}.socio-sociogram-feature-grid{grid-template-columns:1fr}.socio-sociogram-feature{align-items:center}.socio-sociogram-feature small{font-size:11px}}
     .socio-climate-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
     .socio-climate-metric{min-width:0;padding:13px 14px;border:1px solid #e1ebe3;border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbf8)}
     .socio-climate-metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -8329,7 +8346,9 @@ function setDiagnosticsMethodFolderView(opened) {
       const climateNote=addText(climatePanel,"p","Показатели рассчитываются по текущим ответам. При незавершённом тестировании состав микрогрупп и индексы могут измениться после поступления новых ответов. Для профессионального вывода сопоставляйте данные с наблюдением и беседой.","socio-climate-note");
       wrap.append(climatePanel);
 
-      const sociogramPanel=section("Интерактивная социограмма","Единая схема взаимных отношений класса: состав микрогрупп, взаимные положительные и отрицательные связи, пол и социометрический статус каждого учащегося.");
+      const sociogramPanel=section("Интерактивная социограмма","");
+      sociogramPanel.classList.add("socio-sociogram-panel");
+      const sociogramHeroIcon=document.createElement("div");sociogramHeroIcon.className="socio-sociogram-hero-icon";sociogramHeroIcon.textContent="🕸️";sociogramHeroIcon.setAttribute("role","img");sociogramHeroIcon.setAttribute("aria-label","Схема социальных связей класса");
       const legendWrap=document.createElement("div");legendWrap.className="socio-sociogram-legends";
       const genderLegend=document.createElement("div");genderLegend.className="socio-sociogram-legend-row";
       addText(genderLegend,"strong","Пол учащихся:","socio-sociogram-legend-title");
@@ -8944,8 +8963,25 @@ function setDiagnosticsMethodFolderView(opened) {
         if(event.target===sociogramModal)closeSociogram();
       });
 
-      addText(sociogramPanel,"p","Откройте схему в большом окне, чтобы рассмотреть микрогруппы, взаимные связи, пол и социометрические статусы каждого учащегося.","socio-subtitle");
-      sociogramPanel.append(sociogramOpenButton);
+      sociogramPanel.append(sociogramHeroIcon,sociogramOpenButton);
+      const sociogramIntro=document.createElement("div");sociogramIntro.className="socio-sociogram-intro";
+      const sociogramIntroHeading=document.createElement("h5");sociogramIntroHeading.className="socio-sociogram-intro-heading";sociogramIntroHeading.textContent="💡 Что такое интерактивная социограмма?";
+      const sociogramIntroCopy=document.createElement("p");sociogramIntroCopy.className="socio-sociogram-intro-copy";
+      sociogramIntroCopy.append(document.createTextNode("Это наглядная карта отношений внутри класса. Она превращает ответы учащихся в "),Object.assign(document.createElement("strong"),{textContent:"схему социальных связей"}),document.createTextNode(" — помогает увидеть, как складываются взаимные симпатии, какие микрогруппы формируются и какое место занимает каждый участник в общей структуре общения."));
+      const sociogramFeatures=document.createElement("div");sociogramFeatures.className="socio-sociogram-feature-grid";
+      [
+        ["🔗","Взаимные связи","Кто выбирает друг друга в разных ситуациях."],
+        ["🤝","Микрогруппы","Какие небольшие объединения видны по взаимным выборам."],
+        ["🌟","Положение в классе","Как распределяются социометрические статусы учащихся."]
+      ].forEach(([icon,label,description])=>{
+        const feature=document.createElement("div");feature.className="socio-sociogram-feature";
+        const featureIcon=document.createElement("span");featureIcon.className="socio-sociogram-feature-icon";featureIcon.textContent=icon;featureIcon.setAttribute("aria-hidden","true");
+        const featureText=document.createElement("div");
+        const featureTitle=document.createElement("strong");featureTitle.textContent=label;
+        const featureDescription=document.createElement("small");featureDescription.textContent=description;
+        featureText.append(featureTitle,featureDescription);feature.append(featureIcon,featureText);sociogramFeatures.append(feature);
+      });
+      sociogramIntro.append(sociogramIntroHeading,sociogramIntroCopy,sociogramFeatures);sociogramPanel.append(sociogramIntro);
       if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся будут показаны отдельно; взаимные отрицательные связи, если они есть, также отображаются.","socio-subtitle");
       wrap.append(sociogramPanel);
 
