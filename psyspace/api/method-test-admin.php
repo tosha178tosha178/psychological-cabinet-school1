@@ -24,13 +24,37 @@ try{
  $pdo=psyspace_db();$http=$_SERVER['REQUEST_METHOD']??'GET';
  if(!in_array($http,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PATCH');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
  if($http!=='GET')psyspace_check_same_origin();
- $user=psyspace_require_auth($pdo);psyspace_require_permission($pdo,$user,'classes.view');psyspace_require_permission($pdo,$user,'students.view');
+ $user=psyspace_require_auth($pdo);
+ if($http==='GET'&&session_status()===PHP_SESSION_ACTIVE)session_write_close();
+ psyspace_require_permission($pdo,$user,'classes.view');psyspace_require_permission($pdo,$user,'students.view');
  if($http==='GET'){
   if(!psyspace_user_has_permission($pdo,$user,'diagnostics.view')&&!psyspace_user_has_permission($pdo,$user,'diagnostics.manage'))psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
   $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
   $readAction=(string)($_GET['action']??'');
+  if($sessionId&&$readAction==='wait_for_response'){
+   $sessionStmt=$pdo->prepare('SELECT id,status,expires_at FROM method_test_sessions WHERE id=:id AND class_id=:class_id');
+   $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$waitSession=$sessionStmt->fetch();
+   if(!$waitSession)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $knownCount=max(0,(int)($_GET['known_count']??0));
+   $countStmt=$pdo->prepare('SELECT COUNT(*) FROM method_test_responses WHERE session_id=:id');
+   $deadline=microtime(true)+20;$currentCount=0;
+   do{
+    $countStmt->execute(['id'=>(int)$sessionId]);$currentCount=(int)$countStmt->fetchColumn();
+    if($currentCount!==$knownCount||$waitSession['status']!=='open'||strtotime((string)$waitSession['expires_at'])<=time())break;
+    usleep(700000);
+    $statusStmt=$pdo->prepare('SELECT status,expires_at FROM method_test_sessions WHERE id=:id AND class_id=:class_id');
+    $statusStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$freshStatus=$statusStmt->fetch();
+    if(!$freshStatus)break;
+    $waitSession['status']=(string)$freshStatus['status'];$waitSession['expires_at']=$freshStatus['expires_at'];
+   }while(microtime(true)<$deadline);
+   if(strtotime((string)$waitSession['expires_at'])<=time()&&$waitSession['status']==='open'){
+    $pdo->prepare("UPDATE method_test_sessions SET status='closed',closed_at=COALESCE(closed_at,NOW()),connections_open=0 WHERE id=:id AND class_id=:class_id AND status='open'")->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
+    $waitSession['status']='closed';
+   }
+   psyspace_json(['ok'=>true,'changed'=>$currentCount!==$knownCount,'response_count'=>$currentCount,'status'=>$waitSession['status']]);
+  }
   if($sessionId&&$readAction==='connection_status'){
    $q=$pdo->prepare('SELECT id,connections_open FROM method_test_sessions WHERE id=:id AND class_id=:cid');$q->execute(['id'=>(int)$sessionId,'cid'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
    $active=$pdo->prepare('SELECT COUNT(*) FROM method_test_connections WHERE session_id=:sid AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND)');$active->execute(['sid'=>(int)$sessionId]);
