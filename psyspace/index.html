@@ -606,7 +606,21 @@
     .socio-analysis .socio-sociogram-leader-halo{fill:rgba(38,190,99,.035);stroke:#24b968;stroke-width:9;opacity:.58;filter:drop-shadow(0 0 9px rgba(31,190,96,.78));pointer-events:none;animation:socioLeaderPulse 2.2s ease-in-out infinite}
     @keyframes socioLeaderPulse{0%,100%{opacity:.38;stroke-width:7;filter:drop-shadow(0 0 5px rgba(31,190,96,.48))}50%{opacity:.98;stroke-width:14;filter:drop-shadow(0 0 17px rgba(31,190,96,.95))}}
     @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo{animation:none;opacity:.8;stroke-width:10}}
-    .socio-analysis .socio-sociogram-group-halo{fill:rgba(55,137,255,.035);stroke:#3988f5;stroke-width:8;opacity:.58;filter:drop-shadow(0 0 9px rgba(45,126,245,.78));pointer-events:none;animation:socioGroupPulse 2.5s ease-in-out infinite}
+    .socio-analysis .socio-sociogram-group-halo{fill:rgba(55,137,255,.035);stroke:#3988f5;stroke-width:8;opacity:.58;filter:drop-shadow(0 0 9px rgba(45,126,245,.78));pointer-events:all;cursor:pointer;animation:socioGroupPulse 2.5s ease-in-out infinite}
+    .socio-analysis .socio-sociogram-leader-halo,.socio-analysis .socio-sociogram-weakest-halo{pointer-events:all;cursor:pointer}
+    .socio-group-info-overlay{position:fixed;inset:0;z-index:1305;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,25,17,.58);backdrop-filter:blur(3px)}
+    .socio-group-info-overlay[hidden]{display:none}
+    .socio-group-info-dialog{position:relative;width:min(520px,100%);max-height:min(82vh,680px);overflow:auto;padding:24px;border:1px solid #dce9df;border-radius:20px;background:linear-gradient(150deg,#fff 0%,#f5faf6 100%);box-shadow:0 24px 80px rgba(0,0,0,.28);color:#263a30}
+    .socio-group-info-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:11px;background:#eaf2ec;color:#345b42;font-size:21px;cursor:pointer}
+    .socio-group-info-kicker{margin:0 44px 7px 0;color:#668071;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .socio-group-info-title{margin:0 40px 12px 0;color:#214b34;font-size:clamp(19px,4vw,24px);line-height:1.25}
+    .socio-group-info-summary{margin:0 0 16px;color:#40584a;font-size:14px;line-height:1.55}
+    .socio-group-info-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 15px}
+    .socio-group-info-metric{min-width:0;padding:11px 12px;border:1px solid #e0eae2;border-radius:12px;background:#fff}
+    .socio-group-info-metric strong{display:block;margin-bottom:4px;color:#244d35;font-size:19px;line-height:1.1}
+    .socio-group-info-metric span{display:block;color:#718078;font-size:11px;line-height:1.35}
+    .socio-group-info-note{margin:0;padding:12px 14px;border-left:3px solid #8bb69a;border-radius:0 10px 10px 0;background:#edf5ef;color:#53695b;font-size:12px;line-height:1.5}
+    @media(max-width:420px){.socio-group-info-dialog{padding:21px 17px}.socio-group-info-metrics{gap:7px}.socio-group-info-metric{padding:9px}}
     @keyframes socioGroupPulse{0%,100%{opacity:.34;stroke-width:6;filter:drop-shadow(0 0 5px rgba(45,126,245,.48))}50%{opacity:.96;stroke-width:13;filter:drop-shadow(0 0 18px rgba(45,126,245,.98))}}
     .socio-analysis .socio-sociogram-weakest-halo{fill:rgba(239,55,65,.045);stroke:#ef3945;stroke-width:9;opacity:.64;filter:drop-shadow(0 0 9px rgba(239,57,69,.84));pointer-events:none;animation:socioWeakestPulse 2.4s ease-in-out infinite}
     @keyframes socioWeakestPulse{0%,100%{opacity:.4;stroke-width:7;filter:drop-shadow(0 0 5px rgba(239,57,69,.55))}50%{opacity:1;stroke-width:14;filter:drop-shadow(0 0 19px rgba(239,57,69,1))}}
@@ -8483,6 +8497,77 @@ function setDiagnosticsMethodFolderView(opened) {
       svg.append(svgEl("rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#sociogram-leaf-pattern)"}));
       svg.append(svgEl("rect",{x:10,y:10,width:"calc(100% - 20px)",height:"calc(100% - 20px)",rx:28,fill:"none",stroke:"#91b59a","stroke-width":2,opacity:".45"}));
 
+      // Небольшое доступное окно с объяснением позиции выбранной микрогруппы.
+      const groupInfoOverlay=document.createElement("div");
+      groupInfoOverlay.className="socio-group-info-overlay";
+      groupInfoOverlay.hidden=true;
+      groupInfoOverlay.setAttribute("role","presentation");
+      const groupInfoDialog=document.createElement("section");
+      groupInfoDialog.className="socio-group-info-dialog";
+      groupInfoDialog.setAttribute("role","dialog");
+      groupInfoDialog.setAttribute("aria-modal","true");
+      groupInfoDialog.setAttribute("aria-labelledby","socioGroupInfoTitle");
+      const groupInfoClose=document.createElement("button");
+      groupInfoClose.type="button";groupInfoClose.className="socio-group-info-close";
+      groupInfoClose.textContent="×";groupInfoClose.setAttribute("aria-label","Закрыть описание микрогруппы");
+      const groupInfoKicker=document.createElement("p");groupInfoKicker.className="socio-group-info-kicker";
+      const groupInfoTitle=document.createElement("h2");groupInfoTitle.className="socio-group-info-title";groupInfoTitle.id="socioGroupInfoTitle";
+      const groupInfoSummary=document.createElement("p");groupInfoSummary.className="socio-group-info-summary";
+      const groupInfoMetrics=document.createElement("div");groupInfoMetrics.className="socio-group-info-metrics";
+      const groupInfoNote=document.createElement("p");groupInfoNote.className="socio-group-info-note";
+      groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoMetrics,groupInfoNote);
+      groupInfoOverlay.append(groupInfoDialog);document.body.append(groupInfoOverlay);
+      const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;};
+      groupInfoClose.addEventListener("click",closeGroupInfo);
+      groupInfoOverlay.addEventListener("click",event=>{if(event.target===groupInfoOverlay)closeGroupInfo();});
+      const groupMetricNumber=value=>Number(value||0).toLocaleString("ru-RU",{maximumFractionDigits:1});
+      const showGroupInfo=index=>{
+        const metrics=leaderScores[index];if(!metrics)return;
+        const rank=leaderScores.filter(item=>item.score>metrics.score).length+1;
+        const total=leaderScores.length;
+        const isLeader=index===leaderGroupIndex;
+        const isWeakest=index===weakestGroupIndex;
+        const title=isLeader?"Лидирующая микрогруппа":isWeakest?"Микрогруппа с наименее благоприятным социометрическим положением":"Микрогруппа промежуточного социометрического положения";
+        groupInfoKicker.textContent="Положение среди выявленных микрогрупп · "+rank+" из "+total;
+        groupInfoTitle.textContent=title;
+        const positives=groupMetricNumber(metrics.averagePositive);
+        const external=groupMetricNumber(metrics.externalPositive);
+        const high=groupMetricNumber(metrics.highStatusShare*100)+"%";
+        const cohesion=groupMetricNumber(metrics.cohesion*100)+"%";
+        const negative=groupMetricNumber(metrics.averageNegative);
+        if(isLeader){
+          groupInfoSummary.textContent="Эта микрогруппа получила наивысший совокупный индекс среди выявленных объединений. Её положение поддерживают показатели положительного принятия участников, внешних положительных выборов и/или внутренней взаимосвязанности. Именно сочетание этих характеристик вывело её на первое место.";
+        }else if(isWeakest){
+          groupInfoSummary.textContent="У этой микрогруппы самый низкий совокупный индекс среди выявленных объединений. По сравнению с другими группами её сочетание показателей положительного принятия, внешнего признания, социометрического статуса и внутренней взаимосвязанности оказалось наименее выраженным и/или сильнее снижалось отрицательными выборами.";
+        }else{
+          groupInfoSummary.textContent="Эта микрогруппа занимает промежуточную позицию: её совокупный индекс ниже показателя лидирующей группы, но выше показателя группы с наименее благоприятным положением. Ниже показано, какие именно характеристики отражены в её результатах.";
+        }
+        groupInfoMetrics.replaceChildren();
+        const metricItems=[
+          ["+"+positives,"Среднее число полученных положительных выборов на одного участника"],
+          [external,"Положительные выборы от учеников вне микрогруппы"],
+          [high,"Доля участников с высоким социометрическим статусом"],
+          [cohesion,"Внутренняя взаимосвязанность: доля взаимных связей от возможных"],
+          [groupMetricNumber(metrics.internalLinks),"Число взаимных связей внутри микрогруппы"],
+          ["−"+negative,"Среднее число полученных отрицательных выборов на одного участника"]
+        ];
+        metricItems.forEach(([value,label])=>{
+          const card=document.createElement("div");card.className="socio-group-info-metric";
+          const strong=document.createElement("strong");strong.textContent=value;
+          const caption=document.createElement("span");caption.textContent=label;
+          card.append(strong,caption);groupInfoMetrics.append(card);
+        });
+        groupInfoNote.textContent="Позиция рассчитывается сравнительно — по совокупности показателей: среднее число положительных выборов (28%), внешние положительные выборы (20%), доля участников с высоким статусом (18%), внутренняя сплочённость (14%), взаимные связи на участника (12%), численность (8%); среднее число отрицательных выборов учитывается как понижающий фактор (до 12%). Это характеристика результатов данной социометрии, а не постоянная характеристика детей или доказательство причин их поведения.";
+        groupInfoOverlay.hidden=false;groupInfoClose.focus();
+      };
+      const makeGroupHaloInteractive=(halo,index,label)=>{
+        halo.setAttribute("role","button");halo.setAttribute("tabindex","0");
+        halo.setAttribute("aria-label","Открыть описание: "+label);
+        halo.addEventListener("click",()=>showGroupInfo(index));
+        halo.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showGroupInfo(index);}});
+      };
+      groupInfoOverlay.addEventListener("keydown",event=>{if(event.key==="Escape")closeGroupInfo();});
+
       // Все микрогруппы, кроме лидирующей и самой слабой, получают синий ореол.
       groupData.forEach((group,index)=>{
         if(index===leaderGroupIndex||index===weakestGroupIndex)return;
@@ -8491,7 +8576,8 @@ function setDiagnosticsMethodFolderView(opened) {
         const center={x:points.reduce((sum,p)=>sum+p.x,0)/points.length,y:points.reduce((sum,p)=>sum+p.y,0)/points.length};
         const radius=Math.max(48,...points.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
         const halo=svgEl("circle",{class:"socio-sociogram-group-halo",cx:center.x,cy:center.y,r:radius});
-        const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа";halo.append(haloTitle);svg.append(halo);
+        const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа промежуточного социометрического положения";halo.append(haloTitle);
+        makeGroupHaloInteractive(halo,index,"микрогруппа промежуточного социометрического положения");svg.append(halo);
       });
 
       if(leaderGroupIndex>=0){
@@ -8501,7 +8587,8 @@ function setDiagnosticsMethodFolderView(opened) {
           const center={x:leaderPoints.reduce((sum,p)=>sum+p.x,0)/leaderPoints.length,y:leaderPoints.reduce((sum,p)=>sum+p.y,0)/leaderPoints.length};
           const radius=Math.max(48,...leaderPoints.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
           const halo=svgEl("circle",{class:"socio-sociogram-leader-halo",cx:center.x,cy:center.y,r:radius});
-          const haloTitle=svgEl("title");haloTitle.textContent="Лидирующая микрогруппа по совокупному социометрическому индексу";halo.append(haloTitle);svg.append(halo);
+          const haloTitle=svgEl("title");haloTitle.textContent="Лидирующая микрогруппа";halo.append(haloTitle);
+          makeGroupHaloInteractive(halo,leaderGroupIndex,"лидирующая микрогруппа");svg.append(halo);
         }
       }
       if(weakestGroupIndex>=0){
@@ -8511,7 +8598,8 @@ function setDiagnosticsMethodFolderView(opened) {
           const center={x:weakestPoints.reduce((sum,p)=>sum+p.x,0)/weakestPoints.length,y:weakestPoints.reduce((sum,p)=>sum+p.y,0)/weakestPoints.length};
           const radius=Math.max(48,...weakestPoints.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
           const halo=svgEl("circle",{class:"socio-sociogram-weakest-halo",cx:center.x,cy:center.y,r:radius});
-          const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа с самым низким совокупным социометрическим индексом среди выявленных микрогрупп";halo.append(haloTitle);svg.append(halo);
+          const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа с наименее благоприятным социометрическим положением";halo.append(haloTitle);
+          makeGroupHaloInteractive(halo,weakestGroupIndex,"микрогруппа с наименее благоприятным социометрическим положением");svg.append(halo);
         }
       }
 
