@@ -723,6 +723,30 @@
     .socio-microgroups-panel .socio-climate-member{overflow-wrap:anywhere;text-align:left}
     @media(max-width:760px){.socio-climate-indicators-panel .socio-climate-metrics{grid-template-columns:1fr}.socio-climate-indicators-panel .socio-climate-metric{min-height:0}.socio-microgroups-panel .socio-climate-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:520px){.socio-microgroups-panel .socio-climate-groups{grid-template-columns:1fr}.socio-microgroups-panel .socio-climate-summary-item strong{font-size:21px}.socio-climate-intro{padding:12px}}
+    /* Единый стиль карточек взаимных микрогрупп: палитра совпадает с ореолами социограммы. */
+    .socio-microgroups-panel{position:relative;overflow:hidden;border-color:#d9e8dc;background:linear-gradient(155deg,#fff 0%,#f7fbf8 62%,#eef7f0 100%)}
+    .socio-microgroups-panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#9bcda7,#39845a)}
+    .socio-microgroups-panel>h4{color:#214b34;font-size:19px;line-height:1.3;letter-spacing:-.25px}
+    .socio-microgroups-panel .socio-climate-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:14px;margin:16px 0}
+    .socio-microgroups-panel .socio-climate-group-card{--group-accent:#3988f5;--group-soft:rgba(55,137,255,.08);--group-border:rgba(57,136,245,.38);display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:100%;padding:16px;border:1px solid var(--group-border);border-top:4px solid var(--group-accent);border-radius:16px;background:linear-gradient(150deg,#fff 0%,var(--group-soft) 100%);box-shadow:0 5px 18px color-mix(in srgb,var(--group-accent) 10%,transparent);text-align:left}
+    .socio-microgroups-panel .socio-climate-group-card.is-leader{--group-accent:#24b968;--group-soft:rgba(38,190,99,.09);--group-border:rgba(36,185,104,.48)}
+    .socio-microgroups-panel .socio-climate-group-card.is-middle{--group-accent:#3988f5;--group-soft:rgba(55,137,255,.08);--group-border:rgba(57,136,245,.42)}
+    .socio-microgroups-panel .socio-climate-group-card.is-weakest{--group-accent:#ef3945;--group-soft:rgba(239,55,65,.08);--group-border:rgba(239,57,69,.44)}
+    .socio-microgroups-panel .socio-climate-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+    .socio-microgroups-panel .socio-climate-group-head strong{min-width:0;color:var(--group-accent);font-size:14px;line-height:1.35}
+    .socio-microgroups-panel .socio-climate-group-head span{flex:0 0 auto;padding:5px 9px;border:1px solid var(--group-border);border-radius:999px;background:var(--group-soft);color:var(--group-accent);font-size:10px;font-weight:800;white-space:nowrap}
+    .socio-microgroups-panel .socio-climate-group-card>p{margin:9px 0 12px;color:#68796e;font-size:11px;line-height:1.5;text-align:left}
+    .socio-microgroups-panel .socio-climate-group-members{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%;margin-top:auto}
+    .socio-microgroups-panel .socio-climate-member{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-width:0;min-height:38px;padding:8px 11px;border:1px solid var(--group-border);border-radius:10px;background:rgba(255,255,255,.88);color:#304638;font-size:12px;line-height:1.4;text-align:left;overflow-wrap:anywhere}
+    .socio-microgroups-panel .socio-climate-member i{flex:0 0 19px;display:grid;place-items:center;font-style:normal;font-size:16px}
+    .socio-microgroups-panel .socio-climate-member b{min-width:0;overflow-wrap:anywhere;font-weight:700}
+    .socio-microgroups-panel .socio-climate-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .socio-microgroups-panel .socio-climate-summary-item{text-align:left;justify-content:center;min-height:84px}
+    .socio-microgroups-panel .socio-climate-summary-item span{line-height:1.5}
+    .socio-microgroups-panel .socio-climate-explainer{margin:12px 0 16px;padding:13px 15px;border:1px solid #dcebe0;border-radius:12px;background:rgba(255,255,255,.8);color:#536b5b;font-size:12px;line-height:1.7;text-align:left}
+    .socio-microgroups-panel .socio-climate-note{margin:14px 0 0;padding:12px 14px;border-left:3px solid #79b88b;border-radius:0 10px 10px 0;background:#f0f7f1;color:#607468;font-size:11px;line-height:1.65;text-align:left}
+    @media(max-width:760px){.socio-microgroups-panel .socio-climate-groups{grid-template-columns:1fr}.socio-microgroups-panel .socio-climate-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:520px){.socio-microgroups-panel .socio-climate-group-card{padding:14px}.socio-microgroups-panel .socio-climate-summary-item strong{font-size:21px}}
     .socio-sociogram-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:clamp(4px,1.2vw,12px);background:rgba(8,24,17,.82);backdrop-filter:blur(3px);overflow:hidden}
     .socio-sociogram-overlay[hidden]{display:none}
     /* Декоративная ботаническая рамка интерактивной социограммы. */
@@ -8405,38 +8429,6 @@ function setDiagnosticsMethodFolderView(opened) {
       mutualPanel.append(mutualVisual);
       addText(mutualPanel,"p","Коэффициент взаимности положительных выборов: "+reciprocity+"% от всех положительных выборов между ответившими участниками. Это описательный показатель, а не нормативная оценка сплочённости.","socio-subtitle");
       wrap.append(mutualPanel);
-      // Авторские описательные индексы психологического климата Психологический кабинет МБОУ СОШ 1.
-      // Пороговые диапазоны — рабочие ориентиры пилотной версии, не психометрические нормы.
-      const positiveSelections=responses.reduce((sum,r)=>sum+(r.answers?.seat_positive||[]).length+(r.answers?.birthday_positive||[]).length,0);
-      const negativeSelections=responses.reduce((sum,r)=>sum+(r.answers?.seat_negative||[]).length+(r.answers?.birthday_negative||[]).length,0);
-      const allSelections=positiveSelections+negativeSelections;
-      const positiveDirection=allSelections?Math.round(positiveSelections/allSelections*100):0;
-      const rejectionStudents=students.filter(s=>s.responded&&negativeTotal(s.id)>0).length;
-      const inclusionStudents=students.filter(s=>s.responded&&positiveTotal(s.id)>0).length;
-      const rejectionIndex=answered?Math.round(rejectionStudents/answered*100):0;
-      const inclusionIndex=answered?Math.round(inclusionStudents/answered*100):0;
-      const componentSizes=students.filter(s=>s.responded).map(s=>s.id);
-      const climateVisited=new Set(),climateComponents=[];
-      componentSizes.forEach(id=>{
-        if(climateVisited.has(id))return;
-        const stack=[id],component=[];climateVisited.add(id);
-        while(stack.length){const current=stack.pop();component.push(current);(mutualAdj.get(current)||[]).forEach(next=>{if(byId.get(next)?.responded&&!climateVisited.has(next)){climateVisited.add(next);stack.push(next);}});}
-        climateComponents.push(component);
-      });
-      const largestComponent=climateComponents.reduce((m,g)=>Math.max(m,g.length),0);
-      const groupIntegration=answered?Math.round(largestComponent/answered*100):0;
-      const climateMetrics=[
-        {label:"Положительная направленность",value:positiveDirection,description:"Доля положительных выборов среди всех сделанных выборов",good:"high"},
-        {label:"Взаимность симпатий",value:reciprocity,description:"Доля взаимных положительных выборов среди положительных выборов",good:"high"},
-        {label:"Распространённость отрицательных выборов",value:rejectionIndex,description:"Доля ответивших, получивших хотя бы один отрицательный выбор",good:"low"},
-        {label:"Социальная включённость",value:inclusionIndex,description:"Доля ответивших, получивших хотя бы один положительный выбор",good:"high"},
-        {label:"Групповая интеграция",value:groupIntegration,description:"Доля ответивших в крупнейшей компоненте взаимных положительных связей",good:"high"}
-      ];
-      const climateBand=m=>{
-        if(m.good==="low")return m.value<=20?{label:"Низкий уровень признака",tone:"high"}:m.value<=35?{label:"Умеренный уровень",tone:"low"}:{label:"Повышенный уровень",tone:"none"};
-        return m.value>=(m.label==="Положительная направленность"?60:m.label==="Взаимность симпатий"?40:m.label==="Социальная включённость"?80:70)?{label:"Выраженный показатель",tone:"high"}:m.value>=(m.label==="Положительная направленность"?45:m.label==="Взаимность симпатий"?25:m.label==="Социальная включённость"?60:40)?{label:"Умеренный показатель",tone:"low"}:{label:"Низкий показатель",tone:"none"};
-      };
-
       // Отдельный блок состава микрогрупп. Он выводится после интерактивной социограммы.
       const microGroupsPanel=section("Состав взаимных микрогрупп","Кто объединён взаимными положительными выборами и сколько участников входит в каждую группу.");
       microGroupsPanel.classList.add("socio-microgroups-panel");
@@ -8461,7 +8453,10 @@ function setDiagnosticsMethodFolderView(opened) {
         mutualGroups.forEach((ids,index)=>{
           const members=new Set(ids);
           const internalLinks=ids.reduce((sum,id)=>sum+Array.from(mutualAdj.get(id)||[]).filter(other=>members.has(other)).length,0)/2;
-          const card=document.createElement("article");card.className="socio-climate-group-card";
+          const isLeader=index===leaderGroupIndex;
+          const isWeakest=weakestGroupIndex>=0&&index===weakestGroupIndex&&!isLeader;
+          const groupTone=isLeader?"is-leader":isWeakest?"is-weakest":"is-middle";
+          const card=document.createElement("article");card.className="socio-climate-group-card "+groupTone;
           const head=document.createElement("div");head.className="socio-climate-group-head";
           const title=document.createElement("strong");title.textContent="Микрогруппа "+(index+1);
           const size=document.createElement("span");size.textContent=ids.length+" "+(ids.length===1?"участник":ids.length>=2&&ids.length<=4?"участника":"участников");
@@ -8488,38 +8483,6 @@ function setDiagnosticsMethodFolderView(opened) {
       }
       microGroupsPanel.append(microGroupsGrid);
       addText(microGroupsPanel,"p","Состав групп отражает только ответы на это тестирование. Не стоит воспринимать границы микрогрупп как разделение класса на постоянные компании или делать выводы о качестве дружбы между детьми.","socio-climate-note");
-
-      // Отдельный заключительный блок с простыми пояснениями к описательным показателям.
-      const climatePanel=section("Показатели психологического климата","Пять простых ориентиров, которые помогают увидеть, как складываются симпатии и взаимные отношения в классе.");
-      climatePanel.classList.add("socio-climate-indicators-panel");
-      const climateIntro=document.createElement("div");climateIntro.className="socio-climate-intro";
-      const climateIntroIcon=document.createElement("span");climateIntroIcon.textContent="🌿";
-      const climateIntroText=document.createElement("p");climateIntroText.textContent="Показатели рассчитаны по ответам учеников и показывают общую картину на момент исследования. Это не оценка детей и не психологический диагноз. Проценты лучше рассматривать вместе с наблюдениями классного руководителя.";
-      climateIntro.append(climateIntroIcon,climateIntroText);climatePanel.append(climateIntro);
-      const climateMetricGrid=document.createElement("div");climateMetricGrid.className="socio-climate-metrics";
-      const climateMetricDescriptions={
-        "Положительная направленность":"Из всех выборов, сделанных учениками, какая часть была положительной — то есть дети хотели общаться или взаимодействовать друг с другом.",
-        "Взаимность симпатий":"Как часто симпатия оказывается взаимной: один ученик выбрал другого, и тот ответил ему тем же.",
-        "Распространённость отрицательных выборов":"Сколько ответивших учеников получили хотя бы один отрицательный выбор. Сам по себе этот показатель не означает конфликт или травлю.",
-        "Социальная включённость":"Сколько ответивших учеников получили хотя бы один положительный выбор от одноклассников.",
-        "Групповая интеграция":"Какая доля ответивших учеников входит в самую большую сеть взаимных положительных связей."
-      };
-      climateMetrics.forEach(item=>{
-        const band=climateBand(item);
-        const card=document.createElement("article");card.className="socio-climate-metric socio-climate-tone-"+band.tone;
-        const top=document.createElement("div");top.className="socio-climate-metric-top";
-        const label=document.createElement("strong");label.textContent=({ "Положительная направленность":"Доля положительных выборов","Взаимность симпатий":"Взаимность симпатий","Распространённость отрицательных выборов":"Ученики с отрицательными выборами","Социальная включённость":"Ученики, получившие симпатию","Групповая интеграция":"Связность самой большой группы" })[item.label]||item.label;
-        const value=document.createElement("b");value.textContent=item.value+"%";
-        top.append(label,value);
-        const track=document.createElement("div");track.className="socio-climate-track";
-        const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,item.value))+"%";track.append(fill);
-        const note=document.createElement("p");note.textContent=climateMetricDescriptions[item.label]||item.description;
-        const status=document.createElement("small");status.textContent=band.label;
-        card.append(top,track,note,status);climateMetricGrid.append(card);
-      });
-      climatePanel.append(climateMetricGrid);
-      addText(climatePanel,"p","Важно: показатели являются описательными ориентирами, а не нормативной оценкой класса. Например, наличие отрицательных выборов не доказывает травлю, а отсутствие выбора не означает, что ребёнок обязательно одинок. Для выводов нужны наблюдение, беседа и учёт ситуации в целом.","socio-climate-note");
-
 
       const sociogramPanel=section("Интерактивная социограмма","");
       sociogramPanel.classList.add("socio-sociogram-panel");
@@ -9270,7 +9233,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {icon:"🌿",title:"Общая картина",description:"Развёрнутая психолого-педагогическая справка, оценка ситуации и рекомендации",count:"Оценка · выводы · рекомендации",nodes:[generalPicture]},
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[mutualPanel]},
-        {icon:"🤝",title:"Климат и микрогруппы",description:"Интерактивная социограмма, состав взаимных микрогрупп и понятные показатели отношений в классе",count:mutualGroups.length+" микрогрупп · "+students.length+" учащихся",nodes:[sociogramPanel,microGroupsPanel,climatePanel]},
+        {icon:"🤝",title:"Климат и микрогруппы",description:"Интерактивная социограмма, состав взаимных микрогрупп и понятные показатели отношений в классе",count:mutualGroups.length+" микрогрупп · "+students.length+" учащихся",nodes:[sociogramPanel,microGroupsPanel]},
         {icon:"🚨",title:"Тревожный анализ",description:"Зоны повышенного внимания: сигналы, которые требуют более внимательного рассмотрения психологом",count:"3 индикатора внимания",nodes:[risk],alert:true}
       ];
       const renderAnalysisLanding=()=>{
