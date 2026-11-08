@@ -31,7 +31,10 @@ $method=$_SERVER['REQUEST_METHOD']??'';
 if(!in_array($method,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PATCH');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
 if($method!=='GET')psyspace_check_same_origin();
 try{
- $pdo=psyspace_db();$user=psyspace_require_auth($pdo);$canManageSociometry=psyspace_user_has_permission($pdo,$user,'diagnostics.manage');
+ $pdo=psyspace_db();$user=psyspace_require_auth($pdo);
+ // GET requests are read-only; release the PHP session lock so parallel search calls can run concurrently.
+ if($method==='GET'&&session_status()===PHP_SESSION_ACTIVE)session_write_close();
+ $canManageSociometry=psyspace_user_has_permission($pdo,$user,'diagnostics.manage');
  if($method!=='GET'){
   psyspace_require_csrf_header();
   psyspace_require_permission($pdo,$user,'diagnostics.manage');
