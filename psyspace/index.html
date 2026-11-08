@@ -1077,6 +1077,26 @@
     .sociometry-results-folder-card>strong{font-size:15px;line-height:1.35}
     .sociometry-results-folder-description{color:#718078;font-size:11px;line-height:1.55}
     .sociometry-results-folder-count{margin-top:auto;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750}
+    .sociometry-results-folder-card.socio-folder-alert{border:1px solid #e7a5a0;background:linear-gradient(145deg,#fffafa 0%,#fff0ef 100%);color:#7d302d;box-shadow:0 5px 18px rgba(160,48,42,.09)}
+    .sociometry-results-folder-card.socio-folder-alert:hover{border-color:#d97870;box-shadow:0 10px 24px rgba(160,48,42,.16)}
+    .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-icon{background:#ffe0dd;color:#a9322d}
+    .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-arrow{color:#b44a43}
+    .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-description{color:#8e5651}
+    .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-count{background:#f9d9d6;color:#9c302b}
+    .socio-analysis .socio-risk-panel{border:1px solid #edc2bd;background:linear-gradient(145deg,#fff 0%,#fff8f7 100%);box-shadow:0 8px 26px rgba(151,53,46,.07)}
+    .socio-analysis .socio-risk-panel>h4{display:flex;align-items:center;gap:9px;color:#963b35;font-size:18px}
+    .socio-analysis .socio-risk-panel>h4::before{content:"!";display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#ffe2df;color:#a9322d;font-size:16px;font-weight:900}
+    .socio-analysis .socio-risk-panel>.socio-subtitle{color:#865c58}
+    .socio-analysis .socio-risk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .socio-analysis .socio-risk-indicator{min-width:0;padding:14px;border:1px solid #efd0cc;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#fff5f4 100%)}
+    .socio-analysis .socio-risk-indicator-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+    .socio-analysis .socio-risk-indicator-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:#ffe4e1;color:#a63c35;font-size:18px;font-weight:800}
+    .socio-analysis .socio-risk-indicator-head>strong{flex:1;color:#713c38;font-size:12px;line-height:1.4}
+    .socio-analysis .socio-risk-indicator-count{display:grid;place-items:center;min-width:29px;height:29px;padding:0 7px;border-radius:9px;background:#f8d9d5;color:#9b3731;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
+    .socio-analysis .socio-risk-people{display:flex;flex-wrap:wrap;gap:7px}
+    .socio-analysis .socio-risk-person{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #efd0cc;border-radius:9px;background:#fff;color:#75433e;font-size:11px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+    .socio-analysis .socio-risk-empty{color:#8b7774;font-size:11px;line-height:1.5}
+    @media(max-width:600px){.socio-analysis .socio-risk-grid{grid-template-columns:1fr}.socio-analysis .socio-risk-indicator{padding:12px}}
     .front-test-method-results{display:grid;gap:12px;margin:0 0 18px;padding:17px;border:1px solid #e2ebe4;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf8);box-shadow:0 4px 15px rgba(35,65,45,.035)}
     .front-test-method-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .front-test-method-results-heading strong{color:#344b3a;font-size:13px;font-weight:800}
@@ -8223,14 +8243,26 @@ function setDiagnosticsMethodFolderView(opened) {
       if(mutualGroups.length===0)addText(sociogramPanel,"p","Взаимные положительные микрогруппы пока не выявлены. Все учащиеся будут показаны отдельно; взаимные отрицательные связи, если они есть, также отображаются.","socio-subtitle");
       wrap.append(sociogramPanel);
 
-      const risk=section("Зоны для дополнительного внимания","Эти признаки помогают выбрать направления для наблюдения и беседы. Они не устанавливают причины отношений и не являются доказательством травли.");
-      const riskGrid=document.createElement("div");riskGrid.className="socio-grid";
+      const risk=section("Зоны повышенного внимания","Сигналы для внимательного наблюдения и индивидуальной беседы. Сами по себе они не устанавливают причины трудностей и не являются доказательством травли.");
+      risk.classList.add("socio-risk-panel");
+      const riskGrid=document.createElement("div");riskGrid.className="socio-risk-grid";
       const riskCards=[
-        ["Нет полученных положительных выборов",noPositive.map(s=>s.name)],
-        ["Нет взаимных положительных связей",noMutual.map(s=>s.name)],
-        ["Наибольшее число отрицательных выборов",students.slice().sort((a,b)=>negativeTotal(b.id)-negativeTotal(a.id)).filter(s=>negativeTotal(s.id)>0).slice(0,5).map(s=>s.name+" ("+negativeTotal(s.id)+")")]
+        ["Нет полученных положительных выборов",noPositive.map(s=>s.name),"◎"],
+        ["Нет взаимных положительных связей",noMutual.map(s=>s.name),"↔"],
+        ["Наибольшее число отрицательных выборов",students.slice().sort((a,b)=>negativeTotal(b.id)-negativeTotal(a.id)).filter(s=>negativeTotal(s.id)>0).slice(0,5).map(s=>s.name+" ("+negativeTotal(s.id)+")"),"⚑"]
       ];
-      riskCards.forEach(([label,items])=>{const card=document.createElement("div");card.className="socio-group";addText(card,"strong",label+" · "+items.length);addText(card,"p",items.length?items.join(", "):"Таких случаев по текущим ответам нет.");riskGrid.append(card);});
+      riskCards.forEach(([label,items,icon])=>{
+        const card=document.createElement("article");card.className="socio-risk-indicator";
+        const head=document.createElement("div");head.className="socio-risk-indicator-head";
+        const marker=document.createElement("span");marker.className="socio-risk-indicator-icon";marker.textContent=icon;marker.setAttribute("aria-hidden","true");
+        const title=document.createElement("strong");title.textContent=label;
+        const count=document.createElement("span");count.className="socio-risk-indicator-count";count.textContent=String(items.length);
+        head.append(marker,title,count);
+        const people=document.createElement("div");people.className="socio-risk-people";
+        if(items.length){items.forEach(person=>{const chip=document.createElement("span");chip.className="socio-risk-person";chip.textContent=person;people.append(chip);});}
+        else{const empty=document.createElement("span");empty.className="socio-risk-empty";empty.textContent="По текущим ответам таких случаев нет";people.append(empty);}
+        card.append(head,people);riskGrid.append(card);
+      });
       risk.append(riskGrid);wrap.append(risk);
       const tablePanel=section("Индивидуальная сводка","Количество полученных выборов по каждому вопросу. Список предназначен только для специалиста.");
       const tableWrap=document.createElement("div");tableWrap.className="socio-table-wrap";const table=document.createElement("table");
@@ -8323,7 +8355,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[mutualPanel]},
         {icon:"🤝",title:"Климат и микрогруппы",description:"Единая схема класса: микрогруппы, взаимные связи, пол и социометрические статусы",count:students.length+" учащихся · "+mutualRelations.length+" взаимных связей",nodes:[sociogramPanel]},
-        {icon:"🔎",title:"Индивидуальный анализ",description:"Зоны внимания, персональная сводка и предварительное аналитическое резюме",count:students.length+" учащихся",nodes:[risk,tablePanel,conclusion]}
+        {icon:"🚨",title:"Тревожный анализ",description:"Зоны повышенного внимания: сигналы, которые требуют более внимательного рассмотрения психологом",count:"3 индикатора внимания",nodes:[risk],alert:true}
       ];
       const renderAnalysisLanding=()=>{
         target.replaceChildren();
@@ -8333,7 +8365,7 @@ function setDiagnosticsMethodFolderView(opened) {
         heading.append(title,subtitle);
         const grid=document.createElement("div");grid.className="sociometry-results-folder-grid sociometry-analysis-folder-grid";
         folderDefinitions.forEach(folder=>{
-          const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
+          const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card"+(folder.alert?" socio-folder-alert":"");
           const top=document.createElement("span");top.className="sociometry-results-folder-top";
           const icon=document.createElement("span");icon.className="sociometry-results-folder-icon";icon.textContent=folder.icon;
           const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";top.append(icon,arrow);
