@@ -5041,7 +5041,6 @@
         const arrow=document.createElement("span");arrow.className="sociometry-action-arrow";arrow.textContent="›";
         button.append(symbol,copy,arrow);button.addEventListener("click",handler);buttons.append(button);return button;
       };
-      addAction("results","Результаты комплекса","Каждая методика открывается в собственной папке выше","↻","Обновить результаты","Повторно загрузить актуальные данные по всем методикам комплекса",()=>openFrontTestDetail(classId,item));
       if(isOpen&&canManage){
         addAction("control","Управление тестированием","Инструменты для организации и завершения общего комплекса","🔢","PIN-коды учеников","Показать основные PIN-коды учащихся",()=>openSociometryPins(Number(classId),Number(item.id),String(data.session.title||"Фронтальное тестирование"),"front"));
         if(data.session.public_token){
@@ -9411,6 +9410,7 @@ let psyspaceMethodResultsWatchController=null;
 let psyspaceMethodResultsWatchKey="";
 function openExtraMethodResultsScreen(classId,item,data){
  psyspaceExtraMethodResultContext={classId:Number(classId),item};
+ psyspaceExtraMethodResultsOpenFolder="";
  const folder=byId("methodTestFolder"),screen=byId("methodTestResultsScreen");
  folder.hidden=true;screen.hidden=false;
  renderExtraMethodResultsLanding(classId,item,data);
