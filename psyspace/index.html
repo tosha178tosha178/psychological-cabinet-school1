@@ -4707,22 +4707,31 @@
     custom.hidden=!customRadio.checked;
     summary.hidden=customRadio.checked;
   }
-  async function openFrontTestCreateScreen(){
+  function populateFrontTestCreateClasses(){
+    const select=byId("frontTestCreateClass");
+    if(!select)return;
+    const selectedValue=select.value;
+    select.replaceChildren(new Option("Выберите класс",""));
+    psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
+    if(selectedValue&&Array.from(select.options).some(option=>option.value===selectedValue))select.value=selectedValue;
+  }
+  function openFrontTestCreateScreen(){
     if(!hasPermission("diagnostics.manage")||!psyspaceFrontMethodSetupOptions().length)return;
-    await loadSociometryClasses();
+    // Показываем форму сразу: сетевой запрос за классами не должен блокировать навигацию.
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsMethodScreen").hidden=true;
     byId("frontTestCreateScreen").hidden=false;
-    const select=byId("frontTestCreateClass");
-    select.replaceChildren(new Option("Выберите класс",""));
-    psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
+    populateFrontTestCreateClasses();
     renderFrontTestCreateChoices();
     savePsyspaceRoute({page:"diagnostics",view:"front-test-create"});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Фронтальное тестирование"}]);
     scrollToPageTop();
+    if(!psyspaceClasses.length){
+      loadSociometryClasses().then(populateFrontTestCreateClasses).catch(()=>{});
+    }
   }
   async function loadFrontTestFolder(){
     const classId=Number(byId("sociometryClass").value);
@@ -6765,7 +6774,13 @@ function setDiagnosticsMethodFolderView(opened) {
     },Object.assign({classIcon:"▤",itemDescription:()=>"Открыть папку класса"},options));
   }
 
-  async function loadSociometryClasses() {
+  let psyspaceClassesLoadPromise=null;
+  function loadSociometryClasses(){
+    if(psyspaceClassesLoadPromise)return psyspaceClassesLoadPromise;
+    psyspaceClassesLoadPromise=loadSociometryClassesNow().finally(()=>{psyspaceClassesLoadPromise=null;});
+    return psyspaceClassesLoadPromise;
+  }
+  async function loadSociometryClassesNow() {
     const canViewDiagnostics = hasPermission("diagnostics.view") || hasPermission("diagnostics.manage");
     if (!canViewDiagnostics || !hasPermission("classes.view")) {
       setStatus("sociometryStatus","Нет разрешения на просмотр психодиагностики.");
