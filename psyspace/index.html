@@ -730,7 +730,7 @@
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:flex;align-items:center;justify-content:center;width:min(94vw,1400px);height:min(88dvh,900px);min-width:0;min-height:0;overflow:auto;border:1px solid #d8e8dc;border-radius:20px;background:radial-gradient(circle at 50% 45%,#ffffff 0,#f5faf6 66%,#eaf3ec 100%);box-shadow:0 14px 42px rgba(27,73,44,.12);touch-action:none;overscroll-behavior:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll svg,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;flex:0 0 auto;width:55%;height:auto;min-width:0!important;max-width:none;max-height:none;margin:auto;object-fit:contain}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;flex:0 0 auto;width:100%;height:auto;min-width:0!important;max-width:none;max-height:none;margin:auto;object-fit:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-orientation-hint,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
     .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{display:none!important}
@@ -8672,14 +8672,20 @@ function setDiagnosticsMethodFolderView(opened) {
         sociogramModal.hidden=false;
         document.body.style.overflow="hidden";
         setDescriptionOpen(false);
-        // Начинаем с минимального масштаба; SVG центрируется в рамке и сохраняет пропорции.
-        sociogramZoom=.55;
-        svg.style.width="55%";svg.style.height="auto";
+        // Автоматически вписываем всю схему в доступную область, сохраняя пропорции.
+        const fitSociogramToScreen=()=>{
+          const box=svg.viewBox.baseVal,areaWidth=Math.max(1,sociogramScroll.clientWidth),areaHeight=Math.max(1,sociogramScroll.clientHeight);
+          const fitPercent=box.width>0&&box.height>0?Math.min(100,100*areaHeight*box.width/(areaWidth*box.height)):100;
+          sociogramZoom=fitPercent/100;
+          svg.style.width=fitPercent+"%";svg.style.height="auto";svg.style.margin="auto";
+          sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
+        };
+        sociogramZoom=1;
+        svg.style.width="100%";svg.style.height="auto";
         sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
         syncSociogramOrientation();
         requestAnimationFrame(()=>{
-          sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
-          svg.style.width="55%";svg.style.height="auto";
+          fitSociogramToScreen();
           updateLegendScrollIndicator();
         });
         document.addEventListener("keydown",sociogramEscapeHandler);
