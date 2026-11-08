@@ -7238,7 +7238,6 @@ function setDiagnosticsMethodFolderView(opened) {
     };
     if(!isOpen || canManage || psyspaceCurrentUser?.role==="class_teacher"){
       addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id),true));
-      addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id),true));
     }
     if(isOpen && canManage){
       addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды учеников","Просмотр основных PIN-кодов учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
@@ -7468,16 +7467,14 @@ function setDiagnosticsMethodFolderView(opened) {
             });
           })
         );
-        if(psyspaceSociometryInsightReturnContext?.frontSessionId){
-          grid.append(makeFolder(
-            "📈",
-            "Социометрический анализ",
-            "Аналитическая справка, взаимность выборов и структура отношений в классе",
-            "Полный",
-            "анализ",
-            ()=>loadSociometryAnalysis(classId,sessionId,true)
-          ));
-        }
+        grid.append(makeFolder(
+          "📈",
+          "Социометрический анализ",
+          "Аналитическая справка, взаимность выборов и структура отношений в классе",
+          "Полный",
+          "анализ",
+          ()=>loadSociometryAnalysis(classId,sessionId,true)
+        ));
         target.append(heading);
         if(data.session&&data.session.status==="open"){
           const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
