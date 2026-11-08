@@ -8416,7 +8416,9 @@ function setDiagnosticsMethodFolderView(opened) {
       if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
       // Радиальная композиция: лидер в центре, остальные микрогруппы вокруг,
       // статусные категории — отдельными компактными островками по внешнему кольцу.
-      const nodeGap=88,nodeRadius=25,groupGap=125,categoryGap=42;
+      // Увеличенный шаг рассчитан с запасом под внешний контур кружка и подпись ученика.
+      // Это предотвращает визуальное наложение соседних карточек даже при длинных фамилиях.
+      const nodeGap=190,nodeRadius=55,groupGap=220,categoryGap=170;
       const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
         const radius=members.length>1?Math.max(58,(members.length-1)*nodeGap/(Math.PI*2)):0;
@@ -8458,7 +8460,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {key:"isolated",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)===0},
         {key:"rejected",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"||(positiveTotal(st.id)===0&&negativeTotal(st.id)>0)}
       ].map(category=>({...category,members:ungroupedStudents.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(a.id)-negativeTotal(b.id)||a.name.localeCompare(b.name,"ru"))})).filter(category=>category.members.length);
-      const statusNodeGap=76,statusColumns=5;
+      const statusNodeGap=175,statusColumns=5;
       const statusBlocks=statusBuckets.map(category=>{
         const cols=Math.min(statusColumns,category.members.length);
         const rows=Math.ceil(category.members.length/cols);
@@ -8487,7 +8489,7 @@ function setDiagnosticsMethodFolderView(opened) {
         });
       }
       const nodeList=students.map(st=>positions.get(st.id)).filter(Boolean);
-      const nodePadding=145;
+      const nodePadding=180;
       const allX=nodeList.map(p=>p.x),allY=nodeList.map(p=>p.y);
       const minX=Math.min(0,...allX)-nodePadding;
       const maxX=Math.max(0,...allX)+nodePadding;
