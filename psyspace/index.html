@@ -7426,25 +7426,44 @@ function setDiagnosticsMethodFolderView(opened) {
               content.append(list);
             });
           }),
-          makeFolder("📊","Сводка выборов","Распределение выборов по четырём вопросам",Object.keys(labels).length,"показателя",()=>{
-            openSection("Сводка выборов","Сколько положительных и отрицательных выборов получил каждый учащийся по каждому вопросу.",content=>{
+          makeFolder("📊","Сводка выборов","Четыре отдельных рейтинга по вопросам социометрии",4,"вопроса",()=>{
+            openSection("Сводка выборов","Выберите вопрос, чтобы посмотреть рейтинг учащихся по количеству полученных выборов.",content=>{
+              const questionGrid=document.createElement("div");questionGrid.className="sociometry-results-folder-grid";
+              const questionMeta={
+                seat_positive:{icon:"🪑",positive:true,description:"Кто чаще всего получает положительные выборы для совместной посадки"},
+                seat_negative:{icon:"🚫",positive:false,description:"Кого чаще всего не выбирают для совместной посадки"},
+                birthday_positive:{icon:"🎂",positive:true,description:"Кого чаще всего хотели бы пригласить на день рождения"},
+                birthday_negative:{icon:"💔",positive:false,description:"Кого чаще всего не хотели бы приглашать на день рождения"}
+              };
               Object.keys(labels).forEach(key=>{
-                const card=document.createElement("article");card.className="sociometry-result-summary-card";
-                const h=document.createElement("h4");h.textContent=labels[key];
+                const meta=questionMeta[key]||{icon:"📊",positive:key.endsWith("_positive"),description:"Количество полученных выборов по вопросу"};
                 const items=(data.summary&&data.summary[key])||[];
-                const list=document.createElement("div");list.className="sociometry-result-summary-list";
-                if(items.length){
-                  items.forEach(item=>{
-                    const row=document.createElement("div");row.className="sociometry-result-summary-row";
-                    const name=document.createElement("span");name.textContent=String(item.name||"Ученик");
-                    const count=document.createElement("strong");count.textContent=String(item.count||0);
-                    row.append(name,count);list.append(row);
+                questionGrid.append(makeFolder(meta.icon,labels[key],meta.description,items.length,"учащ.",()=>{
+                  const direction=meta.positive?"от максимума к минимуму":"от максимума к минимуму";
+                  openSection(labels[key],meta.positive
+                    ?"Положительные выборы: сверху учащиеся, получившие больше всего выборов. По мере уменьшения количества цвет плавно меняется с зелёного на красный."
+                    :"Отрицательные выборы: сверху учащиеся, получившие больше всего отрицательных выборов. По мере уменьшения количества цвет плавно меняется с красного на зелёный.",list=>{
+                    const sorted=items.slice().sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)||String(a.name||"").localeCompare(String(b.name||""),"ru"));
+                    if(!sorted.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Пока нет выборов по этому вопросу.";list.append(empty);return;}
+                    const maximum=Math.max(0,...sorted.map(item=>Number(item.count)||0));
+                    const minimum=Math.min(...sorted.map(item=>Number(item.count)||0));
+                    const range=Math.max(1,sorted.length-1);
+                    sorted.forEach((item,index)=>{
+                      const progress=index/range;
+                      const hue=meta.positive?Math.round(125-progress*120):Math.round(5+progress*120);
+                      const row=document.createElement("div");row.className="sociometry-result-summary-row";
+                      row.style.background="hsl("+hue+" 58% 94%)";
+                      row.style.border="1px solid hsl("+hue+" 38% 84%)";
+                      const name=document.createElement("span");name.textContent=String(item.name||"Ученик");
+                      const count=document.createElement("strong");count.textContent=String(Number(item.count)||0);
+                      count.style.background="hsl("+hue+" 52% 86%)";
+                      count.style.color="hsl("+hue+" 48% 27%)";
+                      row.append(name,count);list.append(row);
+                    });
                   });
-                }else{
-                  const empty=document.createElement("p");empty.className="data-status";empty.textContent="Пока нет выборов по этому вопросу.";list.append(empty);
-                }
-                card.append(h,list);content.append(card);
+                }));
               });
+              content.append(questionGrid);
             });
           }),
           makeFolder("📝","Индивидуальные ответы","Ответы каждого участника по всем вопросам",responses.length,"участников",()=>{
