@@ -4828,7 +4828,11 @@
 
   async function openFrontTestDetail(classId,item){
     psyspaceSociometryInsightReturnContext=null;
-    const detail=byId("frontTestDetail"),list=byId("frontTestSessions"),actions=byId("frontTestDetailActions");
+    const folder=byId("frontTestFolder"),detail=byId("frontTestDetail"),list=byId("frontTestSessions"),actions=byId("frontTestDetailActions");
+    // Keep the detail inside a visible parent regardless of the entry point
+    // (aggregate list or the dedicated front-testing folder).
+    folder.hidden=false;list.hidden=true;detail.hidden=false;
+    detail.setAttribute("aria-busy","true");
     try{
       const data=await apiRequest("api/front-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
       frontTestDetailCache=data;
@@ -4934,7 +4938,13 @@
         addAction("delete","Безвозвратное удаление","Удаление карточки комплекса и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить этот комплекс из истории без возможности восстановления",()=>deleteDiagnosticSession("front_test",Number(item.id),data.session.title,refreshFrontTestFolder),"danger");
       }
       scrollToPageTop();
-    }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
+    }catch(e){
+      detail.hidden=false;list.hidden=true;
+      const message=document.createElement("p");message.className="data-status";
+      message.textContent="Не удалось загрузить содержимое фронтального тестирования. Обновите экран и попробуйте ещё раз.";
+      const methods=byId("frontTestDetailMethods");methods.replaceChildren(message);
+      console.error("openFrontTestDetail failed:",e);
+    }finally{detail.removeAttribute("aria-busy");}
   }
   function collapseFrontMethodSetup(){
     const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
@@ -6708,10 +6718,12 @@ async function loadDiagnosticsAggregate(status){
    byId("methodTestResultsScreen").hidden=true;
    byId("sociometryInsightScreen").hidden=true;
    if(row.kind==="front"){
+    // Open the selected aggregate item directly. Reloading the whole folder here
+    // resets its list/detail state and is not needed for the selected session.
     byId("frontTestFolder").hidden=false;
-    await loadFrontTestFolder();
-    const item=frontTestSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;
-    await openFrontTestDetail(cid,item);
+    byId("frontTestSessions").hidden=true;
+    byId("frontTestDetail").hidden=false;
+    await openFrontTestDetail(cid,row.item);
    }else if(row.kind==="socio"){
     await loadSociometryFolder();
     // loadSociometryFolder deliberately leaves its folder hidden; explicitly
