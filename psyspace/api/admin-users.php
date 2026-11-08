@@ -66,6 +66,11 @@ try {
     if ((int)$targetId === (int)$admin['id']) {
         psyspace_json(['ok' => false, 'error' => 'cannot_change_own_account'], 400);
     }
+    $targetStmt = $pdo->prepare('SELECT id, role FROM users WHERE id = :id LIMIT 1');
+    $targetStmt->execute(['id' => (int)$targetId]);
+    $target = $targetStmt->fetch();
+    if (!$target || $target['role'] === 'admin') psyspace_json(['ok' => false, 'error' => 'target_not_manageable'], 400);
+
     if ($action === 'update_profile') {
         $fullName = trim((string)($input['full_name'] ?? ''));
         $login = trim((string)($input['login'] ?? ''));
@@ -89,11 +94,6 @@ try {
         psyspace_audit($pdo, $admin, 'user.set_password', 'user', (int)$targetId);
         psyspace_json(['ok' => true]);
     }
-
-    $targetStmt = $pdo->prepare('SELECT id, role FROM users WHERE id = :id LIMIT 1');
-    $targetStmt->execute(['id' => (int)$targetId]);
-    $target = $targetStmt->fetch();
-    if (!$target || $target['role'] === 'admin') psyspace_json(['ok' => false, 'error' => 'target_not_manageable'], 400);
 
     $active = $action === 'activate' ? 1 : 0;
     $pdo->beginTransaction();
