@@ -151,7 +151,6 @@ try {
             'INSERT INTO sociometry_pins (session_id, student_id, pin_hash, pin_ciphertext, used_at)
              VALUES (:session_id, :student_id, :pin_hash, :pin_ciphertext, :used_at)'
         );
-        $pins = [];
         foreach ($studentIds as $index => $studentId) {
             $pin = (string)random_int(10000000, 99999999);
             $hash = hash_hmac('sha256', $sessionId . ':' . $studentId . ':' . $pin, $secret);
@@ -163,7 +162,6 @@ try {
                 'pin_ciphertext' => psyspace_demo_encrypt_pin($pin, $secret),
                 'used_at' => $usedAt,
             ]);
-            $pins[$studentId] = $pin;
         }
 
         $responseInsert = $pdo->prepare(
