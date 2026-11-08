@@ -4190,7 +4190,15 @@
 
     document.querySelectorAll(".page-view .planned-item").forEach(card=>{
       const page=card.closest(".page-view"),pageName=page?.id?.replace("page-","");
-      if(!pageName||!permittedPages.includes(pageName))return;
+      if(!pageName||!pageNames[pageName])return;
+      if(pageName==="audit"&&!hasPermission("audit.view"))return;
+      if(pageName==="settings"&&psyspaceCurrentUser?.role!=="admin")return;
+      if(["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-class","student-archive"].includes(pageName)&&!hasPermission("students.view"))return;
+      if(["students","class-list","class-workspace","class-catalog","student-cards"].includes(pageName)&&!hasPermission("classes.view"))return;
+      if(["student-support","student-support-class"].includes(pageName)&&!hasPermission("support.view"))return;
+      if(pageName==="student-archive"&&!hasPermission("students.archive"))return;
+      if(pageName==="diagnostics"&&!(hasPermission("diagnostics.view")||hasPermission("diagnostics.manage")))return;
+      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","student-archive","diagnostics","consultations","development","prevention"].includes(pageName))return;
       const title=card.querySelector("strong")?.textContent?.trim()||"";
       const description=card.querySelector("span")?.textContent?.trim()||"";
       if(globalSearchMatches(title+" "+description,query)){
