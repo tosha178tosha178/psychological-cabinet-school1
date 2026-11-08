@@ -4924,22 +4924,24 @@
     savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)});
     await loadFrontTestFolder();scrollToPageTop();
   });
-  byId("backFromFrontTestFolder").addEventListener("click",()=>{
+  byId("backFromFrontTestFolder").addEventListener("click",async()=>{
  if(!byId("frontTestDetail").hidden){
+  if(await returnToDiagnosticsAggregateFromDetail())return;
   byId("frontTestDetail").hidden=true;psyspaceSetDetailBackbarHidden("frontTestDetail",false);byId("frontTestSessions").hidden=false;
   psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Папка класса");scrollToPageTop();return;
  }
  byId("frontTestFolder").hidden=true;setDiagnosticsFolderView(true);
 });
-  byId("backFromFrontTestDetail").addEventListener("click",()=>{byId("frontTestDetail").hidden=true;psyspaceSetDetailBackbarHidden("frontTestDetail",false);byId("frontTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Папка класса");});
+  byId("backFromFrontTestDetail").addEventListener("click",async()=>{if(await returnToDiagnosticsAggregateFromDetail())return;byId("frontTestDetail").hidden=true;psyspaceSetDetailBackbarHidden("frontTestDetail",false);byId("frontTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Папка класса");});
 
   byId("openDiagnosticsSociometryFolder").addEventListener("click",async()=>{
     psyspaceResultsSociometryReturn=false;psyspaceResultsGroupKey="standardized";psyspaceResultsCategoryKey=null;psyspaceResultsMethodKey=null;
     byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
     await loadExtraMethodResults();scrollToPageTop();
   });
-  byId("backFromDiagnosticsSociometry").addEventListener("click",() => {
+  byId("backFromDiagnosticsSociometry").addEventListener("click",async() => {
     if(!byId("sociometrySessionDetail").hidden){
+      if(await returnToDiagnosticsAggregateFromDetail())return;
       byId("sociometrySessionDetail").hidden=true;psyspaceSetDetailBackbarHidden("sociometrySessionDetail",false);
       byId("sociometrySessions").hidden=false;psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");scrollToPageTop();return;
     }
@@ -4953,7 +4955,8 @@
     }
     setDiagnosticsMethodFolderView(false);
   });
-  byId("backFromSociometrySession").addEventListener("click",()=>{
+  byId("backFromSociometrySession").addEventListener("click",async()=>{
+    if(await returnToDiagnosticsAggregateFromDetail())return;
     byId("sociometrySessionDetail").hidden=true;psyspaceSetDetailBackbarHidden("sociometrySessionDetail",false);psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");
     byId("sociometryResults").hidden=true;
     byId("sociometryResults").replaceChildren();
@@ -6586,6 +6589,36 @@
     }
   }
   let psyspaceDiagnosticsAggregateStatus="active";
+  let psyspaceDiagnosticsAggregateReturnContext=null;
+  async function returnToDiagnosticsAggregateFromDetail(){
+    const context=psyspaceDiagnosticsAggregateReturnContext;
+    if(!context)return false;
+    psyspaceDiagnosticsAggregateReturnContext=null;
+    const classId=Number(context.classId)||Number(byId("sociometryClass").value)||null;
+    if(!classId)return false;
+    byId("sociometryClass").value=String(classId);
+    byId("diagnosticsClassesDropdown").hidden=false;
+    byId("diagnosticsClassesDropdown").open=true;
+    byId("diagnosticsClassFolders").hidden=true;
+    byId("sociometryStatus").hidden=true;
+    byId("diagnosticsClassFolder").hidden=true;
+    byId("frontTestFolder").hidden=true;
+    byId("sociometryFolder").hidden=true;
+    byId("methodTestFolder").hidden=true;
+    byId("methodTestResultsScreen").hidden=true;
+    byId("sociometryInsightScreen").hidden=true;
+    await loadDiagnosticsAggregate(context.status);
+    const cls=psyspaceClasses.find(item=>Number(item.id)===classId);
+    renderBreadcrumb([
+      {label:"Рабочее пространство",page:"home"},
+      {label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},
+      {label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},
+      {label:cls?.name||"Класс"},
+      {label:context.status==="completed"?"Завершённые тестирования":"Активные тестирования"}
+    ]);
+    scrollToPageTop();
+    return true;
+  }
 async function loadDiagnosticsAggregate(status){
  psyspaceDiagnosticsAggregateStatus=status==="completed"?"completed":"active";
  const cid=Number(byId("sociometryClass").value),cls=psyspaceClasses.find(x=>Number(x.id)===cid),root=byId("diagnosticsAggregateFolder"),wrap=byId("diagnosticsAggregateList");
@@ -6613,6 +6646,7 @@ async function loadDiagnosticsAggregate(status){
   if(!active){const closed=document.createElement("span");closed.className="sociometry-session-completed-date";closed.textContent=formatSociometryCompletionDate(row.item.closed_at);meta.append(closed);}
   const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";b.append(top,title,meta,arrow);
   b.addEventListener("click",async()=>{
+   psyspaceDiagnosticsAggregateReturnContext={classId:cid,status:psyspaceDiagnosticsAggregateStatus};
    // Keep the selected class folder as the parent context. The aggregate view
    // is a child screen of this class, never a route back to the class picker.
    byId("sociometryClass").value=String(cid);
@@ -6646,6 +6680,10 @@ async function loadDiagnosticsAggregate(status){
     const item=psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;
     await openExtraMethodResult(cid,item);
    }
+   const aggregateBackLabel=psyspaceDiagnosticsAggregateStatus==="completed"?"← Завершённые тестирования":"← Активные тестирования";
+   if(row.kind==="front")psyspaceSetFolderBackLabel("backFromFrontTestFolder",aggregateBackLabel);
+   else if(row.kind==="socio")psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry",aggregateBackLabel);
+   else psyspaceSetFolderBackLabel("backFromMethodTestFolder",aggregateBackLabel);
    scrollToPageTop();
   });group.append(b);
  });wrap.append(group);
@@ -9126,7 +9164,7 @@ async function openExtraMethodResult(classId,item){
   scrollToPageTop();
  }catch(e){alert("Не удалось открыть карточку тестирования.");}
 }
-byId("backFromMethodTestResult").addEventListener("click",()=>{byId("methodTestResultDetail").hidden=true;psyspaceSetDetailBackbarHidden("methodTestResultDetail",false);byId("methodTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Назад к категории");psyspaceResultsSaveRoute();scrollToPageTop();});
+byId("backFromMethodTestResult").addEventListener("click",async()=>{if(await returnToDiagnosticsAggregateFromDetail())return;byId("methodTestResultDetail").hidden=true;psyspaceSetDetailBackbarHidden("methodTestResultDetail",false);byId("methodTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Назад к категории");psyspaceResultsSaveRoute();scrollToPageTop();});
 byId("backFromMethodTestResults").addEventListener("click",()=>{
  if(psyspaceFrontTestMethodReturnContext){
   psyspaceFrontTestMethodReturnContext=null;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;
@@ -9145,7 +9183,7 @@ byId("openAdditionalMethodResults").addEventListener("click",async()=>{
  byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
  await loadExtraMethodResults();scrollToPageTop();
 });
-byId("backFromMethodTestFolder").addEventListener("click",()=>{
+byId("backFromMethodTestFolder").addEventListener("click",async()=>{
  if(!byId("methodTestResultDetail").hidden){
   if(psyspaceFrontTestMethodReturnContext){
    psyspaceFrontTestMethodReturnContext=null;
@@ -9154,6 +9192,7 @@ byId("backFromMethodTestFolder").addEventListener("click",()=>{
    psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Все тестирования");
    scrollToPageTop();return;
   }
+  if(await returnToDiagnosticsAggregateFromDetail())return;
   byId("methodTestResultDetail").hidden=true;psyspaceSetDetailBackbarHidden("methodTestResultDetail",false);byId("methodTestSessions").hidden=false;
   psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Назад к категории");psyspaceResultsSaveRoute();scrollToPageTop();return;
  }
