@@ -81,6 +81,29 @@
     .profile-detail-info h3 { margin:0 0 5px; font-size:17px; }
     .profile-detail-info p { margin:0 0 7px; color:var(--muted); font-size:12px; }
     .profile-role { color:var(--green); font-size:11px; }
+    .avatar img,.profile-detail-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+    .profile-detail-avatar{overflow:hidden}
+    .profile-bio{margin-top:16px;max-width:650px;white-space:pre-wrap;line-height:1.6;color:var(--muted);font-size:13px}
+    .profile-edit-button{margin-top:18px;border:0;border-radius:11px;padding:11px 16px;background:var(--green);color:#fff;font-weight:700;font-size:13px}
+    .profile-edit-overlay{position:fixed;inset:0;z-index:2000;background:rgba(11,31,22,.55);display:grid;place-items:center;padding:18px;overflow:auto}
+    .profile-edit-dialog{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 24px 70px #102b2440}
+    .profile-edit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .profile-edit-head h2{font-size:19px;margin:0 0 5px}.profile-edit-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+    .profile-edit-close{border:0;background:var(--surface-soft);border-radius:9px;width:34px;height:34px;font-size:20px;color:var(--muted)}
+    .profile-edit-field{display:grid;gap:7px;margin:14px 0}.profile-edit-field label{font-size:12px;font-weight:700}
+    .profile-edit-field input,.profile-edit-field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);background:#fff;font:inherit;font-size:13px}
+    .profile-edit-field textarea{min-height:100px;resize:vertical;line-height:1.5}
+    .profile-photo-tools{display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:center;margin:12px 0}
+    .profile-crop-preview{width:150px;height:150px;border-radius:50%;overflow:hidden;background:var(--green-soft);border:3px solid #d9eddf}
+    .profile-crop-preview canvas{width:100%;height:100%;display:block}
+    .profile-photo-actions{display:flex;flex-wrap:wrap;gap:8px}.profile-photo-actions button{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink);font-size:12px}
+    .profile-crop-controls{display:grid;gap:9px;margin-top:12px}.profile-crop-controls label{display:grid;grid-template-columns:100px 1fr;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+    .profile-crop-controls input{width:100%;accent-color:var(--green)}
+    .profile-edit-status{min-height:18px;color:var(--muted);font-size:11px;margin-top:8px}
+    .profile-edit-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+    .profile-edit-footer button{border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:#fff;color:var(--ink);font-size:12px;font-weight:700}
+    .profile-edit-footer .primary-btn{background:var(--green);border-color:var(--green);color:#fff}
+    @media(max-width:520px){.profile-edit-dialog{padding:17px}.profile-photo-tools{grid-template-columns:1fr;justify-items:center}.profile-photo-actions{justify-content:center}.profile-crop-controls{width:100%}}
     body {
       margin: 0;
       background: var(--bg);
@@ -3777,6 +3800,27 @@
           <div class="profile-detail-avatar" id="profilePageAvatar">П</div>
           <div class="profile-detail-info"><h3 id="profilePageName">Загрузка…</h3><p id="profilePageLogin"></p><span class="profile-role" id="profilePageRole">Учётная запись Психологический кабинет МБОУ СОШ 1</span></div>
         </div>
+        <div class="profile-bio" id="profilePageBio" hidden></div>
+        <button type="button" class="profile-edit-button" id="profileEditOpen">✎ Редактировать профиль</button>
+        <div class="profile-edit-overlay" id="profileEditOverlay" hidden>
+          <section class="profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="profileEditTitle">
+            <div class="profile-edit-head"><div><h2 id="profileEditTitle">Редактировать профиль</h2><p>Эти сведения будут отображаться в вашем профиле PsySpace.</p></div><button type="button" class="profile-edit-close" id="profileEditClose" aria-label="Закрыть">×</button></div>
+            <div class="profile-edit-field"><label for="profileEditName">Отображаемое имя</label><input id="profileEditName" type="text" maxlength="200" autocomplete="name" placeholder="Как к вам обращаться"></div>
+            <div class="profile-edit-field"><label for="profileEditBio">О себе</label><textarea id="profileEditBio" maxlength="1200" placeholder="Расскажите о себе, своей специализации или интересах"></textarea></div>
+            <div class="profile-edit-field"><label>Фотография профиля</label>
+              <div class="profile-photo-tools"><div class="profile-crop-preview"><canvas id="profileCropCanvas" width="512" height="512"></canvas></div>
+                <div><div class="profile-photo-actions"><button type="button" id="profilePhotoChoose">Выбрать фото</button><button type="button" id="profilePhotoRemove">Убрать фото</button><input id="profilePhotoFile" type="file" accept="image/*" hidden></div><p style="font-size:11px;color:var(--muted);line-height:1.5;margin:10px 0 0">Настройте масштаб и положение: в круге показана область будущего аватара.</p></div>
+              </div>
+              <div class="profile-crop-controls" id="profileCropControls" hidden>
+                <label>Масштаб <input id="profileCropZoom" type="range" min="100" max="300" value="100"></label>
+                <label>По горизонтали <input id="profileCropX" type="range" min="0" max="100" value="50"></label>
+                <label>По вертикали <input id="profileCropY" type="range" min="0" max="100" value="50"></label>
+              </div>
+            </div>
+            <div class="profile-edit-status" id="profileEditStatus" role="status" aria-live="polite"></div>
+            <div class="profile-edit-footer"><button type="button" id="profileEditCancel">Отмена</button><button type="button" class="primary-btn" id="profileEditSave">Сохранить</button></div>
+          </section>
+        </div>
       </section>
       <section class="page-view" id="page-settings">
         <div class="page-intro"><h2>Настройки кабинета</h2><p>Управление учётными записями, индивидуальными разрешениями и назначениями классов. Раздел доступен только администратору.</p></div>
@@ -5026,6 +5070,74 @@
     });
   }
 
+  let psyspaceProfileImage=null,psyspaceProfileImageUrl="",psyspaceProfileClearAvatar=false;
+  const profileCropCanvas=byId("profileCropCanvas"),profileCropContext=profileCropCanvas.getContext("2d");
+  function setProfileAvatar(element,url,fallback){
+    if(!element)return;element.replaceChildren();
+    if(url){const img=document.createElement("img");img.src=url;img.alt="";img.draggable=false;img.onerror=()=>element.replaceChildren(document.createTextNode(fallback||"П"));element.append(img);}
+    else element.textContent=fallback||"П";
+  }
+  function renderPsyspaceProfile(){
+    const user=psyspaceCurrentUser||{},name=user.full_name||user.login||"Профиль",initial=Array.from(name.trim())[0]||"П";
+    setProfileAvatar(byId("profileAvatar"),user.avatar_url,initial);setProfileAvatar(byId("profilePageAvatar"),user.avatar_url,initial);
+    byId("profileLabel").textContent=name;byId("dropdownUserName").textContent=name;byId("dropdownUserLogin").textContent=user.login||"";
+    byId("profilePageName").textContent=name;byId("profilePageLogin").textContent="Логин: "+(user.login||"");
+    byId("profilePageRole").textContent="Роль: "+(user.role||"пользователь");
+    byId("profilePageBio").textContent=String(user.bio||"").trim();byId("profilePageBio").hidden=!String(user.bio||"").trim();
+  }
+  function updateProfileCropPreview(){
+    if(!psyspaceProfileImage)return;
+    const image=psyspaceProfileImage,w=image.naturalWidth,h=image.naturalHeight,zoom=Number(byId("profileCropZoom").value)/100;
+    const side=Math.min(w,h)/zoom,maxX=Math.max(0,w-side),maxY=Math.max(0,h-side);
+    const sx=maxX*Number(byId("profileCropX").value)/100,sy=maxY*Number(byId("profileCropY").value)/100;
+    profileCropContext.clearRect(0,0,512,512);profileCropContext.drawImage(image,sx,sy,side,side,0,0,512,512);
+  }
+  function closeProfileEditor(){
+    byId("profileEditOverlay").hidden=true;psyspaceProfileImage=null;
+    if(psyspaceProfileImageUrl){URL.revokeObjectURL(psyspaceProfileImageUrl);psyspaceProfileImageUrl="";}
+  }
+  function openProfileEditor(){
+    const user=psyspaceCurrentUser||{};byId("profileEditName").value=user.full_name||"";byId("profileEditBio").value=user.bio||"";
+    byId("profileEditStatus").textContent="";byId("profilePhotoFile").value="";byId("profileCropControls").hidden=true;
+    profileCropContext.clearRect(0,0,512,512);psyspaceProfileImage=null;psyspaceProfileClearAvatar=false;
+    byId("profileEditOverlay").hidden=false;closeProfileMenu();
+  }
+  byId("profileEditOpen").addEventListener("click",openProfileEditor);
+  byId("profileEditClose").addEventListener("click",closeProfileEditor);byId("profileEditCancel").addEventListener("click",closeProfileEditor);
+  byId("profileEditOverlay").addEventListener("click",event=>{if(event.target===byId("profileEditOverlay"))closeProfileEditor();});
+  byId("profilePhotoChoose").addEventListener("click",()=>byId("profilePhotoFile").click());
+  byId("profilePhotoRemove").addEventListener("click",()=>{
+    psyspaceProfileImage=null;psyspaceProfileClearAvatar=true;byId("profilePhotoFile").value="";byId("profileCropControls").hidden=true;
+    profileCropContext.clearRect(0,0,512,512);byId("profileEditStatus").textContent="Фотография будет удалена после сохранения.";
+  });
+  byId("profilePhotoFile").addEventListener("change",()=>{
+    const file=byId("profilePhotoFile").files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/")||file.size>12*1024*1024){byId("profileEditStatus").textContent="Выберите изображение размером не более 12 МБ.";return;}
+    if(psyspaceProfileImageUrl)URL.revokeObjectURL(psyspaceProfileImageUrl);
+    psyspaceProfileImageUrl=URL.createObjectURL(file);const image=new Image();
+    image.onload=()=>{
+      if(image.naturalWidth*image.naturalHeight>40000000){byId("profileEditStatus").textContent="Слишком большое изображение. Выберите фото меньшего размера.";return;}
+      psyspaceProfileImage=image;psyspaceProfileClearAvatar=false;
+      byId("profileCropZoom").value="100";byId("profileCropX").value="50";byId("profileCropY").value="50";
+      byId("profileCropControls").hidden=false;updateProfileCropPreview();byId("profileEditStatus").textContent="Настройте кадрирование для круглого аватара.";
+    };
+    image.onerror=()=>byId("profileEditStatus").textContent="Не удалось открыть этот файл как изображение.";image.src=psyspaceProfileImageUrl;
+  });
+  ["profileCropZoom","profileCropX","profileCropY"].forEach(id=>byId(id).addEventListener("input",updateProfileCropPreview));
+  byId("profileEditSave").addEventListener("click",async()=>{
+    const fullName=byId("profileEditName").value.trim(),bio=byId("profileEditBio").value.trim(),status=byId("profileEditStatus"),save=byId("profileEditSave");
+    if(!fullName){status.textContent="Укажите отображаемое имя.";byId("profileEditName").focus();return;}
+    if(Array.from(fullName).length>200||Array.from(bio).length>1200){status.textContent="Проверьте длину имени и информации о себе.";return;}
+    const payload={full_name:fullName,bio,clear_avatar:psyspaceProfileClearAvatar};
+    if(psyspaceProfileImage){updateProfileCropPreview();payload.avatar_data=profileCropCanvas.toDataURL("image/jpeg",0.88);}
+    save.disabled=true;status.textContent="Сохраняем профиль…";
+    try{
+      const data=await apiRequest("api/profile-save.php",{method:"POST",body:JSON.stringify(payload)});
+      psyspaceCurrentUser=Object.assign({},psyspaceCurrentUser,data.user||{});renderPsyspaceProfile();closeProfileEditor();
+    }catch(error){status.textContent=error.message==="invalid_avatar"?"Не удалось обработать фото. Выберите другое изображение.":"Не удалось сохранить профиль. Попробуйте ещё раз.";}
+    finally{save.disabled=false;}
+  });
+
   async function initializePsyspaceAuth() {
     try {
       const [response,accessResponse] = await Promise.all([
@@ -5044,17 +5156,7 @@
       if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
       psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
       await loadMethodCatalog();
-      const name = data.user.full_name || data.user.login || "Профиль";
-      const login = data.user.login || "";
-      const initial = Array.from(name.trim())[0] || "П";
-      byId("profileLabel").textContent = name;
-      byId("profileAvatar").textContent = initial;
-      byId("dropdownUserName").textContent = name;
-      byId("dropdownUserLogin").textContent = login;
-      byId("profilePageName").textContent = name;
-      byId("profilePageLogin").textContent = "Логин: " + login;
-      byId("profilePageAvatar").textContent = initial;
-      byId("profilePageRole").textContent = "Роль: " + (data.user.role || "пользователь");
+      renderPsyspaceProfile();
       applyAccessUI();
       renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Главная"}]);
       await restorePsyspaceRoute();
