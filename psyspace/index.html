@@ -8205,7 +8205,7 @@ function setDiagnosticsMethodFolderView(opened) {
       const mutualByQuestion=questions.map(q=>({question:q,relations:mutualRelations.filter(rel=>rel.key===q.key)})).filter(group=>group.relations.length);
       const personLabel=id=>{
         const parts=String(byId.get(id)?.name||"Ученик").trim().split(/\\s+/).filter(Boolean);
-        return parts.length>1?parts[0]+"\n"+parts[1]:(parts[0]||"Ученик");
+        return parts.length>1?parts[0]+"\\n"+parts[1]:(parts[0]||"Ученик");
       };
       mutualByQuestion.forEach(group=>{
         const groupBox=document.createElement("section");groupBox.className="socio-mutual-group "+(group.question.kind==="positive"?"is-positive":"is-negative");
