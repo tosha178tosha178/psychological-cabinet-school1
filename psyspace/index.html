@@ -9534,20 +9534,42 @@ function renderExtraMethodResultsLanding(classId,item,data){
     if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Ответов пока нет.";content.append(empty);return;}
     const list=document.createElement("div");list.className="sociometry-result-individual-list";
     responses.forEach(response=>{
-     const card=document.createElement("article");card.className="sociometry-result-individual-card";
-     const name=document.createElement("h4");name.textContent=String(response.display_name||"Ученик");card.append(name);
-     questions.forEach(question=>{
-      const row=document.createElement("div");row.className="sociometry-result-answer-row";
-      const label=document.createElement("span");label.textContent=question.text||"Вопрос";
+     const answeredCount=questions.reduce((count,question)=>{
+      const raw=response.answers?.[question.id];
+      return count+(raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0)?1:0);
+     },0);
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=document.createElement("span");avatar.className="sociometry-result-student-icon";avatar.textContent="👤";
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
+     copy.append(name,note);
+     const countBadge=document.createElement("span");countBadge.className="sociometry-result-student-count";countBadge.textContent=answeredCount+"/"+questions.length;
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,countBadge,chevron);card.append(summary);
+     const body=document.createElement("div");body.className="sociometry-result-individual-body";
+     questions.forEach((question,index)=>{
+      const row=document.createElement("section");row.className="sociometry-result-individual-question";
+      const head=document.createElement("div");head.className="sociometry-result-individual-question-head";
+      const questionIcon=document.createElement("span");questionIcon.className="sociometry-result-individual-question-icon";questionIcon.textContent=String(index+1);
+      const label=document.createElement("strong");label.className="sociometry-result-individual-question-title";label.textContent=question.text||("Вопрос "+(index+1));
+      head.append(questionIcon,label);
+      const choices=document.createElement("div");choices.className="sociometry-result-individual-choices";
       const raw=response.answers?.[question.id],type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
       const optionLabel=v=>{const found=options.find(o=>String(o.value)===String(v));return found?found.label:String(v);};
-      const value=document.createElement("strong");
-      if(raw===undefined||raw===null||raw==="")value.textContent="Нет ответа";
-      else if(type==="text")value.textContent=String(raw);
-      else if(type==="multiple")value.textContent=(Array.isArray(raw)?raw:[]).map(optionLabel).join(", ");
-      else value.textContent=optionLabel(raw);
-      row.append(label,value);card.append(row);
-     });list.append(card);
+      const values=type==="multiple"?(Array.isArray(raw)?raw:[]):[raw];
+      const hasAnswer=raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0);
+      if(!hasAnswer){const empty=document.createElement("span");empty.className="sociometry-result-individual-empty";empty.textContent="Нет ответа";choices.append(empty);}
+      else{
+       values.forEach(value=>{
+        const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
+        choice.textContent=type==="text"?String(value):optionLabel(value);choices.append(choice);
+       });
+      }
+      row.append(head,choices);body.append(row);
+     });
+     card.append(body);list.append(card);
     });content.append(list);
    });
   })
