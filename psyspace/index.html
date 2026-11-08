@@ -3777,7 +3777,6 @@
               <div id="sociometrySessionMeta" class="sociometry-session-overview" aria-label="Сведения о тестировании"></div>
               <div id="sociometrySessionActions" class="data-toolbar"></div>
             </section>
-            <div class="panel-head"><div><h3 id="sociometryFolderTitle">Социометрия</h3><p>Текущие и завершённые тестирования и их результаты.</p></div><button id="clearDiagnosticsWork" class="danger-btn" type="button">Очистить работу</button></div>
           </div>
         </section>
         <section id="sociometryInsightScreen" class="panel folder-screen" hidden style="margin-bottom:18px;padding:18px">
@@ -7187,7 +7186,9 @@ function setDiagnosticsMethodFolderView(opened) {
     const canManage=hasPermission("diagnostics.manage") && psyspaceCurrentUser?.role!=="class_teacher";
     list.hidden=true;detail.hidden=false;results.hidden=true;results.replaceChildren();
     psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Все тестирования");psyspaceSetDetailBackbarHidden("sociometrySessionDetail",true);
-    byId("sociometrySessionTitle").textContent=item.title||"Социометрия";
+    const selectedClass=psyspaceClasses.find(entry=>Number(entry.id)===Number(classId));
+    const classLabel=selectedClass?.name||"Класс";
+    byId("sociometrySessionTitle").textContent=(item.title||"Социометрия")+" · "+classLabel;
     byId("sociometrySessionStatus").textContent=isOpen?"● Тестирование в работе":"✓ Тестирование завершено";
     byId("sociometrySessionStatus").className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
     renderSociometrySessionOverview(item,isOpen);
@@ -7221,9 +7222,6 @@ function setDiagnosticsMethodFolderView(opened) {
       addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>loadSociometryResults(classId,Number(item.id),true));
       addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📊","Социометрический анализ","Взаимные выборы, связи и положение в группе",()=>loadSociometryAnalysis(classId,Number(item.id),true));
     }
-    if(psyspaceCurrentUser?.role==="admin"){
-      addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}),"danger");
-    }
     if(isOpen && canManage){
       addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды учеников","Просмотр основных PIN-кодов учащихся",()=>openSociometryPins(classId,Number(item.id),item.title));
       if(item.public_token && Number(item.connections_open)===1){
@@ -7249,6 +7247,9 @@ function setDiagnosticsMethodFolderView(opened) {
         catch(e){alert("Не удалось завершить тестирование.");}
       },"danger");
     }
+    if(psyspaceCurrentUser?.role==="admin"){
+      addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("sociometry",Number(item.id),item.title,async()=>{await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}),"danger");
+    }
   }
 
   async function loadSociometryFolder() {
@@ -7258,7 +7259,7 @@ function setDiagnosticsMethodFolderView(opened) {
     results.hidden=true;results.replaceChildren();
     byId("sociometrySessionDetail").hidden=true;byId("sociometrySessions").hidden=false;
     if(!classId||!classItem){folder.hidden=true;return;}
-    folder.hidden=true;byId("sociometryFolderTitle").textContent="Социометрия · "+classItem.name;
+    folder.hidden=true;
     setStatus("sociometryStatus","Загружаем тестирования класса…");
     try{
       const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId));
