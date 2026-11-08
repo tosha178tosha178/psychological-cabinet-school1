@@ -6756,12 +6756,21 @@ function setDiagnosticsMethodFolderView(opened) {
   }
 
   function diagnosticsClassPickerOptions(initialLevel=null){
+    const resultsIntro=byId("diagnosticsClassesDropdown")?.querySelector(":scope > .diagnostics-results-intro");
+    // Заголовок архива нужен только на выборе ступени обучения, но не внутри выбранной ступени.
+    if(resultsIntro)resultsIntro.hidden=Boolean(initialLevel);
     return {
       classIcon:"▤",
       itemDescription:()=>"Открыть папку класса",
       initialLevel,
-      onLevelOpen:level=>savePsyspaceRoute({page:"diagnostics",view:"class-level",level,classId:null}),
-      onLevelBack:()=>savePsyspaceRoute({page:"diagnostics",view:"classes",level:null,classId:null})
+      onLevelOpen:level=>{
+        if(resultsIntro)resultsIntro.hidden=true;
+        savePsyspaceRoute({page:"diagnostics",view:"class-level",level,classId:null});
+      },
+      onLevelBack:()=>{
+        if(resultsIntro)resultsIntro.hidden=false;
+        savePsyspaceRoute({page:"diagnostics",view:"classes",level:null,classId:null});
+      }
     };
   }
 
