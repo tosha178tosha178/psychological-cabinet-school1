@@ -7437,16 +7437,15 @@ function setDiagnosticsMethodFolderView(opened) {
               };
               Object.keys(labels).forEach(key=>{
                 const meta=questionMeta[key]||{icon:"📊",positive:key.endsWith("_positive"),description:"Количество полученных выборов по вопросу"};
-                const items=(data.summary&&data.summary[key])||[];
+                const summaryItems=(data.summary&&data.summary[key])||[];
+                const countsByStudent=new Map(summaryItems.map(item=>[Number(item.student_id),Number(item.count)||0]));
+                const items=roster.map(student=>({student_id:Number(student.id),name:String(student.display_name||"Ученик"),count:countsByStudent.get(Number(student.id))||0}));
                 questionGrid.append(makeFolder(meta.icon,labels[key],meta.description,items.length,"учащ.",()=>{
-                  const direction=meta.positive?"от максимума к минимуму":"от максимума к минимуму";
                   openSection(labels[key],meta.positive
                     ?"Положительные выборы: сверху учащиеся, получившие больше всего выборов. По мере уменьшения количества цвет плавно меняется с зелёного на красный."
                     :"Отрицательные выборы: сверху учащиеся, получившие больше всего отрицательных выборов. По мере уменьшения количества цвет плавно меняется с красного на зелёный.",list=>{
                     const sorted=items.slice().sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)||String(a.name||"").localeCompare(String(b.name||""),"ru"));
                     if(!sorted.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Пока нет выборов по этому вопросу.";list.append(empty);return;}
-                    const maximum=Math.max(0,...sorted.map(item=>Number(item.count)||0));
-                    const minimum=Math.min(...sorted.map(item=>Number(item.count)||0));
                     const range=Math.max(1,sorted.length-1);
                     sorted.forEach((item,index)=>{
                       const progress=index/range;
