@@ -4189,7 +4189,7 @@
       return;
     }
     showGlobalSearchMessage(wrap,"Ищем по доступным разделам…","is-loading");
-    positionGlobalSearchResults();
+    if(!fullSearch)positionGlobalSearchResults();
     // Safety net: never leave the search dropdown in an endless loading state.
     const loadingGuard=setTimeout(()=>{
       if(runId!==psyspaceGlobalSearchRunId)return;
@@ -4311,7 +4311,7 @@
       const items=results.filter(item=>item.type===type);
       if(!items.length)return;
       const caption=document.createElement("div");caption.className="global-search-caption";caption.textContent=label+" · "+items.length;wrap.append(caption);
-      items.slice(0,8).forEach(item=>addSearchResult(wrap,icon,item.title,item.description,item.action));
+      items.slice(0,fullSearch?100:8).forEach(item=>addSearchResult(wrap,icon,item.title,item.description,item.action));
     });
     const failed=[];
     if(canViewStudents){
@@ -4337,7 +4337,7 @@
         const status=error?.status?("HTTP "+error.status+" · "):"";
         const reason=String(error?.message||"unknown_error").slice(0,120);
         showGlobalSearchMessage(wrap,"Поиск остановлен: "+endpoint+status+reason+".");
-        positionGlobalSearchResults();
+        if(!fullSearch)positionGlobalSearchResults();
       }
     }finally{
       clearTimeout(loadingGuard);
