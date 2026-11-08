@@ -4042,13 +4042,31 @@
     const home = wrap.querySelector('input[value="home"]');
     if (home) { home.checked = true; home.disabled = true; }
   }
-  function hasSidebarMenuPage(name) {
-    if (!psyspaceCurrentUser || psyspaceCurrentUser.role === "admin") return true;
+  function getRoleSidebarMenuPages() {
+    if (!psyspaceCurrentUser || psyspaceCurrentUser.role === "admin") return new Set(psyspaceMenuPageCodes);
     const pages = psyspaceCurrentUser.sidebar_pages;
-    if (!Array.isArray(pages)) return true;
+    // null означает, что для роли ещё не сохранена отдельная конфигурация:
+    // в этом случае сохраняем прежнее стандартное меню.
+    return new Set(Array.isArray(pages) ? pages : psyspaceMenuPageCodes);
+  }
+  function hasSidebarMenuPage(name) {
     let root = name;
     while (breadcrumbParents[root]) root = breadcrumbParents[root];
-    return !psyspaceMenuPageCodes.includes(root) || pages.includes(root);
+    return !psyspaceMenuPageCodes.includes(root) || getRoleSidebarMenuPages().has(root);
+  }
+  function applyRoleSidebarMenu() {
+    const allowed = getRoleSidebarMenuPages();
+    const isAdmin = psyspaceCurrentUser?.role === "admin";
+    document.querySelectorAll(".sidebar .nav button[data-page], .module[data-page]").forEach(el => {
+      const code = el.dataset.page;
+      if (!psyspaceMenuPageCodes.includes(code)) return;
+      let permissionAllowed = true;
+      if (code === "students") permissionAllowed = hasPermission("classes.view") && hasPermission("students.view");
+      else if (code === "diagnostics") permissionAllowed = hasPermission("diagnostics.view") || hasPermission("diagnostics.manage");
+      else if (code === "audit") permissionAllowed = hasPermission("audit.view");
+      else if (code === "settings") permissionAllowed = isAdmin;
+      el.hidden = !allowed.has(code) || !permissionAllowed;
+    });
   }
 
   const byId = id => document.getElementById(id);
@@ -5116,12 +5134,9 @@
     if(teacherNotice)teacherNotice.hidden=!isTeacher;
     if(teacherGrid)teacherGrid.hidden=!isTeacher;
     if(supportShortcut)supportShortcut.hidden=!(hasPermission("students.view")&&hasPermission("support.view"));
-    if (!isAdmin && Array.isArray(psyspaceCurrentUser?.sidebar_pages)) {
-      const allowedMenu = new Set(psyspaceCurrentUser.sidebar_pages);
-      document.querySelectorAll(".sidebar .nav [data-page], .module[data-page]").forEach(el => {
-        if (psyspaceMenuPageCodes.includes(el.dataset.page)) el.hidden = el.hidden || !allowedMenu.has(el.dataset.page);
-      });
-    }
+    // Один и тот же источник меню для всех ролей: настройка администратора
+    // пересекается с индивидуальными разрешениями, не подменяя их.
+    applyRoleSidebarMenu();
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
