@@ -5015,6 +5015,10 @@
     profileDropdown.hidden = !willOpen;
     profileAction.setAttribute("aria-expanded",String(willOpen));
   });
+  // Выбор пункта внутри выпадающего меню должен закрывать его сразу после перехода.
+  profileDropdown.querySelectorAll("[data-page]").forEach(item => {
+    item.addEventListener("click", closeProfileMenu);
+  });
   document.addEventListener("click", event => {
     if (!profileMenuWrap.contains(event.target)) closeProfileMenu();
   });
