@@ -8591,11 +8591,24 @@ function setDiagnosticsMethodFolderView(opened) {
       // Самая слабая микрогруппа определяется по тому же совокупному индексу; сравнение имеет смысл при наличии минимум двух групп.
       let weakestGroupIndex=-1;
       if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
-      // Окраска карточек использует те же категории, что и ореолы микрогрупп на социограмме.
-      Array.from(microGroupsGrid.children).forEach((card,index)=>{
+      // Карточки располагаются по рассчитанному индексу лидерства:
+      // самая сильная микрогруппа первой, самая слабая — последней.
+      // Цвета сохраняют ту же классификацию, что и ореолы на социограмме.
+      const microGroupCards=Array.from(microGroupsGrid.children);
+      microGroupCards.forEach((card,index)=>{
         const isLeader=index===leaderGroupIndex;
         const isWeakest=weakestGroupIndex>=0&&index===weakestGroupIndex&&!isLeader;
         card.classList.add(isLeader?"is-leader":isWeakest?"is-weakest":"is-middle");
+      });
+      const rankedGroupIndexes=leaderScores
+        .map((group,index)=>({index,score:group.score}))
+        .sort((a,b)=>b.score-a.score||a.index-b.index);
+      rankedGroupIndexes.forEach((item,rank)=>{
+        const card=microGroupCards[item.index];
+        if(!card)return;
+        const title=card.querySelector(".socio-climate-group-head strong");
+        if(title)title.textContent="Микрогруппа "+(rank+1);
+        microGroupsGrid.append(card);
       });
       // Радиальная композиция: лидер в центре, остальные микрогруппы вокруг,
       // статусные категории — отдельными компактными островками по внешнему кольцу.
