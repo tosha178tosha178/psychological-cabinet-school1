@@ -33,6 +33,8 @@ try {
     if (!in_array($method, ['GET','POST','PATCH'], true)) { header('Allow: GET, POST, PATCH'); psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405); }
     if ($method !== 'GET') psyspace_check_same_origin();
     $user = psyspace_require_auth($pdo);
+    // GET requests are read-only; release the PHP session lock so parallel search calls can run concurrently.
+    if ($method === 'GET' && session_status() === PHP_SESSION_ACTIVE) session_write_close();
     psyspace_require_permission($pdo, $user, 'classes.view');
     psyspace_require_permission($pdo, $user, 'students.view');
     if ($method === 'GET') {
