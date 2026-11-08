@@ -3107,17 +3107,21 @@
       }
     }
 
-    /* Настройка последовательности фронтального тестирования в каталоге методик. */
-    .front-method-setup{margin:0 0 22px;overflow:hidden;border:1px solid #cfe2d3;border-radius:18px;background:linear-gradient(145deg,#f8fcf8,#eef7f0);box-shadow:0 5px 18px rgba(35,85,48,.055)}
-    .front-method-setup-toggle{display:flex;align-items:center;gap:13px;width:100%;min-height:78px;padding:17px 19px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
-    .front-method-setup-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#dff0e3;color:#26734d;font-size:22px}
-    .front-method-setup-heading{display:grid;gap:4px;min-width:0;flex:1}
-    .front-method-setup-heading strong{font-size:16px;line-height:1.35;font-weight:800}
-    .front-method-setup-heading small{font-size:11px;line-height:1.5;color:var(--muted)}
-    .front-method-setup-chevron{font-size:22px;color:#477557;transition:transform .16s}
-    .front-method-setup-toggle[aria-expanded="false"] .front-method-setup-chevron{transform:rotate(-90deg)}
-    .front-method-setup-body{padding:0 19px 18px}
+    /* Компактная раскрывающаяся панель общего набора фронтального тестирования. */
+    .front-method-setup{position:relative;margin:0 0 22px;overflow:hidden;border:1px solid #c9dfcf;border-radius:19px;background:linear-gradient(118deg,#f7fcf8 0%,#edf7f0 58%,#f8fcf8 100%);box-shadow:0 7px 22px rgba(35,85,48,.075),inset 0 1px 0 #ffffff}
+    .front-method-setup:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#75bd89,#2d8052)}
+    .front-method-setup-toggle{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:82px;padding:16px 19px 16px 22px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;transition:background .18s}
+    .front-method-setup-toggle:hover{background:rgba(255,255,255,.48)}
+    .front-method-setup-toggle:focus-visible{outline:3px solid rgba(48,130,78,.28);outline-offset:-4px;border-radius:17px}
+    .front-method-setup-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid #cce5d2;border-radius:15px;background:linear-gradient(145deg,#e7f6ea,#d7eedc);color:#26734d;font-size:22px;box-shadow:0 4px 11px rgba(38,115,77,.09)}
+    .front-method-setup-heading{display:grid;gap:5px;min-width:0;flex:1}
+    .front-method-setup-heading strong{font-size:15px;line-height:1.3;font-weight:800;letter-spacing:-.2px;color:#214a32}
+    .front-method-setup-heading small{font-size:11px;line-height:1.45;color:#718579}
+    .front-method-setup-chevron{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #c9dfcf;border-radius:12px;background:linear-gradient(145deg,#fff,#edf7ef);color:#2d8052;font-size:23px;font-weight:500;line-height:1;box-shadow:0 2px 7px rgba(35,85,48,.07);transition:transform .2s,background .2s,border-color .2s}
+    .front-method-setup-toggle[aria-expanded="true"] .front-method-setup-chevron{transform:rotate(45deg);background:#e2f2e6;border-color:#a9d0b4}
+    .front-method-setup-body{padding:0 19px 18px 22px}
     .front-method-setup-body[hidden]{display:none}
+    @media(max-width:560px){.front-method-setup-toggle{min-height:76px;gap:11px;padding:13px 13px 13px 17px}.front-method-setup-icon{flex-basis:40px;width:40px;height:40px;border-radius:13px}.front-method-setup-heading strong{font-size:13px}.front-method-setup-heading small{font-size:10px}.front-method-setup-chevron{flex-basis:32px;width:32px;height:32px}.front-method-setup-body{padding:0 13px 15px 17px}}
     .front-method-setup-list{display:grid;gap:9px}
     .front-method-setup-item{display:flex;align-items:center;gap:11px;min-width:0;padding:12px 13px;border:1px solid #dce9df;border-radius:13px;background:#fff}
     .front-method-setup-item-index{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#edf6ef;color:#34764c;font-size:12px;font-weight:800}
@@ -3581,12 +3585,12 @@
             <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
           </div>
           <section class="front-method-setup" id="frontMethodSetup" hidden>
-            <button class="front-method-setup-toggle" id="frontMethodSetupToggle" type="button" aria-expanded="true" aria-controls="frontMethodSetupBody">
+            <button class="front-method-setup-toggle" id="frontMethodSetupToggle" type="button" aria-expanded="false" aria-controls="frontMethodSetupBody">
               <span class="front-method-setup-icon" aria-hidden="true">⚙</span>
               <span class="front-method-setup-heading"><strong>Настройка фронтального тестирования</strong><small>Соберите последовательность методик из уже существующего каталога</small></span>
-              <span class="front-method-setup-chevron" aria-hidden="true">⌄</span>
+              <span class="front-method-setup-chevron" aria-hidden="true">＋</span>
             </button>
-            <div class="front-method-setup-body" id="frontMethodSetupBody">
+            <div class="front-method-setup-body" id="frontMethodSetupBody" hidden>
               <div class="front-method-setup-list" id="frontMethodSetupList" aria-live="polite"></div>
               <div class="front-method-setup-add" id="frontMethodSetupAdd">
                 <button class="front-method-add-button" id="frontMethodAddButton" type="button" aria-label="Добавить методику" title="Добавить методику">＋</button>
@@ -4931,6 +4935,12 @@
       }
       scrollToPageTop();
     }catch(e){alert("Не удалось открыть фронтальное тестирование.");}
+  }
+  function collapseFrontMethodSetup(){
+    const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
+    if(!button||!body)return;
+    button.setAttribute("aria-expanded","false");body.hidden=true;
+    const picker=byId("frontMethodPicker");if(picker)picker.hidden=true;
   }
   byId("frontMethodSetupToggle").addEventListener("click",()=>{
     const button=byId("frontMethodSetupToggle"),body=byId("frontMethodSetupBody");
@@ -6540,6 +6550,7 @@
   }
 
   function openDiagnosticsCatalog() {
+    collapseFrontMethodSetup();
     byId("frontTestCreateScreen").hidden=true;
     if (psyspaceCurrentUser?.role === "class_teacher") { openDiagnosticsClassCatalog(); return; }
     savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
@@ -6768,6 +6779,7 @@ function setDiagnosticsMethodFolderView(opened) {
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeDiagnosticsSociometry},{label:"Социометрия"}]);
   }
   function closeDiagnosticsSociometry() {
+    collapseFrontMethodSetup();
     savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
