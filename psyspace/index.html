@@ -690,12 +690,24 @@
     .socio-sociogram-description-drawer .socio-sociogram-legend-item{display:inline-flex!important;visibility:visible!important}
     .socio-sociogram-description-drawer .socio-sociogram-legend-title{font-size:12px;font-weight:800;color:#365844}
     .socio-sociogram-description-drawer .socio-sociogram-legend-item{font-size:12px;line-height:1.45}
+    /* Легенда находится вне .socio-analysis, поэтому её визуальные образцы оформляем явно. */
+    .socio-sociogram-description-drawer .socio-sociogram-legend-scroll{min-width:0;max-width:100%;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9bc8a8 #edf4ef}
+    .socio-sociogram-description-drawer .socio-sociogram-legends{width:100%;min-width:0;max-width:100%;gap:16px;padding:2px 0 12px}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-row{width:100%;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;padding:11px 10px;border:1px solid #e3eee5;border-radius:12px;background:linear-gradient(145deg,#fff,#f7faf7)}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-title{display:block;flex:0 0 100%;width:100%;margin:0 0 2px;color:#315b40;font-size:12px;font-weight:850;white-space:normal;overflow-wrap:anywhere}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-item{display:inline-flex;flex:0 1 auto;align-items:center;gap:7px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;color:#52665a;font-size:11px;line-height:1.4}
+    .socio-sociogram-description-drawer .socio-sociogram-status-mark{display:inline-block;flex:0 0 13px;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 4px #8882}
+    .socio-sociogram-description-drawer .socio-sociogram-edge-mark{display:inline-block;flex:0 0 30px;width:30px;height:0;border-top:3px solid var(--legend-color);border-radius:4px}
+    .socio-sociogram-description-drawer .socio-sociogram-edge-mark.dashed{border-top-style:dashed}
+    .socio-sociogram-description-drawer .socio-sociogram-negative-legend{align-items:flex-start;flex-wrap:nowrap;background:#fff8f6;border-color:#f1dcd7}
+    .socio-sociogram-description-drawer .socio-sociogram-negative-text{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.5}
+    .socio-sociogram-description-drawer .socio-sociogram-gender-symbol{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;font-size:17px}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-modal-content,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:grid;place-items:center;flex:1 1 auto;min-height:0;width:100%;height:100%;padding:18px;overflow:hidden}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:block;flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:auto;border:0;border-radius:0;touch-action:none;overscroll-behavior:contain}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:block;width:min(94vw,1400px);height:min(88dvh,900px);min-width:0;min-height:0;overflow:auto;border:1px solid #d8e8dc;border-radius:20px;background:radial-gradient(circle at 50% 45%,#ffffff 0,#f5faf6 66%,#eaf3ec 100%);box-shadow:0 14px 42px rgba(27,73,44,.12);touch-action:none;overscroll-behavior:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll svg,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;width:100%;height:auto!important;min-width:0!important;max-width:none;max-height:none;margin:0;object-fit:contain}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;width:100%;height:100%;min-width:0!important;max-width:none;max-height:none;margin:0;object-fit:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-orientation-hint,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
     .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{left:min(390px,88vw);transform:translateX(-100%);border-radius:0 12px 12px 0;box-shadow:none}
@@ -8448,6 +8460,15 @@ function setDiagnosticsMethodFolderView(opened) {
         const empty=svgEl("text",{x:centerX,y:centerY,"text-anchor":"middle","font-size":22,fill:"#75847a"});empty.textContent="Нет данных для построения схемы";svg.append(empty);
       }
       sociogramScroll.append(svg);
+      // Подгоняем область SVG под фактические границы всех узлов и связей,
+      // чтобы ни один ученик не обрезался при первом открытии схемы.
+      try{
+        const graphBounds=svg.getBBox(),graphPadding=105;
+        if(graphBounds.width>0&&graphBounds.height>0){
+          const left=graphBounds.x-graphPadding,top=graphBounds.y-graphPadding;
+          svg.setAttribute("viewBox",[left,top,graphBounds.width+graphPadding*2,graphBounds.height+graphPadding*2].join(" "));
+        }
+      }catch(_){/* Если браузер не поддерживает getBBox до показа SVG, остаётся исходный viewBox. */}
 
       const sociogramOpenButton=document.createElement("button");
       sociogramOpenButton.type="button";
@@ -8607,10 +8628,15 @@ function setDiagnosticsMethodFolderView(opened) {
         document.body.style.overflow="hidden";
         setDescriptionOpen(false);
         sociogramZoom=1;
-        svg.style.removeProperty("width");svg.style.removeProperty("height");
+        svg.style.width="100%";svg.style.height="100%";
         sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
         syncSociogramOrientation();
-        requestAnimationFrame(()=>{sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;});
+        requestAnimationFrame(()=>{
+          // Сохраняем исходное центрированное вписывание графа в рамку при каждом открытии.
+          sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
+          svg.style.width="100%";svg.style.height="100%";
+          updateLegendScrollIndicator();
+        });
         document.addEventListener("keydown",sociogramEscapeHandler);
         window.addEventListener("resize",syncSociogramOrientation);
         window.addEventListener("orientationchange",syncSociogramOrientation);
