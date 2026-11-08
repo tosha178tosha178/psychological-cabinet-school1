@@ -621,6 +621,27 @@
     .socio-group-info-metric strong{display:block;margin-bottom:4px;color:#244d35;font-size:19px;line-height:1.1}
     .socio-group-info-metric span{display:block;color:#718078;font-size:11px;line-height:1.35}
     .socio-group-info-note{margin:0;padding:12px 14px;border-left:3px solid #8bb69a;border-radius:0 10px 10px 0;background:#edf5ef;color:#53695b;font-size:12px;line-height:1.5}
+    /* PsySpace micro-group description: editorial cards + scroll cue */
+    .socio-group-info-dialog{padding-bottom:0;scrollbar-width:thin;scrollbar-color:#9fc6a8 transparent;scroll-behavior:smooth}
+    .socio-group-info-kicker{display:inline-flex;align-items:center;gap:7px;margin:0 48px 10px 0;padding:6px 10px;border:1px solid #d8eadc;border-radius:999px;background:linear-gradient(135deg,#f1faf3,#e7f4ea);color:#39704d;font-size:10px;letter-spacing:.055em}
+    .socio-group-info-title{margin-bottom:15px;color:#1d5134;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+    .socio-group-info-summary{position:relative;margin:0 0 14px;padding:16px 17px 16px 19px;border:1px solid #dceee0;border-radius:15px;background:linear-gradient(135deg,#f5fbf6 0%,#edf7ef 100%);color:#345544;font-size:13.5px;line-height:1.72;box-shadow:0 5px 16px rgba(41,105,62,.055)}
+    .socio-group-info-summary:before{content:"🧠";position:absolute;top:-10px;left:13px;display:grid;place-items:center;width:25px;height:25px;border:2px solid #fff;border-radius:9px;background:#e2f2e6;font-size:13px;box-shadow:0 2px 7px #244d3518}
+    .socio-group-info-plain{position:relative;margin:0 0 16px;padding:14px 15px 14px 42px;border:1px solid #e6dfc8;border-radius:14px;background:linear-gradient(135deg,#fffaf0,#fff6e4);color:#665638;font-size:12.5px;line-height:1.68}
+    .socio-group-info-plain:before{content:"💡";position:absolute;left:13px;top:13px;font-size:18px}
+    .socio-group-info-metrics{gap:10px;margin:0 0 16px}
+    .socio-group-info-metric{position:relative;overflow:hidden;padding:13px 13px 12px;border:1px solid #e0ebe2;border-radius:14px;background:linear-gradient(150deg,#fff 0%,#f7fbf8 100%);box-shadow:0 4px 12px rgba(37,83,49,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+    .socio-group-info-metric:after{content:"";position:absolute;right:-18px;top:-22px;width:54px;height:54px;border-radius:50%;background:rgba(112,177,127,.09)}
+    .socio-group-info-metric strong{position:relative;z-index:1;margin-bottom:6px;color:#23613c;font-size:21px;font-weight:850;letter-spacing:-.035em}
+    .socio-group-info-metric span{position:relative;z-index:1;color:#64766a;font-size:10.5px;line-height:1.45}
+    .socio-group-info-note{position:relative;margin:0 0 2px;padding:14px 15px 14px 42px;border:1px solid #d8e8dc;border-left:3px solid #72a982;border-radius:13px;background:linear-gradient(135deg,#f0f7f1,#e9f3eb);color:#50695a;font-size:11.5px;line-height:1.65}
+    .socio-group-info-note:before{content:"📘";position:absolute;left:13px;top:13px;font-size:17px}
+    .socio-group-info-scroll-hint{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;margin:14px -24px 0;padding:12px 20px 13px;border-top:1px solid rgba(205,228,210,.8);background:linear-gradient(180deg,rgba(255,255,255,0),rgba(245,250,246,.96) 28%);color:#4d805d;font-size:10px;font-weight:750;letter-spacing:.035em;pointer-events:none}
+    .socio-group-info-scroll-hint[hidden]{display:none!important}
+    .socio-group-info-scroll-arrow{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border:1px solid #cfe5d3;border-radius:50%;background:#eaf6ec;color:#34764a;font-size:18px;line-height:1;animation:socioGroupScrollPulse 1.65s ease-in-out infinite;box-shadow:0 3px 10px rgba(48,126,69,.12)}
+    @keyframes socioGroupScrollPulse{0%,100%{transform:translateY(-2px) scale(.94);opacity:.72;box-shadow:0 2px 7px rgba(48,126,69,.10)}50%{transform:translateY(3px) scale(1.08);opacity:1;box-shadow:0 5px 14px rgba(48,126,69,.22)}}
+    @media(prefers-reduced-motion:reduce){.socio-group-info-dialog{scroll-behavior:auto}.socio-group-info-scroll-arrow{animation:none;transform:none}}
+    @media(max-width:420px){.socio-group-info-dialog{padding:21px 17px 0}.socio-group-info-summary{padding:15px 13px;font-size:12.5px;line-height:1.65}.socio-group-info-plain{padding:13px 12px 13px 38px;font-size:11.5px}.socio-group-info-metrics{gap:7px}.socio-group-info-metric{padding:10px}.socio-group-info-metric strong{font-size:19px}.socio-group-info-metric span{font-size:10px}.socio-group-info-scroll-hint{margin:12px -17px 0;padding:10px 14px 12px}}
     @media(max-width:420px){.socio-group-info-dialog{padding:21px 17px}.socio-group-info-metrics{gap:7px}.socio-group-info-metric{padding:9px}}
     @keyframes socioGroupPulse{0%,100%{opacity:.34;stroke-width:6;filter:drop-shadow(0 0 5px rgba(45,126,245,.48))}50%{opacity:.96;stroke-width:13;filter:drop-shadow(0 0 18px rgba(45,126,245,.98))}}
     .socio-analysis .socio-sociogram-weakest-halo{fill:rgba(239,55,65,.045);stroke:#ef3945;stroke-width:9;opacity:.64;filter:drop-shadow(0 0 9px rgba(239,57,69,.84));pointer-events:all;cursor:pointer;animation:socioWeakestPulse 2.4s ease-in-out infinite}
@@ -2997,8 +3018,7 @@
       gap:7px!important;
     }
     @media(max-width:760px){
-      #additionalMethodCategories,
-      #methodCategoryItems{
+      #additionalMethodCategories,      #methodCategoryItems{
         grid-template-columns:minmax(0,1fr)!important;
         gap:10px!important;
       }
@@ -5997,8 +6017,7 @@
     savePsyspaceRoute({page:"student-support-class",view:"class",classId:Number(classItem.id),returnPage:psyspaceSupportReturnPage});
   }
   byId("backFromStudentSupportClass").addEventListener("click",()=>{
-    if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass){
-      showPage("class-workspace");
+    if(psyspaceSupportReturnPage==="class-workspace"&&psyspaceSelectedClass){      showPage("class-workspace");
       savePsyspaceRoute({page:"class-workspace",view:"class",classId:Number(psyspaceSelectedClass.id)});
     }else showPage("student-support");
   });
@@ -8536,7 +8555,22 @@ function setDiagnosticsMethodFolderView(opened) {
       const groupInfoPlain=document.createElement("p");groupInfoPlain.className="socio-group-info-plain";
       const groupInfoMetrics=document.createElement("div");groupInfoMetrics.className="socio-group-info-metrics";
       const groupInfoNote=document.createElement("p");groupInfoNote.className="socio-group-info-note";
-      groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoPlain,groupInfoMetrics,groupInfoNote);
+      const groupInfoScrollHint=document.createElement("div");
+      groupInfoScrollHint.className="socio-group-info-scroll-hint";
+      groupInfoScrollHint.setAttribute("aria-hidden","true");
+      const groupInfoScrollArrow=document.createElement("span");
+      groupInfoScrollArrow.className="socio-group-info-scroll-arrow";
+      groupInfoScrollArrow.textContent="⌄";
+      const groupInfoScrollLabel=document.createElement("span");
+      groupInfoScrollLabel.textContent="Листайте вниз — продолжение описания";
+      groupInfoScrollHint.append(groupInfoScrollArrow,groupInfoScrollLabel);
+      groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoPlain,groupInfoMetrics,groupInfoNote,groupInfoScrollHint);
+      const updateGroupInfoScrollHint=()=>{
+        const canScroll=groupInfoDialog.scrollHeight>groupInfoDialog.clientHeight+24;
+        const reachedBottom=groupInfoDialog.scrollTop+groupInfoDialog.clientHeight>=groupInfoDialog.scrollHeight-14;
+        groupInfoScrollHint.hidden=!canScroll||reachedBottom;
+      };
+      groupInfoDialog.addEventListener("scroll",updateGroupInfoScrollHint,{passive:true});
       groupInfoOverlay.append(groupInfoDialog);
       const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;groupInfoOverlay.remove();};
       groupInfoClose.addEventListener("click",closeGroupInfo);
@@ -8580,7 +8614,10 @@ function setDiagnosticsMethodFolderView(opened) {
           card.append(strong,caption);groupInfoMetrics.append(card);
         });
         groupInfoNote.textContent="Позиция рассчитывается сравнительно — по совокупности показателей: среднее число положительных выборов (28%), внешние положительные выборы (20%), доля участников с высоким статусом (18%), внутренняя сплочённость (14%), взаимные связи на участника (12%), численность (8%); среднее число отрицательных выборов учитывается как понижающий фактор (до 12%). Это характеристика результатов данной социометрии, а не постоянная характеристика детей или доказательство причин их поведения.";
-        document.body.append(groupInfoOverlay);groupInfoOverlay.hidden=false;groupInfoClose.focus();
+        groupInfoDialog.scrollTop=0;
+        document.body.append(groupInfoOverlay);groupInfoOverlay.hidden=false;
+        requestAnimationFrame(updateGroupInfoScrollHint);
+        groupInfoClose.focus();
       };
       const makeGroupHaloInteractive=(halo,index,label)=>{
         halo.setAttribute("role","button");halo.setAttribute("tabindex","0");
@@ -8997,8 +9034,7 @@ function setDiagnosticsMethodFolderView(opened) {
           const avatar=document.createElement("span");avatar.className="socio-status-student-avatar"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");
           avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"👤";avatar.setAttribute("aria-hidden","true");
           const name=document.createElement("strong");name.textContent=student.name;
-          nameWrap.append(avatar,name);
-          const stats=document.createElement("div");stats.className="socio-status-stats";
+          nameWrap.append(avatar,name);          const stats=document.createElement("div");stats.className="socio-status-stats";
           const positive=document.createElement("span");positive.className="socio-status-positive";
           const positiveLabel=document.createElement("small");positiveLabel.className="socio-status-stats-label";positiveLabel.textContent="＋ Положительные";
           const positiveValue=document.createElement("b");positiveValue.textContent=String(positiveTotal(student.id));
