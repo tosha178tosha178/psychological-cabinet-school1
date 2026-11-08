@@ -3207,6 +3207,34 @@
       #customMethodBuilder .custom-builder-footer-actions button{width:100%;min-height:44px}
     }
     @media(prefers-reduced-motion:reduce){#customMethodBuilder *{transition:none!important;scroll-behavior:auto!important}}
+
+    /* Unified PsySpace search: clearer focus, responsive suggestions and keyboard navigation. */
+    .global-search{flex:1 1 360px;min-width:220px;max-width:520px}
+    .global-search form{height:42px;padding:0 9px;background:#fff;border-color:#dce8de;box-shadow:0 3px 12px rgba(31,70,45,.045);transition:border-color .18s,box-shadow .18s}
+    .global-search form:focus-within{border-color:#86b99a;box-shadow:0 0 0 3px rgba(91,158,111,.13),0 5px 16px rgba(31,70,45,.07)}
+    .global-search form>span{font-size:22px;color:#4d8b62}
+    .global-search input::placeholder{color:#91a097}
+    .global-search-results{width:min(520px,calc(100vw - 28px));padding:9px;overscroll-behavior:contain}
+    .global-search-result{transition:background .12s,box-shadow .12s}
+    .global-search-result.is-active,.global-search-result:focus-visible{outline:0;background:#eaf4ed;box-shadow:inset 0 0 0 1px #b9d9c1}
+    .global-search-empty{border-top:1px solid #edf1ed;margin-top:5px;padding:11px 10px 8px;font-size:10px}
+    .global-search-empty.is-loading{border:0;margin:0;padding:16px 10px}
+    .global-search-empty.is-warning{color:#8a6638}
+    @media(max-width:900px){.global-search{flex-basis:280px;max-width:420px}}
+    @media(max-width:760px){.global-search{flex:1 1 190px;max-width:none;min-width:0}.global-search-results{right:-4px;width:min(520px,calc(100vw - 24px));max-height:60dvh}.global-search form{height:39px}}
+    @media(max-width:480px){.global-search{flex-basis:150px}.global-search form button{font-size:10px}.global-search-results{right:-5px}}
+
+    /* Search dropdown: viewport-bound on desktop and mobile. */
+    .global-search-results{z-index:9999;box-sizing:border-box;overscroll-behavior:contain;overflow-x:hidden}
+    .global-search-result{min-width:0;overflow-wrap:anywhere}
+    .global-search-result>span:last-child{min-width:0;flex:1}
+    .global-search-result strong,.global-search-result small{overflow-wrap:anywhere;word-break:break-word}
+    @media(max-width:760px){
+      .global-search{min-width:0}
+      .global-search-results{border-radius:13px;padding:7px;box-shadow:0 12px 34px rgba(20,45,30,.2)}
+      .global-search-caption{padding:8px 9px 5px}
+      .global-search-result{padding:10px 8px;gap:8px}
+    }
 </style>
 </head>
 <body class="auth-pending">
@@ -3260,7 +3288,7 @@
       <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
       
       <div class="top-actions">
-        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Найти в Психологический кабинет МБОУ СОШ 1…" aria-label="Глобальный поиск"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-label="Результаты поиска"></div></div>
+        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Результаты поиска"></div></div>
         <div class="today" id="today"></div>
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
@@ -3968,64 +3996,292 @@
     renderBreadcrumb(parts);
   }
   function canSearchStudents(){return hasPermission("classes.view")&&hasPermission("students.view");}
-  function addSearchResult(wrap,icon,title,description,onChoose){
-    const b=document.createElement("button");b.type="button";b.className="global-search-result";b.setAttribute("role","option");
-    const mark=document.createElement("span");mark.className="global-search-result-icon";mark.textContent=icon;
-    const body=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=title;small.textContent=description||"";body.append(strong,small);b.append(mark,body);b.addEventListener("click",onChoose);wrap.append(b);
+  let psyspaceGlobalSearchRunId=0;
+  let psyspaceGlobalSearchTimer=null;
+  let psyspaceGlobalSearchActiveIndex=-1;
+  let psyspaceGlobalSearchItems=[];
+  let psyspaceGlobalSearchClassesCache=[];
+  let psyspaceGlobalSearchClassesAt=0;
+  let psyspaceGlobalSearchStudentsCache=new Map();
+  let psyspaceGlobalSearchSupportCache=new Map();
+  let psyspaceGlobalSearchSessionsCache=[];
+  let psyspaceGlobalSearchSessionsAt=0;
+
+  function normalizeGlobalSearchText(value){
+    return String(value??"").normalize("NFKC").toLocaleLowerCase("ru-RU").replace(/ё/g,"е").replace(/\s+/g," ").trim();
   }
-  function closeGlobalSearch(){byId("globalSearchResults").hidden=true;}
-  async function runGlobalSearch(){
-    const query=byId("globalSearchInput").value.trim(),wrap=byId("globalSearchResults");wrap.replaceChildren();wrap.hidden=false;
-    if(query.length<2){const h=document.createElement("div");h.className="global-search-empty";h.textContent="Введите не менее двух символов для поиска.";wrap.append(h);return;}
-    const loading=document.createElement("div");loading.className="global-search-empty";loading.textContent="Ищем по доступным разделам…";wrap.append(loading);
-    const normalized=query.toLocaleLowerCase("ru"),results=[];
-    Object.keys(pageNames).filter(name=>{
-      if(name==="audit"&&!hasPermission("audit.view"))return false;
-      if(name==="settings"&&psyspaceCurrentUser?.role!=="admin")return false;
-      if(["class-list","class-workspace","student-cards","student-support","student-support-class","student-archive","class-catalog"].includes(name)&&!hasPermission("students.view"))return false;
-      if(["student-support","student-support-class"].includes(name)&&!hasPermission("support.view"))return false;
-      if(name==="student-archive"&&!hasPermission("students.archive"))return false;
-      if(name==="diagnostics"&&!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return false;
-      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name))return false;return true;
-    }).forEach(name=>{if(pageNames[name].toLocaleLowerCase("ru").includes(normalized))results.push({type:"page",title:pageNames[name],description:"Раздел Психологический кабинет МБОУ СОШ 1",action:()=>showPage(name)});});
-    document.querySelectorAll(".page-view .planned-item").forEach(card=>{
-      const page=card.closest(".page-view");const pageName=page?.id?.replace("page-","");
-      if(!pageName||!permittedPages.includes(pageName))return;
-      const title=card.querySelector("strong")?.textContent?.trim()||"";const description=card.querySelector("span")?.textContent?.trim()||"";
-      if((title+" "+description).toLocaleLowerCase("ru").includes(normalized))results.push({type:"resource",title,description:"Пункт раздела · "+pageNames[pageName],action:()=>{showPage(pageName);card.scrollIntoView({behavior:"smooth",block:"center"});}});
+  function globalSearchMatches(value,query){
+    return normalizeGlobalSearchText(value).includes(normalizeGlobalSearchText(query));
+  }
+  function addSearchResult(wrap,icon,title,description,onChoose){
+    const index=psyspaceGlobalSearchItems.length;
+    const button=document.createElement("button");
+    button.type="button";button.className="global-search-result";button.setAttribute("role","option");
+    button.setAttribute("aria-selected","false");button.dataset.searchIndex=String(index);
+    const mark=document.createElement("span");mark.className="global-search-result-icon";mark.textContent=icon;
+    const body=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");
+    strong.textContent=title;small.textContent=description||"";body.append(strong,small);button.append(mark,body);
+    button.addEventListener("click",async()=>{closeGlobalSearch();await onChoose();});
+    psyspaceGlobalSearchItems.push({button,onChoose});
+    wrap.append(button);
+  }
+  function setGlobalSearchActive(index){
+    const items=psyspaceGlobalSearchItems;
+    if(!items.length){psyspaceGlobalSearchActiveIndex=-1;return;}
+    psyspaceGlobalSearchActiveIndex=Math.max(0,Math.min(items.length-1,index));
+    items.forEach((item,i)=>{
+      const active=i===psyspaceGlobalSearchActiveIndex;
+      item.button.classList.toggle("is-active",active);
+      item.button.setAttribute("aria-selected",active?"true":"false");
     });
-    if(canSearchStudents()){
-      try{
-        const [cd,sd]=await Promise.all([apiRequest("api/classes-list.php"),apiRequest("api/students-list.php?q="+encodeURIComponent(query))]);
-        const classes=cd.classes||[];psyspaceClasses=classes;
-        classes.filter(x=>(x.name+" "+(x.academic_year||"")).toLocaleLowerCase("ru").includes(normalized)).forEach(item=>results.push({type:"class",title:"Класс "+item.name,description:"Открыть рабочее пространство класса",action:()=>openClassWorkspace(item)}));
-        (sd.students||[]).slice(0,12).forEach(student=>{
-          const cl=classes.find(x=>Number(x.id)===Number(student.class_id));
-          results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||cl?.name||"класс"),action:()=>{
-            const item=cl||{id:Number(student.class_id),name:student.class_name||"Класс"};
-            if(psyspaceCurrentUser?.role==="class_teacher"){psyspaceSelectedClass=item;showPage("class-catalog");byId("studentSearch").value=student.display_name;loadStudents();}
-            else openStudentDialog(Number(student.id));
+    items[psyspaceGlobalSearchActiveIndex]?.button.scrollIntoView({block:"nearest"});
+  }
+  function closeGlobalSearch(){
+    psyspaceGlobalSearchRunId++;
+    const wrap=byId("globalSearchResults");
+    if(wrap){wrap.hidden=true;wrap.style.position="";wrap.style.left="";wrap.style.right="";wrap.style.top="";wrap.style.width="";wrap.style.maxWidth="";wrap.style.maxHeight="";}
+    const input=byId("globalSearchInput");
+    if(input)input.setAttribute("aria-expanded","false");
+    psyspaceGlobalSearchActiveIndex=-1;
+  }
+  function showGlobalSearchMessage(wrap,message,kind=""){
+    const node=document.createElement("div");node.className="global-search-empty"+(kind?" "+kind:"");node.textContent=message;wrap.append(node);
+  }
+  function withGlobalSearchTimeout(promise,ms=5000){
+    return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("search_timeout")),ms))]);
+  }
+  function positionGlobalSearchResults(){
+    const input=byId("globalSearchInput"),wrap=byId("globalSearchResults");
+    if(!input||!wrap||wrap.hidden)return;
+    const rect=input.closest("form").getBoundingClientRect();
+    const width=Math.min(440,Math.max(220,window.innerWidth-24));
+    const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
+    const top=Math.min(rect.bottom+8,window.innerHeight-100);
+    wrap.style.position="fixed";
+    wrap.style.left=left+"px";
+    wrap.style.right="auto";
+    wrap.style.top=top+"px";
+    wrap.style.width=width+"px";
+    wrap.style.maxWidth="calc(100vw - 24px)";
+    wrap.style.maxHeight=Math.max(150,window.innerHeight-top-12)+"px";
+  }
+  window.addEventListener("resize",positionGlobalSearchResults,{passive:true});
+  window.addEventListener("scroll",positionGlobalSearchResults,{passive:true,capture:true});
+  async function loadGlobalSearchClasses(){
+    const now=Date.now();
+    if(psyspaceGlobalSearchClassesCache.length&&now-psyspaceGlobalSearchClassesAt<60000)return psyspaceGlobalSearchClassesCache;
+    const data=await apiRequest("api/classes-list.php");
+    psyspaceGlobalSearchClassesCache=data.classes||[];
+    psyspaceGlobalSearchClassesAt=now;
+    psyspaceClasses=psyspaceGlobalSearchClassesCache;
+    return psyspaceGlobalSearchClassesCache;
+  }
+  async function loadGlobalSearchStudents(query){
+    const key=normalizeGlobalSearchText(query),now=Date.now(),cached=psyspaceGlobalSearchStudentsCache.get(key);
+    if(cached&&now-cached.at<15000)return cached.rows;
+    const data=await apiRequest("api/students-list.php?q="+encodeURIComponent(query));
+    const rows=data.students||[];
+    if(psyspaceGlobalSearchStudentsCache.size>20)psyspaceGlobalSearchStudentsCache.clear();
+    psyspaceGlobalSearchStudentsCache.set(key,{at:now,rows});
+    return rows;
+  }
+  async function loadGlobalSearchSupport(query){
+    const key=normalizeGlobalSearchText(query),now=Date.now(),cached=psyspaceGlobalSearchSupportCache.get(key);
+    if(cached&&now-cached.at<15000)return cached.rows;
+    const data=await apiRequest("api/student-support-list.php?q="+encodeURIComponent(query));
+    const rows=data.students||[];
+    if(psyspaceGlobalSearchSupportCache.size>20)psyspaceGlobalSearchSupportCache.clear();
+    psyspaceGlobalSearchSupportCache.set(key,{at:now,rows});
+    return rows;
+  }
+  async function loadGlobalSearchSessions(classes){
+    const now=Date.now();
+    if(psyspaceGlobalSearchSessionsAt&&now-psyspaceGlobalSearchSessionsAt<45000)return psyspaceGlobalSearchSessionsCache;
+    const found=[];
+    for(let offset=0;offset<classes.length;offset+=5){
+      const batch=await Promise.allSettled(classes.slice(offset,offset+5).map(async classItem=>{
+        const [sociometry,frontTests]=await Promise.allSettled([
+          apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classItem.id)),
+          apiRequest("api/front-test-admin.php?class_id="+encodeURIComponent(classItem.id))
+        ]);
+        const entries=[];
+        if(sociometry.status==="fulfilled")(sociometry.value.sessions||[]).forEach(session=>entries.push({session,classItem,kind:"sociometry"}));
+        if(frontTests.status==="fulfilled")(frontTests.value.sessions||[]).forEach(session=>entries.push({session,classItem,kind:"front"}));
+        return entries;
+      }));
+      batch.forEach(result=>{if(result.status==="fulfilled")found.push(...result.value);});
+    }
+    psyspaceGlobalSearchSessionsCache=found;
+    psyspaceGlobalSearchSessionsAt=now;
+    return found;
+  }
+  async function openGlobalSearchMethod(method){
+    showPage("diagnostics");
+    await loadSociometryClasses();
+    openDiagnosticsCatalog();
+    const group=psyspaceExtraMethodGroups.find(item=>item.key===method.groupKey);
+    if(!group)return;
+    openExtraMethodGroup(group.key);
+    if(method.categoryKey)openExtraMethodSubcategory(group.key,method.categoryKey);
+    if(method.methodKey)openExtraMethodDetail(method.methodKey);
+  }
+  async function openGlobalSearchSession(entry){
+    const classId=Number(entry.classItem.id),sessionId=Number(entry.session.id);
+    showPage("diagnostics");
+    await loadSociometryClasses();
+    byId("sociometryClass").value=String(classId);
+    await loadSociometryFolder();
+    setDiagnosticsFolderView(true);
+    if(entry.kind==="front"){
+      byId("diagnosticsClassFolder").hidden=true;
+      byId("sociometryFolder").hidden=true;
+      byId("frontTestFolder").hidden=false;
+      await loadFrontTestFolder();
+      const item=frontTestSessionCache.find(row=>Number(row.id)===sessionId)||entry.session;
+      await openFrontTestDetail(classId,item);
+      return;
+    }
+    setDiagnosticsMethodFolderView(true);
+    const item=sociometrySessionCache.find(row=>Number(row.id)===sessionId)||entry.session;
+    openSociometrySessionDetail(classId,item);
+    await loadSociometryResults(classId,sessionId);
+  }
+  async function runGlobalSearch(options={}){
+    const fullSearch=options.full===true;
+    const query=byId("globalSearchInput").value.trim();
+    const wrap=byId("globalSearchResults");
+    const runId=++psyspaceGlobalSearchRunId;
+    wrap.replaceChildren();wrap.hidden=false;
+    byId("globalSearchInput").setAttribute("aria-expanded","true");
+    positionGlobalSearchResults();
+    psyspaceGlobalSearchItems=[];psyspaceGlobalSearchActiveIndex=-1;
+    if(query.length<2){
+      showGlobalSearchMessage(wrap,"Введите не менее двух символов. Ищите по разделам, классам, ученикам и методикам.");
+      return;
+    }
+    showGlobalSearchMessage(wrap,"Ищем по доступным разделам…","is-loading");
+    positionGlobalSearchResults();
+    const results=[];
+    const canViewDiagnostics=hasPermission("diagnostics.view")||hasPermission("diagnostics.manage");
+    const canManageDiagnostics=hasPermission("diagnostics.manage");
+    const canViewStudents=canSearchStudents();
+    const canViewSupport=canViewStudents&&hasPermission("support.view")&&psyspaceCurrentUser?.role!=="class_teacher";
+
+    Object.keys(pageNames).forEach(name=>{
+      if(name==="audit"&&!hasPermission("audit.view"))return;
+      if(name==="settings"&&psyspaceCurrentUser?.role!=="admin")return;
+      if(["class-list","class-workspace","student-cards","student-support","student-support-class","student-archive","class-catalog"].includes(name)&&!hasPermission("students.view"))return;
+      if(["student-support","student-support-class"].includes(name)&&!hasPermission("support.view"))return;
+      if(name==="student-archive"&&!hasPermission("students.archive"))return;
+      if(name==="diagnostics"&&!canViewDiagnostics)return;
+      if(psyspaceCurrentUser?.role==="class_teacher"&&!["home","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name))return;
+      if(globalSearchMatches(pageNames[name],query))results.push({type:"page",title:pageNames[name],description:"Раздел PsySpace",action:()=>showPage(name)});
+    });
+
+    document.querySelectorAll(".page-view .planned-item").forEach(card=>{
+      const page=card.closest(".page-view"),pageName=page?.id?.replace("page-","");
+      if(!pageName||!permittedPages.includes(pageName))return;
+      const title=card.querySelector("strong")?.textContent?.trim()||"";
+      const description=card.querySelector("span")?.textContent?.trim()||"";
+      if(globalSearchMatches(title+" "+description,query)){
+        results.push({type:"resource",title,description:"Материал раздела · "+(pageNames[pageName]||pageName),action:()=>{showPage(pageName);card.scrollIntoView({behavior:"smooth",block:"center"});}});
+      }
+    });
+
+    if(canViewDiagnostics){
+      psyspaceExtraMethodGroups.forEach(group=>{
+        group.items.filter(item=>psyspaceMethodIsVisible(item[0])).forEach(item=>{
+          const category=group.categories?.find(entry=>(entry.methodKeys||[]).includes(item[0]));
+          if(!globalSearchMatches([item[1],item[2],item[3],group.title,category?.title].join(" "),query))return;
+          if(item[0]!=="sociometry"&&!canManageDiagnostics)return;
+          results.push({type:"method",title:item[1],description:(category?.title||group.title)+" · "+(item[3]||"Методика"),action:()=>openGlobalSearchMethod({groupKey:group.key,methodKey:item[0],categoryKey:category?.key})});
+        });
+        (group.categories||[]).forEach(category=>{
+          if(!globalSearchMatches(category.title+" "+(category.description||""),query))return;
+          if(!canManageDiagnostics&&!(group.key==="standardized"&&category.methodKeys?.includes("sociometry")))return;
+          results.push({type:"method",title:category.title,description:"Папка методик · "+group.title,action:()=>openGlobalSearchMethod({groupKey:group.key,categoryKey:category.key})});
+        });
+      });
+    }
+
+    let classes=[];
+    let loadedSearchClassesFailed=false;
+    let loadedSearchStudentsFailed=false;
+    let loadedSearchSupportFailed=false;
+    let loadedSearchSessionsFailed=false;
+    if(canViewStudents){
+      const requests=[withGlobalSearchTimeout(loadGlobalSearchClasses()),withGlobalSearchTimeout(loadGlobalSearchStudents(query))];
+      if(canViewSupport)requests.push(withGlobalSearchTimeout(loadGlobalSearchSupport(query)));
+      const loaded=await Promise.allSettled(requests);
+      if(runId!==psyspaceGlobalSearchRunId)return;
+      if(loaded[0].status==="fulfilled")classes=loaded[0].value;
+      else loadedSearchClassesFailed=true;
+      if(loaded[1]?.status==="rejected")loadedSearchStudentsFailed=true;
+      if(loaded[2]?.status==="rejected")loadedSearchSupportFailed=true;
+      if(loaded[1]?.status==="fulfilled"){
+        const students=loaded[1].value;
+        classes.filter(item=>globalSearchMatches(item.name+" "+(item.academic_year||""),query)).forEach(item=>{
+          results.push({type:"class",title:"Класс "+item.name,description:"Открыть рабочее пространство класса",action:()=>openClassWorkspace(item)});
+        });
+        students.slice(0,12).forEach(student=>{
+          const classItem=classes.find(item=>Number(item.id)===Number(student.class_id))||{id:Number(student.class_id),name:student.class_name||"Класс"};
+          results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||classItem.name),action:()=>{
+            if(psyspaceCurrentUser?.role==="class_teacher"){
+              psyspaceSelectedClass=classItem;byId("studentSearch").value=student.display_name;showPage("class-catalog");
+            }else openStudentDialog(Number(student.id));
           }});
         });
-        if(hasPermission("diagnostics.view")||hasPermission("diagnostics.manage")){
-          const sessionResults=[];for(let offset=0;offset<classes.length;offset+=5){const batch=await Promise.allSettled(classes.slice(offset,offset+5).map(item=>apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(item.id)).then(d=>({item,sessions:d.sessions||[]}))));sessionResults.push(...batch);}
-          sessionResults.forEach(result=>{if(result.status!=="fulfilled")return;result.value.sessions.filter(x=>(x.title||"").toLocaleLowerCase("ru").includes(normalized)).forEach(session=>{
-            results.push({type:"session",title:session.title,description:"Тестирование · "+result.value.item.name,action:async()=>{
-              showPage("diagnostics");byId("sociometryClass").value=String(result.value.item.id);await loadSociometryFolder();setDiagnosticsFolderView(true);setDiagnosticsMethodFolderView(true);const sessionItem=sociometrySessionCache.find(item=>Number(item.id)===Number(session.id));if(sessionItem)openSociometrySessionDetail(Number(result.value.item.id),sessionItem);await loadSociometryResults(Number(result.value.item.id),Number(session.id));
-            }});
-          });});
-        }
-      }catch(error){if(!results.length){wrap.replaceChildren();const e=document.createElement("div");e.className="global-search-empty";e.textContent=error.status===403?"Поиск ограничен разрешениями вашей учётной записи.":"Не удалось выполнить поиск. Попробуйте ещё раз.";wrap.append(e);return;}}
+      }
+      if(loaded[2]?.status==="fulfilled"){
+        loaded[2].value.slice(0,12).forEach(student=>{
+          const classItem=classes.find(item=>Number(item.id)===Number(student.class_id))||{id:Number(student.class_id),name:student.class_name||"Класс"};
+          const status=student.status==="new"?"Новый":"В работе";
+          results.push({type:"support",title:student.display_name+(student.request_type?" · "+student.request_type:""),description:"Сопровождение · "+classItem.name+" · "+status,action:async()=>{
+            openStudentSupportClass(classItem,"student-support");
+            byId("studentSupportSearch").value=query;
+            await loadStudentSupportCatalog();
+          }});
+        });
+      }
     }
-    wrap.replaceChildren();
-    [["page","Разделы"],["resource","Материалы и инструменты"],["class","Классы"],["student","Учащиеся"],["session","Тестирования"]].forEach(([type,label])=>{
-      const items=results.filter(x=>x.type===type);if(!items.length)return;const cap=document.createElement("div");cap.className="global-search-caption";cap.textContent=label;wrap.append(cap);
-      items.slice(0,12).forEach(item=>addSearchResult(wrap,type==="page"?"▤":type==="class"?"👥":type==="student"?"♙":"◉",item.title,item.description,async()=>{closeGlobalSearch();await item.action();}));
-    });
-    if(!results.length){const e=document.createElement("div");e.className="global-search-empty";e.textContent="Ничего не найдено в доступных разделах. Поиск документов появится после подключения каталога файлов.";wrap.append(e);}
-    else{const n=document.createElement("div");n.className="global-search-empty";n.textContent="Результаты учитывают права доступа. Содержимое документов появится после подключения их каталога.";wrap.append(n);}
-  }
 
+    if(fullSearch&&canViewDiagnostics&&classes.length){
+      try{
+        const sessions=await withGlobalSearchTimeout(loadGlobalSearchSessions(classes),8000);
+        if(runId!==psyspaceGlobalSearchRunId)return;
+        sessions.filter(entry=>globalSearchMatches(entry.session.title||"",query)).forEach(entry=>{
+          results.push({type:"session",title:entry.session.title||"Тестирование",description:(entry.kind==="front"?"Фронтальное тестирование":"Социометрия")+" · "+entry.classItem.name,action:()=>openGlobalSearchSession(entry)});
+        });
+      }catch(error){loadedSearchSessionsFailed=true;}
+    }
+    if(runId!==psyspaceGlobalSearchRunId)return;
+    wrap.replaceChildren();psyspaceGlobalSearchItems=[];
+    const groups=[
+      ["page","Разделы","▤"],["resource","Материалы и инструменты","✦"],["class","Классы","👥"],
+      ["student","Учащиеся","♙"],["method","Методики","◉"],["support","Сопровождение","🤝"],["session","Тестирования","▣"]
+    ];
+    groups.forEach(([type,label,icon])=>{
+      const items=results.filter(item=>item.type===type);
+      if(!items.length)return;
+      const caption=document.createElement("div");caption.className="global-search-caption";caption.textContent=label+" · "+items.length;wrap.append(caption);
+      items.slice(0,8).forEach(item=>addSearchResult(wrap,icon,item.title,item.description,item.action));
+    });
+    const failed=[];
+    if(canViewStudents){
+      if(loadedSearchClassesFailed)failed.push("классы");
+      if(loadedSearchStudentsFailed)failed.push("учащиеся");
+      if(canViewSupport&&loadedSearchSupportFailed)failed.push("сопровождение");
+    }
+    if(loadedSearchSessionsFailed)failed.push("тестирования");
+    if(!results.length){
+      if(failed.length)showGlobalSearchMessage(wrap,"Не удалось загрузить: "+failed.join(", ")+". Проверьте соединение и попробуйте ещё раз.");
+      else showGlobalSearchMessage(wrap,fullSearch?"Ничего не найдено. Попробуйте другое название или фамилию.":"Пока ничего не найдено. Нажмите Enter для расширенного поиска по тестированиям.");
+    }else{
+      showGlobalSearchMessage(wrap,fullSearch?"Найдено: "+results.length+". Выберите результат, чтобы открыть его.":"Найдено: "+results.length+". Нажмите Enter для расширенного поиска по тестированиям.");
+      if(failed.length)showGlobalSearchMessage(wrap,"Часть данных временно недоступна: "+failed.join(", ")+". Остальные результаты показаны.");
+    }
+    positionGlobalSearchResults();
+  }
 
   const hasPermission = code => psyspaceCurrentUser && psyspaceCurrentUser.role === "admin"
     ? true : psyspaceAccess.permissions.includes(code);
@@ -5259,10 +5515,28 @@
   byId("studentCardsSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentCards(); });
   byId("studentSupportSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentSupportCatalog(); });
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
-  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch();});
-  byId("globalSearchInput").addEventListener("focus",()=>{if(byId("globalSearchInput").value.trim().length>=2)runGlobalSearch();});
+  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch({full:true});});
+  byId("globalSearchInput").addEventListener("input",()=>{
+    clearTimeout(psyspaceGlobalSearchTimer);
+    psyspaceGlobalSearchRunId++;
+    const query=byId("globalSearchInput").value.trim();
+    if(query.length<2){closeGlobalSearch();return;}
+    byId("globalSearchResults").hidden=false;
+    psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),420);
+  });
+  byId("globalSearchInput").addEventListener("focus",()=>{
+    const query=byId("globalSearchInput").value.trim();
+    if(query.length>=2)runGlobalSearch({full:false});
+  });
   document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
-  byId("globalSearchInput").addEventListener("keydown",event=>{if(event.key==="Escape")closeGlobalSearch();});
+  byId("globalSearchInput").addEventListener("keydown",event=>{
+    if(event.key==="Escape"){closeGlobalSearch();return;}
+    if(event.key==="ArrowDown"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex+1);}
+    if(event.key==="ArrowUp"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex<0?psyspaceGlobalSearchItems.length-1:psyspaceGlobalSearchActiveIndex-1);}
+    if(event.key==="Enter"&&psyspaceGlobalSearchActiveIndex>=0&&psyspaceGlobalSearchItems[psyspaceGlobalSearchActiveIndex]){
+      event.preventDefault();const selected=psyspaceGlobalSearchItems[psyspaceGlobalSearchActiveIndex];closeGlobalSearch();selected.onChoose();
+    }
+  });
   document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();byId("globalSearchInput").focus();byId("globalSearchInput").select();}});
 
   byId("studentImportForm").addEventListener("submit",async event => {
