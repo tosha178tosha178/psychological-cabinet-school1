@@ -8242,11 +8242,11 @@ function setDiagnosticsMethodFolderView(opened) {
         const members=students.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(b.id)-negativeTotal(a.id)||a.name.localeCompare(b.name,"ru"));
         const card=document.createElement("section");card.className="socio-status-category socio-status-"+category.key;
         const categoryPalette={
-          stars:{background:"#edf7f0",border:"#cfe6d6",badge:"#dcefe2",text:"#286b48"},
-          preferred:{background:"#eef5fc",border:"#d1e2f3",badge:"#dfecf9",text:"#356f9f"},
-          accepted:{background:"#fbf6e9",border:"#eee1bd",badge:"#f5ebce",text:"#8b6b20"},
-          isolated:{background:"#f1f3f2",border:"#dfe4e1",badge:"#e6eae8",text:"#66736c"},
-          rejected:{background:"#fcf0ed",border:"#f0d7d0",badge:"#f8e2dc",text:"#a44d35"}
+          stars:{background:"#d9f0df",border:"#8fc9a1",badge:"#b9e2c5",text:"#205c3b"},
+          preferred:{background:"#dcecff",border:"#91b9e4",badge:"#c1dcf7",text:"#285f91"},
+          accepted:{background:"#f8ebc4",border:"#dfc36c",badge:"#f0d994",text:"#795b13"},
+          isolated:{background:"#e3e9e6",border:"#aebbb4",badge:"#cbd6d0",text:"#53635a"},
+          rejected:{background:"#f9dfd8",border:"#e5a99a",badge:"#f2c5b9",text:"#963f30"}
         };
         const palette=categoryPalette[category.key]||categoryPalette.isolated;
         card.style.background=palette.background;card.style.borderColor=palette.border;
