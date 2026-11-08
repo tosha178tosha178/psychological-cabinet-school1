@@ -606,9 +606,11 @@
     .socio-analysis .socio-sociogram-leader-halo{fill:rgba(38,190,99,.035);stroke:#24b968;stroke-width:9;opacity:.58;filter:drop-shadow(0 0 9px rgba(31,190,96,.78));pointer-events:none;animation:socioLeaderPulse 2.2s ease-in-out infinite}
     @keyframes socioLeaderPulse{0%,100%{opacity:.38;stroke-width:7;filter:drop-shadow(0 0 5px rgba(31,190,96,.48))}50%{opacity:.98;stroke-width:14;filter:drop-shadow(0 0 17px rgba(31,190,96,.95))}}
     @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo{animation:none;opacity:.8;stroke-width:10}}
-    .socio-analysis .socio-sociogram-weakest-halo{fill:rgba(255,190,35,.045);stroke:#e5a900;stroke-width:9;opacity:.62;filter:drop-shadow(0 0 9px rgba(242,178,20,.82));pointer-events:none;animation:socioWeakestPulse 2.4s ease-in-out infinite}
-    @keyframes socioWeakestPulse{0%,100%{opacity:.4;stroke-width:7;filter:drop-shadow(0 0 5px rgba(242,178,20,.52))}50%{opacity:1;stroke-width:14;filter:drop-shadow(0 0 18px rgba(242,178,20,.98))}}
-    @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo,.socio-analysis .socio-sociogram-weakest-halo{animation:none;opacity:.82;stroke-width:10}}
+    .socio-analysis .socio-sociogram-group-halo{fill:rgba(55,137,255,.035);stroke:#3988f5;stroke-width:8;opacity:.58;filter:drop-shadow(0 0 9px rgba(45,126,245,.78));pointer-events:none;animation:socioGroupPulse 2.5s ease-in-out infinite}
+    @keyframes socioGroupPulse{0%,100%{opacity:.34;stroke-width:6;filter:drop-shadow(0 0 5px rgba(45,126,245,.48))}50%{opacity:.96;stroke-width:13;filter:drop-shadow(0 0 18px rgba(45,126,245,.98))}}
+    .socio-analysis .socio-sociogram-weakest-halo{fill:rgba(239,55,65,.045);stroke:#ef3945;stroke-width:9;opacity:.64;filter:drop-shadow(0 0 9px rgba(239,57,69,.84));pointer-events:none;animation:socioWeakestPulse 2.4s ease-in-out infinite}
+    @keyframes socioWeakestPulse{0%,100%{opacity:.4;stroke-width:7;filter:drop-shadow(0 0 5px rgba(239,57,69,.55))}50%{opacity:1;stroke-width:14;filter:drop-shadow(0 0 19px rgba(239,57,69,1))}}
+    @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo,.socio-analysis .socio-sociogram-group-halo,.socio-analysis .socio-sociogram-weakest-halo{animation:none;opacity:.82;stroke-width:10}}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
@@ -8480,6 +8482,17 @@ function setDiagnosticsMethodFolderView(opened) {
       svg.append(svgEl("rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#sociogram-bg-gradient)"}));
       svg.append(svgEl("rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#sociogram-leaf-pattern)"}));
       svg.append(svgEl("rect",{x:10,y:10,width:"calc(100% - 20px)",height:"calc(100% - 20px)",rx:28,fill:"none",stroke:"#91b59a","stroke-width":2,opacity:".45"}));
+
+      // Все микрогруппы, кроме лидирующей и самой слабой, получают синий ореол.
+      groupData.forEach((group,index)=>{
+        if(index===leaderGroupIndex||index===weakestGroupIndex)return;
+        const points=group.members.map(member=>positions.get(member.id)).filter(Boolean);
+        if(!points.length)return;
+        const center={x:points.reduce((sum,p)=>sum+p.x,0)/points.length,y:points.reduce((sum,p)=>sum+p.y,0)/points.length};
+        const radius=Math.max(48,...points.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
+        const halo=svgEl("circle",{class:"socio-sociogram-group-halo",cx:center.x,cy:center.y,r:radius});
+        const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа";halo.append(haloTitle);svg.append(halo);
+      });
 
       if(leaderGroupIndex>=0){
         const leader=groupData[leaderGroupIndex];
