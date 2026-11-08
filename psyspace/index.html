@@ -4995,16 +4995,6 @@
     const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
     if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();if(psyspaceResultsSociometryReturn){byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");}else setDiagnosticsMethodFolderView(true);});
   });
-  byId("clearMethodTestWork").addEventListener("click", () => {
-    const classId = Number(byId("sociometryClass").value);
-    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadExtraMethodResults();byId("methodTestFolder").hidden=false;});
-  });
-  byId("clearFrontTestWork").addEventListener("click", () => {
-    const classId = Number(byId("sociometryClass").value);
-    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, refreshFrontTestFolder);
-  });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   const sidebar = byId("sidebar");
