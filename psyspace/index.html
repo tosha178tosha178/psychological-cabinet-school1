@@ -4161,6 +4161,15 @@
     }
     showGlobalSearchMessage(wrap,"Ищем по доступным разделам…","is-loading");
     positionGlobalSearchResults();
+    // Safety net: never leave the search dropdown in an endless loading state.
+    const loadingGuard=setTimeout(()=>{
+      if(runId!==psyspaceGlobalSearchRunId)return;
+      const loading=wrap.querySelector(".global-search-empty.is-loading");
+      if(!loading)return;
+      wrap.replaceChildren();
+      showGlobalSearchMessage(wrap,"Поиск не завершился вовремя. Проверьте соединение и повторите запрос.");
+      positionGlobalSearchResults();
+    },fullSearch?18000:10000);
     const results=[];
     const canViewDiagnostics=hasPermission("diagnostics.view")||hasPermission("diagnostics.manage");
     const canManageDiagnostics=hasPermission("diagnostics.manage");
