@@ -21,6 +21,7 @@ try {
         $classes = $pdo->query('SELECT id, name, academic_year, is_active FROM classes ORDER BY name')->fetchAll();
         $permissions = $pdo->query('SELECT user_id, permission_code FROM user_permissions ORDER BY user_id, permission_code')->fetchAll();
         $classAccess = $pdo->query('SELECT user_id, class_id FROM user_class_access ORDER BY user_id, class_id')->fetchAll();
+        $menuAccess = $pdo->query('SELECT user_id, menu_code FROM user_sidebar_menu ORDER BY user_id, menu_code')->fetchAll();
         psyspace_json([
             'ok' => true,
             'users' => $users,
@@ -28,7 +29,8 @@ try {
             'classes' => $classes,
             'permission_codes' => psyspace_permission_codes(),
             'permissions' => $permissions,
-            'class_access' => $classAccess
+            'class_access' => $classAccess,
+            'menu_access' => $menuAccess
         ]);
     }
 
