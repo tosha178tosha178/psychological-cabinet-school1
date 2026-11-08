@@ -187,6 +187,7 @@ function startHeartbeat(){
  heartbeatTimer=setInterval(()=>{if(connectionToken)post({action:'heartbeat',connection_token:connectionToken}).catch(()=>{});},15000);
 }
 function scrollToCurrentStep(){requestAnimationFrame(()=>{const top=panel.getBoundingClientRect().top+window.pageYOffset-16;window.scrollTo({top:Math.max(0,top),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
+function scrollToNextButton(){requestAnimationFrame(()=>{if(next.disabled)return;const rect=next.getBoundingClientRect();if(rect.bottom>window.innerHeight-12||rect.top<0)next.scrollIntoView({block:'end',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
 function methodQuestions(method){
  return method.method_key==='sociometry'?sociometryQuestions.map(([id,text])=>({id,text})):((method.definition&&method.definition.questions)||[]);
 }
@@ -253,10 +254,11 @@ function renderStep(){
    const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=String(student.id);
    input.checked=Array.isArray(saved[question.id])&&saved[question.id].includes(Number(student.id));
    input.addEventListener('change',()=>{
+    const wasReady=hasCurrentAnswer();
     const id=Number(input.value),list=Array.isArray(saved[question.id])?saved[question.id]:[];
     if(input.checked){if(list.length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}saved[question.id]=list.concat(id);}
     else saved[question.id]=list.filter(value=>value!==id);
-    countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';updateNavigation();
+    countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();
     persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжать в удобное время.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));
     if(!(saved[question.id]||[]).length)setStatus('Выбери хотя бы одного одноклассника.');
    });
@@ -271,7 +273,7 @@ function renderStep(){
   Object.entries(method.definition.scale||{}).forEach(([value,label])=>{
    const labelEl=document.createElement('label');labelEl.className='choice';
    const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=value;input.checked=Number(saved[question.id])===Number(value);
-   input.addEventListener('change',()=>{saved[question.id]=Number(value);updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
+   input.addEventListener('change',()=>{const wasReady=hasCurrentAnswer();saved[question.id]=Number(value);updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
    const name=document.createElement('span');name.textContent=label;labelEl.append(input,name);grid.append(labelEl);
   });
   panel.append(kicker,title,hint,grid);
