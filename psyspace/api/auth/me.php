@@ -8,6 +8,17 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    $sidebarPages = null;
+    try {
+        require_once __DIR__ . '/../permissions.php';
+        $menuStmt = $pdo->prepare('SELECT menu_code FROM user_sidebar_menu WHERE user_id = :id ORDER BY menu_code');
+        $menuStmt->execute(['id' => (int)$user['id']]);
+        $savedMenu = array_values(array_filter($menuStmt->fetchAll(PDO::FETCH_COLUMN), static fn($code) => is_string($code) && in_array($code, psyspace_sidebar_menu_codes(), true)));
+        if ($savedMenu) $sidebarPages = $savedMenu;
+    } catch (PDOException $menuError) {
+        // До применения миграции или для старых учётных записей оставляем стандартное меню.
+        error_log('[PsySpace] Sidebar menu is not available yet: ' . $menuError->getMessage());
+    }
     $profile = [];
     try {
         $profileStmt = $pdo->prepare('SELECT bio, avatar_path FROM users WHERE id = :id LIMIT 1');
@@ -31,6 +42,7 @@ try {
             'bio' => (string)($profile['bio'] ?? ''),
             'avatar_url' => !empty($profile['avatar_path']) ? (string)$profile['avatar_path'] : null,
             'role' => (string)$user['role'],
+            'sidebar_pages' => $sidebarPages,
         ],
         'csrf_token' => $_SESSION['psyspace_csrf'],
     ]);
