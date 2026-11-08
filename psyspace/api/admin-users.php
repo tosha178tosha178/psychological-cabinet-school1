@@ -35,6 +35,14 @@ try {
             $roleCheck->execute(['code' => $role]);
             if (!$roleCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_role'], 400);
         }
+        $menuPages = $input['menu_pages'] ?? psyspace_sidebar_menu_codes();
+        if (!is_array($menuPages)) psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+        $menuPages = array_values(array_unique(array_filter($menuPages, static fn($code) => is_string($code) && in_array($code, psyspace_sidebar_menu_codes(), true))));
+        if (count($menuPages) !== count(array_unique($input['menu_pages'] ?? $menuPages))) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+        }
+        if (!in_array('home', $menuPages, true)) $menuPages[] = 'home';
+
         if ($role === 'class_teacher') {
             $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
             if (!$classId || $classId < 1) psyspace_json(['ok' => false, 'error' => 'class_required'], 400);
@@ -61,6 +69,10 @@ try {
             throw $e;
         }
         $newId = (int)$pdo->lastInsertId();
+        $menuInsert = $pdo->prepare('INSERT INTO user_sidebar_menu (user_id, menu_code) VALUES (:user_id, :menu_code)');
+        foreach ($menuPages as $menuCode) {
+            $menuInsert->execute(['user_id' => $newId, 'menu_code' => $menuCode]);
+        }
         if ($role === 'class_teacher') {
             $permissionInsert = $pdo->prepare('INSERT INTO user_permissions (user_id, permission_code, granted_by) VALUES (:user_id, :code, :granted_by)');
             foreach (['classes.view', 'students.view', 'diagnostics.view'] as $code) {
@@ -76,7 +88,7 @@ try {
 
     $targetId = filter_var($input['user_id'] ?? null, FILTER_VALIDATE_INT);
     $action = $input['action'] ?? '';
-    if (!$targetId || $targetId < 1 || !in_array($action, ['activate', 'deactivate', 'update_profile', 'set_password'], true)) {
+    if (!$targetId || $targetId < 1 || !in_array($action, ['activate', 'deactivate', 'update_profile', 'set_password', 'update_sidebar_menu'], true)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     if ((int)$targetId === (int)$admin['id']) {
@@ -86,6 +98,30 @@ try {
     $targetStmt->execute(['id' => (int)$targetId]);
     $target = $targetStmt->fetch();
     if (!$target || $target['role'] === 'admin') psyspace_json(['ok' => false, 'error' => 'target_not_manageable'], 400);
+
+    if ($action === 'update_sidebar_menu') {
+        $menuPages = $input['menu_pages'] ?? null;
+        if (!is_array($menuPages)) psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+        $cleanMenu = [];
+        foreach ($menuPages as $code) {
+            if (!is_string($code) || !in_array($code, psyspace_sidebar_menu_codes(), true)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+            }
+            $cleanMenu[] = $code;
+        }
+        $cleanMenu = array_values(array_unique($cleanMenu));
+        if (!in_array('home', $cleanMenu, true)) $cleanMenu[] = 'home';
+        $pdo->beginTransaction();
+        $deleteMenu = $pdo->prepare('DELETE FROM user_sidebar_menu WHERE user_id = :id');
+        $deleteMenu->execute(['id' => (int)$targetId]);
+        $insertMenu = $pdo->prepare('INSERT INTO user_sidebar_menu (user_id, menu_code) VALUES (:user_id, :menu_code)');
+        foreach ($cleanMenu as $code) {
+            $insertMenu->execute(['user_id' => (int)$targetId, 'menu_code' => $code]);
+        }
+        psyspace_audit($pdo, $admin, 'user.update_sidebar_menu', 'user', (int)$targetId);
+        $pdo->commit();
+        psyspace_json(['ok' => true]);
+    }
 
     if ($action === 'update_profile') {
         $fullName = trim((string)($input['full_name'] ?? ''));
