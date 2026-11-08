@@ -615,6 +615,7 @@
     .socio-group-info-kicker{margin:0 44px 7px 0;color:#668071;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
     .socio-group-info-title{margin:0 40px 12px 0;color:#214b34;font-size:clamp(19px,4vw,24px);line-height:1.25}
     .socio-group-info-summary{margin:0 0 16px;color:#40584a;font-size:14px;line-height:1.55}
+    .socio-group-info-plain{margin:0 0 15px;padding:12px 14px;border:1px solid #dcebe0;border-radius:12px;background:#f4f8f5;color:#40584a;font-size:13px;line-height:1.55}
     .socio-group-info-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 15px}
     .socio-group-info-metric{min-width:0;padding:11px 12px;border:1px solid #e0eae2;border-radius:12px;background:#fff}
     .socio-group-info-metric strong{display:block;margin-bottom:4px;color:#244d35;font-size:19px;line-height:1.1}
@@ -8513,9 +8514,10 @@ function setDiagnosticsMethodFolderView(opened) {
       const groupInfoKicker=document.createElement("p");groupInfoKicker.className="socio-group-info-kicker";
       const groupInfoTitle=document.createElement("h2");groupInfoTitle.className="socio-group-info-title";groupInfoTitle.id="socioGroupInfoTitle";
       const groupInfoSummary=document.createElement("p");groupInfoSummary.className="socio-group-info-summary";
+      const groupInfoPlain=document.createElement("p");groupInfoPlain.className="socio-group-info-plain";
       const groupInfoMetrics=document.createElement("div");groupInfoMetrics.className="socio-group-info-metrics";
       const groupInfoNote=document.createElement("p");groupInfoNote.className="socio-group-info-note";
-      groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoMetrics,groupInfoNote);
+      groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoPlain,groupInfoMetrics,groupInfoNote);
       groupInfoOverlay.append(groupInfoDialog);
       const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;groupInfoOverlay.remove();};
       groupInfoClose.addEventListener("click",closeGroupInfo);
@@ -8530,6 +8532,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const title=isLeader?"Лидирующая микрогруппа":isWeakest?"Микрогруппа с наименее благоприятным социометрическим положением":"Микрогруппа промежуточного социометрического положения";
         groupInfoKicker.textContent="Положение среди выявленных микрогрупп · "+rank+" из "+total;
         groupInfoTitle.textContent=title;
+        groupInfoPlain.textContent="Что означает это место? В социальной психологии социометрическое положение показывает, насколько часто участники группы выбирают друг друга в конкретных ситуациях общения и совместной деятельности. Проще говоря, это срез взаимных симпатий, предпочтений и дистанции между одноклассниками на момент исследования. Это не рейтинг ценности детей, не оценка их личности и не окончательный вывод о том, кто «популярен» или «не популярен». Положение может меняться в зависимости от ситуации, состава участников и отношений в классе.";
         const positives=groupMetricNumber(metrics.averagePositive);
         const external=groupMetricNumber(metrics.externalPositive);
         const high=groupMetricNumber(metrics.highStatusShare*100)+"%";
