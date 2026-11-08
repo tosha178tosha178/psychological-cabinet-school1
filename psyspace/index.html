@@ -7473,7 +7473,24 @@ function setDiagnosticsMethodFolderView(opened) {
     }
   }
 
-  async function loadSociometryResults(classId, sessionId, pushHistory=true) {
+  let psyspaceSociometryLiveRefreshTimer=null;
+  let psyspaceSociometryResultsOpenPath=[];
+  let psyspaceSociometryAnalysisOpenFolder="";
+  function scheduleSociometryLiveRefresh(kind,classId,sessionId,isOpen){
+    if(psyspaceSociometryLiveRefreshTimer){clearInterval(psyspaceSociometryLiveRefreshTimer);psyspaceSociometryLiveRefreshTimer=null;}
+    if(!isOpen)return;
+    psyspaceSociometryLiveRefreshTimer=setInterval(()=>{
+      const current=psyspaceCurrentSociometryInsight,screen=byId("sociometryInsightScreen");
+      if(!screen||screen.hidden||!current||current.kind!==kind||Number(current.classId)!==Number(classId)||Number(current.sessionId)!==Number(sessionId)){
+        if(psyspaceSociometryLiveRefreshTimer){clearInterval(psyspaceSociometryLiveRefreshTimer);psyspaceSociometryLiveRefreshTimer=null;}
+        return;
+      }
+      if(kind==="results")loadSociometryResults(classId,sessionId,false,psyspaceSociometryResultsOpenPath.slice());
+      else loadSociometryAnalysis(classId,sessionId,false,psyspaceSociometryAnalysisOpenFolder);
+    },15000);
+  }
+
+  async function loadSociometryResults(classId, sessionId, pushHistory=true, restorePath=[]) {
     openSociometryInsightScreen("results",classId,sessionId,pushHistory);
     const target=byId("sociometryResults");
     target.hidden=false;
@@ -7514,11 +7531,13 @@ function setDiagnosticsMethodFolderView(opened) {
       const returnOneSection=()=>{
         const previous=sectionHistory.pop();
         if(!previous)return;
+        psyspaceSociometryResultsOpenPath.pop();
         currentSection=previous;
         previous.render();
       };
       const openSection=(title,description,render)=>{
         if(currentSection)sectionHistory.push(currentSection);
+        psyspaceSociometryResultsOpenPath.push(title);
         currentSection={title,render:()=>renderSection(title,description,render)};
         renderSection(title,description,render);
       };
@@ -7542,6 +7561,7 @@ function setDiagnosticsMethodFolderView(opened) {
         scrollToPageTop();
       };
       const renderLanding=()=>{
+        psyspaceSociometryResultsOpenPath=[];
         currentSection={title:"Результаты тестирования",render:renderLanding};
         target.replaceChildren();
         const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
@@ -7687,6 +7707,11 @@ function setDiagnosticsMethodFolderView(opened) {
         target.append(toolbar,grid);
       };
       renderLanding();
+      (Array.isArray(restorePath)?restorePath:[]).forEach(title=>{
+        const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.getAttribute("aria-label")==="Открыть раздел: "+title);
+        if(card)card.click();
+      });
+      scheduleSociometryLiveRefresh("results",classId,sessionId,data.session?.status==="open");
     } catch(error) {
       target.replaceChildren();
       const message=document.createElement("p");message.className="data-status";
@@ -7695,7 +7720,7 @@ function setDiagnosticsMethodFolderView(opened) {
     }
   }
 
-  async function loadSociometryAnalysis(classId, sessionId, pushHistory=true) {
+  async function loadSociometryAnalysis(classId, sessionId, pushHistory=true, restoreFolderTitle="") {
     openSociometryInsightScreen("analysis",classId,sessionId,pushHistory);
     const target=byId("sociometryResults");
     target.hidden=false; target.replaceChildren();
@@ -8489,6 +8514,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {icon:"🚨",title:"Тревожный анализ",description:"Зоны повышенного внимания: сигналы, которые требуют более внимательного рассмотрения психологом",count:"3 индикатора внимания",nodes:[risk],alert:true}
       ];
       const renderAnalysisLanding=()=>{
+        psyspaceSociometryAnalysisOpenFolder="";
         target.replaceChildren();
         const heading=document.createElement("div");heading.className="sociometry-results-heading";
         const title=document.createElement("h3");title.textContent="Социометрический анализ";
@@ -8510,6 +8536,7 @@ function setDiagnosticsMethodFolderView(opened) {
         target.append(heading,controls,grid);
       };
       const openAnalysisFolder=folder=>{
+        psyspaceSociometryAnalysisOpenFolder=folder.title;
         target.replaceChildren();
         const page=document.createElement("section");page.className="sociometry-result-section-screen socio-analysis-folder-screen";
         const backbar=document.createElement("div");backbar.className="folder-backbar";
@@ -8528,6 +8555,11 @@ function setDiagnosticsMethodFolderView(opened) {
         scrollToPageTop();
       };
       renderAnalysisLanding();
+      if(restoreFolderTitle){
+        const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolderTitle);
+        if(card)card.click();
+      }
+      scheduleSociometryLiveRefresh("analysis",classId,sessionId,data.session?.status==="open");
     }catch(error){
       console.error("Ошибка построения социометрического анализа:",error);
       target.replaceChildren();
