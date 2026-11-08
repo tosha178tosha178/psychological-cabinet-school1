@@ -6806,7 +6806,8 @@ function setDiagnosticsMethodFolderView(opened) {
     }
     const isClassTeacher = psyspaceCurrentUser?.role === "class_teacher";
     byId("sociometryCreateForm").hidden = isClassTeacher;
-    const clearDiagnosticsWorkButton=byId("clearDiagnosticsWork");\n    if(clearDiagnosticsWorkButton)clearDiagnosticsWorkButton.hidden=true;
+    const clearDiagnosticsWorkButton=byId("clearDiagnosticsWork");
+    if(clearDiagnosticsWorkButton)clearDiagnosticsWorkButton.hidden=true;
     byId("openFrontTestCreate").hidden = isClassTeacher || !hasPermission("diagnostics.manage") || !psyspaceMethodIsVisible("sociometry");
     try {
       const data = await apiRequest("api/classes-list.php");
