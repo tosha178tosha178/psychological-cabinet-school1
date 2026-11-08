@@ -8360,68 +8360,69 @@ function setDiagnosticsMethodFolderView(opened) {
         return {label:"Нет полученных положительных выборов",color:"#929b96"};
       };
       const orderedGroups=mutualGroups.slice().sort((a,b)=>b.length-a.length);
-      const clusterRegions=[];
-      const layoutMargin=150,groupColumns=2;
-      const maxGroupRadius=Math.max(170,...orderedGroups.map(ids=>Math.max(170,ids.length*170/(Math.PI*2))));
-      const groupCellWidth=maxGroupRadius*2+190,groupRowHeight=maxGroupRadius*2+205;
-      const groupRows=Math.ceil(orderedGroups.length/groupColumns);
-      const groupAreaWidth=groupColumns*groupCellWidth+(groupColumns+1)*layoutMargin;
-      orderedGroups.forEach((ids,index)=>{
-        const row=Math.floor(index/groupColumns),column=index%groupColumns;
-        const cellX=layoutMargin+column*(groupCellWidth+layoutMargin);
-        const cellY=layoutMargin+row*groupRowHeight;
-        const gx=cellX+groupCellWidth/2,gy=cellY+groupRowHeight/2+12;
+      const layoutMargin=90,nodeGap=112;
+      const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
-        if(members.length){
-          positions.set(members[0].id,{x:gx,y:gy});
-          const others=members.slice(1),ringRadius=Math.max(170,members.length*170/(Math.PI*2));
-          others.forEach((st,j)=>{
-            const angle=-Math.PI/2+j*Math.PI*2/Math.max(1,others.length);
-            positions.set(st.id,{x:gx+Math.cos(angle)*ringRadius,y:gy+Math.sin(angle)*ringRadius});
-          });
-        }
-        clusterRegions.push({x:cellX,y:cellY,width:groupCellWidth,height:groupRowHeight,label:"Микрогруппа "+(index+1)+" · "+members.length+" уч.",tone:"group"});
+        const radius=members.length>1?Math.max(88,(members.length-1)*nodeGap/(Math.PI*2)):0;
+        return {members,radius};
+      });
+      const maxGroupRadius=Math.max(88,...groupData.map(group=>group.radius));
+      const groupCellWidth=maxGroupRadius*2+nodeGap*1.6;
+      const groupColumns=Math.min(3,Math.max(1,orderedGroups.length));
+      const groupRows=Math.ceil(orderedGroups.length/groupColumns);
+      const canvasWidth=Math.max(1320,groupColumns*groupCellWidth+(groupColumns+1)*layoutMargin);
+      const groupAreaHeight=groupRows?groupRows*(maxGroupRadius*2+150)+layoutMargin:0;
+      groupData.forEach((group,index)=>{
+        const row=Math.floor(index/groupColumns),column=index%groupColumns;
+        const gx=layoutMargin+column*(groupCellWidth+layoutMargin)+groupCellWidth/2;
+        const gy=layoutMargin+row*(maxGroupRadius*2+150)+maxGroupRadius+35;
+        const count=group.members.length;
+        group.members.forEach((st,j)=>{
+          if(count===1){positions.set(st.id,{x:gx,y:gy});return;}
+          const angle=-Math.PI/2+j*Math.PI*2/count;
+          positions.set(st.id,{x:gx+Math.cos(angle)*group.radius,y:gy+Math.sin(angle)*group.radius});
+        });
       });
 
-      // Учащиеся вне микрогрупп собираются по социометрическому статусу в отдельные зоны.
+      // Оставшиеся ученики собраны по существующим социометрическим статусам,
+      // но без фоновых зон и подписей: принадлежность уже видна по цвету кружка.
       const statusBuckets=[
-        {key:"stars",label:"Звёзды",tone:"stars",test:st=>statusInfo(st).label==="Звёзды"},
-        {key:"preferred",label:"Предпочитаемые",tone:"preferred",test:st=>statusInfo(st).label==="Предпочитаемые"},
-        {key:"accepted",label:"Принятые",tone:"accepted",test:st=>statusInfo(st).label==="Принятые"},
-        {key:"low",label:"Низкая частота положительных выборов",tone:"low",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"},
-        {key:"isolated",label:"Изолированные",tone:"isolated",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)===0},
-        {key:"noPositive",label:"Нет положительных выборов",tone:"none",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)>0}
+        {key:"stars",test:st=>statusInfo(st).label==="Звёзды"},
+        {key:"preferred",test:st=>statusInfo(st).label==="Предпочитаемые"},
+        {key:"accepted",test:st=>statusInfo(st).label==="Принятые"},
+        {key:"low",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"},
+        {key:"isolated",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)===0},
+        {key:"noPositive",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)>0}
       ].map(category=>({...category,members:ungroupedStudents.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(b.id)-negativeTotal(a.id)||a.name.localeCompare(b.name,"ru"))})).filter(category=>category.members.length);
-      const zoneWidth=800,zoneColumns=2,nodeColumns=4,nodeGapX=176,nodeGapY=154;
-      let statusY=layoutMargin+groupRows*groupRowHeight+(orderedGroups.length?layoutMargin:0);
-      for(let rowStart=0;rowStart<statusBuckets.length;rowStart+=zoneColumns){
-        const rowCategories=statusBuckets.slice(rowStart,rowStart+zoneColumns);
-        const rowHeights=rowCategories.map(category=>Math.max(205,150+Math.ceil(category.members.length/nodeColumns)*nodeGapY));
+      const statusColumns=2,statusNodeColumns=5,statusGapX=112,statusGapY=112;
+      let statusY=groupAreaHeight+layoutMargin;
+      const statusCellWidth=(canvasWidth-layoutMargin*(statusColumns+1))/statusColumns;
+      for(let rowStart=0;rowStart<statusBuckets.length;rowStart+=statusColumns){
+        const rowCategories=statusBuckets.slice(rowStart,rowStart+statusColumns);
+        const rowHeights=rowCategories.map(category=>Math.ceil(category.members.length/statusNodeColumns)*statusGapY+70);
         const rowHeight=Math.max(...rowHeights);
         rowCategories.forEach((category,column)=>{
-          const zoneX=layoutMargin+column*(zoneWidth+layoutMargin);
-          const zoneY=statusY;
-          const rows=Math.ceil(category.members.length/nodeColumns);
+          const cellX=layoutMargin+column*(statusCellWidth+layoutMargin);
+          const count=category.members.length;
+          const cols=Math.min(statusNodeColumns,Math.max(1,Math.floor((statusCellWidth-70)/statusGapX)));
+          const totalRows=Math.ceil(count/cols);
           category.members.forEach((st,index)=>{
-            const col=index%nodeColumns,memberRow=Math.floor(index/nodeColumns);
-            positions.set(st.id,{x:zoneX+105+col*nodeGapX,y:zoneY+112+memberRow*nodeGapY});
+            const col=index%cols,row=Math.floor(index/cols);
+            const rowWidth=(Math.min(cols,count-row*cols)-1)*statusGapX;
+            const startX=cellX+(statusCellWidth-rowWidth)/2;
+            positions.set(st.id,{x:startX+col*statusGapX,y:statusY+42+row*statusGapY});
           });
-          clusterRegions.push({x:zoneX,y:zoneY,width:zoneWidth,height:rowHeight,label:category.label+" · "+category.members.length+" уч.",tone:category.tone});
         });
-        statusY+=rowHeight+layoutMargin;
+        statusY+=rowHeight+layoutMargin*.55;
       }
-      const canvasWidth=Math.max(1800,groupAreaWidth,zoneColumns*zoneWidth+(zoneColumns+1)*layoutMargin);
       const nodeList=students.map(st=>positions.get(st.id)).filter(Boolean);
-      const nodePadding=105;
+      const nodePadding=100;
       const allX=nodeList.map(p=>p.x),allY=nodeList.map(p=>p.y);
-      const allRegionX=clusterRegions.flatMap(region=>[region.x,region.x+region.width]);
-      const allRegionY=clusterRegions.flatMap(region=>[region.y,region.y+region.height]);
-      const minX=Math.min(0,...allX,...allRegionX)-nodePadding;
-      const maxX=Math.max(canvasWidth,...allX,...allRegionX)+nodePadding;
-      const minY=Math.min(0,...allY,...allRegionY)-nodePadding;
-      const maxY=Math.max(statusY,...allY,...allRegionY)+nodePadding;
+      const minX=Math.min(0,...allX)-nodePadding;
+      const maxX=Math.max(canvasWidth,...allX)+nodePadding;
+      const minY=Math.min(0,...allY)-nodePadding;
+      const maxY=Math.max(statusY,...allY)+nodePadding;
       positions.forEach(point=>{point.x-=minX;point.y-=minY;});
-      clusterRegions.forEach(region=>{region.x-=minX;region.y-=minY;});
       svg.setAttribute("viewBox","0 0 "+(maxX-minX)+" "+(maxY-minY));
 
       const backgroundDefs=svgEl("defs");
@@ -8442,21 +8443,6 @@ function setDiagnosticsMethodFolderView(opened) {
       svg.append(svgEl("rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#sociogram-bg-gradient)"}));
       svg.append(svgEl("rect",{x:0,y:0,width:"100%",height:"100%",fill:"url(#sociogram-leaf-pattern)"}));
       svg.append(svgEl("rect",{x:10,y:10,width:"calc(100% - 20px)",height:"calc(100% - 20px)",rx:28,fill:"none",stroke:"#91b59a","stroke-width":2,opacity:".45"}));
-      const clusterPalette={
-        group:{fill:"#e4f2e7",stroke:"#8db99a",title:"#285d3d"},
-        stars:{fill:"#e1f2e5",stroke:"#91c4a0",title:"#286342"},
-        preferred:{fill:"#e5effb",stroke:"#9dbfe2",title:"#315f91"},
-        accepted:{fill:"#fbf2d9",stroke:"#dfc77d",title:"#795e1c"},
-        low:{fill:"#fbe9e5",stroke:"#e4aaa0",title:"#984b42"},
-        isolated:{fill:"#edf1ee",stroke:"#b6c2bb",title:"#53645a"},
-        none:{fill:"#f0efec",stroke:"#c4c0b7",title:"#68645b"}
-      };
-      clusterRegions.forEach(region=>{
-        const palette=clusterPalette[region.tone]||clusterPalette.group;
-        svg.append(svgEl("rect",{x:region.x,y:region.y,width:region.width,height:region.height,rx:24,fill:palette.fill,opacity:".62",stroke:palette.stroke,"stroke-width":2,"stroke-dasharray":region.tone==="group"?"":"7 6"}));
-        const heading=svgEl("text",{x:region.x+24,y:region.y+38,"font-size":20,"font-weight":850,fill:palette.title});
-        heading.textContent=region.label;svg.append(heading);
-      });
 
       const relationColors={
         seat_positive:{color:"#299765",dash:"",label:"Парта — положительная"},
