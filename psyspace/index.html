@@ -518,7 +518,27 @@
     .socio-report-stat>span{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eaf5ed;font-size:17px}
     .socio-report-stat strong{font-size:22px;line-height:1.1;color:#286a48;font-weight:850;font-variant-numeric:tabular-nums}
     .socio-report-stat small{margin-top:4px;color:#78877d;font-size:10px;line-height:1.35}
-    .socio-report-section{padding:19px 20px;border:1px solid #e1eae3;border-radius:17px;background:#fff;box-shadow:0 4px 16px #183d2808;min-width:0}
+    .socio-report-section{padding:0;border:1px solid var(--socio-tone-border,#dce8df);border-left:4px solid var(--socio-tone-accent,#7caf89);border-radius:16px;background:var(--socio-tone-bg,#fff);box-shadow:0 4px 16px #183d2808;min-width:0;overflow:hidden}
+    .socio-report-section-toggle{display:flex;align-items:center;gap:12px;width:100%;padding:15px 17px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+    .socio-report-section-toggle:focus-visible{outline:3px solid var(--socio-tone-accent,#7caf89);outline-offset:-3px;border-radius:12px}
+    .socio-report-section-copy{display:grid;gap:4px;min-width:0;flex:1}
+    .socio-report-section-title{color:var(--socio-tone-title,#285f40);font-size:15px;font-weight:800;line-height:1.35}
+    .socio-report-section-subtitle{color:#77867d;font-size:11px;line-height:1.45;font-weight:400}
+    .socio-report-section-chevron{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:var(--socio-tone-chip,#edf5ef);color:var(--socio-tone-title,#285f40);font-size:21px;transition:transform .18s ease}
+    .socio-report-section.is-collapsed>.socio-report-section-heading~*{display:none}
+    .socio-report-section.is-collapsed .socio-report-section-chevron{transform:rotate(-90deg)}
+    .socio-report-section:not(.is-collapsed)>.socio-report-section-heading{border-bottom:1px solid var(--socio-tone-border,#dce8df);margin-bottom:13px}
+    .socio-report-section:not(.is-collapsed)>:not(.socio-report-section-heading){margin-left:18px;margin-right:18px}
+    .socio-report-section:not(.is-collapsed)>:last-child{margin-bottom:17px}
+    .socio-report-tone-overview{--socio-tone-accent:#65a879;--socio-tone-border:#d5e8d9;--socio-tone-bg:#fbfefb;--socio-tone-title:#286442;--socio-tone-chip:#e8f4eb}
+    .socio-report-tone-positive,.socio-report-tone-stars{--socio-tone-accent:#299765;--socio-tone-border:#c6e5d0;--socio-tone-bg:#f7fcf8;--socio-tone-title:#206344;--socio-tone-chip:#e0f2e5}
+    .socio-report-tone-stars{--socio-tone-accent:#c49a32;--socio-tone-border:#ead9a9;--socio-tone-bg:#fffdf6;--socio-tone-title:#80601c;--socio-tone-chip:#f8efd4}
+    .socio-report-tone-groups{--socio-tone-accent:#5688bd;--socio-tone-border:#d0e0f0;--socio-tone-bg:#f8fbff;--socio-tone-title:#315f8b;--socio-tone-chip:#e8f1fb}
+    .socio-report-tone-attention{--socio-tone-accent:#d49a35;--socio-tone-border:#efdfba;--socio-tone-bg:#fffdf7;--socio-tone-title:#86601f;--socio-tone-chip:#fbf1d9}
+    .socio-report-tone-alert{--socio-tone-accent:#d45d50;--socio-tone-border:#f0d0ca;--socio-tone-bg:#fff9f8;--socio-tone-title:#a34236;--socio-tone-chip:#fbe8e4}
+    .socio-report-tone-evaluation{--socio-tone-accent:#399b9a;--socio-tone-border:#cce7e5;--socio-tone-bg:#f7fcfc;--socio-tone-title:#286d70;--socio-tone-chip:#e2f3f2}
+    .socio-report-tone-guidance{--socio-tone-accent:#7286bd;--socio-tone-border:#d9def0;--socio-tone-bg:#fafaff;--socio-tone-title:#4b5e91;--socio-tone-chip:#eceffc}
+
     .socio-report-section-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px}
     .socio-report-section-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border-radius:12px;background:#eaf5ed;font-size:19px}
     .socio-report-section-heading h4{margin:1px 0 4px;color:#285f40;font-size:16px;line-height:1.35}
@@ -7783,12 +7803,28 @@ function setDiagnosticsMethodFolderView(opened) {
       ].forEach(item=>{const card=document.createElement("div");card.className="socio-report-stat";const icon=document.createElement("span");icon.textContent=item.icon;const value=document.createElement("strong");value.textContent=item.value;const label=document.createElement("small");label.textContent=item.label;card.append(icon,value,label);reportStats.append(card);});
       generalPicture.append(reportStats);
       const reportSection=(icon,title,subtitle)=>{
-        const block=document.createElement("section");block.className="socio-report-section";
+        const tone=title.includes("Звёздочки")?"stars":
+          title.includes("отрицательных выборов")?"alert":
+          title.includes("без выборов")?"attention":
+          title.includes("дополнительного внимания")?"attention":
+          title.includes("Микрогруппы")?"groups":
+          title.includes("Положительные отношения")?"positive":
+          title.includes("Рекомендации")?"guidance":
+          title.includes("психолого-педагогическая оценка")?"evaluation":"overview";
+        const block=document.createElement("section");block.className="socio-report-section socio-report-tone-"+tone+" is-collapsed";
         const heading=document.createElement("div");heading.className="socio-report-section-heading";
+        const toggle=document.createElement("button");toggle.type="button";toggle.className="socio-report-section-toggle";toggle.setAttribute("aria-expanded","false");
         const mark=document.createElement("span");mark.className="socio-report-section-icon";mark.textContent=icon;
-        const copy=document.createElement("div");const h=document.createElement("h4");h.textContent=title;copy.append(h);
-        if(subtitle){const p=document.createElement("p");p.textContent=subtitle;copy.append(p);}
-        heading.append(mark,copy);block.append(heading);return block;
+        const copy=document.createElement("span");copy.className="socio-report-section-copy";
+        const h=document.createElement("span");h.className="socio-report-section-title";h.textContent=title;copy.append(h);
+        if(subtitle){const p=document.createElement("span");p.className="socio-report-section-subtitle";p.textContent=subtitle;copy.append(p);}
+        const chevron=document.createElement("span");chevron.className="socio-report-section-chevron";chevron.textContent="⌄";chevron.setAttribute("aria-hidden","true");
+        toggle.append(mark,copy,chevron);heading.append(toggle);block.append(heading);
+        toggle.addEventListener("click",()=>{
+          const expanded=block.classList.toggle("is-collapsed")===false;
+          toggle.setAttribute("aria-expanded",String(expanded));
+        });
+        return block;
       };
       const reportParagraph=(parent,text,className="")=>{const p=document.createElement("p");p.className="socio-report-text"+(className?" "+className:"");p.textContent=text;parent.append(p);return p;};
       const positiveStatusCounts={high:0,middle:0,low:0,none:0};
