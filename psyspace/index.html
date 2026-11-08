@@ -1300,6 +1300,47 @@
     .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-arrow{color:#b44a43}
     .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-description{color:#8e5651}
     .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-count{background:#f9d9d6;color:#9c302b}
+    /* Отдельная папка заключения службы — визуальный приоритет в результатах тестирования. */
+    .sociometry-results-folder-card.socio-conclusion-folder-card{
+      grid-column:1/-1;min-height:174px;padding:21px 23px;border:1px solid #c9dfcf;
+      background:radial-gradient(circle at 92% 12%,rgba(221,241,225,.85),transparent 34%),linear-gradient(112deg,#f3faf4 0%,#fff 58%,#eef7f0 100%);
+      box-shadow:0 8px 24px rgba(38,100,58,.085);position:relative;overflow:hidden
+    }
+    .sociometry-results-folder-card.socio-conclusion-folder-card::after{
+      content:"";position:absolute;right:42px;bottom:-82px;width:190px;height:190px;border:1px solid rgba(58,126,77,.13);
+      border-radius:50%;box-shadow:0 0 0 20px rgba(58,126,77,.035),0 0 0 40px rgba(58,126,77,.025);pointer-events:none
+    }
+    .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-icon{
+      width:53px;height:53px;border-radius:16px;background:linear-gradient(145deg,#e0f2e4,#c8e5d0);font-size:27px
+    }
+    .sociometry-results-folder-card.socio-conclusion-folder-card>strong{font-size:17px;color:#245d3b}
+    .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-description{max-width:760px;font-size:12px}
+    .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-count{background:#dff0e3;color:#286842}
+    .socio-conclusion-panel{display:grid;gap:16px;padding:clamp(17px,3vw,27px);border:1px solid #d7e8db;border-radius:20px;background:linear-gradient(145deg,#fff 0%,#f5faf6 58%,#edf6ef 100%);box-shadow:0 10px 28px rgba(36,91,52,.065)}
+    .socio-conclusion-status{display:flex;align-items:flex-start;gap:13px;padding:17px;border-radius:15px}
+    .socio-conclusion-status.is-empty{border:1px dashed #d6e3d8;background:linear-gradient(120deg,#fbfdfb,#f2f8f3)}
+    .socio-conclusion-status.is-ready{border:1px solid #cfe4d4;background:linear-gradient(120deg,#f3faf4,#fff)}
+    .socio-conclusion-status-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:13px;background:#e2f1e5;color:#34744a;font-size:22px}
+    .socio-conclusion-status-copy{min-width:0;display:grid;gap:6px}
+    .socio-conclusion-status-copy strong{color:#285d3b;font-size:15px;line-height:1.4}
+    .socio-conclusion-status-copy p{margin:0;color:#718078;font-size:12px;line-height:1.65}
+    .socio-conclusion-text{padding:clamp(17px,3vw,25px);border:1px solid #e0ebe2;border-radius:15px;background:#fff;color:#34483a;font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(35,75,45,.035)}
+    .socio-conclusion-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .socio-conclusion-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 16px;border:1px solid #cfe2d3;border-radius:12px;background:#fff;color:#2d6944;font-size:12px;font-weight:800;box-shadow:0 3px 10px rgba(35,85,48,.05)}
+    .socio-conclusion-action.is-primary{border-color:#28764a;background:linear-gradient(135deg,#4b9b67,#246c43);color:#fff;box-shadow:0 6px 15px rgba(35,112,65,.2)}
+    .socio-conclusion-action.is-danger{border-color:#eed4d1;background:#fff8f7;color:#a44740}
+    .socio-conclusion-modal-overlay{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(13,34,23,.58);backdrop-filter:blur(5px)}
+    .socio-conclusion-dialog{width:min(720px,100%);max-height:92vh;overflow:auto;padding:clamp(18px,3vw,27px);border:1px solid #d9e8dc;border-radius:21px;background:linear-gradient(145deg,#fff,#f7fbf8);box-shadow:0 24px 75px rgba(9,35,20,.28)}
+    .socio-conclusion-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+    .socio-conclusion-dialog-head h3{margin:0 0 6px;color:#245d3b;font-size:19px;line-height:1.35}
+    .socio-conclusion-dialog-head p{margin:0;color:#718078;font-size:12px;line-height:1.55}
+    .socio-conclusion-dialog-close{flex:0 0 36px;width:36px;height:36px;border:1px solid #e1ebe3;border-radius:10px;background:#fff;color:#68786e;font-size:21px}
+    .socio-conclusion-dialog textarea{display:block;width:100%;min-height:250px;max-height:55vh;resize:vertical;padding:14px 15px;border:1px solid #d8e5db;border-radius:13px;background:#fff;color:#2e4234;font:inherit;font-size:13px;line-height:1.7;outline:none}
+    .socio-conclusion-dialog textarea:focus{border-color:#78ad86;box-shadow:0 0 0 3px rgba(77,151,96,.13)}
+    .socio-conclusion-dialog-note{margin:8px 0 0;color:#829087;font-size:10px;line-height:1.5}
+    .socio-conclusion-dialog-error{min-height:18px;margin:8px 0 0;color:#a0443c;font-size:11px}
+    .socio-conclusion-dialog-footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:16px}
+    @media(max-width:600px){.sociometry-results-folder-card.socio-conclusion-folder-card{padding:17px;min-height:160px}.socio-conclusion-status{padding:14px}.socio-conclusion-text{font-size:13px}.socio-conclusion-dialog textarea{min-height:210px}.socio-conclusion-dialog-footer .socio-conclusion-action{flex:1}}
     .socio-analysis .socio-risk-panel{border:1px solid #edc2bd;background:linear-gradient(145deg,#fff 0%,#fff8f7 100%);box-shadow:0 8px 26px rgba(151,53,46,.07)}
     .socio-analysis .socio-risk-panel>h4{display:flex;align-items:center;gap:9px;color:#963b35;font-size:18px}
     .socio-analysis .socio-risk-panel>h4::before{content:"!";display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#ffe2df;color:#a9322d;font-size:16px;font-weight:900}
@@ -7721,6 +7762,9 @@ function setDiagnosticsMethodFolderView(opened) {
     target.replaceChildren();
     try {
       const data=await apiRequest("api/sociometry-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
+      const conclusionResponse=await apiRequest("api/sociometry-conclusion.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(sessionId));
+      let conclusion=conclusionResponse.conclusion||null;
+      let conclusionContentNode=null;
       const labels={
         seat_positive:"Хотел бы сидеть за одной партой",
         seat_negative:"Не хотел бы сидеть за одной партой",
@@ -7784,12 +7828,103 @@ function setDiagnosticsMethodFolderView(opened) {
         render(body);
         scrollToPageTop();
       };
+      const renderConclusionSection=content=>{
+        conclusionContentNode=content;
+        content.replaceChildren();
+        const panel=document.createElement("section");panel.className="socio-conclusion-panel";
+        const status=document.createElement("div");
+        status.className="socio-conclusion-status "+(conclusion?"is-ready":"is-empty");
+        const statusIcon=document.createElement("span");statusIcon.className="socio-conclusion-status-icon";statusIcon.textContent=conclusion?"✓":"✧";
+        statusIcon.setAttribute("aria-hidden","true");
+        const statusCopy=document.createElement("div");statusCopy.className="socio-conclusion-status-copy";
+        const statusTitle=document.createElement("strong");
+        const statusText=document.createElement("p");
+        if(conclusion){
+          statusTitle.textContent="Заключение подготовлено";
+          statusText.textContent="Психолого-педагогическая служба добавила заключение по результатам этого тестирования.";
+        }else{
+          statusTitle.textContent="Заключение пока не подготовлено";
+          statusText.textContent="Психолого-педагогическая служба ещё не подготовила заключение по этому тестированию. Когда специалист добавит текст, он появится здесь и станет доступен всем пользователям, которым разрешён просмотр результатов.";
+        }
+        statusCopy.append(statusTitle,statusText);status.append(statusIcon,statusCopy);panel.append(status);
+        if(conclusion){
+          const textBlock=document.createElement("div");textBlock.className="socio-conclusion-text";
+          textBlock.textContent=String(conclusion.content||"");panel.append(textBlock);
+        }
+        const actions=document.createElement("div");actions.className="socio-conclusion-actions";
+        const role=String(psyspaceCurrentUser?.role||"");
+        const canCreate=!conclusion&&["admin","psychologist"].includes(role);
+        const canAdmin=role==="admin";
+        if(canCreate){
+          const add=document.createElement("button");add.type="button";add.className="socio-conclusion-action is-primary";
+          add.innerHTML="<span aria-hidden=\"true\">＋</span><span>Добавить заключение</span>";
+          add.addEventListener("click",()=>openConclusionEditor(false));actions.append(add);
+        }
+        if(conclusion&&canAdmin){
+          const edit=document.createElement("button");edit.type="button";edit.className="socio-conclusion-action is-primary";
+          edit.textContent="✎ Изменить заключение";edit.addEventListener("click",()=>openConclusionEditor(true));
+          const remove=document.createElement("button");remove.type="button";remove.className="socio-conclusion-action is-danger";
+          remove.textContent="⌫ Удалить заключение";remove.addEventListener("click",async()=>{
+            if(!confirm("Удалить заключение по этому тестированию? Это действие нельзя отменить."))return;
+            remove.disabled=true;
+            try{
+              await apiRequest("api/sociometry-conclusion.php",{method:"DELETE",body:JSON.stringify({class_id:Number(classId),session_id:Number(sessionId)})});
+              conclusion=null;renderConclusionSection(conclusionContentNode);
+            }catch(error){alert(error?.message==="forbidden"?"Недостаточно прав для удаления заключения.":"Не удалось удалить заключение. Попробуйте ещё раз.");remove.disabled=false;}
+          });
+          actions.append(edit,remove);
+        }
+        if(actions.childElementCount)panel.append(actions);
+        content.append(panel);
+      };
+      const openConclusionEditor=isEditing=>{
+        const overlay=document.createElement("div");overlay.className="socio-conclusion-modal-overlay";
+        const dialog=document.createElement("section");dialog.className="socio-conclusion-dialog";
+        dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","socioConclusionDialogTitle");
+        const head=document.createElement("div");head.className="socio-conclusion-dialog-head";
+        const copy=document.createElement("div");const title=document.createElement("h3");title.id="socioConclusionDialogTitle";
+        title.textContent=isEditing?"Изменение заключения":"Новое заключение";
+        const intro=document.createElement("p");intro.textContent="Введите текст заключения психолого-педагогической службы. После сохранения его смогут прочитать все пользователи с доступом к результатам.";
+        copy.append(title,intro);
+        const closeButton=document.createElement("button");closeButton.type="button";closeButton.className="socio-conclusion-dialog-close";closeButton.textContent="×";closeButton.setAttribute("aria-label","Закрыть окно");
+        head.append(copy,closeButton);
+        const textarea=document.createElement("textarea");textarea.maxLength=30000;textarea.required=true;
+        textarea.placeholder="Введите заключение по результатам тестирования…";textarea.value=isEditing?String(conclusion?.content||""):"";
+        const note=document.createElement("p");note.className="socio-conclusion-dialog-note";note.textContent="До 30 000 символов. Текст сохраняется как обычный текст с сохранением абзацев.";
+        const error=document.createElement("p");error.className="socio-conclusion-dialog-error";error.setAttribute("aria-live","polite");
+        const footer=document.createElement("div");footer.className="socio-conclusion-dialog-footer";
+        const cancel=document.createElement("button");cancel.type="button";cancel.className="socio-conclusion-action";cancel.textContent="Отмена";
+        const save=document.createElement("button");save.type="button";save.className="socio-conclusion-action is-primary";save.textContent="Сохранить заключение";
+        footer.append(cancel,save);dialog.append(head,textarea,note,error,footer);overlay.append(dialog);document.body.append(overlay);
+        const close=()=>{overlay.remove();document.removeEventListener("keydown",onKeyDown);};
+        const onKeyDown=event=>{if(event.key==="Escape"){event.preventDefault();close();}};
+        closeButton.addEventListener("click",close);cancel.addEventListener("click",close);
+        overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+        document.addEventListener("keydown",onKeyDown);
+        textarea.focus();
+        save.addEventListener("click",async()=>{
+          const content=textarea.value.trim();
+          if(!content){error.textContent="Введите текст заключения перед сохранением.";textarea.focus();return;}
+          save.disabled=true;cancel.disabled=true;closeButton.disabled=true;error.textContent="Сохраняем заключение…";
+          try{
+            const result=await apiRequest("api/sociometry-conclusion.php",{method:isEditing?"PUT":"POST",body:JSON.stringify({class_id:Number(classId),session_id:Number(sessionId),content})});
+            conclusion=result.conclusion||null;close();renderConclusionSection(conclusionContentNode);
+          }catch(requestError){
+            const code=requestError?.message||"";
+            error.textContent=code==="already_exists"?"Заключение уже добавлено. Обновите результаты и откройте его для просмотра.":code==="forbidden"?"У вашей учётной записи нет права на это действие.":"Не удалось сохранить заключение. Проверьте соединение и попробуйте ещё раз.";
+            save.disabled=false;cancel.disabled=false;closeButton.disabled=false;
+          }
+        });
+      };
       const renderLanding=()=>{
         psyspaceSociometryResultsOpenPath=[];
         currentSection={title:"Результаты тестирования",render:renderLanding};
         target.replaceChildren();
         const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+        const conclusionFolder=makeFolder("🧠","Заключение психолого-педагогической службы","Профессиональное заключение по результатам этого тестирования",conclusion?"Подготовлено":"Ожидает",conclusion?"службой":"заключения",()=>openSection("Заключение психолого-педагогической службы","Профессиональное заключение по результатам выбранного тестирования.",renderConclusionSection));
+        conclusionFolder.classList.add("socio-conclusion-folder-card");
         grid.append(
+          conclusionFolder,
           makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",responded,"из "+total,body=>{
             openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",content=>{
               const stat=document.createElement("div");stat.className="sociometry-result-stat";
