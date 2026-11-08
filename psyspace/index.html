@@ -8516,8 +8516,8 @@ function setDiagnosticsMethodFolderView(opened) {
       const groupInfoMetrics=document.createElement("div");groupInfoMetrics.className="socio-group-info-metrics";
       const groupInfoNote=document.createElement("p");groupInfoNote.className="socio-group-info-note";
       groupInfoDialog.append(groupInfoClose,groupInfoKicker,groupInfoTitle,groupInfoSummary,groupInfoMetrics,groupInfoNote);
-      groupInfoOverlay.append(groupInfoDialog);document.body.append(groupInfoOverlay);
-      const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;};
+      groupInfoOverlay.append(groupInfoDialog);
+      const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;groupInfoOverlay.remove();};
       groupInfoClose.addEventListener("click",closeGroupInfo);
       groupInfoOverlay.addEventListener("click",event=>{if(event.target===groupInfoOverlay)closeGroupInfo();});
       const groupMetricNumber=value=>Number(value||0).toLocaleString("ru-RU",{maximumFractionDigits:1});
@@ -8558,7 +8558,7 @@ function setDiagnosticsMethodFolderView(opened) {
           card.append(strong,caption);groupInfoMetrics.append(card);
         });
         groupInfoNote.textContent="Позиция рассчитывается сравнительно — по совокупности показателей: среднее число положительных выборов (28%), внешние положительные выборы (20%), доля участников с высоким статусом (18%), внутренняя сплочённость (14%), взаимные связи на участника (12%), численность (8%); среднее число отрицательных выборов учитывается как понижающий фактор (до 12%). Это характеристика результатов данной социометрии, а не постоянная характеристика детей или доказательство причин их поведения.";
-        groupInfoOverlay.hidden=false;groupInfoClose.focus();
+        document.body.append(groupInfoOverlay);groupInfoOverlay.hidden=false;groupInfoClose.focus();
       };
       const makeGroupHaloInteractive=(halo,index,label)=>{
         halo.setAttribute("role","button");halo.setAttribute("tabindex","0");
