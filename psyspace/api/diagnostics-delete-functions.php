@@ -42,7 +42,7 @@ function psyspace_delete_ids(PDO $pdo, string $table, string $column, array $ids
 function psyspace_delete_sociometry_sessions(PDO $pdo, array $sessionIds): array
 {
     $sessionIds = array_values(array_unique(array_filter(array_map('intval', $sessionIds), static fn($id) => $id > 0)));
-    if (!$sessionIds) return ['sessions' => 0, 'responses' => 0, 'choices' => 0, 'pins' => 0, 'connections' => 0];
+    if (!$sessionIds) return ['sessions' => 0, 'responses' => 0, 'choices' => 0, 'pins' => 0, 'connections' => 0, 'conclusions' => 0];
 
     $holders = implode(',', array_fill(0, count($sessionIds), '?'));
     $choices = 0;
@@ -56,11 +56,12 @@ function psyspace_delete_sociometry_sessions(PDO $pdo, array $sessionIds): array
         $choices = $stmt->rowCount();
     }
     $responses = psyspace_delete_ids($pdo, 'sociometry_responses', 'session_id', $sessionIds);
+    $conclusions = psyspace_delete_ids($pdo, 'sociometry_conclusions', 'session_id', $sessionIds);
     $pins = psyspace_delete_ids($pdo, 'sociometry_pins', 'session_id', $sessionIds);
     $connections = psyspace_delete_ids($pdo, 'sociometry_connections', 'session_id', $sessionIds);
     $sessions = psyspace_delete_ids($pdo, 'sociometry_sessions', 'id', $sessionIds);
 
-    return compact('sessions', 'responses', 'choices', 'pins', 'connections');
+    return compact('sessions', 'responses', 'choices', 'pins', 'connections', 'conclusions');
 }
 
 function psyspace_delete_method_test_sessions(PDO $pdo, array $sessionIds): array
