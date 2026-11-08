@@ -11,8 +11,8 @@ try {
     $sidebarPages = null;
     try {
         require_once __DIR__ . '/../permissions.php';
-        $menuStmt = $pdo->prepare('SELECT menu_code FROM user_sidebar_menu WHERE user_id = :id ORDER BY menu_code');
-        $menuStmt->execute(['id' => (int)$user['id']]);
+        $menuStmt = $pdo->prepare('SELECT menu_code FROM role_sidebar_menu WHERE role_code = :role_code ORDER BY menu_code');
+        $menuStmt->execute(['role_code' => (string)$user['role']]);
         $savedMenu = array_values(array_filter($menuStmt->fetchAll(PDO::FETCH_COLUMN), static fn($code) => is_string($code) && in_array($code, psyspace_sidebar_menu_codes(), true)));
         if ($savedMenu) $sidebarPages = $savedMenu;
     } catch (PDOException $menuError) {
