@@ -3837,7 +3837,7 @@
           <div id="adminAccessStatus" class="data-status">Загрузка административных данных…</div>
           <div class="modules settings-category-grid">
             <button type="button" class="module" data-settings-section="employees"><div class="module-top"><span class="module-icon">♙</span><span class="module-arrow">↗</span></div><h3>Сотрудники и учётные записи</h3><p>Создание учётных записей, просмотр сотрудников и управление их доступом к кабинету.</p></button>
-            <button type="button" class="module" data-settings-section="permissions"><div class="module-top"><span class="module-icon">◈</span><span class="module-arrow">↗</span></div><h3>Права доступа</h3><p>Настройка разрешённых действий и классов для каждого сотрудника.</p></button>
+            
             <button type="button" class="module" data-settings-section="classes"><div class="module-top"><span class="module-icon">▦</span><span class="module-arrow">↗</span></div><h3>Классы и учебный год</h3><p>Добавление классов, открытие и закрытие учебных групп.</p></button>
             <button type="button" class="module" data-settings-section="audit"><div class="module-top"><span class="module-icon">▤</span><span class="module-arrow">↗</span></div><h3>Журнал действий</h3><p>История операций в кабинете и контроль активности.</p></button>
           </div>
@@ -3846,7 +3846,7 @@
         <section class="settings-screen" id="settingsScreenEmployees" hidden>
           <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
           <div class="page-intro"><h2>Сотрудники и учётные записи</h2><p>Создавайте учётные записи для сотрудников и управляйте их активностью.</p></div>
-          <div class="admin-panel settings-employee-access"><h3>Выберите сотрудника</h3><p>Выбранная учётная запись используется также при настройке прав доступа.</p><div class="form-field"><label for="adminUserSelect">Учётная запись</label><select id="adminUserSelect" class="admin-select"></select></div><div class="admin-actions"><button class="secondary-btn" id="toggleUserButton" type="button" hidden></button></div></div>
+          <div class="admin-panel settings-employee-access"><h3>Выберите сотрудника</h3><p>Выберите сотрудника, чтобы открыть его карточку и изменить данные, пароль и права доступа.</p><div class="form-field"><label for="adminUserSelect">Учётная запись</label><select id="adminUserSelect" class="admin-select"></select></div><div class="admin-actions"><button class="primary-btn" id="editUserButton" type="button" disabled>Редактировать сотрудника</button><button class="secondary-btn" id="toggleUserButton" type="button" hidden></button></div></div>
           <div class="admin-panel"><h3>Создать учётную запись</h3><p>Создавайте отдельную запись для каждого уполномоченного сотрудника. Пароль — не менее 14 символов.</p>
             <form id="createUserForm">
               <div class="form-field"><label for="newUserName">ФИО сотрудника</label><input id="newUserName" maxlength="200" required></div>
@@ -3860,8 +3860,10 @@
         </section>
 
         <section class="settings-screen" id="settingsScreenPermissions" hidden>
-          <div class="folder-backbar"><button type="button" class="secondary-btn" data-settings-back>← Назад к настройкам</button></div>
-          <div class="page-intro"><h2>Права доступа</h2><p>Настройте, какие действия сотрудник может выполнять и к каким классам получать доступ. Сначала выберите сотрудника в подразделе «Сотрудники и учётные записи».</p></div>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" id="backToEmployeeList">← К списку сотрудников</button></div>
+          <div class="page-intro"><h2 id="editEmployeeTitle">Редактирование сотрудника</h2><p>Измените учётные данные, при необходимости задайте новый пароль и настройте разрешения и доступные классы.</p></div>
+          <div class="admin-panel"><h3>Основные данные</h3><div class="form-field"><label for="editUserFullName">ФИО сотрудника</label><input id="editUserFullName" maxlength="200" required></div><div class="form-field"><label for="editUserLogin">Логин</label><input id="editUserLogin" maxlength="100" pattern="[A-Za-z0-9._-]{3,100}" required></div><div class="admin-actions"><button class="secondary-btn" id="saveUserProfileButton" type="button">Сохранить данные</button></div></div>
+          <div class="admin-panel"><h3>Новый пароль</h3><p>Оставьте поле пустым, если менять пароль не нужно. Новый пароль должен содержать не менее 14 символов.</p><div class="form-field"><label for="editUserPassword">Новый пароль</label><input id="editUserPassword" type="password" minlength="14" maxlength="4096" autocomplete="new-password"></div><div class="admin-actions"><button class="secondary-btn" id="saveUserPasswordButton" type="button">Задать новый пароль</button></div></div>
           <div class="admin-panel"><h3>Функциональные разрешения</h3><p>Для добавления, редактирования, архивирования, контактов, сопровождения и импорта сначала включите базовые права просмотра классов и учащихся. Управление контактами требует просмотра контактов; управление сопровождением — просмотра сопровождения.</p>
             <div id="adminPermissionChecks" class="check-grid"></div>
             <h3 style="margin-top:16px">Доступные классы</h3><div id="adminClassChecks" class="check-grid"></div>
@@ -6068,7 +6070,7 @@
 
   const settingsSectionTitles={employees:"Сотрудники и учётные записи",permissions:"Права доступа",classes:"Классы и учебный год",audit:"Журнал действий"};
   function openSettingsSection(section,persist=true){
-    if(!settingsSectionTitles[section]||psyspaceCurrentUser?.role!=="admin")return;
+    if(!settingsSectionTitles[section]||section==="permissions"||psyspaceCurrentUser?.role!=="admin")return;
     byId("settingsCatalogScreen").hidden=true;
     Object.keys(settingsSectionTitles).forEach(key=>{byId("settingsScreen"+key[0].toUpperCase()+key.slice(1)).hidden=key!==section;});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection()},{label:settingsSectionTitles[section]}]);
@@ -6178,6 +6180,7 @@
       classWrap.append(label);
     });
     byId("saveAccessButton").disabled = !user || !Number(user.is_active);
+    const editButton=byId("editUserButton");if(editButton)editButton.disabled=!user;
     const toggle = byId("toggleUserButton");
     toggle.hidden = !user;
     if (user) {
@@ -6234,6 +6237,45 @@
     } catch (error) {
       alert(error.status === 409 ? "Такой класс уже есть в выбранном учебном году." : "Не удалось добавить класс. Проверьте название и формат учебного года.");
     }
+  });
+
+  let editingAdminUserId=0;
+  function openEmployeeEditor(){
+    const userId=Number(byId("adminUserSelect").value);
+    const user=(psyspaceAdminData?.users||[]).find(item=>Number(item.id)===userId);
+    if(!user)return;
+    editingAdminUserId=userId;
+    byId("settingsScreenEmployees").hidden=true;
+    byId("settingsScreenPermissions").hidden=false;
+    byId("editEmployeeTitle").textContent="Редактирование: "+user.full_name;
+    byId("editUserFullName").value=user.full_name||"";
+    byId("editUserLogin").value=user.login||"";
+    byId("editUserPassword").value="";
+    renderAdminChecks();
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection()},{label:"Сотрудники и учётные записи",onClick:()=>backToEmployeeList()},{label:user.full_name}]);
+    savePsyspaceRoute({page:"settings",view:"employee-edit",userId,classId:null});
+    scrollToPageTop();
+  }
+  function backToEmployeeList(){
+    byId("settingsScreenPermissions").hidden=true;
+    byId("settingsScreenEmployees").hidden=false;
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Настройки кабинета",onClick:()=>closeSettingsSection()},{label:settingsSectionTitles.employees}]);
+    savePsyspaceRoute({page:"settings",view:"settings-section",section:"employees",classId:null});
+    scrollToPageTop();
+  }
+  byId("editUserButton").addEventListener("click",openEmployeeEditor);
+  byId("backToEmployeeList").addEventListener("click",backToEmployeeList);
+  byId("saveUserProfileButton").addEventListener("click",async()=>{
+    const full_name=byId("editUserFullName").value.trim(),login=byId("editUserLogin").value.trim();
+    if(!editingAdminUserId||!full_name||!login){alert("Укажите ФИО и логин сотрудника.");return;}
+    try{await apiRequest("api/admin-users.php",{method:"PATCH",body:JSON.stringify({user_id:editingAdminUserId,action:"update_profile",full_name,login})});await loadAdminPanel();byId("adminUserSelect").value=String(editingAdminUserId);byId("editEmployeeTitle").textContent="Редактирование: "+full_name;alert("Данные сотрудника сохранены.");}
+    catch(error){alert(error.status===409?"Этот логин уже используется.":"Не удалось сохранить данные сотрудника. Проверьте ФИО и логин.");}
+  });
+  byId("saveUserPasswordButton").addEventListener("click",async()=>{
+    const password=byId("editUserPassword").value;
+    if(!editingAdminUserId||password.length<14){alert("Новый пароль должен содержать не менее 14 символов.");return;}
+    try{await apiRequest("api/admin-users.php",{method:"PATCH",body:JSON.stringify({user_id:editingAdminUserId,action:"set_password",password})});byId("editUserPassword").value="";alert("Новый пароль установлен.");}
+    catch(error){alert("Не удалось изменить пароль. Проверьте длину пароля и повторите попытку.");}
   });
 
   byId("adminUserSelect").addEventListener("change",renderAdminChecks);
