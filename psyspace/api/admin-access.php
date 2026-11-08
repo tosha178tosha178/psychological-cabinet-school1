@@ -21,7 +21,7 @@ try {
         $classes = $pdo->query('SELECT id, name, academic_year, is_active FROM classes ORDER BY name')->fetchAll();
         $permissions = $pdo->query('SELECT user_id, permission_code FROM user_permissions ORDER BY user_id, permission_code')->fetchAll();
         $classAccess = $pdo->query('SELECT user_id, class_id FROM user_class_access ORDER BY user_id, class_id')->fetchAll();
-        $menuAccess = $pdo->query('SELECT user_id, menu_code FROM user_sidebar_menu ORDER BY user_id, menu_code')->fetchAll();
+        $roleMenuAccess = $pdo->query('SELECT role_code, menu_code FROM role_sidebar_menu ORDER BY role_code, menu_code')->fetchAll();
         psyspace_json([
             'ok' => true,
             'users' => $users,
@@ -30,12 +30,36 @@ try {
             'permission_codes' => psyspace_permission_codes(),
             'permissions' => $permissions,
             'class_access' => $classAccess,
-            'menu_access' => $menuAccess
+            'role_menu_access' => $roleMenuAccess
         ]);
     }
 
     psyspace_require_csrf_header();
     $input = psyspace_read_json();
+    if (($input['action'] ?? '') === 'update_role_menu') {
+        $roleCode = trim((string)($input['role_code'] ?? ''));
+        $menuPages = $input['menu_pages'] ?? null;
+        if ($roleCode === '' || !is_array($menuPages)) psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+        $roleCheck = $pdo->prepare('SELECT role_code FROM user_roles WHERE role_code = :code LIMIT 1');
+        $roleCheck->execute(['code' => $roleCode]);
+        if (!$roleCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_role'], 400);
+        $cleanMenu = [];
+        foreach ($menuPages as $code) {
+            if (!is_string($code) || !in_array($code, psyspace_sidebar_menu_codes(), true)) psyspace_json(['ok' => false, 'error' => 'invalid_menu'], 400);
+            $cleanMenu[] = $code;
+        }
+        $cleanMenu = array_values(array_unique($cleanMenu));
+        if (!in_array('home', $cleanMenu, true)) $cleanMenu[] = 'home';
+        $pdo->beginTransaction();
+        $deleteMenu = $pdo->prepare('DELETE FROM role_sidebar_menu WHERE role_code = :role_code');
+        $deleteMenu->execute(['role_code' => $roleCode]);
+        $insertMenu = $pdo->prepare('INSERT INTO role_sidebar_menu (role_code, menu_code) VALUES (:role_code, :menu_code)');
+        foreach ($cleanMenu as $code) $insertMenu->execute(['role_code' => $roleCode, 'menu_code' => $code]);
+        psyspace_audit($pdo, $admin, 'role.sidebar_menu.update', 'role', null);
+        $pdo->commit();
+        psyspace_json(['ok' => true]);
+    }
+
     $userId = filter_var($input['user_id'] ?? null, FILTER_VALIDATE_INT);
     $permissions = $input['permissions'] ?? null;
     $classIds = $input['class_ids'] ?? null;
