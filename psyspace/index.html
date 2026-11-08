@@ -10388,7 +10388,51 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   if(customFolderStack.length===1){customFolderStack=[];return originalCloseGroup();}
   return originalCloseGroup();
  };
- renderExtraMethodCategories=function(){originalRender();const root=byId('additionalMethodCategories');if(!root||!hasPermission('diagnostics.manage')||root.querySelector('#addCustomMethodCard'))return;const b=document.createElement('button');b.id='addCustomMethodCard';b.type='button';b.className='class-card method-card method-category-folder';b.style.cssText='border:1px dashed #7eaf8c;background:#f5fbf6;cursor:pointer';const ic=document.createElement('span');ic.className='class-card-icon';ic.textContent='＋';const h=document.createElement('span');h.className='method-category-heading';const strong=document.createElement('strong');strong.textContent='Добавить методику';h.append(strong);const d=document.createElement('span');d.className='method-category-description';d.textContent='Создать авторскую или стандартизированную методику и выбрать папку размещения';b.append(ic,h,d);b.addEventListener('click',()=>{loadCatalog().then(open).catch(()=>{open();byId('customMethodStatus').textContent='Не удалось загрузить папки. Сначала примените миграцию конструктора.';});});root.append(b);};
+ renderExtraMethodCategories=function(){
+  originalRender();
+  const root=byId('additionalMethodCategories');
+  if(!root||!hasPermission('diagnostics.manage'))return;
+  const makeCard=(id,icon,title,description,handler)=>{
+   const card=document.createElement('button');card.id=id;card.type='button';card.className='class-card method-card method-category-folder';
+   card.style.cssText='border:1px dashed #7eaf8c;background:#f5fbf6;cursor:pointer';
+   const symbol=document.createElement('span');symbol.className='class-card-icon';symbol.textContent=icon;
+   const heading=document.createElement('span');heading.className='method-category-heading';
+   const name=document.createElement('strong');name.textContent=title;heading.append(name);
+   const note=document.createElement('span');note.className='method-category-description';note.textContent=description;
+   card.append(symbol,heading,note);card.addEventListener('click',handler);root.append(card);return card;
+  };
+  makeCard('addCustomMethodCard','＋','Добавить методику','Создать авторскую или стандартизированную методику и выбрать папку размещения',()=>{
+   loadCatalog().then(open).catch(()=>{open();byId('customMethodStatus').textContent='Не удалось загрузить папки. Сначала примените миграцию конструктора.';});
+  });
+  if(psyspaceCurrentUser?.role!=='admin')return;
+  const createCard=makeCard('createSociometryDemoCard','🧪','Создать демонстрационное тестирование','Отдельный вымышленный класс «1 А — демонстрация»: 23 ученика, 21 случайный ответ, 2 без ответов',async()=>{
+   if(!confirm('Создать отдельную демонстрационную группу и активное социометрическое тестирование? Все данные будут явно помечены как тестовые.'))return;
+   createCard.disabled=true;
+   try{
+    const result=await apiRequest('api/sociometry-demo-admin.php',{method:'POST',body:JSON.stringify({action:'create'})});
+    alert('Демонстрационное тестирование создано.\\nУчеников: '+result.students_total+'\\nОтветов: '+result.responses_created+'\\nБез ответов: '+result.students_without_responses+'\\n\\nСейчас обновим PsySpace, чтобы новый класс появился в списке.');
+    location.reload();
+   }catch(error){
+    createCard.disabled=false;
+    alert(error.message==='demo_already_exists'?'Демонстрационный набор уже существует. Обновите страницу и используйте кнопку удаления.':'Не удалось создать демотестирование. Проверьте права администратора и журнал ошибок PsySpace.');
+   }
+  });
+  apiRequest('api/sociometry-demo-admin.php').then(state=>{
+   if(!root.isConnected||!state.exists)return;
+   createCard.disabled=true;
+   createCard.querySelector('strong').textContent='Демонстрационное тестирование уже создано';
+   createCard.querySelector('.method-category-description').textContent='Группа «'+(state.class_name||'1 А — демонстрация')+'» · ответов: '+(state.session?.response_count??0)+' · статус: '+(state.session?.status==='open'?'активно':'завершено');
+   makeCard('deleteSociometryDemoCard','🗑️','Удалить демонстрационные данные','Удалить только созданную демогруппу, её 23 вымышленных профиля и тестовые ответы',async()=>{
+    if(!confirm('Удалить демонстрационную группу «1 А — демонстрация», тестирование и все связанные ответы? Реальные классы не затрагиваются.'))return;
+    const password=prompt('Для удаления введите пароль учётной записи администратора:');
+    if(password===null)return;
+    try{
+     await apiRequest('api/sociometry-demo-admin.php',{method:'POST',body:JSON.stringify({action:'delete',admin_password:password})});
+     alert('Демонстрационные данные удалены.');location.reload();
+    }catch(error){alert('Не удалось удалить демоданные. Проверьте пароль администратора и целостность демонстрационной группы.');}
+   });
+  }).catch(error=>console.warn('Не удалось проверить демотестирование:',error));
+ };
  loadCatalog().catch(()=>{});
 
 })();
