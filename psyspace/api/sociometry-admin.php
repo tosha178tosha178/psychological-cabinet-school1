@@ -37,7 +37,9 @@ function sociometry_data_fingerprint(PDO $pdo,int $sessionId,int $classId): arra
  $choicesStmt->execute(['id'=>$sessionId]);$choices=$choicesStmt->fetchAll(PDO::FETCH_ASSOC);
  $rosterStmt=$pdo->prepare('SELECT s.id,s.display_name,s.gender FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.id');
  $rosterStmt->execute(['class_id'=>$classId]);$roster=$rosterStmt->fetchAll(PDO::FETCH_ASSOC);
- $payload=json_encode(['status'=>$status,'responses'=>$responses,'choices'=>$choices,'roster'=>$roster],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+ $conclusionStmt=$pdo->prepare('SELECT content,updated_at FROM sociometry_conclusions WHERE session_id=:id LIMIT 1');
+ $conclusionStmt->execute(['id'=>$sessionId]);$conclusion=$conclusionStmt->fetch(PDO::FETCH_ASSOC)?:null;
+ $payload=json_encode(['status'=>$status,'responses'=>$responses,'choices'=>$choices,'roster'=>$roster,'conclusion'=>$conclusion],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
  return ['fingerprint'=>hash('sha256',$payload),'response_count'=>count($responses),'status'=>$status];
 }
 
