@@ -6519,7 +6519,7 @@
     if (!opened) {
       const select=byId(config.select);
       if (select) select.value="";
-      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+      if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:config.title,page:section,onClick:()=>closeWorkClassCatalog(section)},{label:"Выбрать класс"}]);
       scrollToPageTop();
     } else {
       scrollToPageTop();
@@ -6613,7 +6613,7 @@
         await loadSociometryFolder();
         setDiagnosticsFolderView(true);
       },diagnosticsClassPickerOptions());
-      if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+      if (!root.hidden) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Выбрать класс"}]);
       scrollToPageTop();
     }
   }
