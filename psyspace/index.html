@@ -3694,12 +3694,7 @@
           <div id="sociometryStatus" class="data-status">Выберите класс, чтобы просмотреть результаты.</div>
           <div id="diagnosticsClassFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsFolder" type="button">← Все классы</button><span class="folder-context" id="diagnosticsFolderContext">Открыта папка выбранного класса</span></div>
-            <div class="panel-head"><div><h3 id="diagnosticsClassFolderTitle">Папка класса</h3><p>Выберите методику, чтобы открыть текущие и завершённые тестирования.</p></div></div>
-            <div class="classes-grid direction-entry-grid" id="diagnosticsMethodFolders">
-              <button class="class-card" id="openDiagnosticsSociometryFolder" type="button"><span class="class-card-icon">📊</span><strong>Стандартизированные методики</strong><span>Результаты стандартизированных психодиагностических инструментов</span><span class="class-card-arrow">↗</span></button>
-              <button class="class-card" id="openFrontTestFolder" type="button"><span class="class-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><strong>Фронтальное тестирование</strong><span>Активные и завершённые комплексные тестирования класса</span><span class="class-card-arrow">↗</span></button>
-              <button class="class-card" id="openAdditionalMethodResults" type="button"><span class="class-card-icon">📝</span><strong>Авторские методики</strong><span>Результаты авторских опросников по тематическим направлениям</span><span class="class-card-arrow">↗</span></button>
-            </div>
+            <div class="panel-head"><div><h3 id="diagnosticsClassFolderTitle">Папка класса</h3><p>Просматривайте все тестирования класса по статусу — независимо от выбранной методики.</p></div></div>
             <div class="classes-grid direction-entry-grid diagnostics-aggregate-entry-grid">
               <button class="class-card" id="openDiagnosticsActiveTests" type="button"><span class="class-card-icon">◷</span><strong>Активные тестирования</strong><span>Все тестирования класса, которые ещё продолжаются</span><span class="class-card-arrow">↗</span></button>
               <button class="class-card" id="openDiagnosticsCompletedTests" type="button"><span class="class-card-icon">✓</span><strong>Завершённые тестирования</strong><span>Общий архив завершённых тестирований класса</span><span class="class-card-arrow">↗</span></button>
@@ -4918,12 +4913,6 @@
     }catch(e){alert("Не удалось создать фронтальное тестирование. Проверьте, выполнена ли миграция БД.");}
     finally{if(button)button.disabled=false;}
   });
-  byId("openFrontTestFolder").addEventListener("click",async()=>{
-    byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=false;
-    psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Папка класса");psyspaceSetDetailBackbarHidden("frontTestDetail",false);
-    savePsyspaceRoute({page:"diagnostics",view:"front-test-folder",classId:Number(byId("sociometryClass").value)});
-    await loadFrontTestFolder();scrollToPageTop();
-  });
   byId("backFromFrontTestFolder").addEventListener("click",async()=>{
  if(!byId("frontTestDetail").hidden){
   if(await returnToDiagnosticsAggregateFromDetail())return;
@@ -4934,11 +4923,6 @@
 });
   byId("backFromFrontTestDetail").addEventListener("click",async()=>{if(await returnToDiagnosticsAggregateFromDetail())return;byId("frontTestDetail").hidden=true;psyspaceSetDetailBackbarHidden("frontTestDetail",false);byId("frontTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Папка класса");});
 
-  byId("openDiagnosticsSociometryFolder").addEventListener("click",async()=>{
-    psyspaceResultsSociometryReturn=false;psyspaceResultsGroupKey="standardized";psyspaceResultsCategoryKey=null;psyspaceResultsMethodKey=null;
-    byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
-    await loadExtraMethodResults();scrollToPageTop();
-  });
   byId("backFromDiagnosticsSociometry").addEventListener("click",async() => {
     if(!byId("sociometrySessionDetail").hidden){
       if(await returnToDiagnosticsAggregateFromDetail())return;
@@ -9178,11 +9162,6 @@ byId("backFromMethodTestResults").addEventListener("click",()=>{
 byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
 byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
 byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
-byId("openAdditionalMethodResults").addEventListener("click",async()=>{
- psyspaceResultsSociometryReturn=false;psyspaceResultsGroupKey="author";psyspaceResultsCategoryKey=null;psyspaceResultsMethodKey=null;
- byId("diagnosticsClassFolder").hidden=true;byId("sociometryFolder").hidden=true;byId("frontTestFolder").hidden=true;byId("methodTestFolder").hidden=false;
- await loadExtraMethodResults();scrollToPageTop();
-});
 byId("backFromMethodTestFolder").addEventListener("click",async()=>{
  if(!byId("methodTestResultDetail").hidden){
   if(psyspaceFrontTestMethodReturnContext){
