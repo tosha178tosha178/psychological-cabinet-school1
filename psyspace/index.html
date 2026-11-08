@@ -8246,8 +8246,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {key:"isolated",icon:"○",title:"Изолированные",description:"Не получили ни положительных, ни отрицательных выборов в рамках этого тестирования.",test:s=>positiveTotal(s.id)===0&&negativeTotal(s.id)===0},
         {key:"rejected",icon:"⚠️",title:"Отвергаемые",description:"Получили один или несколько отрицательных выборов. При этом у некоторых из них могут быть и положительные выборы.",test:s=>negativeTotal(s.id)>0}
       ];
-      const statusPanel=section("Социометрический статус учащихся","Распределение формируется автоматически по количеству полученных выборов в двух ситуациях: совместное место за партой и приглашение на день рождения.");
-      const statusIntro=addText(statusPanel,"p","Положительные выборы суммируются отдельно от отрицательных. Границы групп «Звёзды», «Предпочитаемые» и «Принятые» рассчитываются относительно среднего числа положительных выборов и стандартного отклонения в этом классе.","socio-subtitle");
+      const statusPanel=document.createElement("section");statusPanel.className="socio-panel";
       const statusGrid=document.createElement("div");statusGrid.className="socio-status-category-grid";
       statusCategories.forEach(category=>{
         const members=students.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(b.id)-negativeTotal(a.id)||a.name.localeCompare(b.name,"ru"));
