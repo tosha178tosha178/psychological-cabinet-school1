@@ -633,8 +633,16 @@
     .socio-analysis .socio-status-stats span{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid var(--stats-border,#d7e8dc);border-radius:9px;background:var(--stats-bg,#edf6ef);color:var(--stats-text,#286b46);font-size:11px;font-weight:750;line-height:1.2;white-space:nowrap}
     .socio-analysis .socio-status-stats b{font-size:17px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
     .socio-analysis .socio-status-stats .socio-status-stats-label{font-size:10px;font-weight:700;opacity:.9}
-    .socio-analysis .socio-status-student{align-items:center}
-    @media(max-width:760px){.socio-analysis .socio-status-stats{justify-content:flex-start;width:100%}.socio-analysis .socio-status-stats span{padding:6px 9px}.socio-analysis .socio-status-stats b{font-size:18px}}
+    .socio-analysis .socio-status-student{align-items:center;background:var(--student-card-bg,#fff);border-color:var(--student-card-border,#e7eee8);color:var(--student-card-text,#263a30);box-shadow:0 2px 7px #1b3d2410}
+    .socio-analysis .socio-status-student-name{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+    .socio-analysis .socio-status-student-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#eef2ef;border:1px solid #dce5df;font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-size:21px;line-height:1}
+    .socio-analysis .socio-status-student-avatar.is-boy{background:#e5f1fc;border-color:#b9d5ee}
+    .socio-analysis .socio-status-student-avatar.is-girl{background:#fceaf0;border-color:#f0c7d5}
+    .socio-analysis .socio-status-student-name strong{font-size:13px;line-height:1.35}
+    .socio-analysis .socio-status-stats .socio-status-positive{background:#dff3e5;border-color:#9acfac;color:#205d39}
+    .socio-analysis .socio-status-stats .socio-status-negative{background:#fbe3df;border-color:#e7aaa0;color:#963e32}
+    .socio-analysis .socio-status-stats .socio-status-positive b,.socio-analysis .socio-status-stats .socio-status-negative b{font-size:18px}
+    @media(max-width:760px){.socio-analysis .socio-status-stats{justify-content:flex-start;width:100%}.socio-analysis .socio-status-stats span{padding:6px 9px}.socio-analysis .socio-status-stats b{font-size:18px}.socio-analysis .socio-status-student-name{width:100%}}
     .socio-analysis .socio-status-empty{margin:0;padding:10px;color:var(--muted);font-size:11px}
     .socio-analysis .socio-status-rejected .socio-status-category-head>strong{background:#fff0e9;color:#a44d35}
     @media(max-width:760px){.socio-analysis .socio-status-category-grid{grid-template-columns:1fr}.socio-analysis .socio-status-student{flex-direction:column;gap:4px}.socio-analysis .socio-status-student span{text-align:left}}
@@ -8266,21 +8274,27 @@ function setDiagnosticsMethodFolderView(opened) {
         if(!members.length){addText(list,"p","В этой категории пока нет учащихся.","socio-status-empty");}
         members.forEach(student=>{
           const item=document.createElement("div");item.className="socio-status-student";
+          item.style.setProperty("--student-card-bg",palette.background);
+          item.style.setProperty("--student-card-border",palette.border);
+          item.style.setProperty("--student-card-text",palette.text);
+          const genderRaw=String(student.gender||"").trim().toUpperCase().replace(/Ё/g,"Е");
+          const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(genderRaw)||genderRaw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(genderRaw)||genderRaw.startsWith("МУЖ"))?"boy":"unknown";
+          const nameWrap=document.createElement("div");nameWrap.className="socio-status-student-name";
+          const avatar=document.createElement("span");avatar.className="socio-status-student-avatar"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");
+          avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"👤";avatar.setAttribute("aria-hidden","true");
           const name=document.createElement("strong");name.textContent=student.name;
+          nameWrap.append(avatar,name);
           const stats=document.createElement("div");stats.className="socio-status-stats";
-          stats.style.setProperty("--stats-bg",palette.badge);
-          stats.style.setProperty("--stats-border",palette.border);
-          stats.style.setProperty("--stats-text",palette.text);
-          const positive=document.createElement("span");
+          const positive=document.createElement("span");positive.className="socio-status-positive";
           const positiveLabel=document.createElement("small");positiveLabel.className="socio-status-stats-label";positiveLabel.textContent="＋ Положительные";
           const positiveValue=document.createElement("b");positiveValue.textContent=String(positiveTotal(student.id));
           positive.append(positiveLabel,positiveValue);
-          const negative=document.createElement("span");
+          const negative=document.createElement("span");negative.className="socio-status-negative";
           const negativeLabel=document.createElement("small");negativeLabel.className="socio-status-stats-label";negativeLabel.textContent="− Отрицательные";
           const negativeValue=document.createElement("b");negativeValue.textContent=String(negativeTotal(student.id));
           negative.append(negativeLabel,negativeValue);
           stats.append(positive,negative);
-          item.append(name,stats);list.append(item);
+          item.append(nameWrap,stats);list.append(item);
         });
         card.append(top,desc,list);statusGrid.append(card);
       });
