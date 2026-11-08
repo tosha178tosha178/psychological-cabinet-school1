@@ -626,6 +626,13 @@
     .socio-analysis .socio-status-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .socio-analysis .socio-status-category{min-width:0;border:1px solid #e0eae3;border-radius:14px;padding:14px;background:#fbfdfb}
     .socio-analysis .socio-status-category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+    .socio-analysis .socio-status-category-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+    .socio-analysis .socio-status-category-toggle:focus-visible{outline:3px solid #4b9a6b;outline-offset:4px;border-radius:8px}
+    .socio-analysis .socio-status-category-chevron{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border:1px solid #ffffffa8;border-radius:9px;background:#ffffff9c;color:inherit;font-size:17px;line-height:1;transition:transform .18s ease}
+    .socio-analysis .socio-status-category.is-open .socio-status-category-chevron{transform:rotate(180deg)}
+    .socio-analysis .socio-status-category-body{padding-top:10px}
+    .socio-analysis .socio-status-category-body[hidden]{display:none}
+    @media(prefers-reduced-motion:reduce){.socio-analysis .socio-status-category-chevron{transition:none}}
     .socio-analysis .socio-status-category-head h4{margin:0;font-size:14px}
     .socio-analysis .socio-status-category-head>strong{display:grid;place-items:center;min-width:31px;height:31px;padding:0 8px;border-radius:10px;background:#eaf4ed;color:#246b47;font-size:15px}
     .socio-analysis .socio-status-student-list{display:grid;gap:7px}
@@ -8263,12 +8270,23 @@ function setDiagnosticsMethodFolderView(opened) {
         };
         const palette=categoryPalette[category.key]||categoryPalette.isolated;
         card.style.background=palette.background;card.style.borderColor=palette.border;
+        const toggle=document.createElement("button");toggle.type="button";toggle.className="socio-status-category-toggle";
+        toggle.setAttribute("aria-expanded","false");
         const top=document.createElement("div");top.className="socio-status-category-head";
         const title=document.createElement("h4");title.textContent=category.icon+" "+category.title;
         const count=document.createElement("strong");count.textContent=String(members.length);
         count.style.background=palette.badge;count.style.color=palette.text;
         top.append(title,count);
-        const desc=addText(card,"p",category.description,"socio-subtitle");
+        const chevron=document.createElement("span");chevron.className="socio-status-category-chevron";chevron.textContent="⌄";chevron.setAttribute("aria-hidden","true");
+        toggle.append(top,chevron);
+        const body=document.createElement("div");body.className="socio-status-category-body";body.hidden=true;
+        toggle.addEventListener("click",()=>{
+          const expanded=toggle.getAttribute("aria-expanded")==="true";
+          toggle.setAttribute("aria-expanded",String(!expanded));
+          body.hidden=expanded;
+          card.classList.toggle("is-open",!expanded);
+        });
+        const desc=addText(body,"p",category.description,"socio-subtitle");
         const list=document.createElement("div");list.className="socio-status-student-list";
         if(!members.length){addText(list,"p","В этой категории пока нет учащихся.","socio-status-empty");}
         members.forEach(student=>{
@@ -8295,7 +8313,8 @@ function setDiagnosticsMethodFolderView(opened) {
           stats.append(positive,negative);
           item.append(nameWrap,stats);list.append(item);
         });
-        card.append(top,desc,list);statusGrid.append(card);
+        body.append(list);
+        card.append(toggle,body);statusGrid.append(card);
       });
       statusPanel.append(statusGrid);
       const statusCategoryNote=addText(statusPanel,"div","Категории могут пересекаться: например, учащийся с большим числом положительных выборов может одновременно получить и отрицательный выбор. Поэтому отрицательные выборы показаны отдельной категорией и не отменяют положительный статус. Учащиеся, не прошедшие тестирование, также могут получить входящие выборы; их собственные исходящие выборы неизвестны. Все выводы предварительны и предназначены для конфиденциальной работы психолога.","socio-callout socio-status-note");
