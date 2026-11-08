@@ -3700,7 +3700,16 @@
               <button class="class-card" id="openFrontTestFolder" type="button"><span class="class-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><strong>Фронтальное тестирование</strong><span>Активные и завершённые комплексные тестирования класса</span><span class="class-card-arrow">↗</span></button>
               <button class="class-card" id="openAdditionalMethodResults" type="button"><span class="class-card-icon">📝</span><strong>Авторские методики</strong><span>Результаты авторских опросников по тематическим направлениям</span><span class="class-card-arrow">↗</span></button>
             </div>
+            <div class="classes-grid direction-entry-grid diagnostics-aggregate-entry-grid">
+              <button class="class-card" id="openDiagnosticsActiveTests" type="button"><span class="class-card-icon">◷</span><strong>Активные тестирования</strong><span>Все тестирования класса, которые ещё продолжаются</span><span class="class-card-arrow">↗</span></button>
+              <button class="class-card" id="openDiagnosticsCompletedTests" type="button"><span class="class-card-icon">✓</span><strong>Завершённые тестирования</strong><span>Общий архив завершённых тестирований класса</span><span class="class-card-arrow">↗</span></button>
+            </div>
           </div>
+          <section id="diagnosticsAggregateFolder" class="folder-screen" hidden style="padding:0 18px 18px">
+            <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsAggregate" type="button">← Папка класса</button><span class="folder-context" id="diagnosticsAggregateContext">Сводный список тестирований</span></div>
+            <div class="panel-head"><div><h3 id="diagnosticsAggregateTitle">Тестирования</h3><p id="diagnosticsAggregateDescription">Все тестирования выбранного класса.</p></div><button class="secondary-btn" id="refreshDiagnosticsAggregate" type="button">Обновить</button></div>
+            <div id="diagnosticsAggregateList" class="mini-list" aria-live="polite"></div>
+          </section>
           <div id="frontTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromFrontTestFolder" type="button">← Папка класса</button><span class="folder-context">Комплексные запуски</span></div>
             <div id="frontTestSessions" class="mini-list"></div>
@@ -4060,7 +4069,7 @@
       if(route.view==="method-subcategory"){openDiagnosticsCatalog();openExtraMethodSubcategory(route.category,route.subcategory);return;}
       if(route.view==="method-detail"){openDiagnosticsCatalog();const restoredGroup=psyspaceExtraMethodGroups.find(g=>g.key===route.category)||psyspaceExtraMethodGroups.find(g=>g.items.some(item=>item[0]===route.method))||psyspaceExtraMethodGroups[0];if(route.subcategory)openExtraMethodSubcategory(restoredGroup?.key,route.subcategory);else openExtraMethodGroup(restoredGroup?.key);openExtraMethodDetail(route.method);return;}
       if(route.view==="front-test-create"){await openFrontTestCreateScreen();return;}
-      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"){
+      if(route.view==="classes"||route.view==="class-level"||route.view==="diagnostics-folder"||route.view==="diagnostics-method-folder"||route.view==="front-test-folder"||route.view==="method-test-folder"||route.view==="diagnostics-active-tests"||route.view==="diagnostics-completed-tests"){
         openDiagnosticsClassCatalog();
         // Сначала загружаем доступные классы и создаём option в select,
         // только затем восстанавливаем сохранённый classId.
@@ -4645,6 +4654,7 @@
   byId("backFromDiagnosticsFolder").addEventListener("click", () => {
     byId("sociometryFolder").hidden=true;
     byId("methodTestFolder").hidden=true;
+    const aggregate=byId("diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
     byId("sociometryResults").hidden=true;
     setDiagnosticsFolderView(false);
   });
@@ -6574,7 +6584,50 @@
       scrollToPageTop();
     }
   }
-  function setDiagnosticsMethodFolderView(opened) {
+  let psyspaceDiagnosticsAggregateStatus="active";
+async function loadDiagnosticsAggregate(status){
+ psyspaceDiagnosticsAggregateStatus=status==="completed"?"completed":"active";
+ const cid=Number(byId("sociometryClass").value),cls=psyspaceClasses.find(x=>Number(x.id)===cid),root=byId("diagnosticsAggregateFolder"),wrap=byId("diagnosticsAggregateList");
+ if(!cid||!cls)return;const active=psyspaceDiagnosticsAggregateStatus==="active";
+ ["diagnosticsClassFolder","sociometryFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryInsightScreen"].forEach(id=>{const el=byId(id);if(el)el.hidden=true;});
+ root.hidden=false;byId("diagnosticsAggregateTitle").textContent=(active?"Активные":"Завершённые")+" тестирования · "+cls.name;byId("diagnosticsAggregateContext").textContent=active?"Тестирования в работе":"Архив завершённых тестирований";
+ byId("diagnosticsAggregateDescription").textContent="Сводный список фронтальных, социометрических, авторских и стандартизированных тестирований класса.";
+ wrap.replaceChildren();const wait=document.createElement("p");wait.className="data-status";wait.textContent="Загружаем тестирования…";wrap.append(wait);
+ savePsyspaceRoute({page:"diagnostics",view:active?"diagnostics-active-tests":"diagnostics-completed-tests",classId:cid});
+ const res=await Promise.allSettled(["front-test-admin.php","sociometry-admin.php","method-test-admin.php"].map(file=>apiRequest("api/"+file+"?class_id="+encodeURIComponent(cid))));
+ const rows=[];
+ if(res[0].status==="fulfilled")(res[0].value.sessions||[]).forEach(item=>rows.push({kind:"front",item,label:"Фронтальный комплекс",title:item.title||"Фронтальное тестирование"}));
+ if(res[1].status==="fulfilled")(res[1].value.sessions||[]).forEach(item=>rows.push({kind:"socio",item,label:"Социометрия",title:item.title||"Социометрия"}));
+ if(res[2].status==="fulfilled")(res[2].value.sessions||[]).forEach(item=>rows.push({kind:"method",item,label:psyspaceMethodTitle(String(item.method_key||""))||"Методика",title:item.title||psyspaceMethodTitle(String(item.method_key||""))||"Тестирование"}));
+ const list=rows.filter(x=>(x.item.status==="open")===active).sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));wrap.replaceChildren();
+ if(res.every(x=>x.status!=="fulfilled")){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить данные тестирований.";wrap.append(p);return;}
+ if(res.some(x=>x.status!=="fulfilled")){const p=document.createElement("p");p.className="data-status";p.textContent="Некоторые источники недоступны; показаны загруженные данные.";wrap.append(p);}
+ if(!list.length){const p=document.createElement("p");p.className="data-status";p.textContent=active?"Активных тестирований нет.":"Завершённых тестирований пока нет.";wrap.append(p);return;}
+ const group=document.createElement("section");group.className="sociometry-session-group "+(active?"active":"completed");const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=(active?"Активные":"Завершённые")+" · "+list.length;group.append(h);
+ list.forEach(row=>{
+  const b=document.createElement("button");b.type="button";b.className="sociometry-session-card "+(active?"is-active":"is-completed");
+  const top=document.createElement("span");top.className="sociometry-session-card-top";const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent=row.label;const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=active?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
+  const title=document.createElement("strong");title.className="sociometry-session-name";title.textContent=row.title;
+  const meta=document.createElement("span");meta.className="sociometry-session-card-meta";const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(row.item.created_at);meta.append(date);
+  if(!active){const closed=document.createElement("span");closed.className="sociometry-session-completed-date";closed.textContent=formatSociometryCompletionDate(row.item.closed_at);meta.append(closed);}
+  const arrow=document.createElement("span");arrow.className="sociometry-session-arrow";arrow.textContent="Открыть тестирование →";b.append(top,title,meta,arrow);
+  b.addEventListener("click",async()=>{root.hidden=true;
+   if(row.kind==="front"){byId("frontTestFolder").hidden=false;await loadFrontTestFolder();await openFrontTestDetail(cid,frontTestSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
+   else if(row.kind==="socio"){byId("sociometryFolder").hidden=false;await loadSociometryFolder();const item=sociometrySessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item;openSociometrySessionDetail(cid,item);await loadSociometryResults(cid,Number(item.id));}
+   else{byId("methodTestFolder").hidden=false;byId("methodTestSessions").hidden=false;await openExtraMethodResult(cid,psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(row.item.id))||row.item);}
+  });group.append(b);
+ });wrap.append(group);
+}
+function openDiagnosticsAggregate(status){
+ if(!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return;
+ loadDiagnosticsAggregate(status);const cls=psyspaceClasses.find(x=>Number(x.id)===Number(byId("sociometryClass").value));
+ renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:cls?.name||"Класс"},{label:status==="completed"?"Завершённые тестирования":"Активные тестирования"}]);scrollToPageTop();
+}
+byId("openDiagnosticsActiveTests").addEventListener("click",()=>openDiagnosticsAggregate("active"));
+byId("openDiagnosticsCompletedTests").addEventListener("click",()=>openDiagnosticsAggregate("completed"));
+byId("backFromDiagnosticsAggregate").addEventListener("click",()=>{byId("diagnosticsAggregateFolder").hidden=true;byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});scrollToPageTop();});
+byId("refreshDiagnosticsAggregate").addEventListener("click",()=>loadDiagnosticsAggregate(psyspaceDiagnosticsAggregateStatus));
+function setDiagnosticsMethodFolderView(opened) {
     const classId=Number(byId("sociometryClass").value)||null;
     const selected=psyspaceClasses.find(item=>Number(item.id)===classId);
     byId("diagnosticsClassFolder").hidden=opened;
