@@ -603,6 +603,9 @@
     .socio-analysis .socio-sociogram-scroll svg{display:block;width:100%;min-width:780px;height:auto;max-height:78vh;margin-inline:auto}
     .socio-sociogram-orientation-hint{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0 0;padding:0 4px;color:#718078;text-align:center;font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:normal}
     .socio-sociogram-gender-symbol{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-weight:400}
+    .socio-analysis .socio-sociogram-leader-halo{fill:rgba(38,190,99,.035);stroke:#24b968;stroke-width:9;opacity:.58;filter:drop-shadow(0 0 9px rgba(31,190,96,.78));pointer-events:none;animation:socioLeaderPulse 2.2s ease-in-out infinite}
+    @keyframes socioLeaderPulse{0%,100%{opacity:.38;stroke-width:7;filter:drop-shadow(0 0 5px rgba(31,190,96,.48))}50%{opacity:.98;stroke-width:14;filter:drop-shadow(0 0 17px rgba(31,190,96,.95))}}
+    @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo{animation:none;opacity:.8;stroke-width:10}}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
@@ -8360,6 +8363,34 @@ function setDiagnosticsMethodFolderView(opened) {
         return {label:"Нет полученных положительных выборов",color:"#929b96"};
       };
       const orderedGroups=mutualGroups.slice().sort((a,b)=>b.length-a.length);
+      // Лидер микрогрупп определяется по совокупности популярности, внешних
+      // положительных выборов, статуса участников, взаимной сплочённости и негатива.
+      const leadershipRaw=orderedGroups.map(ids=>{
+        const memberSet=new Set(ids),size=ids.length;
+        const positiveReceived=ids.reduce((sum,id)=>sum+positiveTotal(id),0);
+        const averagePositive=positiveReceived/Math.max(1,size);
+        const averageNegative=ids.reduce((sum,id)=>sum+negativeTotal(id),0)/Math.max(1,size);
+        const highStatusShare=ids.filter(id=>statusFor(byId.get(id)).className==="high").length/Math.max(1,size);
+        const internalLinks=ids.reduce((sum,id)=>sum+Array.from(mutualAdj.get(id)||[]).filter(other=>memberSet.has(other)).length,0)/2;
+        const possibleLinks=size*(size-1)/2;
+        const cohesion=possibleLinks?internalLinks/possibleLinks:0;
+        const externalPositive=responses.reduce((sum,response)=>{
+          const from=Number(response.student_id);
+          if(memberSet.has(from))return sum;
+          return sum+["seat_positive","birthday_positive"].reduce((n,key)=>n+(response.answers?.[key]||[]).filter(choice=>memberSet.has(Number(choice.student_id))).length,0);
+        },0);
+        return {ids,size,averagePositive,averageNegative,highStatusShare,internalLinks,cohesion,externalPositive,linksPerMember:internalLinks/Math.max(1,size)};
+      });
+      const maxMetric=key=>Math.max(0,...leadershipRaw.map(group=>group[key]));
+      const leadershipMax={averagePositive:maxMetric("averagePositive"),externalPositive:maxMetric("externalPositive"),highStatusShare:maxMetric("highStatusShare"),cohesion:maxMetric("cohesion"),linksPerMember:maxMetric("linksPerMember"),size:maxMetric("size"),averageNegative:maxMetric("averageNegative")};
+      const leaderScores=leadershipRaw.map(group=>{
+        const norm=key=>leadershipMax[key]>0?group[key]/leadershipMax[key]:0;
+        const positiveScore=norm("averagePositive")*.28+norm("externalPositive")*.20+norm("highStatusShare")*.18+norm("cohesion")*.14+norm("linksPerMember")*.12+norm("size")*.08;
+        const negativePenalty=norm("averageNegative")*.12;
+        return {...group,score:positiveScore-negativePenalty};
+      });
+      let leaderGroupIndex=-1;
+      if(leaderScores.length)leaderGroupIndex=leaderScores.reduce((best,group,index)=>group.score>leaderScores[best].score?index:best,0);
       const layoutMargin=90,nodeGap=112;
       const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
@@ -8470,6 +8501,16 @@ function setDiagnosticsMethodFolderView(opened) {
           [a,b].forEach(point=>svg.append(svgEl("circle",{cx:point.x+nx*offset,cy:point.y+ny*offset,r:3.5,fill:style.color})));
         });
       });
+      if(leaderGroupIndex>=0){
+        const leader=groupData[leaderGroupIndex];
+        const leaderPoints=leader.members.map(member=>positions.get(member.id)).filter(Boolean);
+        if(leaderPoints.length){
+          const center={x:leaderPoints.reduce((sum,p)=>sum+p.x,0)/leaderPoints.length,y:leaderPoints.reduce((sum,p)=>sum+p.y,0)/leaderPoints.length};
+          const radius=Math.max(48,...leaderPoints.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
+          const halo=svgEl("circle",{class:"socio-sociogram-leader-halo",cx:center.x,cy:center.y,r:radius});
+          const haloTitle=svgEl("title");haloTitle.textContent="Лидирующая микрогруппа по совокупному социометрическому индексу";halo.append(haloTitle);svg.append(halo);
+        }
+      }
       students.forEach(st=>{
         const point=positions.get(st.id);if(!point)return;
         const info=statusInfo(st),genderRaw=String(st.gender||"").trim().toUpperCase();
