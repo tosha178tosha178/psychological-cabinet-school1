@@ -91,14 +91,24 @@ try {
     if ($method === 'POST') {
         $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
         $title = trim((string)($input['title'] ?? 'Фронтальное тестирование'));
-        $requested = $input['methods'] ?? ['sociometry'];
-        if (!$classId || $classId < 1 || $title === '' || psyspace_text_length($title) > 150 || !is_array($requested) || !$requested) psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
+        $source = (string)($input['source'] ?? 'custom');
+        if (!$classId || $classId < 1 || $title === '' || psyspace_text_length($title) > 150) psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
         psyspace_require_class_access($pdo, $user, (int)$classId);
-        $keys = array_values(array_unique(array_map('strval',$requested)));
-        $definitions = psyspace_method_definitions();
-        $allowedKeys = array_merge(['sociometry'], array_keys($definitions));
-        if (count($keys) !== count($requested) || count(array_diff($keys, $allowedKeys)) > 0) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],400);
-        foreach ($keys as $key) psyspace_require_method_catalog_visible($pdo, $key);
+        if ($source === 'configured') {
+            $stored = $pdo->query('SELECT methods_json FROM front_test_method_sets WHERE id=1 LIMIT 1')->fetchColumn();
+            $requested = is_string($stored) ? json_decode($stored, true) : [];
+        } elseif ($source === 'custom') {
+            $requested = $input['methods'] ?? [];
+        } else {
+            psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
+        }
+        if (!is_array($requested) || !$requested) psyspace_json(['ok'=>false,'error'=>'empty_method_set'],400);
+        $keys = array_values(array_unique(array_map('strval', $requested)));
+        if (count($keys) !== count($requested)) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],400);
+        foreach ($keys as $key) {
+            if ($key !== 'sociometry' && !psyspace_method_definition($pdo, $key)) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],400);
+            psyspace_require_method_catalog_visible($pdo, $key);
+        }
         $rosterCount = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:id');
         $rosterCount->execute(['id'=>(int)$classId]);
         if ((int)$rosterCount->fetchColumn() < 2) psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
@@ -116,7 +126,7 @@ try {
             } else {
                 $childToken = bin2hex(random_bytes(32));
                 $child = $pdo->prepare("INSERT INTO method_test_sessions (class_id,created_by,method_key,title,public_token,status,expires_at,connections_open) VALUES (:class_id,:created_by,:method_key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),0)");
-                $child->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'method_key'=>$key,'title'=>$definitions[$key]['title'],'token'=>$childToken]);
+                $child->execute(['class_id'=>(int)$classId,'created_by'=>(int)$user['id'],'method_key'=>$key,'title'=>(string)(psyspace_method_definition($pdo, $key)['title'] ?? $key),'token'=>$childToken]);
             }
             $childId = (int)$pdo->lastInsertId();
             $link->execute(['front'=>$frontId,'method'=>$key,'child'=>$childId,'sort_order'=>$index+1]);

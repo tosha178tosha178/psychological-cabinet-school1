@@ -3576,7 +3576,11 @@
         </div>
         <section class="diagnostics-methods-page" id="diagnosticsMethodsDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button></div>
-          <section class="front-method-setup" id="frontMethodSetup">
+          <div class="page-intro">
+            <h2>Каталог методик</h2>
+            <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
+          </div>
+          <section class="front-method-setup" id="frontMethodSetup" hidden>
             <button class="front-method-setup-toggle" id="frontMethodSetupToggle" type="button" aria-expanded="true" aria-controls="frontMethodSetupBody">
               <span class="front-method-setup-icon" aria-hidden="true">⚙</span>
               <span class="front-method-setup-heading"><strong>Настройка фронтального тестирования</strong><small>Соберите последовательность методик из уже существующего каталога</small></span>
@@ -3595,13 +3599,9 @@
                   </div>
                 </div>
               </div>
-              <p class="front-method-setup-note" id="frontMethodSetupNote">Добавленные методики сохраняются в настройках этого браузера и отображаются в выбранном порядке.</p>
+              <p class="front-method-setup-note" id="frontMethodSetupNote">Общий набор сохраняется на сервере и доступен всем сотрудникам с правом проведения фронтального тестирования.</p>
             </div>
           </section>
-          <div class="page-intro">
-            <h2>Каталог методик</h2>
-            <p>Здесь собраны доступные инструменты психодиагностики. Выберите методику, чтобы ознакомиться с её назначением и организовать проведение исследования.</p>
-          </div>
           <div class="classes-grid" id="additionalMethodCategories"></div>
           <section class="admin-panel" id="methodCatalogAdminTools" hidden style="margin-top:24px">
             <h3>Управление каталогом методик</h3>
@@ -3726,7 +3726,7 @@
               </div>
               <div id="frontTestConfiguredSummary" class="front-test-selected-panel" aria-live="polite"></div>
               <div id="frontTestCustomMethods" class="front-test-custom-panel" hidden></div>
-              <small class="front-test-source-note">Готовый набор берётся из папки «Настройка фронтального тестирования» в этом браузере. Свой набор не изменяет сохранённую настройку. Ученики проходят методики последовательно по одной ссылке и PIN-коду.</small>
+              <small class="front-test-source-note">Готовый набор задаёт администратор. Его состав нельзя изменить при запуске. Свой набор можно собрать отдельно. Ученики проходят методики последовательно по одной ссылке и PIN-коду.</small>
             </div>
             <div class="form-field front-test-submit-row"><button class="primary-btn front-test-submit" type="submit"><span aria-hidden="true">✦</span> Создать фронтальное тестирование</button></div>
           </form>
@@ -4702,8 +4702,8 @@
   let frontTestDetailCache=null;
   let psyspaceFrontTestMethodReturnContext=null;
   let psyspaceSociometryInsightReturnContext=null;
-  function renderFrontTestCreateChoices(){
-    psyspaceFrontMethodSetupRead();
+  async function renderFrontTestCreateChoices(){
+    await psyspaceFrontMethodSetupRead();
     const options=psyspaceFrontMethodSetupOptions();
     const configured=psyspaceFrontMethodSetupKeys.filter(key=>options.some(item=>item[0]===key));
     const configuredRadio=byId("frontTestSourceConfigured");
@@ -4749,8 +4749,9 @@
     psyspaceClasses.forEach(item=>select.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
     if(selectedValue&&Array.from(select.options).some(option=>option.value===selectedValue))select.value=selectedValue;
   }
-  function openFrontTestCreateScreen(){
-    if(!hasPermission("diagnostics.manage")||!psyspaceFrontMethodSetupOptions().length)return;
+  async function openFrontTestCreateScreen(){
+    if(!hasPermission("diagnostics.manage"))return;
+    await psyspaceFrontMethodSetupRead();
     // Показываем форму сразу: сетевой запрос за классами не должен блокировать навигацию.
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
@@ -4759,7 +4760,7 @@
     byId("diagnosticsMethodScreen").hidden=true;
     byId("frontTestCreateScreen").hidden=false;
     populateFrontTestCreateClasses();
-    renderFrontTestCreateChoices();
+    await renderFrontTestCreateChoices();
     savePsyspaceRoute({page:"diagnostics",view:"front-test-create"});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Фронтальное тестирование"}]);
     scrollToPageTop();
@@ -4959,7 +4960,7 @@
     if(!classId||!methods.length){alert("Выберите класс и хотя бы одну методику.");return;}
     const button=event.submitter;if(button)button.disabled=true;
     try{
-      const data=await apiRequest("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("frontTestTitle").value.trim()||"Фронтальное тестирование",methods})});
+      const data=await apiRequest("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title:byId("frontTestTitle").value.trim()||"Фронтальное тестирование",source,methods})});
       const box=byId("frontTestCreated");box.replaceChildren();
       const p=document.createElement("p");p.className="data-status";p.textContent="Фронтальное тестирование создано. Покажите ученикам QR-код, дождитесь подключений и затем перейдите к индивидуальным PIN-кодам.";box.append(p);
       const url=new URL(data.url,location.href).href;
@@ -8489,15 +8490,16 @@ function psyspaceMethodTitle(key){
  if(key==="sociometry")return "Социометрия";
  return psyspaceExtraMethodGroups.flatMap(group=>group.items).find(item=>item[0]===key)?.[1]||String(key);
 }
-const psyspaceFrontMethodSetupStorageKey="psyspace_front_method_setup_v1";
 let psyspaceFrontMethodSetupKeys=[];
-function psyspaceFrontMethodSetupRead(){
- try{const value=JSON.parse(localStorage.getItem(psyspaceFrontMethodSetupStorageKey)||"[]");psyspaceFrontMethodSetupKeys=Array.isArray(value)?Array.from(new Set(value.map(String))):[];}
- catch(error){psyspaceFrontMethodSetupKeys=[];}
+async function psyspaceFrontMethodSetupRead(){
+ try{const data=await apiRequest("api/front-test-set.php");psyspaceFrontMethodSetupKeys=Array.isArray(data.methods)?Array.from(new Set(data.methods.map(String))):[];}
+ catch(error){psyspaceFrontMethodSetupKeys=[];const note=byId("frontMethodSetupNote");if(note)note.textContent="Не удалось загрузить общий набор. Обратитесь к администратору.";}
+ return psyspaceFrontMethodSetupKeys;
 }
-function psyspaceFrontMethodSetupSave(){
- try{localStorage.setItem(psyspaceFrontMethodSetupStorageKey,JSON.stringify(psyspaceFrontMethodSetupKeys));}
- catch(error){const note=byId("frontMethodSetupNote");if(note)note.textContent="Браузер не разрешил сохранить настройки. Список останется доступен до закрытия страницы.";}
+async function psyspaceFrontMethodSetupSave(){
+ if(psyspaceCurrentUser?.role!=="admin")return false;
+ try{await apiRequest("api/front-test-set.php",{method:"PUT",body:JSON.stringify({methods:psyspaceFrontMethodSetupKeys})});return true;}
+ catch(error){alert("Не удалось сохранить общий набор.");return false;}
 }
 function psyspaceFrontMethodSetupOptions(){
  const options=[["sociometry","Социометрия"]];
@@ -8509,7 +8511,7 @@ function renderFrontMethodSetup(){
  const root=byId("frontMethodSetupList"),select=byId("frontMethodPickerSelect");
  if(!root||!select)return;
  const options=psyspaceFrontMethodSetupOptions(),allowed=new Set(options.map(item=>item[0]));
- psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(key=>allowed.has(key));psyspaceFrontMethodSetupSave();root.replaceChildren();
+ psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(key=>allowed.has(key));root.replaceChildren();
  if(!psyspaceFrontMethodSetupKeys.length){
   const empty=document.createElement("p");empty.className="front-method-setup-empty";empty.textContent="Пока не добавлено ни одной методики. Нажмите «+», чтобы выбрать методику из каталога.";root.append(empty);
  }else{
@@ -8518,7 +8520,7 @@ function renderFrontMethodSetup(){
    const number=document.createElement("span");number.className="front-method-setup-item-index";number.textContent=String(index+1);
    const title=document.createElement("strong");title.className="front-method-setup-item-title";title.textContent=options.find(item=>item[0]===key)?.[1]||psyspaceMethodTitle(key);
    const remove=document.createElement("button");remove.type="button";remove.className="front-method-setup-remove";remove.textContent="×";remove.title="Убрать методику из настройки";remove.setAttribute("aria-label","Убрать методику: "+title.textContent);
-   remove.addEventListener("click",()=>{psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(item=>item!==key);psyspaceFrontMethodSetupSave();renderFrontMethodSetup();});
+   remove.addEventListener("click",async()=>{psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(item=>item!==key);if(await psyspaceFrontMethodSetupSave())renderFrontMethodSetup();});
    row.append(number,title,remove);root.append(row);
   });
  }
@@ -8536,13 +8538,13 @@ function closeFrontMethodPicker(){
  byId("frontMethodPicker").hidden=true;
  byId("frontMethodAddButton").hidden=psyspaceFrontMethodSetupOptions().every(([key])=>psyspaceFrontMethodSetupKeys.includes(key));
 }
-function addFrontMethodFromPicker(){
+async function addFrontMethodFromPicker(){
  const select=byId("frontMethodPickerSelect"),key=String(select.value||"");
  if(!key||psyspaceFrontMethodSetupKeys.includes(key)||!psyspaceFrontMethodSetupOptions().some(item=>item[0]===key))return;
- psyspaceFrontMethodSetupKeys.push(key);psyspaceFrontMethodSetupSave();renderFrontMethodSetup();closeFrontMethodPicker();
+ psyspaceFrontMethodSetupKeys.push(key);if(await psyspaceFrontMethodSetupSave()){renderFrontMethodSetup();closeFrontMethodPicker();}else{psyspaceFrontMethodSetupKeys.pop();}
 }
-psyspaceFrontMethodSetupRead();
-renderFrontMethodSetup();
+if(psyspaceCurrentUser?.role==="admin"){psyspaceFrontMethodSetupRead().then(renderFrontMethodSetup);}
+byId("frontMethodSetup").hidden=psyspaceCurrentUser?.role!=="admin";
 function renderMethodCatalogAdminTools(){
  const panel=byId("methodCatalogAdminTools");if(!panel)return;
  const isAdmin=psyspaceCurrentUser?.role==="admin";
