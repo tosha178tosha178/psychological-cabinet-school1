@@ -17,6 +17,11 @@ function psyspace_text_length(string $value): int
     return $count === false ? PHP_INT_MAX : $count;
 }
 
+function psyspace_sidebar_menu_codes(): array
+{
+    return ['home', 'students', 'diagnostics', 'consultations', 'development', 'prevention', 'events', 'calendar', 'documents', 'reports', 'audit', 'library', 'assistant'];
+}
+
 function psyspace_permission_codes(): array
 {
     return [
