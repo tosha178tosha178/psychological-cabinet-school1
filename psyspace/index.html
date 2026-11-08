@@ -9059,7 +9059,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {icon:"🌿",title:"Общая картина",description:"Развёрнутая психолого-педагогическая справка, оценка ситуации и рекомендации",count:"Оценка · выводы · рекомендации",nodes:[generalPicture]},
         {icon:"⭐",title:"Социометрический статус учащихся",description:"Автоматическое распределение по пяти категориям на основании полученных положительных и отрицательных выборов",count:statusCategories.reduce((n,c)=>n+students.filter(c.test).length,0)+" включений в категории",nodes:[statusPanel]},
         {icon:"🔗",title:"Выборы и взаимность",description:"Полученные выборы по вопросам и взаимные отношения между учащимися",count:questions.length+" показателя",nodes:[mutualPanel]},
-        {icon:"🤝",title:"Климат и микрогруппы",description:"Показатели психологического климата, состав микрогрупп и интерактивная схема взаимных связей класса",count:mutualGroups.length+" микрогрупп · "+students.length+" учащихся",nodes:[climatePanel,sociogramPanel]},
+        {icon:"🤝",title:"Климат и микрогруппы",description:"Интерактивная карта взаимных связей класса, показатели психологического климата и структура микрогрупп",count:mutualGroups.length+" микрогрупп · "+students.length+" учащихся",nodes:[sociogramPanel,climatePanel]},
         {icon:"🚨",title:"Тревожный анализ",description:"Зоны повышенного внимания: сигналы, которые требуют более внимательного рассмотрения психологом",count:"3 индикатора внимания",nodes:[risk],alert:true}
       ];
       const renderAnalysisLanding=()=>{
