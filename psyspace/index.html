@@ -612,6 +612,19 @@
     .global-search-result-icon{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;background:#edf5ef;color:var(--green);border-radius:8px}
     .global-search-result strong{display:block;font-size:12px;line-height:1.4}.global-search-result small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
     .global-search-empty{padding:16px 10px;color:var(--muted);font-size:12px;line-height:1.5}
+    .global-search-go{display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px;padding:12px;border:1px solid #cfe3d4;border-radius:11px;background:linear-gradient(135deg,#edf7ef,#f8fbf8);color:#24643a;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+    .global-search-go:hover{background:#e2f1e6;border-color:#a9cfb3}
+    .global-search-screen{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;background:#f5f8f5;color:var(--ink);padding:clamp(14px,3vw,30px);overflow:auto}
+    .global-search-screen[hidden]{display:none}
+    .global-search-screen-head{display:flex;align-items:center;gap:14px;width:min(100%,1050px);margin:0 auto 18px}
+    .global-search-screen-back{flex:0 0 auto;border:1px solid #d8e5db;border-radius:11px;background:#fff;color:#315c3d;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+    .global-search-screen-title{min-width:0;flex:1}.global-search-screen-title h2{margin:0;font-size:clamp(19px,3vw,26px);line-height:1.2}
+    .global-search-screen-title p{margin:5px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+    .global-search-screen-content{width:min(100%,1050px);margin:0 auto;background:#fff;border:1px solid #e0e9e2;border-radius:18px;padding:clamp(12px,2vw,22px);box-shadow:0 12px 36px rgba(25,60,35,.07)}
+    .global-search-screen-results{max-height:none;overflow:visible}
+    .global-search-screen-results .global-search-result{padding:13px 12px;border-bottom:1px solid #f0f3f0;border-radius:10px}
+    .global-search-screen-results .global-search-result strong{font-size:14px}.global-search-screen-results .global-search-result small{font-size:12px}
+    @media(max-width:600px){.global-search-screen{padding:12px}.global-search-screen-head{gap:9px;margin-bottom:12px}.global-search-screen-back{padding:10px 11px;font-size:12px}.global-search-screen-content{border-radius:14px;padding:10px}.global-search-screen-results .global-search-result{padding:12px 8px}}
     .recent-panel{margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
     .recent-panel .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.recent-panel .panel-head h3{margin:0 0 4px;font-size:16px}
     .recent-panel .panel-head p{margin:0;color:var(--muted);font-size:11px}.recent-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
@@ -3288,7 +3301,7 @@
       <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
       
       <div class="top-actions">
-        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Найти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Результаты поиска"></div></div>
+        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Перейти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Подсказки поиска"></div></div>
         <div class="today" id="today"></div>
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
@@ -4021,7 +4034,7 @@
     const mark=document.createElement("span");mark.className="global-search-result-icon";mark.textContent=icon;
     const body=document.createElement("span"),strong=document.createElement("strong"),small=document.createElement("small");
     strong.textContent=title;small.textContent=description||"";body.append(strong,small);button.append(mark,body);
-    button.addEventListener("click",async()=>{closeGlobalSearch();await onChoose();});
+    button.addEventListener("click",async()=>{closeGlobalSearchScreen();await onChoose();});
     psyspaceGlobalSearchItems.push({button,onChoose});
     wrap.append(button);
   }
@@ -4036,16 +4049,29 @@
     });
     items[psyspaceGlobalSearchActiveIndex]?.button.scrollIntoView({block:"nearest"});
   }
-  function closeGlobalSearch(){
-    clearTimeout(psyspaceGlobalSearchTimer);
-    psyspaceGlobalSearchRunId++;
+  function hideGlobalSearchPreview(){
     const wrap=byId("globalSearchResults");
     if(wrap){wrap.hidden=true;wrap.replaceChildren();wrap.style.position="";wrap.style.left="";wrap.style.right="";wrap.style.top="";wrap.style.width="";wrap.style.maxWidth="";wrap.style.maxHeight="";}
-    const input=byId("globalSearchInput");
-    if(input){input.value="";input.setAttribute("aria-expanded","false");}
-    psyspaceGlobalSearchItems=[];
-    psyspaceGlobalSearchActiveIndex=-1;
+    byId("globalSearchInput")?.setAttribute("aria-expanded","false");
+    psyspaceGlobalSearchItems=[];psyspaceGlobalSearchActiveIndex=-1;
   }
+  function closeGlobalSearch(){
+    clearTimeout(psyspaceGlobalSearchTimer);psyspaceGlobalSearchRunId++;
+    hideGlobalSearchPreview();const input=byId("globalSearchInput");if(input)input.value="";
+  }
+  function ensureGlobalSearchScreen(){
+    let screen=byId("globalSearchScreen");if(screen)return screen;
+    screen=document.createElement("section");screen.className="global-search-screen";screen.id="globalSearchScreen";screen.hidden=true;
+    screen.setAttribute("role","dialog");screen.setAttribute("aria-modal","true");screen.setAttribute("aria-labelledby","globalSearchScreenTitle");
+    screen.innerHTML='<div class="global-search-screen-head"><button type="button" class="global-search-screen-back" id="globalSearchScreenBack">← Назад</button><div class="global-search-screen-title"><h2 id="globalSearchScreenTitle">Результаты поиска</h2><p id="globalSearchScreenQuery"></p></div></div><div class="global-search-screen-content"><div class="global-search-screen-results" id="globalSearchPageResults" aria-live="polite"></div></div>';
+    document.body.append(screen);byId("globalSearchScreenBack").addEventListener("click",closeGlobalSearchScreen);return screen;
+  }
+  function openGlobalSearchScreen(){
+    const screen=ensureGlobalSearchScreen(),query=byId("globalSearchInput").value.trim();
+    byId("globalSearchScreenQuery").textContent=query?'Поиск по запросу: «'+query+'»':"Введите запрос в строку поиска";
+    screen.hidden=false;hideGlobalSearchPreview();
+  }
+  function closeGlobalSearchScreen(){const screen=byId("globalSearchScreen");if(screen)screen.hidden=true;closeGlobalSearch();}
   function showGlobalSearchMessage(wrap,message,kind=""){
     const node=document.createElement("div");node.className="global-search-empty"+(kind?" "+kind:"");node.textContent=message;wrap.append(node);
   }
@@ -4151,11 +4177,12 @@
   async function runGlobalSearch(options={}){
     const fullSearch=options.full===true;
     const query=byId("globalSearchInput").value.trim();
-    const wrap=byId("globalSearchResults");
+    const wrap=byId(fullSearch?"globalSearchPageResults":"globalSearchResults");
+    if(!wrap)return;
     const runId=++psyspaceGlobalSearchRunId;
     wrap.replaceChildren();wrap.hidden=false;
-    byId("globalSearchInput").setAttribute("aria-expanded","true");
-    positionGlobalSearchResults();
+    if(!fullSearch){byId("globalSearchInput").setAttribute("aria-expanded","true");positionGlobalSearchResults();}
+    else{byId("globalSearchScreenQuery").textContent='Поиск по запросу: «'+query+'»';}
     psyspaceGlobalSearchItems=[];psyspaceGlobalSearchActiveIndex=-1;
     if(query.length<2){
       showGlobalSearchMessage(wrap,"Введите не менее двух символов. Ищите по разделам, классам, ученикам и методикам.");
@@ -4170,7 +4197,7 @@
       if(!loading)return;
       wrap.replaceChildren();
       showGlobalSearchMessage(wrap,"Поиск не завершился вовремя. Проверьте соединение и повторите запрос.");
-      positionGlobalSearchResults();
+      if(!fullSearch)positionGlobalSearchResults();
     },fullSearch?18000:10000);
     try{
     const results=[];
@@ -4294,13 +4321,14 @@
     }
     if(loadedSearchSessionsFailed)failed.push("тестирования");
     if(!results.length){
-      if(failed.length)showGlobalSearchMessage(wrap,"Не удалось загрузить: "+failed.join(", ")+". Проверьте соединение и попробуйте ещё раз.");
-      else showGlobalSearchMessage(wrap,fullSearch?"Ничего не найдено. Попробуйте другое название или фамилию.":"Пока ничего не найдено. Нажмите Enter для расширенного поиска по тестированиям.");
+      if(failed.length)showGlobalSearchMessage(wrap,"Не удалось загрузить: "+failed.join(", ")+". Попробуйте повторить поиск.");
+      else showGlobalSearchMessage(wrap,"Ничего не найдено. Попробуйте другое название или фамилию.");
     }else{
-      showGlobalSearchMessage(wrap,fullSearch?"Найдено: "+results.length+". Выберите результат, чтобы открыть его.":"Найдено: "+results.length+". Нажмите Enter для расширенного поиска по тестированиям.");
+      showGlobalSearchMessage(wrap,"Найдено: "+results.length+". Выберите результат, чтобы открыть его.");
       if(failed.length)showGlobalSearchMessage(wrap,"Часть данных временно недоступна: "+failed.join(", ")+". Остальные результаты показаны.");
     }
-    positionGlobalSearchResults();
+    if(fullSearch){byId("globalSearchScreenQuery").textContent='По запросу «'+query+'» · найдено '+results.length;}
+    else{const go=document.createElement("button");go.type="button";go.className="global-search-go";go.textContent="Перейти к результатам →";go.addEventListener("click",()=>{openGlobalSearchScreen();runGlobalSearch({full:true});});wrap.append(go);positionGlobalSearchResults();}
     }catch(error){
       console.error("PsySpace global search failed:",error);
       if(runId===psyspaceGlobalSearchRunId){
@@ -5556,12 +5584,11 @@
   byId("studentCardsSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentCards(); });
   byId("studentSupportSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentSupportCatalog(); });
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
-  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();runGlobalSearch({full:true});});
+  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();if(byId("globalSearchInput").value.trim().length<2){byId("globalSearchInput").focus();return;}openGlobalSearchScreen();runGlobalSearch({full:true});});
   byId("globalSearchInput").addEventListener("input",()=>{
-    clearTimeout(psyspaceGlobalSearchTimer);
-    psyspaceGlobalSearchRunId++;
+    clearTimeout(psyspaceGlobalSearchTimer);psyspaceGlobalSearchRunId++;
     const query=byId("globalSearchInput").value.trim();
-    if(query.length<2){closeGlobalSearch();return;}
+    if(query.length<2){hideGlobalSearchPreview();return;}
     byId("globalSearchResults").hidden=false;
     psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),420);
   });
@@ -5569,13 +5596,13 @@
     const query=byId("globalSearchInput").value.trim();
     if(query.length>=2)runGlobalSearch({full:false});
   });
-  document.addEventListener("click",event=>{if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
+  document.addEventListener("click",event=>{const screen=byId("globalSearchScreen");if(screen&&!screen.hidden&&screen.contains(event.target))return;if(!byId("globalSearchBox").contains(event.target))closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{
     if(event.key==="Escape"){closeGlobalSearch();return;}
     if(event.key==="ArrowDown"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex+1);}
     if(event.key==="ArrowUp"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex<0?psyspaceGlobalSearchItems.length-1:psyspaceGlobalSearchActiveIndex-1);}
     if(event.key==="Enter"&&psyspaceGlobalSearchActiveIndex>=0&&psyspaceGlobalSearchItems[psyspaceGlobalSearchActiveIndex]){
-      event.preventDefault();const selected=psyspaceGlobalSearchItems[psyspaceGlobalSearchActiveIndex];closeGlobalSearch();selected.onChoose();
+      event.preventDefault();const selected=psyspaceGlobalSearchItems[psyspaceGlobalSearchActiveIndex];closeGlobalSearchScreen();selected.onChoose();
     }
   });
   document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();byId("globalSearchInput").focus();byId("globalSearchInput").select();}});
