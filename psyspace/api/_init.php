@@ -143,7 +143,7 @@ function psyspace_require_auth(PDO $pdo): array
     }
 
     $stmt = $pdo->prepare(
-        'SELECT id, login, full_name, bio, avatar_path, role, is_active
+        'SELECT id, login, full_name, role, is_active
          FROM users
          WHERE id = :id
          LIMIT 1'
