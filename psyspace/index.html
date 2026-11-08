@@ -3854,6 +3854,7 @@
               <div class="form-field"><label for="newUserRole">Роль</label><select id="newUserRole"><option value="psychologist">Психолог</option><option value="assistant">Ассистент</option><option value="class_teacher">Классный руководитель</option><option value="__new__">＋ Создать новую роль</option></select></div><div class="form-field" id="newUserRoleNameField" hidden><label for="newUserRoleName">Название новой роли</label><input id="newUserRoleName" maxlength="80" placeholder="Например, Методист"></div>
               <div class="form-field" id="newUserClassField" hidden><label for="newUserClass">Назначенный класс</label><select id="newUserClass" disabled><option value="">Выберите один класс</option></select></div>
               <div class="form-field"><label for="newUserPassword">Временный пароль</label><input id="newUserPassword" type="password" minlength="14" maxlength="4096" required autocomplete="new-password"></div>
+              <div class="form-field"><button class="secondary-btn" id="toggleNewUserMenu" type="button" aria-expanded="false">＋ Создать боковое меню</button><p class="field-hint">Отметьте разделы, которые будут отображаться в боковой панели сотрудника. Доступ к данным внутри разделов определяется отдельно назначенными правами.</p><div id="newUserMenuOptions" class="check-grid" hidden></div></div>
               <button class="primary-btn" type="submit">Создать сотрудника</button>
             </form>
           </div>
@@ -3864,6 +3865,7 @@
           <div class="page-intro"><h2 id="editEmployeeTitle">Редактирование сотрудника</h2><p>Измените учётные данные, при необходимости задайте новый пароль и настройте разрешения и доступные классы.</p></div>
           <div class="admin-panel"><h3>Основные данные</h3><div class="form-field"><label for="editUserFullName">ФИО сотрудника</label><input id="editUserFullName" maxlength="200" required></div><div class="form-field"><label for="editUserLogin">Логин</label><input id="editUserLogin" maxlength="100" pattern="[A-Za-z0-9._-]{3,100}" required></div><div class="admin-actions"><button class="secondary-btn" id="saveUserProfileButton" type="button">Сохранить данные</button></div></div>
           <div class="admin-panel"><h3>Новый пароль</h3><p>Оставьте поле пустым, если менять пароль не нужно. Новый пароль должен содержать не менее 14 символов.</p><div class="form-field"><label for="editUserPassword">Новый пароль</label><input id="editUserPassword" type="password" minlength="14" maxlength="4096" autocomplete="new-password"></div><div class="admin-actions"><button class="secondary-btn" id="saveUserPasswordButton" type="button">Задать новый пароль</button></div></div>
+          <div class="admin-panel"><h3>Боковое меню сотрудника</h3><p>Выберите пункты навигации. Эти настройки не заменяют функциональные разрешения.</p><div id="editUserMenuChecks" class="check-grid"></div><div class="admin-actions"><button class="secondary-btn" id="saveUserMenuButton" type="button">Сохранить боковое меню</button></div></div>
           <div class="admin-panel"><h3>Функциональные разрешения</h3><p>Для добавления, редактирования, архивирования, контактов, сопровождения и импорта сначала включите базовые права просмотра классов и учащихся. Управление контактами требует просмотра контактов; управление сопровождением — просмотра сопровождения.</p>
             <div id="adminPermissionChecks" class="check-grid"></div>
             <h3 style="margin-top:16px">Доступные классы</h3><div id="adminClassChecks" class="check-grid"></div>
@@ -3983,6 +3985,41 @@
   let psyspaceSelectedClass = null;
   let psyspaceActiveStudent = null;
   let psyspaceAdminData = null;
+  const psyspaceMenuPageCodes = ["home","students","diagnostics","consultations","development","prevention","events","calendar","documents","reports","audit","library","assistant"];
+  function selectedSidebarMenuPages(containerId) {
+    const wrap = byId(containerId);
+    return wrap ? Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value) : ["home"];
+  }
+  function renderSidebarMenuChecks(containerId, selectedPages = psyspaceMenuPageCodes) {
+    const wrap = byId(containerId);
+    if (!wrap) return;
+    const selected = new Set(selectedPages || []);
+    wrap.replaceChildren();
+    document.querySelectorAll(".sidebar .nav button[data-page]").forEach(button => {
+      const code = button.dataset.page;
+      if (!psyspaceMenuPageCodes.includes(code)) return;
+      const label = document.createElement("label");
+      label.className = "check-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = code;
+      input.checked = selected.has(code);
+      const text = document.createElement("span");
+      text.textContent = button.textContent.trim();
+      label.append(input, text);
+      wrap.append(label);
+    });
+    const home = wrap.querySelector('input[value="home"]');
+    if (home) { home.checked = true; home.disabled = true; }
+  }
+  function hasSidebarMenuPage(name) {
+    if (!psyspaceCurrentUser || psyspaceCurrentUser.role === "admin") return true;
+    const pages = psyspaceCurrentUser.sidebar_pages;
+    if (!Array.isArray(pages)) return true;
+    let root = name;
+    while (breadcrumbParents[root]) root = breadcrumbParents[root];
+    return !psyspaceMenuPageCodes.includes(root) || pages.includes(root);
+  }
 
   const byId = id => document.getElementById(id);
 
@@ -4513,6 +4550,7 @@
 
   function showPage(name) {
     if (!pageNames[name]) return;
+    if (!hasSidebarMenuPage(name)) { showPage("home"); return; }
     if (name === "audit" && !hasPermission("audit.view")) return;
     if (psyspaceCurrentUser?.role === "class_teacher" && !["home","security","students","class-list","class-workspace","class-catalog","student-support","student-support-class","diagnostics","consultations","development","prevention"].includes(name)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
@@ -5054,6 +5092,12 @@
     if(teacherNotice)teacherNotice.hidden=!isTeacher;
     if(teacherGrid)teacherGrid.hidden=!isTeacher;
     if(supportShortcut)supportShortcut.hidden=!(hasPermission("students.view")&&hasPermission("support.view"));
+    if (!isAdmin && Array.isArray(psyspaceCurrentUser?.sidebar_pages)) {
+      const allowedMenu = new Set(psyspaceCurrentUser.sidebar_pages);
+      document.querySelectorAll(".sidebar .nav [data-page], .module[data-page]").forEach(el => {
+        if (psyspaceMenuPageCodes.includes(el.dataset.page)) el.hidden = !allowedMenu.has(el.dataset.page);
+      });
+    }
     const privacy = document.querySelector(".privacy-mini span");
     if (privacy) privacy.textContent = "Доступ к данным учащихся проверяется сервером по разрешениям сотрудника и назначенным классам.";
   }
@@ -6148,6 +6192,14 @@
     byId("newUserClass").required = isTeacher;
   });
 
+  renderSidebarMenuChecks("newUserMenuOptions");
+  byId("toggleNewUserMenu").addEventListener("click", () => {
+    const panel = byId("newUserMenuOptions");
+    panel.hidden = !panel.hidden;
+    byId("toggleNewUserMenu").setAttribute("aria-expanded", String(!panel.hidden));
+    byId("toggleNewUserMenu").textContent = panel.hidden ? "＋ Создать боковое меню" : "− Скрыть настройки бокового меню";
+  });
+
   function renderAdminChecks() {
     if (!psyspaceAdminData) return;
     const userId = Number(byId("adminUserSelect").value);
@@ -6184,6 +6236,9 @@
       label.append(input,text);
       classWrap.append(label);
     });
+    const savedMenu = (psyspaceAdminData.menu_access || []).filter(item => Number(item.user_id) === userId).map(item => item.menu_code);
+    renderSidebarMenuChecks("editUserMenuChecks", savedMenu.length ? savedMenu : psyspaceMenuPageCodes);
+    byId("saveUserMenuButton").disabled = !user || !Number(user.is_active);
     byId("saveAccessButton").disabled = !user || !Number(user.is_active);
     const editButton=byId("editUserButton");if(editButton)editButton.disabled=!user;
     const toggle = byId("toggleUserButton");
@@ -6305,6 +6360,20 @@
     }
   });
 
+  byId("saveUserMenuButton").addEventListener("click", async () => {
+    const userId = Number(byId("adminUserSelect").value);
+    if (!userId) return;
+    try {
+      await apiRequest("api/admin-users.php", {method:"PATCH", body:JSON.stringify({user_id:userId, action:"update_sidebar_menu", menu_pages:selectedSidebarMenuPages("editUserMenuChecks")})});
+      await loadAdminPanel();
+      byId("adminUserSelect").value = String(userId);
+      renderAdminChecks();
+      alert("Боковое меню сотрудника сохранено.");
+    } catch (error) {
+      alert("Не удалось сохранить боковое меню сотрудника.");
+    }
+  });
+
   byId("toggleUserButton").addEventListener("click",async () => {
     const userId = Number(byId("toggleUserButton").dataset.userId);
     const action = byId("toggleUserButton").dataset.action;
@@ -6327,7 +6396,8 @@
       login:byId("newUserLogin").value.trim(),
       role:byId("newUserRole").value,
       role_name:byId("newUserRole").value === "__new__" ? byId("newUserRoleName").value.trim() : "",
-      password:byId("newUserPassword").value
+      password:byId("newUserPassword").value,
+      menu_pages:selectedSidebarMenuPages("newUserMenuOptions")
     };
     if (payload.role === "__new__" && !payload.role_name) { alert("Укажите название новой роли."); return; }
     if (payload.role === "class_teacher") {
@@ -6340,6 +6410,10 @@
     try {
       const created = await apiRequest("api/admin-users.php",{method:"POST",body:JSON.stringify(payload)});
       byId("createUserForm").reset();
+      renderSidebarMenuChecks("newUserMenuOptions");
+      byId("newUserMenuOptions").hidden = true;
+      byId("toggleNewUserMenu").setAttribute("aria-expanded","false");
+      byId("toggleNewUserMenu").textContent = "＋ Создать боковое меню";
       byId("newUserClassField").hidden = true;
       byId("newUserRoleNameField").hidden = true;
       byId("newUserRoleName").required = false;
