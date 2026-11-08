@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#102b24">
   <meta name="description" content="Психологический кабинет МБОУ СОШ 1 — персональное рабочее пространство школьного педагога-психолога.">
   <title>Психологический кабинет МБОУ СОШ 1</title>
@@ -28,8 +28,8 @@
     html { scroll-behavior: smooth; }
     /* Не передаём горизонтальный overscroll браузеру: жест от левого края не должен листать историю. */
     html, body {
-      /* Запрещаем двойное касание для браузерного zoom, сохраняя прокрутку и pinch-жесты. */
-      touch-action: manipulation;
+      /* Запрещаем pinch-zoom и double-tap zoom, сохраняя вертикальную прокрутку. */
+      touch-action: pan-y;
       overscroll-behavior-x: none;
     }
     body.auth-pending .app { visibility: hidden; }
@@ -3955,6 +3955,14 @@
  </section>
 </div>
 <script>
+  // Дополнительная защита от масштабирования жестами в iOS Safari.
+  document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
+  document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
+  document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
+  document.addEventListener("touchmove", event => {
+    if (event.touches && event.touches.length > 1) event.preventDefault();
+  }, {passive:false});
+
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
     "class-list":"Выбрать класс", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
