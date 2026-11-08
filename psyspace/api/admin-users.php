@@ -62,6 +62,10 @@ try {
         }
         $newId = (int)$pdo->lastInsertId();
         if ($role === 'class_teacher') {
+            $permissionInsert = $pdo->prepare('INSERT INTO user_permissions (user_id, permission_code, granted_by) VALUES (:user_id, :code, :granted_by)');
+            foreach (['classes.view', 'students.view', 'diagnostics.view'] as $code) {
+                $permissionInsert->execute(['user_id' => $newId, 'code' => $code, 'granted_by' => (int)$admin['id']]);
+            }
             $classInsert = $pdo->prepare('INSERT INTO user_class_access (user_id, class_id, granted_by) VALUES (:user_id, :class_id, :granted_by)');
             $classInsert->execute(['user_id' => $newId, 'class_id' => (int)$classId, 'granted_by' => (int)$admin['id']]);
         }
