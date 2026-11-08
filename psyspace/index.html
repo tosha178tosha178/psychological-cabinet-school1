@@ -606,6 +606,9 @@
     .socio-analysis .socio-sociogram-leader-halo{fill:rgba(38,190,99,.035);stroke:#24b968;stroke-width:9;opacity:.58;filter:drop-shadow(0 0 9px rgba(31,190,96,.78));pointer-events:none;animation:socioLeaderPulse 2.2s ease-in-out infinite}
     @keyframes socioLeaderPulse{0%,100%{opacity:.38;stroke-width:7;filter:drop-shadow(0 0 5px rgba(31,190,96,.48))}50%{opacity:.98;stroke-width:14;filter:drop-shadow(0 0 17px rgba(31,190,96,.95))}}
     @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo{animation:none;opacity:.8;stroke-width:10}}
+    .socio-analysis .socio-sociogram-weakest-halo{fill:rgba(255,190,35,.045);stroke:#e5a900;stroke-width:9;opacity:.62;filter:drop-shadow(0 0 9px rgba(242,178,20,.82));pointer-events:none;animation:socioWeakestPulse 2.4s ease-in-out infinite}
+    @keyframes socioWeakestPulse{0%,100%{opacity:.4;stroke-width:7;filter:drop-shadow(0 0 5px rgba(242,178,20,.52))}50%{opacity:1;stroke-width:14;filter:drop-shadow(0 0 18px rgba(242,178,20,.98))}}
+    @media(prefers-reduced-motion:reduce){.socio-analysis .socio-sociogram-leader-halo,.socio-analysis .socio-sociogram-weakest-halo{animation:none;opacity:.82;stroke-width:10}}
     .socio-analysis .socio-sociogram-node{cursor:default}
     .socio-analysis .socio-sociogram-node text{pointer-events:none}
     .sociogram-open-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:14px 0 4px;border-radius:15px;font-size:15px;font-weight:800}
@@ -8391,6 +8394,9 @@ function setDiagnosticsMethodFolderView(opened) {
       });
       let leaderGroupIndex=-1;
       if(leaderScores.length)leaderGroupIndex=leaderScores.reduce((best,group,index)=>group.score>leaderScores[best].score?index:best,0);
+      // Самая слабая микрогруппа определяется по тому же совокупному индексу; сравнение имеет смысл при наличии минимум двух групп.
+      let weakestGroupIndex=-1;
+      if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
       const layoutMargin=90,nodeGap=112;
       const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
@@ -8483,6 +8489,16 @@ function setDiagnosticsMethodFolderView(opened) {
           const radius=Math.max(48,...leaderPoints.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
           const halo=svgEl("circle",{class:"socio-sociogram-leader-halo",cx:center.x,cy:center.y,r:radius});
           const haloTitle=svgEl("title");haloTitle.textContent="Лидирующая микрогруппа по совокупному социометрическому индексу";halo.append(haloTitle);svg.append(halo);
+        }
+      }
+      if(weakestGroupIndex>=0){
+        const weakest=groupData[weakestGroupIndex];
+        const weakestPoints=weakest.members.map(member=>positions.get(member.id)).filter(Boolean);
+        if(weakestPoints.length){
+          const center={x:weakestPoints.reduce((sum,p)=>sum+p.x,0)/weakestPoints.length,y:weakestPoints.reduce((sum,p)=>sum+p.y,0)/weakestPoints.length};
+          const radius=Math.max(48,...weakestPoints.map(p=>Math.hypot(p.x-center.x,p.y-center.y)))+66;
+          const halo=svgEl("circle",{class:"socio-sociogram-weakest-halo",cx:center.x,cy:center.y,r:radius});
+          const haloTitle=svgEl("title");haloTitle.textContent="Микрогруппа с самым низким совокупным социометрическим индексом среди выявленных микрогрупп";halo.append(haloTitle);svg.append(halo);
         }
       }
 
