@@ -50,6 +50,22 @@ try{
   if(!$classId||$classId<1)psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
   psyspace_require_class_access($pdo,$user,(int)$classId);
   $sessionId=filter_var($_GET['session_id']??null,FILTER_VALIDATE_INT);
+  if($sessionId&&(string)($_GET['action']??'')==='wait_for_response'){
+   $sessionStmt=$pdo->prepare('SELECT id,status FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
+   $sessionStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$waitSession=$sessionStmt->fetch();
+   if(!$waitSession)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
+   $knownCount=max(0,(int)($_GET['known_count']??0));
+   $countStmt=$pdo->prepare('SELECT COUNT(*) FROM sociometry_responses WHERE session_id=:id');
+   $deadline=microtime(true)+20;$currentCount=0;
+   do{
+    $countStmt->execute(['id'=>(int)$sessionId]);$currentCount=(int)$countStmt->fetchColumn();
+    if($currentCount!==$knownCount||$waitSession['status']!=='open')break;
+    usleep(700000);
+    $statusStmt=$pdo->prepare('SELECT status FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
+    $statusStmt->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$waitSession['status']=(string)$statusStmt->fetchColumn();
+   }while(microtime(true)<$deadline);
+   psyspace_json(['ok'=>true,'changed'=>$currentCount!==$knownCount,'response_count'=>$currentCount,'status'=>$waitSession['status']]);
+  }
   $readAction=(string)($_GET['action']??'');
   // Счётчики прохождения — безопасные read-only данные; PIN-коды и
   // управляющие действия остаются закрытыми для роли class_teacher.
