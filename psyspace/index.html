@@ -3851,7 +3851,7 @@
             <form id="createUserForm">
               <div class="form-field"><label for="newUserName">ФИО сотрудника</label><input id="newUserName" maxlength="200" required></div>
               <div class="form-field"><label for="newUserLogin">Логин</label><input id="newUserLogin" maxlength="100" pattern="[A-Za-z0-9._-]{3,100}" required></div>
-              <div class="form-field"><label for="newUserRole">Роль</label><select id="newUserRole"><option value="psychologist">Психолог</option><option value="assistant">Ассистент</option><option value="class_teacher">Классный руководитель</option></select></div>
+              <div class="form-field"><label for="newUserRole">Роль</label><select id="newUserRole"><option value="psychologist">Психолог</option><option value="assistant">Ассистент</option><option value="class_teacher">Классный руководитель</option><option value="__new__">＋ Создать новую роль</option></select></div><div class="form-field" id="newUserRoleNameField" hidden><label for="newUserRoleName">Название новой роли</label><input id="newUserRoleName" maxlength="80" placeholder="Например, Методист"></div>
               <div class="form-field" id="newUserClassField" hidden><label for="newUserClass">Назначенный класс</label><select id="newUserClass" disabled><option value="">Выберите один класс</option></select></div>
               <div class="form-field"><label for="newUserPassword">Временный пароль</label><input id="newUserPassword" type="password" minlength="14" maxlength="4096" required autocomplete="new-password"></div>
               <button class="primary-btn" type="submit">Создать сотрудника</button>
@@ -6098,11 +6098,17 @@
       (psyspaceAdminData.users || []).filter(user => user.role !== "admin").forEach(user => {
         const option = document.createElement("option");
         option.value = String(user.id);
-        const roleLabel = user.role === "assistant" ? "ассистент" : (user.role === "class_teacher" ? "классный руководитель" : "психолог");
+        const roleLabel = (psyspaceAdminData.roles || []).find(role => role.code === user.role)?.name || user.role;
         option.textContent = user.full_name + " · " + roleLabel + (Number(user.is_active) ? "" : " · отключён");
         select.append(option);
       });
       if (previous && Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+      const roleSelect=byId("newUserRole");
+      const selectedRole=roleSelect.value;
+      roleSelect.replaceChildren();
+      (psyspaceAdminData.roles||[]).forEach(role=>{const option=document.createElement("option");option.value=role.code;option.textContent=role.name;roleSelect.append(option);});
+      const customOption=document.createElement("option");customOption.value="__new__";customOption.textContent="＋ Создать новую роль";roleSelect.append(customOption);
+      if(selectedRole && Array.from(roleSelect.options).some(option=>option.value===selectedRole))roleSelect.value=selectedRole;
       renderAdminChecks();
       renderAdminClasses();
       loadAudit();
@@ -6132,7 +6138,11 @@
   }
 
   byId("newUserRole").addEventListener("change",() => {
-    const isTeacher = byId("newUserRole").value === "class_teacher";
+    const roleValue = byId("newUserRole").value;
+    const isTeacher = roleValue === "class_teacher";
+    const isNewRole = roleValue === "__new__";
+    byId("newUserRoleNameField").hidden = !isNewRole;
+    byId("newUserRoleName").required = isNewRole;
     byId("newUserClassField").hidden = !isTeacher;
     byId("newUserClass").disabled = !isTeacher;
     byId("newUserClass").required = isTeacher;
@@ -6144,8 +6154,6 @@
     const user = psyspaceAdminData.users.find(item => Number(item.id) === userId);
     const granted = new Set(psyspaceAdminData.permissions.filter(item => Number(item.user_id) === userId).map(item => item.permission_code));
     const assigned = new Set(psyspaceAdminData.class_access.filter(item => Number(item.user_id) === userId).map(item => Number(item.class_id)));
-    const isClassTeacher = !!user && user.role === "class_teacher";
-    const teacherPermissions = new Set(["classes.view","students.view","diagnostics.view"]);
     const permissionWrap = byId("adminPermissionChecks");
     const classWrap = byId("adminClassChecks");
     permissionWrap.replaceChildren();
@@ -6156,8 +6164,8 @@
       const input = document.createElement("input");
       input.type = "checkbox";
       input.value = code;
-      input.checked = isClassTeacher ? teacherPermissions.has(code) : granted.has(code);
-      input.disabled = !user || !Number(user.is_active) || isClassTeacher;
+      input.checked = granted.has(code);
+      input.disabled = !user || !Number(user.is_active);
       const text = document.createElement("span");
       text.textContent = permissionLabels[code];
       label.append(input,text);
@@ -6171,9 +6179,6 @@
       input.value = String(item.id);
       input.checked = assigned.has(Number(item.id));
       input.disabled = !user || !Number(user.is_active) || !Number(item.is_active);
-      if (isClassTeacher) input.addEventListener("change",() => {
-        if (input.checked) classWrap.querySelectorAll('input[type="checkbox"]').forEach(other => { if (other !== input) other.checked = false; });
-      });
       const text = document.createElement("span");
       text.textContent = item.name + (item.academic_year ? " · " + item.academic_year : "") + (!Number(item.is_active) ? " · архив" : "");
       label.append(input,text);
@@ -6321,8 +6326,10 @@
       full_name:byId("newUserName").value.trim(),
       login:byId("newUserLogin").value.trim(),
       role:byId("newUserRole").value,
+      role_name:byId("newUserRole").value === "__new__" ? byId("newUserRoleName").value.trim() : "",
       password:byId("newUserPassword").value
     };
+    if (payload.role === "__new__" && !payload.role_name) { alert("Укажите название новой роли."); return; }
     if (payload.role === "class_teacher") {
       payload.class_id = Number(byId("newUserClass").value);
       if (!payload.class_id) {
@@ -6334,6 +6341,8 @@
       const created = await apiRequest("api/admin-users.php",{method:"POST",body:JSON.stringify(payload)});
       byId("createUserForm").reset();
       byId("newUserClassField").hidden = true;
+      byId("newUserRoleNameField").hidden = true;
+      byId("newUserRoleName").required = false;
       byId("newUserClass").disabled = true;
       byId("newUserClass").required = false;
       await loadAdminPanel();
@@ -6341,9 +6350,7 @@
         byId("adminUserSelect").value = String(created.user_id);
         renderAdminChecks();
       }
-      alert(created.role === "class_teacher"
-        ? "Учётная запись классного руководителя создана. Ему назначен только выбранный класс и права просмотра."
-        : "Учётная запись создана. Теперь назначьте сотруднику разрешения и классы.");
+      alert("Учётная запись создана. Теперь настройте сотруднику разрешения и доступные классы.");
     } catch (error) {
       alert(error.status === 409 ? "Этот логин уже занят." : "Не удалось создать учётную запись. Проверьте логин и пароль (не менее 14 символов).");
     }
