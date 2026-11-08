@@ -7592,10 +7592,6 @@ function setDiagnosticsMethodFolderView(opened) {
         psyspaceSociometryResultsOpenPath=[];
         currentSection={title:"Результаты тестирования",render:renderLanding};
         target.replaceChildren();
-        const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
-        const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
-        refresh.addEventListener("click",()=>loadSociometryResults(classId,sessionId,false));
-        toolbar.append(refresh);
         const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
         grid.append(
           makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",responded,"из "+total,body=>{
@@ -7727,12 +7723,7 @@ function setDiagnosticsMethodFolderView(opened) {
           "анализ",
           ()=>loadSociometryAnalysis(classId,sessionId,true)
         ));
-        if(data.session&&data.session.status==="open"){
-          const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
-          note.textContent="Промежуточные результаты: тестирование ещё продолжается. Для получения новых ответов обновите результаты.";
-          target.append(note);
-        }
-        target.append(toolbar,grid);
+        target.append(grid);
       };
       renderLanding();
       (Array.isArray(restorePath)?restorePath:[]).forEach(title=>{
@@ -7828,10 +7819,6 @@ function setDiagnosticsMethodFolderView(opened) {
       const addText=(parent,tag,text,className)=>{
         const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;parent.append(el);return el;
       };
-      const controls=document.createElement("div");controls.className="data-toolbar";
-      const recalc=document.createElement("button");recalc.type="button";recalc.className="secondary-btn";recalc.textContent="Пересчитать по новым ответам";recalc.addEventListener("click",()=>loadSociometryAnalysis(classId,sessionId,false));
-      const raw=document.createElement("button");raw.type="button";raw.className="secondary-btn";raw.textContent="Индивидуальные ответы";raw.addEventListener("click",()=>loadSociometryResults(classId,sessionId,true));
-      controls.append(recalc,raw);
       const wrap=document.createElement("div");wrap.className="socio-analysis";
       const head=document.createElement("div");head.className="socio-callout";
       const sessionIsOpen = !!data.session && data.session.status === "open";
@@ -8561,7 +8548,7 @@ function setDiagnosticsMethodFolderView(opened) {
           card.addEventListener("click",()=>openAnalysisFolder(folder));
           grid.append(card);
         });
-        target.append(heading,controls,grid);
+        target.append(heading,grid);
       };
       const openAnalysisFolder=folder=>{
         psyspaceSociometryAnalysisOpenFolder=folder.title;
@@ -9419,11 +9406,15 @@ async function loadExtraMethodResults(){
  }
 }
 let psyspaceExtraMethodResultContext=null;
+let psyspaceExtraMethodResultsOpenFolder="";
+let psyspaceMethodResultsWatchController=null;
+let psyspaceMethodResultsWatchKey="";
 function openExtraMethodResultsScreen(classId,item,data){
  psyspaceExtraMethodResultContext={classId:Number(classId),item};
  const folder=byId("methodTestFolder"),screen=byId("methodTestResultsScreen");
  folder.hidden=true;screen.hidden=false;
  renderExtraMethodResultsLanding(classId,item,data);
+ if(data.session?.status==="open")startMethodTestResultsChangeWatch(classId,item,data.responses?.length||0);
  renderBreadcrumb([
   {label:"Рабочее пространство",page:"home"},
   {label:"Психодиагностика",page:"diagnostics"},
@@ -9435,8 +9426,40 @@ function openExtraMethodResultsScreen(classId,item,data){
  ]);
  scrollToPageTop();
 }
+function startMethodTestResultsChangeWatch(classId,item,knownCount){
+ const key=Number(classId)+":"+Number(item.id);
+ if(psyspaceMethodResultsWatchController)psyspaceMethodResultsWatchController.abort();
+ psyspaceMethodResultsWatchController=null;psyspaceMethodResultsWatchKey=key;
+ const controller=new AbortController();psyspaceMethodResultsWatchController=controller;
+ let lastCount=Math.max(0,Number(knownCount)||0);
+ const watch=async()=>{
+  while(!controller.signal.aborted&&psyspaceMethodResultsWatchKey===key){
+   const screen=byId("methodTestResultsScreen"),context=psyspaceExtraMethodResultContext;
+   if(!screen||screen.hidden||!context||Number(context.classId)!==Number(classId)||Number(context.item?.id)!==Number(item.id))break;
+   try{
+    const url="api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id)+"&action=wait_for_response&known_count="+encodeURIComponent(lastCount);
+    const response=await fetch(url,{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});
+    const data=await response.json();
+    if(!response.ok||!data.ok)break;
+    lastCount=Number(data.response_count)||0;
+    if(data.changed){
+     const fresh=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
+     const freshItem=Object.assign({},item,fresh.session||{});
+     psyspaceExtraMethodResultContext={classId:Number(classId),item:freshItem};
+     renderExtraMethodResultsLanding(classId,freshItem,fresh);
+     if(fresh.session?.status==="open"){lastCount=Array.isArray(fresh.responses)?fresh.responses.length:lastCount;continue;}
+     break;
+    }
+    if(data.status!=="open")break;
+   }catch(error){if(error?.name!=="AbortError")console.warn("Не удалось дождаться нового ответа методики:",error);break;}
+  }
+  if(psyspaceMethodResultsWatchController===controller)psyspaceMethodResultsWatchController=null;
+ };
+ watch();
+}
 function renderExtraMethodResultsLanding(classId,item,data){
  const target=byId("methodTestResultsContent");target.replaceChildren();
+ const restoreFolder=psyspaceExtraMethodResultsOpenFolder;
  const responses=Array.isArray(data.responses)?data.responses:[];
  const roster=Array.isArray(data.roster)?data.roster:[];
  const questions=Array.isArray(data.method?.questions)?data.method.questions:[];
@@ -9454,10 +9477,11 @@ function renderExtraMethodResultsLanding(classId,item,data){
   card.append(top,name,note,meta);card.addEventListener("click",handler);return card;
  };
  const openSection=(title,description,render)=>{
+  psyspaceExtraMethodResultsOpenFolder=title;
   target.replaceChildren();
   const page=document.createElement("section");page.className="sociometry-result-section-screen";
   const backbar=document.createElement("div");backbar.className="folder-backbar";
-  const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все разделы результатов";back.addEventListener("click",()=>renderExtraMethodResultsLanding(classId,item,data));
+  const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все разделы результатов";back.addEventListener("click",()=>{psyspaceExtraMethodResultsOpenFolder="";renderExtraMethodResultsLanding(classId,item,data);});
   const context=document.createElement("span");context.className="folder-context";context.textContent="Результаты тестирования · "+title;
   backbar.append(back,context);
   const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
@@ -9466,10 +9490,6 @@ function renderExtraMethodResultsLanding(classId,item,data){
   const body=document.createElement("div");body.className="sociometry-result-section-content";
   page.append(backbar,heading,body);target.append(page);render(body);scrollToPageTop();
  };
- const toolbar=document.createElement("div");toolbar.className="data-toolbar sociometry-results-toolbar";
- const refresh=document.createElement("button");refresh.type="button";refresh.className="secondary-btn";refresh.textContent="Обновить результаты";
- refresh.addEventListener("click",async()=>{await openExtraMethodResult(classId,item);});
- toolbar.append(refresh);
  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
  grid.append(
   makeFolder("👥","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
@@ -9532,8 +9552,11 @@ function renderExtraMethodResultsLanding(classId,item,data){
    });
   })
  );
- if(data.session?.status==="open"){const note=document.createElement("p");note.className="data-status sociometry-results-live-note";note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";target.append(note);}
- target.append(toolbar,grid);
+ target.append(grid);
+ if(restoreFolder){
+  const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);
+  if(card)card.click();
+ }
 }
 async function copyMethodTestLink(classId,sessionId){
  if(!confirm("Выпустить новую ссылку? Старая ссылка и текущие подключения перестанут работать. Уже отправленные ответы сохранятся, а подключение класса начнётся заново."))return;
