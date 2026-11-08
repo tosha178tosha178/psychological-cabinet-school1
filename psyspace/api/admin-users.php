@@ -60,12 +60,36 @@ try {
 
     $targetId = filter_var($input['user_id'] ?? null, FILTER_VALIDATE_INT);
     $action = $input['action'] ?? '';
-    if (!$targetId || $targetId < 1 || !in_array($action, ['activate', 'deactivate'], true)) {
+    if (!$targetId || $targetId < 1 || !in_array($action, ['activate', 'deactivate', 'update_profile', 'set_password'], true)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     if ((int)$targetId === (int)$admin['id']) {
         psyspace_json(['ok' => false, 'error' => 'cannot_change_own_account'], 400);
     }
+    if ($action === 'update_profile') {
+        $fullName = trim((string)($input['full_name'] ?? ''));
+        $login = trim((string)($input['login'] ?? ''));
+        if ($fullName === '' || psyspace_text_length($fullName) > 200 || !preg_match('/^[A-Za-z0-9._-]{3,100}$/', $login)) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_user_data'], 400);
+        }
+        $duplicate = $pdo->prepare('SELECT id FROM users WHERE login = :login AND id <> :id LIMIT 1');
+        $duplicate->execute(['login' => $login, 'id' => (int)$targetId]);
+        if ($duplicate->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'login_exists'], 409);
+        $stmt = $pdo->prepare('UPDATE users SET full_name = :full_name, login = :login WHERE id = :id');
+        $stmt->execute(['full_name' => $fullName, 'login' => $login, 'id' => (int)$targetId]);
+        psyspace_audit($pdo, $admin, 'user.update_profile', 'user', (int)$targetId);
+        psyspace_json(['ok' => true]);
+    }
+    if ($action === 'set_password') {
+        $password = (string)($input['password'] ?? '');
+        if (strlen($password) < 14 || strlen($password) > 4096) psyspace_json(['ok' => false, 'error' => 'invalid_password'], 400);
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id');
+        $stmt->execute(['password_hash' => $hash, 'id' => (int)$targetId]);
+        psyspace_audit($pdo, $admin, 'user.set_password', 'user', (int)$targetId);
+        psyspace_json(['ok' => true]);
+    }
+
     $targetStmt = $pdo->prepare('SELECT id, role FROM users WHERE id = :id LIMIT 1');
     $targetStmt->execute(['id' => (int)$targetId]);
     $target = $targetStmt->fetch();
