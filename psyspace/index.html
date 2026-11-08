@@ -4990,11 +4990,6 @@
     byId("sociometrySessions").hidden=false;
   });
 
-  byId("clearDiagnosticsWork").addEventListener("click", () => {
-    const classId = Number(byId("sociometryClass").value);
-    const classItem = psyspaceClasses.find(item => Number(item.id) === classId);
-    if (classItem) clearClassWork("diagnostics", classId, classItem.name, async()=>{await loadSociometryFolder();if(psyspaceResultsSociometryReturn){byId("methodTestFolder").hidden=true;byId("sociometryFolder").hidden=false;psyspaceSetFolderBackLabel("backFromDiagnosticsSociometry","← Назад к категории");}else setDiagnosticsMethodFolderView(true);});
-  });
 
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   const sidebar = byId("sidebar");
@@ -6811,7 +6806,7 @@ function setDiagnosticsMethodFolderView(opened) {
     }
     const isClassTeacher = psyspaceCurrentUser?.role === "class_teacher";
     byId("sociometryCreateForm").hidden = isClassTeacher;
-    byId("clearDiagnosticsWork").hidden = isClassTeacher;
+    const clearDiagnosticsWorkButton=byId("clearDiagnosticsWork");\n    if(clearDiagnosticsWorkButton)clearDiagnosticsWorkButton.hidden=true;
     byId("openFrontTestCreate").hidden = isClassTeacher || !hasPermission("diagnostics.manage") || !psyspaceMethodIsVisible("sociometry");
     try {
       const data = await apiRequest("api/classes-list.php");
