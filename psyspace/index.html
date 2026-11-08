@@ -8416,7 +8416,7 @@ function setDiagnosticsMethodFolderView(opened) {
       if(leaderScores.length>1)weakestGroupIndex=leaderScores.reduce((weakest,group,index)=>group.score<leaderScores[weakest].score?index:weakest,0);
       // Радиальная композиция: лидер в центре, остальные микрогруппы вокруг,
       // статусные категории — отдельными компактными островками по внешнему кольцу.
-      const nodeGap=104,nodeRadius=25,groupGap=190,categoryGap=220;
+      const nodeGap=88,nodeRadius=25,groupGap=125,categoryGap=42;
       const groupData=orderedGroups.map(ids=>{
         const members=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>(positiveDegree.get(b.id)||0)-(positiveDegree.get(a.id)||0)||positiveTotal(b.id)-positiveTotal(a.id)||a.name.localeCompare(b.name,"ru"));
         const radius=members.length>1?Math.max(58,(members.length-1)*nodeGap/(Math.PI*2)):0;
@@ -8458,7 +8458,7 @@ function setDiagnosticsMethodFolderView(opened) {
         {key:"isolated",test:st=>positiveTotal(st.id)===0&&negativeTotal(st.id)===0},
         {key:"rejected",test:st=>statusInfo(st).label==="Низкая частота положительных выборов"||(positiveTotal(st.id)===0&&negativeTotal(st.id)>0)}
       ].map(category=>({...category,members:ungroupedStudents.filter(category.test).sort((a,b)=>positiveTotal(b.id)-positiveTotal(a.id)||negativeTotal(a.id)-negativeTotal(b.id)||a.name.localeCompare(b.name,"ru"))})).filter(category=>category.members.length);
-      const statusNodeGap=94,statusColumns=5;
+      const statusNodeGap=76,statusColumns=5;
       const statusBlocks=statusBuckets.map(category=>{
         const cols=Math.min(statusColumns,category.members.length);
         const rows=Math.ceil(category.members.length/cols);
@@ -8755,8 +8755,8 @@ function setDiagnosticsMethodFolderView(opened) {
       orientationHint.className="socio-sociogram-orientation-hint";
       orientationHint.textContent="Для просмотра всей схемы разверните телефон горизонтально. В альбомной ориентации карта откроется на весь экран.";
       sociogramModalContent.append(sociogramScroll,orientationHint);
-      let sociogramZoom=1;
-      const clampSociogramZoom=value=>Math.max(.55,Math.min(4,Number(value)||1));
+      let sociogramZoom=1,sociogramFitZoom=1;
+      const clampSociogramZoom=value=>Math.max(sociogramFitZoom,Math.min(4,Number(value)||sociogramFitZoom));
       const zoomAt=(nextZoom,clientX,clientY)=>{
         const rect=sociogramScroll.getBoundingClientRect();
         const focalX=clientX==null?rect.width/2:clientX-rect.left;
@@ -8826,6 +8826,8 @@ function setDiagnosticsMethodFolderView(opened) {
         document.removeEventListener("keydown",sociogramEscapeHandler);
         window.removeEventListener("resize",syncSociogramOrientation);
         window.removeEventListener("orientationchange",syncSociogramOrientation);
+        window.removeEventListener("resize",refitOnViewportChange);
+        window.removeEventListener("orientationchange",refitOnViewportChange);
         sociogramModal.classList.remove("is-landscape-map","is-portrait-warning","is-desktop-map","is-description-open");
         descriptionToggle.setAttribute("aria-expanded","false");
         sociogramOpenButton.focus();
@@ -8851,22 +8853,39 @@ function setDiagnosticsMethodFolderView(opened) {
         sociogramModal.hidden=false;
         document.body.style.overflow="hidden";
         setDescriptionOpen(false);
-        // Автоматически вписываем всю схему в доступную область, сохраняя пропорции.
+        // Максимально увеличиваем схему настолько, насколько позволяет экран,
+        // но не допускаем обрезания ни по ширине, ни по высоте.
         const fitSociogramToScreen=()=>{
-          const box=svg.viewBox.baseVal,areaWidth=Math.max(1,sociogramScroll.clientWidth),areaHeight=Math.max(1,sociogramScroll.clientHeight);
-          const fitPercent=box.width>0&&box.height>0?Math.min(100,100*areaHeight*box.width/(areaWidth*box.height)):100;
-          sociogramZoom=fitPercent/100;
-          svg.style.width=fitPercent+"%";svg.style.height="auto";svg.style.margin="auto";
-          sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
+          const box=svg.viewBox.baseVal;
+          const areaWidth=Math.max(1,sociogramScroll.clientWidth);
+          const areaHeight=Math.max(1,sociogramScroll.clientHeight);
+          const aspect=box.width>0&&box.height>0?box.width/box.height:1;
+          const fitPercent=Math.max(1,Math.min(100,100*Math.min(1,areaHeight*aspect/areaWidth)));
+          sociogramFitZoom=fitPercent/100;
+          sociogramZoom=sociogramFitZoom;
+          svg.style.width=fitPercent+"%";
+          svg.style.height="auto";
+          svg.style.margin="auto";
+          sociogramScroll.scrollLeft=0;
+          sociogramScroll.scrollTop=0;
         };
+        sociogramFitZoom=1;
         sociogramZoom=1;
         svg.style.width="100%";svg.style.height="auto";
         sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
         syncSociogramOrientation();
-        requestAnimationFrame(()=>{
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
           fitSociogramToScreen();
           updateLegendScrollIndicator();
-        });
+        }));
+        // После изменения ориентации/размера окна снова подбираем максимальный
+        // масштаб, при котором вся схема остаётся внутри видимой области.
+        const refitOnViewportChange=()=>{
+          if(sociogramModal.hidden)return;
+          requestAnimationFrame(()=>requestAnimationFrame(fitSociogramToScreen));
+        };
+        window.addEventListener("resize",refitOnViewportChange,{passive:true});
+        window.addEventListener("orientationchange",refitOnViewportChange,{passive:true});
         document.addEventListener("keydown",sociogramEscapeHandler);
         window.addEventListener("resize",syncSociogramOrientation);
         window.addEventListener("orientationchange",syncSociogramOrientation);
