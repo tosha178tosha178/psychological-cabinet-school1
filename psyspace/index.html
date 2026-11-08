@@ -8543,8 +8543,7 @@ async function addFrontMethodFromPicker(){
  if(!key||psyspaceFrontMethodSetupKeys.includes(key)||!psyspaceFrontMethodSetupOptions().some(item=>item[0]===key))return;
  psyspaceFrontMethodSetupKeys.push(key);if(await psyspaceFrontMethodSetupSave()){renderFrontMethodSetup();closeFrontMethodPicker();}else{psyspaceFrontMethodSetupKeys.pop();}
 }
-if(psyspaceCurrentUser?.role==="admin"){psyspaceFrontMethodSetupRead().then(renderFrontMethodSetup);}
-byId("frontMethodSetup").hidden=psyspaceCurrentUser?.role!=="admin";
+// Видимость панели и загрузка общего набора настраиваются после авторизации пользователя в loadMethodCatalog().
 function renderMethodCatalogAdminTools(){
  const panel=byId("methodCatalogAdminTools");if(!panel)return;
  const isAdmin=psyspaceCurrentUser?.role==="admin";
@@ -8573,8 +8572,12 @@ function renderMethodCatalogAdminTools(){
 }
 async function loadMethodCatalog(){
  try{
+  const setupPanel=byId("frontMethodSetup");
+  const isAdmin=psyspaceCurrentUser?.role==="admin";
+  if(setupPanel)setupPanel.hidden=!isAdmin;
   const data=await apiRequest("api/method-catalog-admin.php");
   psyspaceHiddenMethodKeys=new Set((data.hidden_methods||[]).map(String));
+  if(isAdmin){await psyspaceFrontMethodSetupRead();}
   renderFrontMethodSetup();
   const frontCheckbox=document.querySelector('input[name="frontTestMethod"][value="sociometry"]');
   if(frontCheckbox){
