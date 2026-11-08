@@ -6394,7 +6394,8 @@
       login:byId("newUserLogin").value.trim(),
       role:byId("newUserRole").value,
       role_name:byId("newUserRole").value === "__new__" ? byId("newUserRoleName").value.trim() : "",
-      password:byId("newUserPassword").value    };
+      password:byId("newUserPassword").value
+    };
     if (payload.role === "__new__" && !payload.role_name) { alert("Укажите название новой роли."); return; }
     if (payload.role === "class_teacher") {
       payload.class_id = Number(byId("newUserClass").value);
