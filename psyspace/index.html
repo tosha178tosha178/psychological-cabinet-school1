@@ -7474,6 +7474,7 @@ function setDiagnosticsMethodFolderView(opened) {
   }
 
   let psyspaceSociometryLiveRefreshTimer=null;
+  let psyspaceSociometryLiveRefreshBusy=false;
   let psyspaceSociometryResultsOpenPath=[];
   let psyspaceSociometryAnalysisOpenFolder="";
   function scheduleSociometryLiveRefresh(kind,classId,sessionId,isOpen){
@@ -7485,8 +7486,12 @@ function setDiagnosticsMethodFolderView(opened) {
         if(psyspaceSociometryLiveRefreshTimer){clearInterval(psyspaceSociometryLiveRefreshTimer);psyspaceSociometryLiveRefreshTimer=null;}
         return;
       }
-      if(kind==="results")loadSociometryResults(classId,sessionId,false,psyspaceSociometryResultsOpenPath.slice());
-      else loadSociometryAnalysis(classId,sessionId,false,psyspaceSociometryAnalysisOpenFolder);
+      if(psyspaceSociometryLiveRefreshBusy)return;
+      psyspaceSociometryLiveRefreshBusy=true;
+      const request=kind==="results"
+        ?loadSociometryResults(classId,sessionId,false,psyspaceSociometryResultsOpenPath.slice())
+        :loadSociometryAnalysis(classId,sessionId,false,psyspaceSociometryAnalysisOpenFolder);
+      Promise.resolve(request).finally(()=>{psyspaceSociometryLiveRefreshBusy=false;});
     },15000);
   }
 
@@ -7701,7 +7706,7 @@ function setDiagnosticsMethodFolderView(opened) {
         ));
         if(data.session&&data.session.status==="open"){
           const note=document.createElement("p");note.className="data-status sociometry-results-live-note";
-          note.textContent="Промежуточные результаты: тестирование ещё продолжается. Новые ответы появятся после обновления.";
+          note.textContent="Промежуточные результаты обновляются автоматически примерно каждые 15 секунд. Все рейтинги, ответы и аналитические выводы пересчитываются по актуальным данным.";
           target.append(note);
         }
         target.append(toolbar,grid);
