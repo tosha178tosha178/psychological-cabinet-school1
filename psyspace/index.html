@@ -3750,7 +3750,6 @@
               <div id="frontTestDetailMethods" class="front-test-method-results"></div>
               <div id="frontTestDetailActions" class="sociometry-actions-layout"></div>
             </section>
-            <div class="panel-head"><div><h3 id="frontTestFolderTitle">Фронтальное тестирование</h3><p>Активные комплексы остаются открытыми, пока администратор не завершит их вручную.</p></div><button id="clearFrontTestWork" class="danger-btn" type="button">Очистить работу</button></div>
           </div>
           <div id="methodTestFolder" class="folder-screen" hidden style="padding:0 18px 18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestFolder" type="button">← Папка класса</button><span class="folder-context">Дополнительные методики</span></div>
@@ -3762,7 +3761,6 @@
               <div id="methodTestResultActions" class="sociometry-actions-layout"></div>
               <div id="methodTestResultContent"></div>
             </section>
-            <div class="panel-head"><div><h3 id="methodTestFolderTitle">Другие методики</h3><p>Активные и завершённые тестирования, созданные по выбранным анкетам.</p></div><button id="clearMethodTestWork" class="danger-btn" type="button">Очистить работу</button></div>
           </div>
           <section id="methodTestResultsScreen" class="panel folder-screen" hidden style="margin-bottom:18px;padding:18px">
             <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodTestResults" type="button">← Карточка тестирования</button><span class="folder-context">Результаты дополнительной методики</span></div>
@@ -4823,7 +4821,8 @@
       list.hidden=true;detail.hidden=false;
       psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Все тестирования");
       psyspaceSetDetailBackbarHidden("frontTestDetail",true);
-      byId("frontTestDetailTitle").textContent=data.session.title||"Фронтальное тестирование";
+      const selectedClass=psyspaceClasses.find(entry=>Number(entry.id)===Number(classId));
+      byId("frontTestDetailTitle").textContent=(data.session.title||"Фронтальное тестирование")+" · "+(selectedClass?.name||"Класс");
       const status=byId("frontTestDetailStatus");
       status.textContent=isOpen?"● Тестирование в работе":"✓ Тестирование завершено";
       status.className="muted-tag "+(isOpen?"sociometry-status-active":"sociometry-status-complete");
@@ -9128,27 +9127,11 @@ async function openExtraMethodResult(classId,item){
   list.hidden=true;detail.hidden=false;overview.replaceChildren();actions.replaceChildren();wrap.replaceChildren();
   psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Все тестирования");psyspaceSetDetailBackbarHidden("methodTestResultDetail",true);
   const session=Object.assign({},item,d.session||{}),active=session.status==="open";
-  byId("methodTestResultTitle").textContent=session.title||"Тестирование";
+  const selectedClass=psyspaceClasses.find(entry=>Number(entry.id)===Number(classId));
+  byId("methodTestResultTitle").textContent=(session.title||"Тестирование")+" · "+(selectedClass?.name||"Класс");
   byId("methodTestResultStatus").textContent=active?"● Тестирование в работе":"✓ Тестирование завершено";
   byId("methodTestResultStatus").className="muted-tag "+(active?"sociometry-status-active":"sociometry-status-complete");
-  const answered=Number(item.response_count)||0,total=Number(item.students_total)||0,percent=total?Math.min(100,Math.round(answered/total*100)):0;
-  const stats=[
-   ["🟢 Начало",formatSociometryStartDate(item.created_at),"Дата и время запуска тестирования","is-start"],
-   [active?"⏳ Завершение":"🏁 Завершение",active?"Ещё идёт":formatSociometryCompletionDate(item.closed_at),active?"Сбор ответов продолжается":(item.closed_at?"Дата и время закрытия тестирования":"Для старых тестирований дата закрытия не записывалась"),active?"is-pending":"is-end"]
-  ];
-  stats.forEach(x=>{
-   const card=document.createElement("div");card.className="sociometry-overview-card "+x[3];
-   const label=document.createElement("span");label.className="sociometry-overview-label";label.textContent=x[0];
-   const value=document.createElement("strong");value.className="sociometry-overview-value";value.textContent=x[1];
-   const note=document.createElement("small");note.className="sociometry-overview-note";note.textContent=x[2];card.append(label,value,note);overview.append(card);
-  });
-  const progressCard=document.createElement("div");progressCard.className="sociometry-overview-card is-progress";
-  const progressLabel=document.createElement("span");progressLabel.className="sociometry-overview-label";progressLabel.textContent="👥 Участие учащихся";
-  const progressValue=document.createElement("strong");progressValue.className="sociometry-overview-value";progressValue.textContent=answered+" / "+total;
-  const progressNote=document.createElement("small");progressNote.className="sociometry-overview-note";progressNote.textContent=percent+"% класса прошли тестирование";
-  const track=document.createElement("div");track.className="sociometry-overview-track";track.setAttribute("role","progressbar");track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax","100");track.setAttribute("aria-valuenow",String(percent));
-  const fill=document.createElement("div");fill.className="sociometry-overview-fill";fill.style.width=percent+"%";track.append(fill);
-  progressCard.append(progressLabel,progressValue,progressNote,track);overview.append(progressCard);
+  renderSociometrySessionOverview({created_at:session.created_at,closed_at:session.closed_at,response_count:Number(item.response_count)||0,students_total:Number(item.students_total)||0},active,"methodTestResultOverview");
   actions.className="sociometry-actions-layout";
   const groups={};
   const getGroup=(key,titleText,subtitle)=>{
@@ -9172,9 +9155,6 @@ async function openExtraMethodResult(classId,item){
   const canManage=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
   if(!active||canManage||psyspaceCurrentUser?.role==="class_teacher"){
    addAction("insights","Результаты и анализ","Изучение ответов и социальная картина класса","📋","Посмотреть результаты","Ответы учащихся и индивидуальные данные",()=>openExtraMethodResultsScreen(classId,item,d));
-  }
-  if(psyspaceCurrentUser?.role==="admin"&&!item.front_test_parent){
-   addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
   }
   if(active&&canManage&&!item.front_test_parent){
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔢","PIN-коды учеников","Просмотр основных PIN-кодов учащихся",()=>openSociometryPins(classId,Number(item.id),item.title,"method"));
@@ -9207,6 +9187,9 @@ async function openExtraMethodResult(classId,item){
      const latest=psyspaceMethodSessionCache.find(x=>Number(x.id)===Number(item.id));if(latest)await openExtraMethodResult(classId,latest);
     }catch(e){alert("Не удалось завершить тестирование.");}
    },"danger");
+  }
+  if(psyspaceCurrentUser?.role==="admin"&&!item.front_test_parent){
+   addAction("delete","Безвозвратное удаление","Удаление карточки, ответов и всех связанных результатов","🗑","Удалить тестирование безвозвратно","Удалить это тестирование из истории без возможности восстановления",()=>deleteDiagnosticSession("method_test",Number(item.id),item.title,async()=>{await loadExtraMethodResults();}),"danger");
   }
   const intro=document.createElement("p");intro.className="data-status";intro.textContent="Откройте папку результатов, чтобы посмотреть участие класса, сводку ответов и индивидуальные ответы.";wrap.append(intro);
   scrollToPageTop();
