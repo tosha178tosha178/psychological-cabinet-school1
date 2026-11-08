@@ -4626,13 +4626,11 @@
     if (name === "audit") loadAudit("auditPageList");
     if (name === "class-catalog") loadStudents();
     if (name === "diagnostics") {
-      if (psyspaceCurrentUser?.role === "class_teacher") openDiagnosticsClassCatalog();
-      else closeDiagnosticsCatalog();
+      closeDiagnosticsCatalog();
       loadSociometryClasses();
     }
     if (["consultations","development","prevention"].includes(name)) {
-      if (psyspaceCurrentUser?.role === "class_teacher") openWorkClassCatalog(name);
-      else closeWorkClassCatalog(name);
+      closeWorkClassCatalog(name);
       loadWorkClassFolders();
     }
   }
@@ -5091,26 +5089,6 @@
     if (sociometryCreateForm) sociometryCreateForm.hidden = !canManageSociometry;
     const diagnosticsCatalogButton = byId("openDiagnosticsCatalog");
     if (diagnosticsCatalogButton) diagnosticsCatalogButton.hidden = isTeacher;
-    if (isTeacher) {
-      byId("diagnosticsLanding").hidden = true;
-      byId("diagnosticsMethodsDropdown").hidden = true;
-      byId("diagnosticsClassesDropdown").hidden = false;
-      byId("diagnosticsPageIntro").hidden = true;
-      const diagnosticsBack = byId("backFromDiagnosticsClasses")?.parentElement;
-      if (diagnosticsBack) diagnosticsBack.hidden = true;
-      const diagnosticsTitle = byId("diagnosticsClassesDropdown").querySelector(".page-intro h2");
-      if (diagnosticsTitle) diagnosticsTitle.textContent = pageNames.diagnostics;
-      ["consultations","development","prevention"].forEach(section => {
-        byId(section+"Landing").hidden = true;
-        byId(section+"ClassesDropdown").hidden = false;
-        const intro = document.querySelector("#page-"+section+" .page-intro");
-        if (intro) intro.hidden = true;
-        const back = byId("backFrom"+section[0].toUpperCase()+section.slice(1)+"Folders")?.parentElement;
-        if (back) back.hidden = true;
-        const title = byId(section+"ClassesDropdown").querySelector(".page-intro h2");
-        if (title) title.textContent = pageNames[section] || section;
-      });
-    }
     if (clearDiagnosticsWork) clearDiagnosticsWork.hidden = !isAdmin;
     const clearFrontTestWork = byId("clearFrontTestWork");
     if (clearFrontTestWork) clearFrontTestWork.hidden = !isAdmin;
@@ -6509,15 +6487,15 @@
     const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=true;
     root.hidden=false;
     root.open=true;
-    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:psyspaceCurrentUser?.role === "class_teacher" ? "Мой класс" : "Выбрать класс"}]);
+    renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:workSectionTitles[section],page:section},{label:"Выбрать класс"}]);
   }
   function closeWorkClassCatalog(section) {
     savePsyspaceRoute({page:section,view:"main",classId:null});
     const root=byId(section+"ClassesDropdown");
     if (!root) return;
     root.hidden=true;
-    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=psyspaceCurrentUser?.role === "class_teacher";
-    byId(section+"Landing").hidden=psyspaceCurrentUser?.role === "class_teacher";
+    const intro=document.querySelector("#page-"+section+" .page-intro"); if(intro)intro.hidden=false;
+    byId(section+"Landing").hidden=false;
     const select=byId(section+"Class"); if(select)select.value="";
     const folder=byId(section+"Folder"); if(folder)folder.hidden=true;
     const summary=root.querySelector(":scope > summary"); if(summary)summary.hidden=false;
@@ -6551,7 +6529,6 @@
   function openDiagnosticsCatalog() {
     collapseFrontMethodSetup();
     byId("frontTestCreateScreen").hidden=true;
-    if (psyspaceCurrentUser?.role === "class_teacher") { openDiagnosticsClassCatalog(); return; }
     savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     byId("diagnosticsLanding").hidden=true;
     byId("diagnosticsMethodsDropdown").hidden=false;
@@ -6576,8 +6553,8 @@
     byId("sociometryClass").value="";
     byId("sociometryFolder").hidden=true;
     byId("sociometryResults").hidden=true;
-    byId("diagnosticsLanding").hidden=psyspaceCurrentUser?.role === "class_teacher";
-    byId("diagnosticsPageIntro").hidden=psyspaceCurrentUser?.role === "class_teacher";
+    byId("diagnosticsLanding").hidden=false;
+    byId("diagnosticsPageIntro").hidden=false;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
   function openDiagnosticsClassCatalog() {
