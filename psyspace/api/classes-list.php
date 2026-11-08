@@ -6,6 +6,8 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    // Release the PHP session lock before database work so parallel search requests do not queue.
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     psyspace_require_permission($pdo, $user, 'classes.view');
     if (psyspace_is_admin($user) || ($user['role'] ?? '') === 'psychologist') {
         $stmt = $pdo->query('SELECT id, name, academic_year FROM classes WHERE is_active = 1 ORDER BY CAST(name AS UNSIGNED), name');
