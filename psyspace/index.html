@@ -4295,7 +4295,10 @@
       console.error("PsySpace global search failed:",error);
       if(runId===psyspaceGlobalSearchRunId){
         wrap.replaceChildren();
-        showGlobalSearchMessage(wrap,"Не удалось выполнить поиск. Обновите страницу и попробуйте ещё раз.");
+        const endpoint=error?.apiEndpoint?("API "+error.apiEndpoint+" · "):"";
+        const status=error?.status?("HTTP "+error.status+" · "):"";
+        const reason=String(error?.message||"unknown_error").slice(0,120);
+        showGlobalSearchMessage(wrap,"Поиск остановлен: "+endpoint+status+reason+".");
         positionGlobalSearchResults();
       }
     }finally{
@@ -4317,10 +4320,18 @@
       credentials:"same-origin", cache:"no-store", headers
     }, options));
     let data = {};
-    try { data = await response.json(); } catch (e) {}
+    try {
+      data = await response.json();
+    } catch (parseError) {
+      const error = new Error("invalid_json_response");
+      error.status = response.status;
+      error.apiEndpoint = String(url).split("?")[0];
+      throw error;
+    }
     if (!response.ok || !data.ok) {
       const error = new Error(data.error || "request_failed");
       error.status = response.status;
+      error.apiEndpoint = String(url).split("?")[0];
       throw error;
     }
     return data;
