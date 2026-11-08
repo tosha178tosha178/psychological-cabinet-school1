@@ -1096,13 +1096,15 @@
     .sociometry-result-individual-summary{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 15px;cursor:pointer;list-style:none;user-select:none}
     .sociometry-result-individual-summary::-webkit-details-marker{display:none}
     .sociometry-result-individual-summary::marker{content:""}
-    .sociometry-result-student-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid #d7eadc;border-radius:13px;background:linear-gradient(145deg,#eaf6ed,#dcefe1);color:#34764b;font-size:17px}
+    .sociometry-result-student-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border:1px solid #d7eadc;border-radius:14px;background:linear-gradient(145deg,#eaf6ed,#dcefe1);color:#34764b;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:25px;line-height:1;box-shadow:0 3px 9px rgba(45,105,63,.09)}
+    .sociometry-result-student-icon.is-boy{border-color:#cbdff3;background:linear-gradient(145deg,#f0f7ff,#dfedfc)}
+    .sociometry-result-student-icon.is-girl{border-color:#f0d4df;background:linear-gradient(145deg,#fff4f8,#fce5ee)}
     .sociometry-result-student-copy{display:grid;gap:3px;min-width:0;flex:1}
     .sociometry-result-student-copy strong{color:#294936;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
     .sociometry-result-student-copy small{color:#829087;font-size:10px;line-height:1.35}
     .sociometry-result-student-count{flex:0 0 auto;padding:5px 9px;border:1px solid #dcebe0;border-radius:20px;background:#f1f8f3;color:#39734d;font-size:10px;font-weight:750;white-space:nowrap}
-    .sociometry-result-individual-chevron{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:9px;background:#f0f6f1;color:#4c7d5b;font-size:16px;transition:transform .18s,background .18s}
-    .sociometry-result-individual-card[open] .sociometry-result-individual-chevron{transform:rotate(180deg);background:#e4f2e7}
+    .sociometry-result-individual-chevron{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #d7e8db;border-radius:12px;background:linear-gradient(145deg,#f5faf6,#e7f2e9);color:#34764b;font-size:24px;font-weight:800;line-height:1;box-shadow:0 3px 9px rgba(45,105,63,.08);transition:transform .22s ease,background .22s,border-color .22s,box-shadow .22s}
+    .sociometry-result-individual-card[open] .sociometry-result-individual-chevron{transform:rotate(180deg);background:linear-gradient(145deg,#e5f4e9,#d7eddd);border-color:#b8d9c1;box-shadow:inset 0 1px 3px rgba(45,105,63,.08)}
     .sociometry-result-individual-body{display:grid;gap:9px;padding:0 14px 14px}
     .sociometry-result-individual-question{padding:12px 13px;border:1px solid #e7eee8;border-radius:12px;background:#f8fbf8}
     .sociometry-result-individual-question-head{display:flex;align-items:flex-start;gap:9px;margin-bottom:9px}
@@ -7537,15 +7539,19 @@ function setDiagnosticsMethodFolderView(opened) {
                 birthday_positive:{icon:"🎂",tone:"positive"},
                 birthday_negative:{icon:"💔",tone:"negative"}
               };
+              const rosterByStudentId=new Map(roster.map(student=>[Number(student.id),student]));
               responses.forEach((response,index)=>{
                 const answers=response.answers||{};
+                const student=rosterByStudentId.get(Number(response.student_id));
+                const genderRaw=String(student?.gender||response.gender||"").trim().toUpperCase().replace(/Ё/g,"Е");
+                const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(genderRaw)||genderRaw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(genderRaw)||genderRaw.startsWith("МУЖ"))?"boy":"unknown";
                 const selectedCount=Object.keys(labels).reduce((sum,key)=>{
                   const choices=Array.isArray(answers[key])?answers[key]:[];
                   return sum+choices.length;
                 },0);
                 const card=document.createElement("details");card.className="sociometry-result-individual-card";
                 const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
-                const icon=document.createElement("span");icon.className="sociometry-result-student-icon";icon.textContent="♙";icon.setAttribute("aria-hidden","true");
+                const icon=document.createElement("span");icon.className="sociometry-result-student-icon"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");icon.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"👤";icon.setAttribute("aria-hidden","true");
                 const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
                 const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
                 const hint=document.createElement("small");hint.textContent="Индивидуальные ответы · нажмите, чтобы раскрыть";
