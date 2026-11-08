@@ -705,17 +705,18 @@
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-modal-content,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:grid;place-items:center;flex:1 1 auto;min-height:0;width:100%;height:100%;padding:18px;overflow:hidden}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:block;width:min(94vw,1400px);height:min(88dvh,900px);min-width:0;min-height:0;overflow:auto;border:1px solid #d8e8dc;border-radius:20px;background:radial-gradient(circle at 50% 45%,#ffffff 0,#f5faf6 66%,#eaf3ec 100%);box-shadow:0 14px 42px rgba(27,73,44,.12);touch-action:none;overscroll-behavior:contain}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:flex;align-items:center;justify-content:center;width:min(94vw,1400px);height:min(88dvh,900px);min-width:0;min-height:0;overflow:auto;border:1px solid #d8e8dc;border-radius:20px;background:radial-gradient(circle at 50% 45%,#ffffff 0,#f5faf6 66%,#eaf3ec 100%);box-shadow:0 14px 42px rgba(27,73,44,.12);touch-action:none;overscroll-behavior:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll svg,
-    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;width:100%;height:100%;min-width:0!important;max-width:none;max-height:none;margin:0;object-fit:contain}
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;flex:0 0 auto;width:55%;height:auto;min-width:0!important;max-width:none;max-height:none;margin:auto;object-fit:contain}
     .socio-sociogram-overlay.is-desktop-map .socio-sociogram-orientation-hint,
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
-    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{left:min(390px,88vw);transform:translateX(-100%);border-radius:0 12px 12px 0;box-shadow:none}
+    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{display:none!important}
+    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-drawer{padding-top:14px}
+    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-head{padding-top:2px}
     @media(max-width:600px){
       .socio-sociogram-floating-close{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:38px;padding:8px 11px;font-size:12px}
       .socio-sociogram-description-toggle{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-height:40px;padding:8px 10px;font-size:11px}
       .socio-sociogram-description-drawer{width:min(340px,88vw);padding:60px 12px 12px}
-      .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{left:min(340px,88vw)}
     }
     @media(prefers-reduced-motion:reduce){.socio-sociogram-description-drawer{transition:none}}
     @media(max-width:1024px) and (orientation:portrait){
@@ -8544,6 +8545,7 @@ function setDiagnosticsMethodFolderView(opened) {
         sociogramZoom=clampSociogramZoom(nextZoom);
         svg.style.width=(sociogramZoom*100)+"%";
         svg.style.height="auto";
+        svg.style.margin="auto";
         requestAnimationFrame(()=>{
           const newWidth=Math.max(1,sociogramScroll.scrollWidth),newHeight=Math.max(1,sociogramScroll.scrollHeight);
           sociogramScroll.scrollLeft=relativeX*newWidth-focalX;
@@ -8627,14 +8629,14 @@ function setDiagnosticsMethodFolderView(opened) {
         sociogramModal.hidden=false;
         document.body.style.overflow="hidden";
         setDescriptionOpen(false);
-        sociogramZoom=1;
-        svg.style.width="100%";svg.style.height="100%";
+        // Начинаем с минимального масштаба; SVG центрируется в рамке и сохраняет пропорции.
+        sociogramZoom=.55;
+        svg.style.width="55%";svg.style.height="auto";
         sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
         syncSociogramOrientation();
         requestAnimationFrame(()=>{
-          // Сохраняем исходное центрированное вписывание графа в рамку при каждом открытии.
           sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
-          svg.style.width="100%";svg.style.height="100%";
+          svg.style.width="55%";svg.style.height="auto";
           updateLegendScrollIndicator();
         });
         document.addEventListener("keydown",sociogramEscapeHandler);
