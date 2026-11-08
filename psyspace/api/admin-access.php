@@ -17,12 +17,14 @@ try {
 
     if ($method === 'GET') {
         $users = $pdo->query('SELECT id, login, full_name, role, is_active FROM users ORDER BY full_name, id')->fetchAll();
+        $roles = $pdo->query('SELECT role_code AS code, role_name AS name FROM user_roles ORDER BY role_name')->fetchAll();
         $classes = $pdo->query('SELECT id, name, academic_year, is_active FROM classes ORDER BY name')->fetchAll();
         $permissions = $pdo->query('SELECT user_id, permission_code FROM user_permissions ORDER BY user_id, permission_code')->fetchAll();
         $classAccess = $pdo->query('SELECT user_id, class_id FROM user_class_access ORDER BY user_id, class_id')->fetchAll();
         psyspace_json([
             'ok' => true,
             'users' => $users,
+            'roles' => $roles,
             'classes' => $classes,
             'permission_codes' => psyspace_permission_codes(),
             'permissions' => $permissions,
@@ -90,16 +92,6 @@ try {
         $cleanClasses[] = (int)$value;
     }
     $cleanClasses = array_values(array_unique($cleanClasses));
-
-    if ($target['role'] === 'class_teacher') {
-        $requiredTeacherPermissions = ['classes.view', 'students.view', 'diagnostics.view'];
-        sort($requiredTeacherPermissions);
-        $actualTeacherPermissions = $cleanPermissions;
-        sort($actualTeacherPermissions);
-        if ($actualTeacherPermissions !== $requiredTeacherPermissions || count($cleanClasses) !== 1) {
-            psyspace_json(['ok' => false, 'error' => 'class_teacher_access_fixed'], 400);
-        }
-    }
 
     if ($cleanClasses) {
         $marks = implode(',', array_fill(0, count($cleanClasses), '?'));
