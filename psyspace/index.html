@@ -661,6 +661,9 @@
     .socio-sociogram-overlay.is-portrait-warning{padding:18px}
     .socio-sociogram-overlay.is-portrait-warning .socio-sociogram-orientation-warning{display:block}
     .socio-sociogram-overlay.is-portrait-warning .socio-sociogram-dialog{display:none}
+    .socio-sociogram-overlay.is-desktop-map{padding:0;background:#f4f8f5;backdrop-filter:none}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-modal-content{padding:14px}
     .socio-sociogram-overlay.is-landscape-map{padding:0;background:#f4f8f5;backdrop-filter:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-dialog{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-legend-scroll,
@@ -8520,7 +8523,7 @@ function setDiagnosticsMethodFolderView(opened) {
         document.removeEventListener("keydown",sociogramEscapeHandler);
         window.removeEventListener("resize",syncSociogramOrientation);
         window.removeEventListener("orientationchange",syncSociogramOrientation);
-        sociogramModal.classList.remove("is-landscape-map","is-portrait-warning");
+        sociogramModal.classList.remove("is-landscape-map","is-portrait-warning","is-desktop-map");
         sociogramOpenButton.focus();
       };
       const sociogramEscapeHandler=event=>{
@@ -8528,12 +8531,15 @@ function setDiagnosticsMethodFolderView(opened) {
       };
       const syncSociogramOrientation=()=>{
         const isOpen=!sociogramModal.hidden;
-        const mobilePortrait=window.matchMedia("(max-width: 1024px) and (orientation: portrait)").matches;
-        const mobileLandscape=window.matchMedia("(max-width: 1024px) and (orientation: landscape)").matches;
+        const isMobile=window.matchMedia("(max-width: 1024px)").matches;
+        const mobilePortrait=isMobile&&window.matchMedia("(orientation: portrait)").matches;
+        const mobileLandscape=isMobile&&window.matchMedia("(orientation: landscape)").matches;
+        const desktop=!isMobile;
         sociogramModal.classList.toggle("is-portrait-warning",isOpen&&mobilePortrait);
         sociogramModal.classList.toggle("is-landscape-map",isOpen&&mobileLandscape);
+        sociogramModal.classList.toggle("is-desktop-map",isOpen&&desktop);
         if(isOpen&&mobilePortrait&&document.activeElement!==warningClose)warningClose.focus({preventScroll:true});
-        else if(isOpen&&mobileLandscape&&document.activeElement!==sociogramClose)sociogramClose.focus({preventScroll:true});
+        else if(isOpen&&(mobileLandscape||desktop)&&document.activeElement!==sociogramClose)sociogramClose.focus({preventScroll:true});
       };
       const openSociogram=()=>{
         previousBodyOverflow=document.body.style.overflow;
