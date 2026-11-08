@@ -671,6 +671,36 @@
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:auto;border:0;border-radius:0;touch-action:none}
     .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{width:100%;height:auto!important;min-width:0;max-height:none}
+    /* Полноэкранная карта: без верхней шапки, с плавающими управляющими кнопками. */
+    .socio-sociogram-floating-close{position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-height:42px;padding:10px 15px;border:1px solid #cfe1d3;border-radius:12px;background:rgba(255,255,255,.96);color:#214b34;font-size:13px;font-weight:800;box-shadow:0 5px 20px #183d2820}
+    .socio-sociogram-description-toggle{position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));min-height:44px;padding:10px 15px;border:1px solid #b9d9c2;border-radius:12px;background:linear-gradient(135deg,#fff,#edf7ef);color:#20563a;font-size:13px;font-weight:850;box-shadow:0 5px 22px #183d2826}
+    .socio-sociogram-description-toggle:hover{background:#e2f2e6}
+    .socio-sociogram-description-drawer{position:absolute;z-index:7;top:0;bottom:0;left:0;width:min(390px,88vw);padding:72px 15px 18px;background:rgba(255,255,255,.98);border-right:1px solid #d8e8dc;box-shadow:16px 0 42px #183d2825;transform:translateX(-105%);transition:transform .22s ease;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-drawer{transform:translateX(0)}
+    .socio-sociogram-description-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #e1ece4}
+    .socio-sociogram-description-heading{font-size:16px;font-weight:850;color:#214b34}
+    .socio-sociogram-description-close{flex:0 0 auto;border:0;border-radius:9px;padding:8px 10px;background:#edf5ef;color:#315b40;font-size:11px;font-weight:750}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-scroll{flex:1 1 auto;width:100%;max-height:none!important;min-height:0;padding:0 12px 0 0;overflow-y:auto}
+    .socio-sociogram-description-drawer .socio-sociogram-legends{gap:13px}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-row{gap:8px 12px}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-title{font-size:12px;font-weight:800;color:#365844}
+    .socio-sociogram-description-drawer .socio-sociogram-legend-item{font-size:12px;line-height:1.45}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-modal-content,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-modal-content{display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll{display:flex;align-items:center;justify-content:center;flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:hidden;border:0;border-radius:0;touch-action:none}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-scroll svg,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-scroll svg{display:block;width:100%;height:100%!important;min-width:0!important;max-width:100%;max-height:100%;margin:auto;object-fit:contain}
+    .socio-sociogram-overlay.is-desktop-map .socio-sociogram-orientation-hint,
+    .socio-sociogram-overlay.is-landscape-map .socio-sociogram-orientation-hint{display:none!important}
+    .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{left:min(390px,88vw);transform:translateX(-100%);border-radius:0 12px 12px 0;box-shadow:none}
+    @media(max-width:600px){
+      .socio-sociogram-floating-close{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:38px;padding:8px 11px;font-size:12px}
+      .socio-sociogram-description-toggle{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-height:40px;padding:8px 10px;font-size:11px}
+      .socio-sociogram-description-drawer{width:min(340px,88vw);padding:60px 12px 12px}
+      .socio-sociogram-overlay.is-description-open .socio-sociogram-description-toggle{left:min(340px,88vw)}
+    }
+    @media(prefers-reduced-motion:reduce){.socio-sociogram-description-drawer{transition:none}}
     @media(max-width:1024px) and (orientation:portrait){
       .socio-sociogram-overlay.is-portrait-warning{align-items:center;justify-content:center}
       .socio-sociogram-orientation-warning{max-width:390px}
@@ -8438,21 +8468,44 @@ function setDiagnosticsMethodFolderView(opened) {
       sociogramModal.setAttribute("aria-label","Интерактивная социограмма класса");
       const sociogramDialog=document.createElement("section");
       sociogramDialog.className="socio-sociogram-dialog";
-      const sociogramHead=document.createElement("div");
-      sociogramHead.className="socio-sociogram-dialog-head";
-      const sociogramTitle=document.createElement("h2");
-      sociogramTitle.textContent="Интерактивная социограмма класса";
       const sociogramClose=document.createElement("button");
       sociogramClose.type="button";
-      sociogramClose.className="socio-sociogram-close";
+      sociogramClose.className="socio-sociogram-close socio-sociogram-floating-close";
       sociogramClose.textContent="Закрыть ✕";
-      sociogramHead.append(sociogramTitle,sociogramClose);
+      sociogramClose.setAttribute("aria-label","Закрыть интерактивную социограмму");
+      const descriptionToggle=document.createElement("button");
+      descriptionToggle.type="button";
+      descriptionToggle.className="socio-sociogram-description-toggle";
+      descriptionToggle.textContent="☰ Описание значений";
+      descriptionToggle.setAttribute("aria-expanded","false");
+      const descriptionDrawer=document.createElement("aside");
+      descriptionDrawer.className="socio-sociogram-description-drawer";
+      descriptionDrawer.setAttribute("aria-label","Описание значений социограммы");
+      const descriptionHeading=document.createElement("div");
+      descriptionHeading.className="socio-sociogram-description-heading";
+      descriptionHeading.textContent="Как читать социограмму";
+      const descriptionClose=document.createElement("button");
+      descriptionClose.type="button";
+      descriptionClose.className="socio-sociogram-description-close";
+      descriptionClose.textContent="Закрыть ✕";
+      descriptionClose.setAttribute("aria-label","Закрыть описание");
+      const descriptionHead=document.createElement("div");
+      descriptionHead.className="socio-sociogram-description-head";
+      descriptionHead.append(descriptionHeading,descriptionClose);
+      descriptionDrawer.append(descriptionHead,legendScroll);
+      const setDescriptionOpen=open=>{
+        sociogramModal.classList.toggle("is-description-open",open);
+        descriptionToggle.setAttribute("aria-expanded",String(open));
+        descriptionToggle.textContent=open?"☰ Скрыть описание":"☰ Описание значений";
+      };
+      descriptionToggle.addEventListener("click",()=>setDescriptionOpen(!sociogramModal.classList.contains("is-description-open")));
+      descriptionClose.addEventListener("click",()=>setDescriptionOpen(false));
       const sociogramModalContent=document.createElement("div");
       sociogramModalContent.className="socio-analysis socio-sociogram-modal-content";
       const orientationHint=document.createElement("p");
       orientationHint.className="socio-sociogram-orientation-hint";
       orientationHint.textContent="Для просмотра всей схемы разверните телефон горизонтально. В альбомной ориентации карта откроется на весь экран.";
-      sociogramModalContent.append(legendScroll,sociogramScroll,orientationHint);
+      sociogramModalContent.append(sociogramScroll,orientationHint);
       let sociogramZoom=1;
       const clampSociogramZoom=value=>Math.max(.55,Math.min(4,Number(value)||1));
       const zoomAt=(nextZoom,clientX,clientY)=>{
@@ -8512,8 +8565,8 @@ function setDiagnosticsMethodFolderView(opened) {
       const stopMousePan=()=>{mousePanning=false;};
       sociogramScroll.addEventListener("pointerup",stopMousePan);
       sociogramScroll.addEventListener("pointercancel",stopMousePan);
-      sociogramDialog.append(sociogramHead,sociogramModalContent);
-      sociogramModal.append(sociogramWarning,sociogramDialog);
+      sociogramDialog.append(sociogramModalContent);
+      sociogramModal.append(sociogramWarning,sociogramDialog,sociogramClose,descriptionToggle,descriptionDrawer);
 
       let previousBodyOverflow="";
       const closeSociogram=()=>{
@@ -8523,7 +8576,8 @@ function setDiagnosticsMethodFolderView(opened) {
         document.removeEventListener("keydown",sociogramEscapeHandler);
         window.removeEventListener("resize",syncSociogramOrientation);
         window.removeEventListener("orientationchange",syncSociogramOrientation);
-        sociogramModal.classList.remove("is-landscape-map","is-portrait-warning","is-desktop-map");
+        sociogramModal.classList.remove("is-landscape-map","is-portrait-warning","is-desktop-map","is-description-open");
+        descriptionToggle.setAttribute("aria-expanded","false");
         sociogramOpenButton.focus();
       };
       const sociogramEscapeHandler=event=>{
@@ -8539,14 +8593,19 @@ function setDiagnosticsMethodFolderView(opened) {
         sociogramModal.classList.toggle("is-landscape-map",isOpen&&mobileLandscape);
         sociogramModal.classList.toggle("is-desktop-map",isOpen&&desktop);
         if(isOpen&&mobilePortrait&&document.activeElement!==warningClose)warningClose.focus({preventScroll:true});
-        else if(isOpen&&(mobileLandscape||desktop)&&document.activeElement!==sociogramClose)sociogramClose.focus({preventScroll:true});
+        else if(isOpen&&(mobileLandscape||desktop)&&document.activeElement!==sociogramClose&&document.activeElement!==descriptionToggle)sociogramClose.focus({preventScroll:true});
       };
       const openSociogram=()=>{
         previousBodyOverflow=document.body.style.overflow;
         document.body.append(sociogramModal);
         sociogramModal.hidden=false;
         document.body.style.overflow="hidden";
+        setDescriptionOpen(false);
+        sociogramZoom=1;
+        svg.style.removeProperty("width");svg.style.removeProperty("height");
+        sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;
         syncSociogramOrientation();
+        requestAnimationFrame(()=>{sociogramScroll.scrollLeft=0;sociogramScroll.scrollTop=0;});
         document.addEventListener("keydown",sociogramEscapeHandler);
         window.addEventListener("resize",syncSociogramOrientation);
         window.addEventListener("orientationchange",syncSociogramOrientation);
