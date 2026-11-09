@@ -44,10 +44,13 @@ try {
     if (!$studentId || $studentId < 1 || !in_array($status, ['new', 'in_progress', 'completed', 'archived'], true) || psyspace_text_length($requestType) > 150 || ($requestDescription !== null && psyspace_text_length($requestDescription) > 10000)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
+    if (array_key_exists('request_type', $input) && !is_string($input['request_type'])) psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+    if (array_key_exists('request_description', $input) && !is_string($input['request_description'])) psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     if ($profileProvided) {
         $profileKeys = ['peer_relations', 'group_position', 'communication', 'emotional_state', 'behavior', 'motivation', 'adaptation'];
+        $allowedProfileKeys = array_merge($profileKeys, ['resources', 'notes']);
         $allowedValues = ['good', 'some_difficulties', 'significant_difficulties', 'unknown'];
-        if (!is_array($profile) || array_diff($profileKeys, array_keys($profile))) psyspace_json(['ok' => false, 'error' => 'invalid_profile'], 400);
+        if (!is_array($profile) || array_diff($profileKeys, array_keys($profile)) || array_diff(array_keys($profile), $allowedProfileKeys)) psyspace_json(['ok' => false, 'error' => 'invalid_profile'], 400);
         foreach ($profileKeys as $key) {
             if (!is_string($profile[$key]) || !in_array($profile[$key], $allowedValues, true)) psyspace_json(['ok' => false, 'error' => 'invalid_profile'], 400);
         }
