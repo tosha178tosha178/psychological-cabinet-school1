@@ -7677,7 +7677,6 @@ function setDiagnosticsMethodFolderView(opened) {
           }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
         });
       }
-      addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copySociometryLink(classId,Number(item.id)));
       addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
         if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
         try{await apiRequest("api/sociometry-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id)})});await loadSociometryFolder();setDiagnosticsMethodFolderView(true);}
@@ -10378,7 +10377,6 @@ async function openExtraMethodResult(classId,item){
      });
     }
    }
-   addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🔗","Перевыпустить ссылку","Создать и скопировать новую ссылку",()=>copyMethodTestLink(classId,Number(item.id)));
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
     if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
     try{
