@@ -43,7 +43,7 @@ try{
   // Создаём её только если в категории ещё нет ни одной папки, не меняя существующую структуру.
   $ensureFolder=$pdo->prepare('SELECT id FROM method_catalog_folders WHERE group_key=:group_key LIMIT 1');
   $createRoot=$pdo->prepare('INSERT INTO method_catalog_folders(parent_id,group_key,title,created_by) VALUES(NULL,:group_key,:title,:uid)');
-  foreach(['author'=>'Авторские методики','standardized'=>'Стандартизированные методики'] as $groupKey=>$groupTitle){
+  foreach(['author'=>'Авторские методики'] as $groupKey=>$groupTitle){
    $ensureFolder->execute(['group_key'=>$groupKey]);
    if(!$ensureFolder->fetchColumn())$createRoot->execute(['group_key'=>$groupKey,'title'=>$groupTitle,'uid'=>(int)$user['id']]);
   }
