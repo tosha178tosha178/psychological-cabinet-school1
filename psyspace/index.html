@@ -395,6 +395,13 @@
     .form-field label{font-size:11px;color:var(--muted);font-weight:700}
     .form-field input,.form-field select,.form-field textarea,.admin-select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
     .form-field textarea{min-height:86px;resize:vertical}
+    .support-assessment-intro{margin:18px 0 12px;padding:13px 15px;background:#f3f8f4;border:1px solid #e0ebe2;border-radius:11px}
+    .support-assessment-intro strong{display:block;color:#286b49;font-size:13px;margin-bottom:4px}
+    .support-assessment-intro p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+    .support-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+    .support-form-actions .primary-btn,.support-form-actions .secondary-btn{min-height:40px}
+    .support-add-toolbar{display:flex;justify-content:flex-end;margin:0 0 15px}
+    .support-profile-note{margin-top:4px;color:var(--muted);font-size:11px;line-height:1.5}
     .secondary-btn{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#fff;color:var(--ink);font-size:11px;font-weight:650}
     .danger-btn{border:1px solid #f0d7d3;border-radius:9px;padding:9px 12px;background:#fff7f6;color:#a33e36;font-size:11px;font-weight:650}
     .student-overlay{position:fixed;inset:0;background:#102b2480;z-index:100;display:grid;place-items:center;padding:18px;overflow:auto}
@@ -3907,7 +3914,36 @@
       <section class="page-view" id="page-student-support">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
         <div class="page-intro"><h2>Индивидуальное сопровождение</h2><p>Выберите класс, чтобы посмотреть учащихся, находящихся на индивидуальном сопровождении. Отображаются только классы, к которым у вас есть доступ.</p></div>
+        <div class="support-add-toolbar"><button class="primary-btn" id="addStudentSupportButton" type="button" hidden>＋ Добавить ученика</button></div>
         <div class="classes-grid" id="studentSupportClassFolders"><div class="data-status">Загружаем классы…</div></div>
+      </section>
+      <section class="page-view" id="page-student-support-add">
+        <div class="folder-backbar"><button class="secondary-btn" type="button" id="backFromStudentSupportAdd">← Индивидуальное сопровождение</button></div>
+        <div class="page-intro"><h2>Добавить ученика на сопровождение</h2><p>Выберите класс и учащегося, зафиксируйте запрос, первичную оценку наблюдаемых особенностей и плановый период сопровождения.</p></div>
+        <form id="studentSupportAddForm" class="admin-panel">
+          <div class="form-grid">
+            <div class="form-field"><label for="studentSupportAddClass">Класс</label><select id="studentSupportAddClass" required><option value="">Загружаем доступные классы…</option></select></div>
+            <div class="form-field"><label for="studentSupportAddStudent">Ученик</label><select id="studentSupportAddStudent" required disabled><option value="">Сначала выберите класс</option></select></div>
+            <div class="form-field"><label for="studentSupportAddStart">Дата начала сопровождения</label><input id="studentSupportAddStart" type="date" required></div>
+            <div class="form-field"><label for="studentSupportAddEnd">Плановая дата окончания</label><input id="studentSupportAddEnd" type="date" required></div>
+          </div>
+          <div class="form-field"><label for="studentSupportAddRequestType">Кратко: с чем связан запрос</label><input id="studentSupportAddRequestType" maxlength="150" placeholder="Например: трудности общения со сверстниками" required></div>
+          <div class="form-field"><label for="studentSupportAddRequestDescription">Содержание запроса и повод для сопровождения</label><textarea id="studentSupportAddRequestDescription" maxlength="10000" rows="4" placeholder="Опишите, кто обратился, что вызывает беспокойство и в чём нужна помощь…" required></textarea></div>
+          <div class="support-assessment-intro"><strong>Первичный психологический портрет</strong><p>Отметьте предварительную оценку по наблюдениям и имеющейся информации. Это рабочая ориентировка, а не диагноз; для каждого пункта можно выбрать «Пока недостаточно данных».</p></div>
+          <div class="form-grid support-assessment-grid">
+            <div class="form-field"><label for="supportProfilePeers">Отношения с другими учениками</label><select id="supportProfilePeers" required><option value="unknown">Пока недостаточно данных</option><option value="good">В целом благополучные</option><option value="some_difficulties">Есть отдельные трудности</option><option value="significant_difficulties">Выраженные трудности / конфликты</option></select></div>
+            <div class="form-field"><label for="supportProfilePosition">Положение и включённость в коллектив</label><select id="supportProfilePosition" required><option value="unknown">Пока недостаточно данных</option><option value="good">Включён в коллектив</option><option value="some_difficulties">Включён частично / есть сложности</option><option value="significant_difficulties">Изолирован / устойчиво отвергаем</option></select></div>
+            <div class="form-field"><label for="supportProfileCommunication">Общение и контакт со взрослыми</label><select id="supportProfileCommunication" required><option value="unknown">Пока недостаточно данных</option><option value="good">Контакт устанавливает свободно</option><option value="some_difficulties">Нуждается в поддержке</option><option value="significant_difficulties">Контакт устанавливается с трудом</option></select></div>
+            <div class="form-field"><label for="supportProfileEmotion">Эмоциональное состояние</label><select id="supportProfileEmotion" required><option value="unknown">Пока недостаточно данных</option><option value="good">В целом устойчивое</option><option value="some_difficulties">Периодическая тревожность / напряжение</option><option value="significant_difficulties">Частое выраженное напряжение / сниженный фон</option></select></div>
+            <div class="form-field"><label for="supportProfileBehavior">Поведение и саморегуляция</label><select id="supportProfileBehavior" required><option value="unknown">Пока недостаточно данных</option><option value="good">В основном справляется самостоятельно</option><option value="some_difficulties">Иногда требуется помощь</option><option value="significant_difficulties">Часто требуется поддержка взрослого</option></select></div>
+            <div class="form-field"><label for="supportProfileMotivation">Учебная мотивация и вовлечённость</label><select id="supportProfileMotivation" required><option value="unknown">Пока недостаточно данных</option><option value="good">Устойчивая вовлечённость</option><option value="some_difficulties">Неравномерная / ситуативная</option><option value="significant_difficulties">Выраженное снижение интереса</option></select></div>
+            <div class="form-field"><label for="supportProfileAdaptation">Адаптация к школьной среде</label><select id="supportProfileAdaptation" required><option value="unknown">Пока недостаточно данных</option><option value="good">Адаптация проходит благополучно</option><option value="some_difficulties">Есть отдельные сложности</option><option value="significant_difficulties">Выраженные трудности адаптации</option></select></div>
+          </div>
+          <div class="form-field"><label for="supportProfileResources">Сильные стороны, интересы и ресурсы ученика</label><textarea id="supportProfileResources" maxlength="3000" rows="3" placeholder="Что помогает ученику, на что можно опереться в работе…"></textarea></div>
+          <div class="form-field"><label for="supportProfileNotes">Дополнительные наблюдения психолога</label><textarea id="supportProfileNotes" maxlength="5000" rows="3" placeholder="Важные детали первичной беседы или наблюдения…"></textarea></div>
+          <div class="support-form-actions"><button class="primary-btn" type="submit">Сохранить и начать сопровождение</button><button class="secondary-btn" id="cancelStudentSupportAdd" type="button">Отмена</button></div>
+          <div class="support-profile-note">Плановая дата окончания — ориентир для психолога. Сопровождение не закрывается автоматически: его завершает специалист после оценки результата.</div>
+        </form>
       </section>
       <section class="page-view" id="page-student-support-class">
         <div class="folder-backbar"><button class="secondary-btn" type="button" id="backFromStudentSupportClass">← Назад</button></div>
@@ -4411,7 +4447,7 @@
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
     "class-list":"Выбрать класс", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
-    "student-support":"Индивидуальное сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
+    "student-support":"Индивидуальное сопровождение", "student-support-add":"Добавление на сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
     diagnostics:"Психодиагностика", consultations:"Консультирование",
     development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
@@ -4478,7 +4514,7 @@
 
   const byId = id => document.getElementById(id);
 
-  const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-class":"student-support","student-archive":"class-workspace"};
+  const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-add":"student-support","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
   let psyspaceRouteKey="psyspace_route";
   function savePsyspaceRoute(patch={}){
@@ -4497,6 +4533,7 @@
     const route=readPsyspaceRoute();
     if(!route||!pageNames[route.page])return;
     const allowed=route.page;
+    if(allowed==="student-support-add"){showPage("student-support");return;}
     if(["class-workspace","class-catalog","student-cards","student-archive","student-support-class"].includes(allowed)){
       showPage("students");
       await loadClasses();
@@ -5009,9 +5046,10 @@
     if (!hasSidebarMenuPage(name)) { showPage("home"); return; }
     if (name === "audit" && !hasPermission("audit.view")) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
-    if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
+    if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-add","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
-    if (["student-support","student-support-class"].includes(name) && !hasPermission("support.view")) return;
+    if (["student-support","student-support-add","student-support-class"].includes(name) && !hasPermission("support.view")) return;
+    if (name === "student-support-add" && !hasPermission("support.manage")) return;
     if (name === "student-archive" && !hasPermission("students.archive")) return;
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
@@ -6155,8 +6193,91 @@
     }
   }
 
+  function localDateInputValue(){
+    const now=new Date();
+    return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  }
+  async function openStudentSupportAddScreen(){
+    if(!hasPermission("support.manage"))return;
+    showPage("student-support-add");
+    const classSelect=byId("studentSupportAddClass"),studentSelect=byId("studentSupportAddStudent");
+    classSelect.replaceChildren(new Option("Загружаем классы…",""));
+    studentSelect.replaceChildren(new Option("Сначала выберите класс",""));
+    studentSelect.disabled=true;
+    byId("studentSupportAddForm").reset();
+    byId("studentSupportAddStart").value=localDateInputValue();
+    try{
+      const data=await apiRequest("api/classes-list.php");
+      const classes=data.classes||[];
+      classSelect.replaceChildren(new Option("Выберите класс",""));
+      classes.forEach(item=>classSelect.add(new Option(item.name,String(item.id))));
+      if(!classes.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
+    }catch(error){
+      classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
+      alert("Не удалось загрузить доступные классы. Проверьте права доступа.");
+    }
+  }
+  async function loadStudentSupportAddStudents(){
+    const classId=byId("studentSupportAddClass").value,studentSelect=byId("studentSupportAddStudent");
+    studentSelect.disabled=true;
+    studentSelect.replaceChildren(new Option(classId?"Загружаем учеников…":"Сначала выберите класс",""));
+    if(!classId)return;
+    try{
+      const data=await apiRequest("api/students-list.php?"+new URLSearchParams({class_id:classId}).toString());
+      const students=data.students||[];
+      studentSelect.replaceChildren(new Option("Выберите ученика",""));
+      students.forEach(item=>studentSelect.add(new Option(item.display_name,String(item.id))));
+      studentSelect.disabled=!students.length;
+      if(!students.length)studentSelect.replaceChildren(new Option("В этом классе нет активных учеников",""));
+    }catch(error){
+      studentSelect.replaceChildren(new Option("Не удалось загрузить учеников",""));
+      alert("Не удалось загрузить список учеников выбранного класса.");
+    }
+  }
+  byId("addStudentSupportButton").addEventListener("click",openStudentSupportAddScreen);
+  byId("backFromStudentSupportAdd").addEventListener("click",()=>showPage("student-support"));
+  byId("cancelStudentSupportAdd").addEventListener("click",()=>showPage("student-support"));
+  byId("studentSupportAddClass").addEventListener("change",loadStudentSupportAddStudents);
+  byId("studentSupportAddForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const classId=Number(byId("studentSupportAddClass").value);
+    const classItem=psyspaceClasses.find(item=>Number(item.id)===classId)||{id:classId,name:byId("studentSupportAddClass").selectedOptions[0]?.textContent||"Класс"};
+    const studentId=Number(byId("studentSupportAddStudent").value);
+    const startDate=byId("studentSupportAddStart").value,endDate=byId("studentSupportAddEnd").value;
+    if(!classId||!studentId){alert("Выберите класс и ученика.");return;}
+    if(!startDate||!endDate||endDate<startDate){alert("Укажите корректный период сопровождения: дата окончания не может быть раньше даты начала.");return;}
+    const profile={
+      peer_relations:byId("supportProfilePeers").value,
+      group_position:byId("supportProfilePosition").value,
+      communication:byId("supportProfileCommunication").value,
+      emotional_state:byId("supportProfileEmotion").value,
+      behavior:byId("supportProfileBehavior").value,
+      motivation:byId("supportProfileMotivation").value,
+      adaptation:byId("supportProfileAdaptation").value,
+      resources:byId("supportProfileResources").value.trim(),
+      notes:byId("supportProfileNotes").value.trim()
+    };
+    const submit=byId("studentSupportAddForm").querySelector('button[type="submit"]');
+    submit.disabled=true;submit.textContent="Сохраняем…";
+    try{
+      await apiRequest("api/student-support.php",{method:"POST",body:JSON.stringify({
+        student_id:studentId,status:"new",
+        request_type:byId("studentSupportAddRequestType").value.trim(),
+        request_description:byId("studentSupportAddRequestDescription").value.trim(),
+        start_date:startDate,end_date:endDate,psychological_profile:profile
+      })});
+      byId("studentSupportAddForm").reset();
+      openStudentSupportClass(classItem,"student-support");
+    }catch(error){
+      alert(error.status===403?"Нет разрешения на добавление сопровождения для этого ученика.":"Не удалось сохранить сопровождение. Проверьте данные и попробуйте ещё раз.");
+    }finally{
+      submit.disabled=false;submit.textContent="Сохранить и начать сопровождение";
+    }
+  });
+
   async function loadStudentSupportFolders() {
     const wrap=byId("studentSupportClassFolders");if(!wrap)return;wrap.replaceChildren();
+    const addButton=byId("addStudentSupportButton");if(addButton)addButton.hidden=!hasPermission("support.manage");
     try{
       const data=await apiRequest("api/student-support-list.php");
       const grouped=new Map();
@@ -6486,6 +6607,8 @@
   });
 
   const supportLabels = {new:"Новый",in_progress:"В работе",completed:"Завершён",archived:"Архивирован"};
+  const supportProfileLabels={peer_relations:"Отношения со сверстниками",group_position:"Положение в коллективе",communication:"Общение со взрослыми",emotional_state:"Эмоциональное состояние",behavior:"Поведение и саморегуляция",motivation:"Учебная мотивация",adaptation:"Школьная адаптация",resources:"Сильные стороны и ресурсы",notes:"Дополнительные наблюдения"};
+  const supportProfileValues={good:"Благополучно",some_difficulties:"Есть отдельные трудности",significant_difficulties:"Выраженные трудности",unknown:"Недостаточно данных"};
   async function loadSupport(studentId) {
     try {
       const data = await apiRequest("api/student-support.php?student_id=" + encodeURIComponent(studentId));
@@ -6499,6 +6622,8 @@
         const date = document.createElement("span");
         date.textContent = [item.start_date,item.end_date].filter(Boolean).join(" — ") || "Без дат";
         row.append(label,date);
+        if(item.request_description){const request=document.createElement("small");request.textContent=item.request_description;request.style.cssText="display:block;flex-basis:100%;color:var(--muted);line-height:1.5;white-space:pre-wrap";row.append(request);}
+        if(item.psychological_profile){let profile=item.psychological_profile;try{if(typeof profile==="string")profile=JSON.parse(profile);}catch(e){profile=null;}if(profile&&typeof profile==="object"){const summary=document.createElement("small");summary.style.cssText="display:block;flex-basis:100%;color:var(--muted);line-height:1.5";summary.textContent=Object.entries(profile).filter(([key,value])=>value&&supportProfileLabels[key]).map(([key,value])=>supportProfileLabels[key]+": "+(supportProfileValues[value]||value)).join(" · ");if(summary.textContent)row.append(summary);}}
         if (hasPermission("support.manage")) {
           const edit = document.createElement("button");
           edit.type = "button";
