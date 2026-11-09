@@ -4009,12 +4009,12 @@
           </section>
         </section>
         <section class="panel folder-screen" id="methodCategoryScreen" hidden style="margin-bottom:18px;padding:18px">
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodCategory" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Тематическая папка</span></div>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodCategory" type="button">← Каталог методик</button><button class="secondary-btn" id="backOneMethodLevel" type="button" hidden>← Назад</button><span class="folder-context">Каталог методик · Тематическая папка</span></div>
           <div class="panel-head"><div><h3 id="methodCategoryTitle">Направление диагностики</h3><p id="methodCategoryDescription">Выберите методику.</p></div></div>
           <div class="classes-grid" id="methodCategoryItems"></div>
         </section>
         <section class="panel folder-screen" id="methodDetailScreen" hidden style="margin-bottom:18px;padding:18px">
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodDetail" type="button">← Папка методик</button><span class="folder-context" id="methodDetailContext">Методика</span></div>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromMethodDetail" type="button">← Каталог методик</button><button class="secondary-btn" id="backOneFromMethodDetail" type="button">← Назад</button><span class="folder-context" id="methodDetailContext">Методика</span></div>
           <div class="panel-head"><div><h3 id="methodDetailTitle">Методика</h3><p id="methodDetailDescription"></p></div></div>
           <article class="planned-item" style="margin-bottom:16px"><strong>Важно о результатах</strong><span>Это авторская скрининговая анкета для первичного изучения школьной среды и обсуждения с педагогом-психологом. Она не является стандартизированным тестом или медицинской диагностикой.</span></article>
           <form id="methodTestCreateForm" class="form-grid">
@@ -4025,7 +4025,7 @@
           <div id="methodTestCreated" class="mini-list" aria-live="polite"></div>
         </section>
         <div class="panel folder-screen" id="diagnosticsMethodScreen" hidden style="margin-bottom:18px;padding:18px">
-          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><span class="folder-context">Каталог методик · Социометрия</span></div>
+          <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsMethod" type="button">← Каталог методик</button><button class="secondary-btn" id="backOneFromDiagnosticsMethod" type="button" hidden>← Назад</button><span class="folder-context">Каталог методик · Социометрия</span></div>
           <div class="panel-head"><div><h3>Социометрия</h3><p>Готовая методика для изучения межличностных предпочтений и структуры отношений в классе.</p></div></div>
           <details class="sociometry-method-description">
             <summary class="socio-method-summary">
@@ -5093,7 +5093,8 @@
   });
   byId("methodCatalogAdminSelect").addEventListener("change",()=>{byId("hideMethodCatalogButton").disabled=!byId("methodCatalogAdminSelect").value;});
   byId("hideMethodCatalogButton").addEventListener("click",()=>{const key=byId("methodCatalogAdminSelect").value;if(key)changeMethodCatalogVisibility(key,"hide");});
-  byId("backFromDiagnosticsMethod").addEventListener("click", closeDiagnosticsSociometry);
+  byId("backFromDiagnosticsMethod").addEventListener("click", goToMethodCatalogRoot);
+  byId("backOneFromDiagnosticsMethod").addEventListener("click", goBackOneMethodLevel);
   byId("openConsultationsFolders").addEventListener("click",()=>openWorkClassCatalog("consultations"));
   byId("backFromConsultationsFolders").addEventListener("click",()=>closeWorkClassCatalog("consultations"));
   byId("openDevelopmentFolders").addEventListener("click",()=>openWorkClassCatalog("development"));
@@ -7186,18 +7187,38 @@ function setDiagnosticsMethodFolderView(opened) {
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodScreen").hidden=false;
+    setMethodBackButton("backOneFromDiagnosticsMethod",Boolean(psyspaceSelectedExtraGroup&&psyspaceSelectedExtraSubcategory));
     if (psyspaceCurrentUser?.role === "class_teacher") byId("sociometryCreateForm").hidden=true;
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeDiagnosticsSociometry},{label:"Социометрия"}]);
   }
-  function closeDiagnosticsSociometry() {
+  function closeDiagnosticsSociometry() { goToMethodCatalogRoot(); }
+  function setMethodBackButton(id,visible){const button=byId(id);if(button)button.hidden=!visible;}
+  function goToMethodCatalogRoot(){
     collapseFrontMethodSetup();
-    savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
-    byId("diagnosticsMethodScreen").hidden=true;
-    byId("diagnosticsMethodsDropdown").hidden=false;
-    byId("diagnosticsClassesDropdown").hidden=true;
-    byId("diagnosticsPageIntro").hidden=true;
+    if(window.psyspaceCustomFolderStack)window.psyspaceCustomFolderStack.length=0;
+    psyspaceSelectedExtraGroup=null;psyspaceSelectedExtraSubcategory=null;psyspaceSelectedExtraMethod=null;
+    byId("diagnosticsMethodScreen").hidden=true;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=true;
+    byId("diagnosticsMethodsDropdown").hidden=false;byId("diagnosticsClassesDropdown").hidden=true;byId("diagnosticsPageIntro").hidden=true;
     byId("diagnosticsMethodsDropdown").open=true;
+    setMethodBackButton("backOneMethodLevel",false);setMethodBackButton("backOneFromMethodDetail",false);setMethodBackButton("backOneFromDiagnosticsMethod",false);
+    savePsyspaceRoute({page:"diagnostics",view:"methods",classId:null});
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
+    scrollToPageTop();
+  }
+  function goBackOneMethodLevel(){
+    if(!byId("diagnosticsMethodScreen").hidden){
+      if(psyspaceSelectedExtraGroup&&psyspaceSelectedExtraSubcategory)openExtraMethodSubcategory(psyspaceSelectedExtraGroup,psyspaceSelectedExtraSubcategory);
+      else goToMethodCatalogRoot();
+      return;
+    }
+    if(!byId("methodDetailScreen").hidden){closeExtraMethodDetail();return;}
+    if(!byId("methodCategoryScreen").hidden){
+      const stack=window.psyspaceCustomFolderStack;
+      if(stack&&stack.length>1){stack.pop();window.psyspaceOpenCustomFolder?.(stack[stack.length-1],false);return;}
+      if(stack&&stack.length===1){stack.length=0;openExtraMethodGroup(psyspaceSelectedExtraGroup);return;}
+      if(psyspaceSelectedExtraSubcategory){openExtraMethodGroup(psyspaceSelectedExtraGroup);return;}
+      goToMethodCatalogRoot();
+    }
   }
 
   function makeFolderBackButton(onBack) {
@@ -9815,6 +9836,7 @@ function openExtraMethodGroup(key){
  const visibleItems=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
  if(!visibleItems.length){closeExtraMethodGroup();return;}
  byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ setMethodBackButton("backOneMethodLevel",false);
  byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
  renderExtraMethodSubcategoryFolders(group);
  savePsyspaceRoute({page:"diagnostics",view:"method-category",category:key,subcategory:null});
@@ -9828,6 +9850,7 @@ function openExtraMethodSubcategory(groupKey,subcategoryKey){
  if(!items.length)return;
  psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory=subcategoryKey;
  byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ setMethodBackButton("backOneMethodLevel",true);
  byId("methodCategoryTitle").textContent=category.title;byId("methodCategoryDescription").textContent=category.description;
  renderExtraMethodItems(group,items);
  savePsyspaceRoute({page:"diagnostics",view:"method-subcategory",category:groupKey,subcategory:subcategoryKey});
@@ -9905,9 +9928,10 @@ function renderExtraMethodDescription(key,item,info){
 }
 function openExtraMethodDetail(key){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item||!psyspaceMethodIsVisible(key))return;
- if(key==="sociometry"){closeExtraMethodGroup();openDiagnosticsSociometry();return;}
+ if(key==="sociometry"){openDiagnosticsSociometry();return;}
  if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
  psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
+ setMethodBackButton("backOneFromMethodDetail",true);
  const info=psyspaceMethodPresentation[key]||{questions:8,description:item[2]};
  byId("methodDetailTitle").textContent=item[1];
  byId("methodDetailDescription").textContent=item[2]+" В анкете "+info.questions+" вопросов. Рекомендуемый возраст: "+item[3]+". Время прохождения — около 5–7 минут.";
@@ -9922,6 +9946,7 @@ function openExtraMethodDetail(key){
 }
 function closeExtraMethodDetail(){
  byId("methodDetailScreen").hidden=true;byId("methodCategoryScreen").hidden=false;
+ setMethodBackButton("backOneMethodLevel",Boolean(psyspaceSelectedExtraSubcategory||(window.psyspaceCustomFolderStack&&window.psyspaceCustomFolderStack.length)));
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);
  savePsyspaceRoute({page:"diagnostics",view:psyspaceSelectedExtraSubcategory?"method-subcategory":"method-category",category:psyspaceSelectedExtraGroup,subcategory:psyspaceSelectedExtraSubcategory});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик",onClick:closeExtraMethodGroup},{label:group?.categories?.find(category=>category.key===psyspaceSelectedExtraSubcategory)?.title||group?.title||"Методики"}]);
@@ -10404,8 +10429,10 @@ byId("backFromMethodTestResults").addEventListener("click",()=>{
  if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}
  scrollToPageTop();
 });
-byId("backFromMethodCategory").addEventListener("click",closeExtraMethodGroup);
-byId("backFromMethodDetail").addEventListener("click",closeExtraMethodDetail);
+byId("backFromMethodCategory").addEventListener("click",goToMethodCatalogRoot);
+byId("backOneMethodLevel").addEventListener("click",goBackOneMethodLevel);
+byId("backFromMethodDetail").addEventListener("click",goToMethodCatalogRoot);
+byId("backOneFromMethodDetail").addEventListener("click",goBackOneMethodLevel);
 byId("methodTestCreateForm").addEventListener("submit",createExtraMethodTest);
 byId("backFromMethodTestFolder").addEventListener("click",async()=>{
  if(!byId("methodTestResultDetail").hidden){
@@ -10527,6 +10554,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
   psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory='custom-folder-'+folder.id;
   byId('diagnosticsMethodsDropdown').hidden=true;byId('methodCategoryScreen').hidden=false;byId('methodDetailScreen').hidden=true;
+  setMethodBackButton('backOneMethodLevel',true);
   byId('methodCategoryTitle').textContent=folder.title;byId('methodCategoryDescription').textContent='Папка каталога · '+folderPath(folder.id);
   const direct=customRows.filter(m=>Number(m.folder_id)===Number(folder.id));
   const items=direct.map(m=>group.items.find(x=>x[0]===m.method_key)).filter(Boolean);
