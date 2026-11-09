@@ -7186,6 +7186,8 @@ function setDiagnosticsMethodFolderView(opened) {
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
+    byId("methodCategoryScreen").hidden=true;
+    byId("methodDetailScreen").hidden=true;
     byId("diagnosticsMethodScreen").hidden=false;
     setMethodBackButton("backOneFromDiagnosticsMethod",Boolean(psyspaceSelectedExtraGroup&&psyspaceSelectedExtraSubcategory));
     if (psyspaceCurrentUser?.role === "class_teacher") byId("sociometryCreateForm").hidden=true;
@@ -7207,6 +7209,7 @@ function setDiagnosticsMethodFolderView(opened) {
   }
   function goBackOneMethodLevel(){
     if(!byId("diagnosticsMethodScreen").hidden){
+      byId("diagnosticsMethodScreen").hidden=true;
       if(psyspaceSelectedExtraGroup&&psyspaceSelectedExtraSubcategory)openExtraMethodSubcategory(psyspaceSelectedExtraGroup,psyspaceSelectedExtraSubcategory);
       else goToMethodCatalogRoot();
       return;
@@ -9835,7 +9838,7 @@ function openExtraMethodGroup(key){
  psyspaceSelectedExtraGroup=key;psyspaceSelectedExtraSubcategory=null;
  const visibleItems=group.items.filter(item=>psyspaceMethodIsVisible(item[0]));
  if(!visibleItems.length){closeExtraMethodGroup();return;}
- byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ byId("diagnosticsMethodsDropdown").hidden=true;byId("diagnosticsMethodScreen").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
  setMethodBackButton("backOneMethodLevel",false);
  byId("methodCategoryTitle").textContent=group.title;byId("methodCategoryDescription").textContent=group.description;
  renderExtraMethodSubcategoryFolders(group);
@@ -9849,7 +9852,7 @@ function openExtraMethodSubcategory(groupKey,subcategoryKey){
  const items=group.items.filter(item=>category.methodKeys.includes(item[0])&&psyspaceMethodIsVisible(item[0]));
  if(!items.length)return;
  psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory=subcategoryKey;
- byId("diagnosticsMethodsDropdown").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
+ byId("diagnosticsMethodsDropdown").hidden=true;byId("diagnosticsMethodScreen").hidden=true;byId("methodCategoryScreen").hidden=false;byId("methodDetailScreen").hidden=true;
  setMethodBackButton("backOneMethodLevel",true);
  byId("methodCategoryTitle").textContent=category.title;byId("methodCategoryDescription").textContent=category.description;
  renderExtraMethodItems(group,items);
@@ -10553,7 +10556,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   if(push)customFolderStack.push(Number(folderId));
   const groupKey=folder.group_key==='standardized'?'standardized':'author',group=psyspaceExtraMethodGroups.find(x=>x.key===groupKey);if(!group)return;
   psyspaceSelectedExtraGroup=groupKey;psyspaceSelectedExtraSubcategory='custom-folder-'+folder.id;
-  byId('diagnosticsMethodsDropdown').hidden=true;byId('methodCategoryScreen').hidden=false;byId('methodDetailScreen').hidden=true;
+  byId('diagnosticsMethodsDropdown').hidden=true;byId('diagnosticsMethodScreen').hidden=true;byId('methodCategoryScreen').hidden=false;byId('methodDetailScreen').hidden=true;
   setMethodBackButton('backOneMethodLevel',true);
   byId('methodCategoryTitle').textContent=folder.title;byId('methodCategoryDescription').textContent='Папка каталога · '+folderPath(folder.id);
   const direct=customRows.filter(m=>Number(m.folder_id)===Number(folder.id));
