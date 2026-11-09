@@ -67,6 +67,7 @@ try {
             $$key = null;
         }
     }
+    if ($profileProvided && ($startDate === null || $endDate === null || $requestType === '' || $requestDescription === null || $requestDescription === '')) psyspace_json(['ok' => false, 'error' => 'missing_support_details'], 400);
     if ($startDate !== null && $endDate !== null && $endDate < $startDate) psyspace_json(['ok' => false, 'error' => 'invalid_date_range'], 400);
     psyspace_require_student_access($pdo, $user, (int)$studentId);
 
