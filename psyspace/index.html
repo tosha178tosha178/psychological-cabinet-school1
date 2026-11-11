@@ -10566,6 +10566,8 @@ function renderExtraMethodResultsLanding(classId,item,data){
     const statusOptions=[["","Не проверено"],["correct","Верно"],["wrong","Ошибка"],["review","Нужно уточнить"]];
     responses.forEach(response=>{
      const saved=response.answers?.q1?.processing?.grades||{};
+     const timing=response.answers?.q1?.meta||{};
+     const timingLabel=timing.started_at?" · "+new Date(timing.started_at).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"}):"";
      const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
      const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
      const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
@@ -10580,13 +10582,13 @@ function renderExtraMethodResultsLanding(classId,item,data){
      const updateSummary=()=>{
       const values=Object.values(selects).map(x=>x.value);
       const correct=values.filter(x=>x==="correct").length,wrong=values.filter(x=>x==="wrong").length,review=values.filter(x=>x==="review").length,blank=20-correct-wrong-review;
-      note.textContent=correct+" из 20 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки";
+      note.textContent=correct+" из 20 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки"+timingLabel;
       badge.textContent=correct+"/20";
      };
      tasks.forEach(task=>{
       const row=document.createElement("label");row.className="answer-processing-row";
       const taskTitle=document.createElement("strong");taskTitle.textContent="Задание "+task.n+" · ячейка "+task.cell;
-      const expected=document.createElement("span");expected.textContent=task.expected;
+      const expected=document.createElement("span");expected.textContent=task.n===8?(timing.weekday_name==="среда"?"Среда ("+(timing.date||"дата не указана")+"): эталон ответа для среды нужно уточнить":"Не среда ("+(timing.weekday_name||"день не определён")+"): правильная буква «и»"):task.expected;
       const select=document.createElement("select");select.className="field answer-processing-select";
       statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
       select.value=String(saved[String(task.n)]||"");selects[String(task.n)]=select;
