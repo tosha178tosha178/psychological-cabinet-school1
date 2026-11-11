@@ -153,7 +153,7 @@ try{
   $pdo->prepare('UPDATE method_test_responses SET answers_json=:answers,score=:score WHERE session_id=:sid AND student_id=:student')
    ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
   psyspace_audit($pdo,$user,'method_test.answer_sheet.grade','method_test_session',(int)$sessionId);
-  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>25-$correct-$wrong-$review]);
+  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>20-$correct-$wrong-$review]);
  }
  if($action==='save_answer_sheet_auto_grade'){
   if((string)$session['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_method'],400);
