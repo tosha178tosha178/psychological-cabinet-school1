@@ -34,6 +34,15 @@ function method_public_validate_answers(array $definition, array $answers, bool 
  foreach($answers as $id=>$value){
   $id=(string)$id;if(!isset($byId[$id]))throw new InvalidArgumentException('invalid_answers');
   $q=$byId[$id];$type=(string)($q['type']??'scale');
+  if($type==='ranking'){
+   $options=$q['options']??[];$map=[];
+   foreach($options as $key=>$option){$choiceKey=(string)($option['value']??$key);$map[$choiceKey]=true;}
+   if(!is_array($value)||count($value)!==count($map))throw new InvalidArgumentException('invalid_answers');
+   $normalized=[];$seen=[];
+   foreach($value as $choice){$choice=(string)$choice;if(!isset($map[$choice])||isset($seen[$choice]))throw new InvalidArgumentException('invalid_answers');$seen[$choice]=true;$normalized[]=$choice;}
+   if(count($normalized)!==count($map))throw new InvalidArgumentException('invalid_answers');
+   $clean[$id]=$normalized;continue;
+  }
   if($type==='text'){if(!is_string($value))throw new InvalidArgumentException('invalid_answers');$value=trim($value);$max=min(5000,max(1,(int)($q['max_length']??1000)));if(mb_strlen($value,'UTF-8')>$max)throw new InvalidArgumentException('invalid_answers');$clean[$id]=$value;continue;}
   $options=$q['options']??($definition['scale']??[]);$map=[];
   foreach($options as $key=>$option){if(is_array($option))$map[(string)($option['value']??$key)]=$option;else $map[(string)$key]=['value'=>(string)$key,'label'=>(string)$option,'score'=>(float)$key];}
@@ -41,7 +50,7 @@ function method_public_validate_answers(array $definition, array $answers, bool 
   $normalized=[];$seen=[];foreach($selected as $choice){$choice=(string)$choice;if(!isset($map[$choice])||isset($seen[$choice]))throw new InvalidArgumentException('invalid_answers');$seen[$choice]=true;$normalized[]=$choice;if(isset($map[$choice]['score'])&&is_numeric($map[$choice]['score'])){$scoreSum+=(float)$map[$choice]['score'];$scoreCount++;}}
   $clean[$id]=$type==='multiple'?$normalized:$normalized[0];
  }
- if(!$partial){foreach($byId as $id=>$q){$required=!array_key_exists('required',$q)||(bool)$q['required'];$type=(string)($q['type']??'scale');if($required&&!array_key_exists($id,$clean))throw new InvalidArgumentException('invalid_answers');if($required&&$type==='text'&&trim((string)($clean[$id]??''))==='')throw new InvalidArgumentException('invalid_answers');if($required&&$type==='multiple'&&empty($clean[$id]))throw new InvalidArgumentException('invalid_answers');}}
+ if(!$partial){foreach($byId as $id=>$q){$required=!array_key_exists('required',$q)||(bool)$q['required'];$type=(string)($q['type']??'scale');if($required&&!array_key_exists($id,$clean))throw new InvalidArgumentException('invalid_answers');if($required&&$type==='text'&&trim((string)($clean[$id]??''))==='')throw new InvalidArgumentException('invalid_answers');if(($required&&$type==='multiple'||$required&&$type==='ranking')&&empty($clean[$id]))throw new InvalidArgumentException('invalid_answers');}}
  return ['answers'=>$clean,'score'=>$scoreCount?round($scoreSum/$scoreCount,3):0.0];
 }
 

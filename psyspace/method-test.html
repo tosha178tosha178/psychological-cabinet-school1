@@ -12,6 +12,21 @@ h1{font-size:clamp(23px,4vw,30px);margin:0 0 8px;color:#1b3829;letter-spacing:-.
 .nav{display:flex;justify-content:space-between;gap:12px;margin-top:25px;padding-top:20px;border-top:1px solid #edf1ed}.back{border:1px solid var(--line);border-radius:12px;background:#fff;color:#52645a;padding:11px 16px;font-weight:650}.status{padding:12px 14px;border-radius:11px;background:#f2f7f3;margin-top:17px;color:#64766a;font-size:12px;line-height:1.5}.status.error{background:#fff1ef;color:#963e35}.status.success{background:#edf7ef;color:#286d49}.privacy{margin-top:22px;padding:13px;border:1px solid #e5eee6;border-radius:12px;background:#f8fbf8;color:#718078;font-size:11px;line-height:1.55}
 @media(max-width:560px){body{padding:8px}.card{margin:8px auto;border-radius:17px;padding:21px 17px}.choices{grid-template-columns:1fr}.pin form{flex-direction:column}.question{min-height:230px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.ranking-intro{margin:0 0 12px;color:#68786e;font-size:13px;line-height:1.5}
+.ranking-list{display:grid;gap:9px}
+.ranking-item{display:grid;grid-template-columns:34px 24px 1fr auto;align-items:center;gap:10px;min-height:58px;padding:9px 11px;border:1px solid #dfe9e1;border-radius:13px;background:#fbfdfb}
+.ranking-number{font-size:12px;font-weight:800;color:#728078;text-align:center}
+.color-swatch{width:24px;height:24px;border:1px solid #00000018;border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff28}
+.ranking-name{font-size:14px;font-weight:700}
+.ranking-controls{display:flex;gap:5px}
+.ranking-controls button{width:34px;height:34px;border:1px solid #dce7de;border-radius:9px;background:#fff;color:#315c43;font-size:17px;font-weight:800}
+.ranking-controls button:disabled{opacity:.28;cursor:not-allowed}
+.ranking-confirm{width:100%;margin-top:12px}
+.color-choice{display:flex;align-items:center;min-height:66px}
+.color-choice .color-swatch{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+.color-choice input{margin-right:2px}
+@media(max-width:560px){.ranking-item{grid-template-columns:28px 22px 1fr auto;gap:7px;padding:8px}.ranking-controls button{width:32px;height:32px}}
 </style></head><body><main class="card">
 <div class="brand"><span class="mark">✳</span><div><strong>МБОУ «СОШ № 1»</strong><small>Психологический кабинет · PsySpace</small></div></div>
 <h1 id="title">Школьное тестирование</h1><p id="intro" class="intro">Загружаем анкету…</p>
@@ -37,14 +52,36 @@ function render(){
  panel.replaceChildren();const k=document.createElement('p');k.className='kicker';k.textContent='Вопрос '+(step+1);
  const h=document.createElement('h2');h.textContent=q.text;const grid=document.createElement('div');grid.className='choices';
  const save=()=>{next.disabled=!q.required&&answers[q.id]===undefined?false:answers[q.id]===undefined||answers[q.id]===''||(Array.isArray(answers[q.id])&&!answers[q.id].length)||busy;message('Сохраняем ответ…');persistProgress().then(()=>message('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>message('Не удалось сохранить ответ. Проверь соединение.','error'));};
- if(type==='text'){
+ if(type==='ranking'){
+  const options=q.options||[],labels=new Map(options.map(option=>[String(option.value),option]));
+  let order=Array.isArray(answers[q.id])?[...answers[q.id]]:options.map(option=>String(option.value));
+  const hint=document.createElement('p');hint.className='ranking-intro';hint.textContent='Первое место — самый неприятный цвет, последнее — самый приятный. Используй стрелки, чтобы менять порядок. Если порядок уже подходит, нажми «Подтвердить порядок».';grid.append(hint);
+  const list=document.createElement('div');list.className='ranking-list';grid.append(list);
+  const confirm=document.createElement('button');confirm.type='button';confirm.className='btn ranking-confirm';confirm.textContent=Array.isArray(answers[q.id])?'Порядок сохранён':'Подтвердить порядок';
+  const commit=()=>{answers[q.id]=order.slice();confirm.textContent='Порядок сохранён';next.disabled=busy;save();};
+  const draw=()=>{list.replaceChildren();order.forEach((value,index)=>{const option=labels.get(String(value));if(!option)return;
+   const row=document.createElement('div');row.className='ranking-item';row.draggable=true;row.dataset.value=String(value);
+   const number=document.createElement('span');number.className='ranking-number';number.textContent=String(index+1);
+   const swatch=document.createElement('span');swatch.className='color-swatch';swatch.style.backgroundColor=option.color||'#ddd';swatch.setAttribute('aria-hidden','true');
+   const name=document.createElement('span');name.className='ranking-name';name.textContent=option.label;
+   const controls=document.createElement('span');controls.className='ranking-controls';
+   const up=document.createElement('button');up.type='button';up.textContent='↑';up.disabled=index===0;up.setAttribute('aria-label','Переместить '+option.label+' выше');up.addEventListener('click',()=>{[order[index-1],order[index]]=[order[index],order[index-1]];draw();commit();});
+   const down=document.createElement('button');down.type='button';down.textContent='↓';down.disabled=index===order.length-1;down.setAttribute('aria-label','Переместить '+option.label+' ниже');down.addEventListener('click',()=>{[order[index+1],order[index]]=[order[index],order[index+1]];draw();commit();});
+   controls.append(up,down);row.append(number,swatch,name,controls);
+   row.addEventListener('dragstart',event=>{event.dataTransfer.setData('text/plain',String(value));event.dataTransfer.effectAllowed='move';});
+   row.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='move';});
+   row.addEventListener('drop',event=>{event.preventDefault();const dragged=event.dataTransfer.getData('text/plain'),from=order.indexOf(dragged),to=order.indexOf(String(value));if(from<0||to<0||from===to)return;order.splice(to,0,order.splice(from,1)[0]);draw();commit();});
+   list.append(row);
+  });};
+  draw();confirm.addEventListener('click',commit);grid.append(confirm);
+ }else if(type==='text'){
   const input=document.createElement('textarea');input.className='field';input.style.cssText='width:100%;min-height:130px;letter-spacing:normal;text-align:left;font-size:16px;resize:vertical';input.maxLength=Number(q.max_length)||1000;input.placeholder='Введите ответ…';input.value=answers[q.id]||'';input.addEventListener('input',()=>{answers[q.id]=input.value;next.disabled=q.required!==false&&!input.value.trim();save();});grid.append(input);
  }else{
   const options=q.options||Object.entries(method.scale||{}).map(([value,label])=>({value,label}));
-  options.forEach(option=>{const value=String(option.value),label=document.createElement('label');label.className='choice';const input=document.createElement('input');input.type=type==='multiple'?'checkbox':'radio';input.name=q.id;input.value=value;
+  options.forEach(option=>{const value=String(option.value),label=document.createElement('label');label.className='choice'+(type==='color'?' color-choice':'');const input=document.createElement('input');input.type=type==='multiple'?'checkbox':'radio';input.name=q.id;input.value=value;
    input.checked=type==='multiple'?Array.isArray(answers[q.id])&&answers[q.id].includes(value):String(answers[q.id])===value;
    input.addEventListener('change',()=>{if(type==='multiple'){const selected=new Set(Array.isArray(answers[q.id])?answers[q.id]:[]);if(input.checked)selected.add(value);else selected.delete(value);answers[q.id]=Array.from(selected);}else answers[q.id]=value;next.disabled=!answers[q.id]||(Array.isArray(answers[q.id])&&!answers[q.id].length)||busy;save();});
-   const span=document.createElement('span');span.textContent=option.label;label.append(input,span);grid.append(label);
+   const span=document.createElement('span');span.textContent=option.label;if(type==='color'){const swatch=document.createElement('span');swatch.className='color-swatch';swatch.style.backgroundColor=option.color||'#ddd';swatch.setAttribute('aria-hidden','true');label.append(input,swatch,span);}else label.append(input,span);grid.append(label);
   });
  }
  panel.append(k,h,grid);const current=answers[q.id];next.disabled=q.required!==false?(current===undefined||current===''||(Array.isArray(current)&&!current.length)||busy):(busy);

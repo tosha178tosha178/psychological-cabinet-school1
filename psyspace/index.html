@@ -9603,9 +9603,11 @@ const psyspaceExtraMethodGroups=[
   {key:"learning-career",title:"Учебная мотивация и профессиональные интересы",icon:"🎓",description:"Отношение к учёбе, познавательная активность и интерес к будущей профессиональной деятельности.",methodKeys:["learning_motivation","career_interests"]}
  ]},
  {key:"standardized",title:"Стандартизированные методики",icon:"📊",description:"Методики, вынесенные в каталог стандартизированных инструментов психодиагностики.",items:[
-  ["sociometry","Социометрия","Изучение межличностных предпочтений и структуры отношений в классе.","2–11 классы"]
+  ["sociometry","Социометрия","Изучение межличностных предпочтений и структуры отношений в классе.","2–11 классы"],
+  ["luscher","Цветовой тест Люшера (адаптированный опрос)","Субъективные цветовые предпочтения в школьной, домашней и временной перспективах.","5–11 классы"]
  ],categories:[
-  {key:"sociometry-relations",title:"Межличностные отношения и положение в коллективе",icon:"👥",description:"Социометрическое изучение системы выборов, взаимных предпочтений и структуры отношений в классе.",methodKeys:["sociometry"]}
+  {key:"sociometry-relations",title:"Межличностные отношения и положение в коллективе",icon:"👥",description:"Социометрическое изучение системы выборов, взаимных предпочтений и структуры отношений в классе.",methodKeys:["sociometry"]},
+  {key:"color-preferences",title:"Цветовые предпочтения и жизненные контексты",icon:"🎨",description:"Субъективные цветовые ассоциации с разными сторонами жизни и временными перспективами.",methodKeys:["luscher"]}
  ]}
 ];
 const psyspaceMethodPresentation={
@@ -10002,6 +10004,18 @@ function closeExtraMethodGroup(){
  savePsyspaceRoute({page:"diagnostics",view:"methods",subcategory:null});renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Каталог методик"}]);
  scrollToPageTop();
 }
+
+psyspaceMethodPresentation.luscher={questions:7,description:"Адаптированный исследовательский опрос о субъективных цветовых предпочтениях. Ученик ранжирует восемь цветов от наименее приятного к наиболее приятному, затем выбирает цвет для школы, дома, общения с друзьями, а также для размышлений о прошлом, настоящем и будущем. В результатах показываются распределения выборов и индивидуальная последовательность без нормативных оценок и автоматических психологических заключений."};
+psyspaceMethodDescriptionSections.luscher={
+ goal:"Получить описательное представление о том, какие цвета ученик субъективно связывает с разными контекстами своей жизни и временными перспективами.",
+ study:"Порядок предпочтения восьми цветовых карточек; отдельные цветовые ассоциации со школой, домом, друзьями, прошлым, настоящим и будущим.",
+ content:"Семь заданий: одно ранжирование восьми цветов от неприятного к приятному и шесть самостоятельных выборов цвета для указанных ситуаций.",
+ procedure:"Ученик самостоятельно располагает цветовые карточки в порядке предпочтения, затем выбирает по одному цвету для каждой ситуации. Перед началом объясните, что нет правильных цветов, а выбор не влияет на отметки. Участие должно быть добровольным.",
+ analysis:"Смотрите частоту выбора каждого цвета в разных ситуациях и распределение цветов по каждой позиции ранжирования. Сопоставляйте ответы с беседой и наблюдением; не используйте универсальные таблицы значений цветов или автоматические типологии как доказательство состояния ребёнка.",
+ application:"Использование как нейтрального повода для беседы о субъективных ассоциациях, школьном опыте и ожиданиях. Можно уточнить у ученика, почему конкретный цвет связан у него с определённой ситуацией.",
+ limits:"Это адаптированный опрос по мотивам цветового теста, а не полная стандартизированная процедура Люшера и не самостоятельный диагностический инструмент. Цветовые предпочтения зависят от культуры, личного опыта, освещения, экрана и индивидуальных ассоциаций. По ним нельзя устанавливать диагноз, определять характер или делать выводы о психическом состоянии без дополнительной оценки.",
+ privacy:"Индивидуальные цветовые ответы доступны только специалистам, которым они необходимы для сопровождения ученика. Не публикуйте персональные результаты и не используйте их для сравнения детей."
+};
 function renderExtraMethodDescription(key,item,info){
  const data=psyspaceMethodDescriptionSections[key];
  const detailHead=byId("methodDetailDescription").parentElement;
@@ -10396,10 +10410,17 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const textAnswers=responses.map(r=>String(r.answers?.[question.id]||"").trim()).filter(Boolean);
       const note=document.createElement("p");note.textContent="Получено текстовых ответов: "+textAnswers.length;list.append(note);
       textAnswers.forEach(answer=>{const row=document.createElement("div");row.className="sociometry-result-summary-row";row.textContent=answer;list.append(row);});
+     }else if(type==="ranking"){
+      for(let position=0;position<options.length;position++){
+       const positionHead=document.createElement("strong");positionHead.className="sociometry-result-summary-position";positionHead.textContent=(position+1)+". "+(position===0?"Самый неприятный":position===options.length-1?"Самый приятный":"Позиция")+" цвет";list.append(positionHead);
+       const counts=new Map(options.map(option=>[String(option.value),0]));
+       responses.forEach(response=>{const raw=response.answers?.[question.id];const value=Array.isArray(raw)?raw[position]:null;if(value!==undefined&&value!==null&&counts.has(String(value)))counts.set(String(value),counts.get(String(value))+1);});
+       options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.style.display="inline-flex";name.style.alignItems="center";name.style.gap="9px";if(option.color){const swatch=document.createElement("span");swatch.style.cssText="display:inline-block;width:16px;height:16px;flex:0 0 16px;border:1px solid #00000018;border-radius:5px;background:"+option.color;name.append(swatch);}const label=document.createElement("span");label.textContent=option.label;name.append(label);const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
+      }
      }else{
       const counts=new Map(options.map(o=>[String(o.value),0]));
       responses.forEach(response=>{const raw=response.answers?.[question.id],values=Array.isArray(raw)?raw:[raw];values.forEach(v=>{const key=String(v);if(counts.has(key))counts.set(key,counts.get(key)+1);});});
-      options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.textContent=option.label;const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
+      options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.style.display="inline-flex";name.style.alignItems="center";name.style.gap="9px";if(option.color){const swatch=document.createElement("span");swatch.style.cssText="display:inline-block;width:16px;height:16px;flex:0 0 16px;border:1px solid #00000018;border-radius:5px;background:"+option.color;name.append(swatch);}const label=document.createElement("span");label.textContent=option.label;name.append(label);const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
      }
      card.append(list);content.append(card);
     });
@@ -10435,13 +10456,13 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const choices=document.createElement("div");choices.className="sociometry-result-individual-choices";
       const raw=response.answers?.[question.id],type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
       const optionLabel=v=>{const found=options.find(o=>String(o.value)===String(v));return found?found.label:String(v);};
-      const values=type==="multiple"?(Array.isArray(raw)?raw:[]):[raw];
+      const values=(type==="multiple"||type==="ranking")?(Array.isArray(raw)?raw:[]):[raw];
       const hasAnswer=raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0);
       if(!hasAnswer){const empty=document.createElement("span");empty.className="sociometry-result-individual-empty";empty.textContent="Нет ответа";choices.append(empty);}
       else{
        values.forEach(value=>{
         const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
-        choice.textContent=type==="text"?String(value):optionLabel(value);choices.append(choice);
+        choice.textContent=type==="text"?String(value):optionLabel(value);const option=options.find(o=>String(o.value)===String(value));if(option?.color)choice.style.borderLeft="7px solid "+option.color;if(type==="ranking")choice.textContent=(values.indexOf(value)+1)+". "+choice.textContent;choices.append(choice);
        });
       }
       row.append(head,choices);body.append(row);
