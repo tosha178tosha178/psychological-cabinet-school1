@@ -171,14 +171,14 @@ function renderAnswerSheet(){
  drawCanvas.addEventListener('pointerdown',event=>{
   if(selectedIndex<0||(event.pointerType==='mouse'&&event.button!==0))return;
   const total=totalPointsExcept(selectedIndex)+workingStrokes.reduce((n,stroke)=>n+(stroke.points||[]).length,0);
-  if(workingStrokes.length>=20){message('В одной ячейке можно сохранить не более 20 линий.','error');return;}
-  if(total>=3000){message('Достигнут предел объёма рисунков.','error');return;}
+  if(workingStrokes.length>=200){message('В одной ячейке достигнут технический предел рисунка. Сохрани рисунок и продолжи в другой ячейке.','error');return;}
+  if(total>=25000){message('Достигнут технический предел объёма рисунка. Сохрани текущий рисунок.','error');return;}
   event.preventDefault();drawCanvas.setPointerCapture?.(event.pointerId);activeStroke={points:[coords(event)]};workingStrokes.push(activeStroke);redrawModal();
  });
  drawCanvas.addEventListener('pointermove',event=>{
   if(!activeStroke)return;event.preventDefault();const point=coords(event),last=activeStroke.points[activeStroke.points.length-1];
   const total=totalPointsExcept(selectedIndex)+workingStrokes.reduce((n,stroke)=>n+(stroke.points||[]).length,0);
-  if((!last||Math.hypot(point[0]-last[0],point[1]-last[1])>.002)&&activeStroke.points.length<100&&total<3000){activeStroke.points.push(point);redrawModal();}
+  if((!last||Math.hypot(point[0]-last[0],point[1]-last[1])>.002)&&activeStroke.points.length<1000&&total<25000){activeStroke.points.push(point);redrawModal();}
  });
  const finishStroke=()=>{if(!activeStroke)return;activeStroke=null;redrawModal();};
  drawCanvas.addEventListener('pointerup',finishStroke);drawCanvas.addEventListener('pointercancel',finishStroke);drawCanvas.addEventListener('lostpointercapture',finishStroke);
