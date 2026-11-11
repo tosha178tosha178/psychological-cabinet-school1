@@ -11019,7 +11019,23 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   originalRenderSubfolders(group);
   group.categories.push(...customCategories);
   const root=byId('methodCategoryItems');
-  folderRows.filter(f=>f.group_key===(group.key==='standardized'?'standardized':'author')&&!f.parent_id).forEach(folder=>{
+  // Не показываем пользовательскую корневую папку, если она повторяет системный раздел.
+  const duplicateRootFolders=folderRows.filter(f=>
+   f.group_key===(group.key==='standardized'?'standardized':'author')&&!f.parent_id&&
+   String(f.title||'').trim().toLocaleLowerCase('ru-RU')===String(group.title||'').trim().toLocaleLowerCase('ru-RU')
+  );
+  const categoryCards=Array.from(root.children);
+  // «Мир моих учебных интересов» доступен сразу в корне авторских методик.
+  let directMethodCards=[];
+  if(group.key==='author'){
+   renderExtraMethodItems(group,group.items.filter(item=>item[0]==='school_subject_interests'&&psyspaceMethodIsVisible(item[0])));
+   directMethodCards=Array.from(root.children);
+  }
+  root.replaceChildren(...categoryCards,...directMethodCards);
+  folderRows.filter(f=>
+   f.group_key===(group.key==='standardized'?'standardized':'author')&&!f.parent_id&&
+   !duplicateRootFolders.some(duplicate=>Number(duplicate.id)===Number(f.id))
+  ).forEach(folder=>{
    const card=document.createElement('button');card.type='button';card.className='class-card method-card method-category-folder';
    const icon=document.createElement('span');icon.className='class-card-icon';icon.textContent='📁';
    const heading=document.createElement('span');heading.className='method-category-heading';const title=document.createElement('strong');title.textContent=folder.title;heading.append(title);
