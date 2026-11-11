@@ -51,7 +51,8 @@ function method_public_validate_answers(array $definition, array $answers, bool 
   $clean[$id]=$type==='multiple'?$normalized:$normalized[0];
  }
  if(!$partial){foreach($byId as $id=>$q){$required=!array_key_exists('required',$q)||(bool)$q['required'];$type=(string)($q['type']??'scale');if($required&&!array_key_exists($id,$clean))throw new InvalidArgumentException('invalid_answers');if($required&&$type==='text'&&trim((string)($clean[$id]??''))==='')throw new InvalidArgumentException('invalid_answers');if(($required&&$type==='multiple'||$required&&$type==='ranking')&&empty($clean[$id]))throw new InvalidArgumentException('invalid_answers');}}
- return ['answers'=>$clean,'score'=>$scoreCount?round($scoreSum/$scoreCount,3):0.0];
+ $scoreDenominator=str_starts_with((string)($definition['key']??''),'raven_spm_')?count($questions):$scoreCount;
+ return ['answers'=>$clean,'score'=>$scoreDenominator?round($scoreSum/$scoreDenominator,3):0.0];
 }
 
 try{
