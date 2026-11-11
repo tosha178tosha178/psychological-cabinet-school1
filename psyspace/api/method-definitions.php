@@ -196,6 +196,22 @@ function psyspace_method_definitions(): array {
   ]]
  ];
 
+ // Короткий опрос о субъективном отношении ученика к школьным предметам.
+ // Ответы качественные: методика не рассчитывает баллы и не ранжирует способности.
+ $definitions[] = [
+  'key' => 'school_subject_interests',
+  'title' => 'Мир моих учебных интересов',
+  'category' => 'Учебная деятельность',
+  'description' => 'Помогает узнать, какие школьные предметы ученик любит, считает интересными и воспринимает как важные.',
+  'age' => '1–11 классы',
+  'scale' => [],
+  'questions' => [
+   ['id' => 'q1', 'text' => 'Какой твой самый любимый предмет в школе?', 'type' => 'text', 'required' => true, 'max_length' => 1000],
+   ['id' => 'q2', 'text' => 'Какой предмет в школе ты считаешь интересным?', 'type' => 'text', 'required' => true, 'max_length' => 1000],
+   ['id' => 'q3', 'text' => 'Какой предмет в школе ты считаешь важным?', 'type' => 'text', 'required' => true, 'max_length' => 1000]
+  ]
+ ];
+
  $indexed = [];
  foreach ($definitions as $definition) {
   $indexed[$definition['key']] = $definition;
