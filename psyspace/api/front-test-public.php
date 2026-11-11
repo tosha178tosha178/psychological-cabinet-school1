@@ -116,8 +116,7 @@ function front_public_valid_method_answer(array $question, $value, array $allowe
         $values = array_map('strval', $value);
         return count(array_unique($values)) === count($values) && !array_diff($values, $allowed);
     }
-    $number = filter_var($value, FILTER_VALIDATE_INT);
-    return $number !== false && in_array((string)$number, $allowed, true);
+    return is_scalar($value) && in_array((string)$value, $allowed, true);
 }
 
 function front_public_answer_sheet_timing(int $timestamp): array {
