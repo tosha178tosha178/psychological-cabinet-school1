@@ -49,14 +49,15 @@
   }
   if(task===14){
    const loops=strokes.filter(closed);
-   const triangle=loops.some(s=>{
+   const triangleShapes=loops.filter(s=>{
     const q=pointsOf(s),corners=[];
     for(let i=1;i<q.length-1;i++){const a=segment(q[i-1],q[i]),c=segment(q[i],q[i+1]);const turn=Math.abs(Math.atan2(Math.sin(c.angle-a.angle),Math.cos(c.angle-a.angle)));if(turn>.45)corners.push(q[i]);}
-    return corners.length>=2&&corners.length<=7&&bbox(q)?.w>.18&&bbox(q)?.h>.18;
+    return corners.length>=2&&corners.length<=5&&bbox(q)?.w>.18&&bbox(q)?.h>.18;
    });
-   const round=loops.some(s=>{const q=pointsOf(s),bb=bbox(q);if(!bb||bb.w<.08||bb.h<.08)return false;const ratio=bb.w/bb.h;return ratio>.62&&ratio<1.6&&q.length>=8;});
-   if(triangle&&round)return taskResult("correct","Обнаружены замкнутый треугольный контур и округлый контур внутри ячейки.",.72);
-   if(loops.length>=2)return taskResult("review","Есть замкнутые фигуры, но вложенность круга в треугольник не подтверждена.",.4);
+   const roundShapes=loops.filter(s=>{const q=pointsOf(s),bb=bbox(q);if(!bb||bb.w<.08||bb.h<.08)return false;const ratio=bb.w/bb.h;return ratio>.62&&ratio<1.6&&q.length>=8;});
+   const nested=triangleShapes.some(t=>roundShapes.some(r=>{const tb=bbox(pointsOf(t)),rb=bbox(pointsOf(r));return rb.minX>tb.minX+.025&&rb.maxX<tb.maxX-.025&&rb.minY>tb.minY+.025&&rb.maxY<tb.maxY-.025;}));
+   if(nested)return taskResult("correct","Обнаружены замкнутый треугольный контур и округлый контур внутри него.",.72);
+   if(loops.length>=2)return taskResult("review","Есть замкнутые фигуры, но треугольник и вложенный круг не подтверждены.",.4);
    return taskResult("review","Не удалось надёжно выделить треугольник и круг. Нужна визуальная проверка.",.25);
   }
   if(task===16){
