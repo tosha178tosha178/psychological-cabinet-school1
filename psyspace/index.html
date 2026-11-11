@@ -10544,6 +10544,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
  const answered=responses.length;
  const isRaven=String(data.method?.key||'').startsWith('raven_spm_');
  const isSpielberger=data.method?.key==='spielberger_state_anxiety';
+ const isMipt=data.method?.key==='mipt_khvan_zaitseva';
  const makeFolder=(icon,title,description,count,unit,handler)=>{
   const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
   card.setAttribute("aria-label","Открыть раздел: "+title);
