@@ -48,7 +48,8 @@ function method_public_validate_answers(array $definition, array $answers, bool 
    $cells=[];$totalPoints=0;
    foreach(array_values($value['cells']) as $cell){
     if(!is_array($cell))throw new InvalidArgumentException('invalid_answers');
-    $cellText=$cell['text']??'';if(!is_string($cellText)||mb_strlen($cellText,'UTF-8')>300)throw new InvalidArgumentException('invalid_answers');
+    // Старое поле text принимаем только для совместимости с уже сохранённым прогрессом,
+    // но никогда не переносим его в новые ответы и результаты.
     $rawStrokes=$cell['strokes']??[];if(!is_array($rawStrokes)||count($rawStrokes)>20)throw new InvalidArgumentException('invalid_answers');
     $strokes=[];
     foreach($rawStrokes as $stroke){
@@ -61,7 +62,7 @@ function method_public_validate_answers(array $definition, array $answers, bool 
      }
      $strokes[]=['points'=>$points];
     }
-    $cells[]=['text'=>$cellText,'strokes'=>$strokes];
+    $cells[]=['strokes'=>$strokes];
    }
    $clean[$id]=['cells'=>$cells];continue;
   }
