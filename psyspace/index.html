@@ -7284,9 +7284,15 @@
     byId("methodTestFolder").hidden=true;
     byId("methodTestResultsScreen").hidden=true;
     byId("sociometryInsightScreen").hidden=true;
-    await loadDiagnosticsAggregate(context.status);
+    if(context.allClasses){byId("diagnosticsAllTestsHome").hidden=true;await loadDiagnosticsAggregate(context.status,true);}
+    else await loadDiagnosticsAggregate(context.status);
     const cls=psyspaceClasses.find(item=>Number(item.id)===classId);
-    renderBreadcrumb([
+    renderBreadcrumb(context.allClasses?[
+      {label:"Рабочее пространство",page:"home"},
+      {label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},
+      {label:"Все тестирования",onClick:()=>{byId("diagnosticsAggregateFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;}},
+      {label:context.status==="completed"?"Завершённые тестирования":"Активные тестирования"}
+    ]:[
       {label:"Рабочее пространство",page:"home"},
       {label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},
       {label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},
@@ -7317,7 +7323,7 @@ async function loadDiagnosticsAggregate(status,allClasses=false){
  const group=document.createElement("section");group.className="sociometry-session-group "+(active?"active":"completed");const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=(active?"Активные":"Завершённые")+" · "+list.length;group.append(h);
  list.forEach(row=>{
   const b=document.createElement("button");b.type="button";b.className="sociometry-session-card "+(active?"is-active":"is-completed");
-  const top=document.createElement("span");top.className="sociometry-session-card-top";const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent=row.label;const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=active?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
+  const top=document.createElement("span");top.className="sociometry-session-card-top";const kind=document.createElement("small");kind.className="sociometry-method-label";kind.textContent=allClasses?(row.label+" · "+row.className):row.label;const state=document.createElement("small");state.className="sociometry-session-state";state.textContent=active?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО";top.append(kind,state);
   const title=document.createElement("strong");title.className="sociometry-session-name";title.textContent=row.title;
   const meta=document.createElement("span");meta.className="sociometry-session-card-meta";const date=document.createElement("span");date.className="sociometry-session-date";date.textContent=formatSociometryStartDate(row.item.created_at);meta.append(date);
   if(!active){const closed=document.createElement("span");closed.className="sociometry-session-completed-date";closed.textContent=formatSociometryCompletionDate(row.item.closed_at);meta.append(closed);}
