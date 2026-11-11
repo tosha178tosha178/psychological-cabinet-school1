@@ -1,121 +1,167 @@
 (function(global){
  "use strict";
- const EPS=1e-6;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- function strokesOf(cell){return Array.isArray(cell?.strokes)?cell.strokes.filter(s=>Array.isArray(s?.points)&&s.points.length):[];}
- function pointsOf(stroke){return stroke.points.map(p=>[clamp(Number(p?.[0])||0,0,1),clamp(Number(p?.[1])||0,0,1)]);}
- function length(points){let n=0;for(let i=1;i<points.length;i++)n+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);return n;}
- function bbox(points){if(!points.length)return null;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const p of points){const x=p[0],y=p[1];if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}return {minX,maxX,minY,maxY,w:maxX-minX,h:maxY-minY};}
- function segment(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);return {a,b,len,angle:Math.atan2(dy,dx)};}
- function segments(strokes){const out=[];strokes.forEach(s=>{const p=pointsOf(s);for(let i=1;i<p.length;i++){const z=segment(p[i-1],p[i]);if(z.len>.012)out.push(z);}});return out;}
- function near(a,b,t=.12){return Math.hypot(a[0]-b[0],a[1]-b[1])<=t;}
- function closed(stroke){const p=pointsOf(stroke);return p.length>=6&&near(p[0],p[p.length-1],.16);}
- function shapeStats(strokes){
-  const all=strokes.flatMap(pointsOf),box=bbox(all),segs=segments(strokes);
-  const horizontal=segs.filter(s=>Math.abs(s.angle)<.22||Math.abs(Math.abs(s.angle)-Math.PI)<.22);
-  const vertical=segs.filter(s=>Math.abs(Math.abs(s.angle)-Math.PI/2)<.22);
-  const diagonal=segs.filter(s=>Math.abs(s.angle)>.35&&Math.abs(s.angle)<1.2||Math.abs(s.angle)>1.95&&Math.abs(s.angle)<2.8);
-  return {all,box,segs,horizontal,vertical,diagonal};
- }
- function lineCoverage(list,axis){
-  let maximum=0;for(const s of list){const value=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);if(value>maximum)maximum=value;}return maximum;
- }
- function taskResult(status,reason,confidence){return {status,reason,confidence};}
+ const strokesOf=cell=>Array.isArray(cell?.strokes)?cell.strokes.filter(s=>Array.isArray(s?.points)&&s.points.length):[];
+ const pointsOf=stroke=>stroke.points.map(p=>[clamp(Number(p?.[0])||0,0,1),clamp(Number(p?.[1])||0,0,1)]);
+ const length=points=>{let n=0;for(let i=1;i<points.length;i++)n+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);return n;};
+ const bbox=points=>{if(!points.length)return null;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const [x,y] of points){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}return {minX,maxX,minY,maxY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2};};
+ const segment=(a,b)=>({a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),angle:Math.atan2(b[1]-a[1],b[0]-a[0])});
+ const segments=strokes=>strokes.flatMap(s=>{const p=pointsOf(s),out=[];for(let i=1;i<p.length;i++){const z=segment(p[i-1],p[i]);if(z.len>.012)out.push(z);}return out;});
+ const near=(a,b,t=.12)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=t;
+ const closed=stroke=>{const p=pointsOf(stroke);return p.length>=6&&near(p[0],p[p.length-1],.16);};
+ const taskResult=(status,reason,confidence)=>({status,reason,confidence});
  function resolveWeekday(timing){
   const supplied=String(timing?.weekday_name||"").trim().toLocaleLowerCase("ru-RU");
   if(["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"].includes(supplied))return supplied;
   const raw=timing?.started_at||timing?.date||timing?.startedAt;
   if(!raw)return "";
-  const date=new Date(raw);
-  if(!Number.isFinite(date.getTime()))return "";
+  const date=new Date(raw);if(!Number.isFinite(date.getTime()))return "";
   try{return new Intl.DateTimeFormat("ru-RU",{weekday:"long",timeZone:"Europe/Moscow"}).format(date).toLocaleLowerCase("ru-RU");}catch(_){return "";}
  }
- function looksLikeCyrillicGe(strokes,stats){
-  const b=stats.box;if(!b||b.w<.12||b.h<.12)return false;
-  const horizontal=stats.segs.filter(s=>Math.abs(s.angle)<.28||Math.abs(Math.abs(s.angle)-Math.PI)<.28);
-  const vertical=stats.segs.filter(s=>Math.abs(Math.abs(s.angle)-Math.PI/2)<.28);
-  const top=horizontal.some(h=>{
-   const left=Math.min(h.a[0],h.b[0]),right=Math.max(h.a[0],h.b[0]);
-   const y=(h.a[1]+h.b[1])/2;
-   return right-left>=b.w*.55&&y<=b.minY+b.h*.3;
+ function strokeStats(strokes){
+  const all=strokes.flatMap(pointsOf),box=bbox(all),segs=segments(strokes);
+  const horizontal=segs.filter(s=>Math.abs(s.angle)<.24||Math.abs(Math.abs(s.angle)-Math.PI)<.24);
+  const vertical=segs.filter(s=>Math.abs(Math.abs(s.angle)-Math.PI/2)<.24);
+  const diagonal=segs.filter(s=>Math.abs(s.angle)>.42&&Math.abs(s.angle)<1.18||Math.abs(s.angle)>1.96&&Math.abs(s.angle)<2.72);
+  return {all,box,segs,horizontal,vertical,diagonal};
+ }
+ function cornerCount(points){
+  if(points.length<6)return 0;const clean=[];
+  for(const p of points){if(!clean.length||!near(clean[clean.length-1],p,.035))clean.push(p);}
+  if(clean.length>2&&near(clean[0],clean[clean.length-1],.16))clean.pop();
+  if(clean.length<4)return 0;let turns=0;
+  for(let i=0;i<clean.length;i++){
+   const a=clean[(i+clean.length-1)%clean.length],b=clean[i],c=clean[(i+1)%clean.length];
+   const ab=Math.atan2(b[1]-a[1],b[0]-a[0]),bc=Math.atan2(c[1]-b[1],c[0]-b[0]);
+   const turn=Math.abs(Math.atan2(Math.sin(bc-ab),Math.cos(bc-ab)));
+   if(turn>.48)turns++;
+  }
+  return turns;
+ }
+ function closedShapes(strokes){
+  return strokes.filter(closed).map(stroke=>{
+   const p=pointsOf(stroke),b=bbox(p),corners=cornerCount(p),ratio=b&&b.h?b.w/b.h:0;
+   const round=!!b&&ratio>.62&&ratio<1.55&&corners>=5;
+   const triangle=!!b&&corners>=2&&corners<=5&&b.w>.13&&b.h>.13&&!round;
+   const quadrilateral=!!b&&corners>=3&&corners<=7&&b.w>.12&&b.h>.12&&!round;
+   const axisAligned=!!b&&Math.min(Math.abs(ratio-1),Math.abs(ratio-1.5),Math.abs(ratio-.67))<.65;
+   return {stroke,points:p,box:b,corners,round,triangle,quadrilateral,axisAligned};
   });
-  const down=vertical.some(v=>{
-   const x=(v.a[0]+v.b[0])/2,upper=Math.min(v.a[1],v.b[1]),lower=Math.max(v.a[1],v.b[1]);
-   return lower-upper>=b.h*.55&&x>=b.minX+b.w*.68&&upper<=b.minY+b.h*.38;
-  });
-  if(!top||!down)return false;
-  const topRight=horizontal.some(h=>Math.max(h.a[0],h.b[0])>=b.maxX-b.w*.25&&Math.abs(h.a[1]-h.b[1])<=b.h*.2);
-  const rightVertical=vertical.some(v=>(v.a[0]+v.b[0])/2>=b.maxX-b.w*.25);
-  return topRight&&rightVertical;
+ }
+ function intersects(a,b,pad=.02){return !!a&&!!b&&a.minX<=b.maxX+pad&&a.maxX>=b.minX-pad&&a.minY<=b.maxY+pad&&a.maxY>=b.minY-pad;}
+ function lineCoverage(list,axis){let maximum=0;for(const s of list){const v=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);maximum=Math.max(maximum,v);}return maximum;}
+ function horizontalAt(stats,yMin,yMax,minWidth=.2){
+  return stats.horizontal.some(s=>{const y=(s.a[1]+s.b[1])/2;return Math.abs(s.a[0]-s.b[0])>=minWidth&&y>=yMin&&y<=yMax;});
+ }
+ function isCrossingStroke(stroke,box){
+  const p=pointsOf(stroke),bb=bbox(p);if(!bb||!box)return false;
+  const inside=p.filter(q=>q[0]>=box.minX-.015&&q[0]<=box.maxX+.015&&q[1]>=box.minY-.015&&q[1]<=box.maxY+.015);
+  return inside.length>=2&&bb.w>.035&&bb.h>.035;
+ }
+ function isArrow(stroke){
+  const p=pointsOf(stroke);if(p.length<3||length(p)<.045)return false;
+  const end=p[p.length-1],prev=p[p.length-2],bb=bbox(p);if(!bb)return false;
+  const tail=p[0],dx=end[0]-prev[0],dy=end[1]-prev[1];
+  const nearEnd=p.slice(0,-1).filter(q=>Math.hypot(q[0]-end[0],q[1]-end[1])<.11);
+  return nearEnd.length>=2&&Math.hypot(end[0]-tail[0],end[1]-tail[1])>.08&&(Math.abs(dx)+Math.abs(dy)>.005);
  }
  function analyzeCell(task,cell,timing){
-  const strokes=strokesOf(cell),stats=shapeStats(strokes),p=stats.all,b=stats.box;
+  const strokes=strokesOf(cell),stats=strokeStats(strokes),b=stats.box,shapes=closedShapes(strokes);
+  const loops=shapes.filter(s=>s.box),rounds=loops.filter(s=>s.round),triangles=loops.filter(s=>s.triangle),quads=loops.filter(s=>s.quadrilateral);
   if(task===8){
    const weekday=resolveWeekday(timing);
-   if(!weekday)return taskResult("review","Не удалось определить день недели по дате начала тестирования. Ячейка № 10 не оценивается автоматически.",0);
-   if(!strokes.length){
-    return weekday==="среда"
-     ?taskResult("correct","Среда: ячейка оставлена пустой — это правильный ответ.",1)
-     :taskResult("wrong","Тестирование проходило не в среду: в ячейке должна быть буква «Г», но она пустая.",1);
-   }
+   if(!weekday)return taskResult("review","Не удалось определить день недели по дате начала конкретного тестирования. Ячейка № 10 не оценивается автоматически.",0);
+   if(!strokes.length)return weekday==="среда"?taskResult("correct","Среда: ячейка оставлена пустой — это правильный ответ.",1):taskResult("wrong","Не среда: в ячейке должна быть буква «Г», но она пустая.",1);
    if(weekday==="среда")return taskResult("wrong","Среда: ячейка должна оставаться пустой, но в ней есть рисунок.",1);
-   if(looksLikeCyrillicGe(strokes,stats))return taskResult("correct","Не среда: распознана характерная форма заглавной буквы «Г».",.82);
-   return taskResult("review","Не среда: в ячейке должна быть буква «Г», но её написание не удалось надёжно распознать. Проверьте вручную.",.25);
+   const horizontal=stats.horizontal.some(s=>Math.abs(s.a[0]-s.b[0])>.1);
+   const rightVertical=stats.vertical.some(s=>(s.a[0]+s.b[0])/2>(b?.minX||0)+(b?.w||0)*.55);
+   return horizontal&&rightVertical?taskResult("correct","Не среда: рисунок соответствует базовой структуре заглавной буквы «Г».",.78):taskResult("review","Не среда: ожидается буква «Г», но локальная проверка не смогла надёжно распознать её написание.",.25);
   }
-  if(!strokes.length)return taskResult("wrong","Ячейка пустая, а в этом задании требуется ответ.",1);
-  if(task===4){
-   const h=stats.horizontal.filter(s=>s.len>.22),v=stats.vertical.filter(s=>s.len>.22);
-   const hCoverage=lineCoverage(h,"x"),vCoverage=lineCoverage(v,"y");
-   if(h.length>=2&&v.length>=2&&hCoverage>.48&&vCoverage>.48)return taskResult("correct","Обнаружены две протяжённые горизонтальные и две вертикальные линии — структура сетки 3 × 3 присутствует.",.78);
-   if(strokes.length<3)return taskResult("wrong","Недостаточно линий для прямоугольника, разделённого на 9 частей.",.9);
-   return taskResult("review","Найдено недостаточно уверенных признаков сетки 3 × 3; требуется визуальная проверка.",.42);
-  }
-  if(task===10){
-   const taps=strokes.filter(s=>pointsOf(s).length<=3&&length(pointsOf(s))<.07);
-   if(taps.length===3){
-    const q=taps.map(s=>pointsOf(s)[0]),area=Math.abs((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1]));
-    return area>.025?taskResult("correct","Обнаружены три отдельные точки, не лежащие на одной прямой.",.9):taskResult("wrong","Три точки расположены почти на одной прямой и не образуют треугольник.",.86);
+  if(!strokes.length)return taskResult("wrong","Ячейка пустая, хотя в этом задании требуется ответ.",1);
+  switch(task){
+   case 1:return taskResult("review","Ожидаются буквы «СЬ». Без локальной модели распознавания рукописного текста нельзя надёжно отличить их от похожих штрихов.",0);
+   case 2:{
+    if(rounds.length>=2)return taskResult("review","Обнаружены обводки, но без распознавания цифр нельзя подтвердить, что обведены именно 1 и 3, а 6 оставлена без обводки.",.45);
+    return taskResult("review","Нужно распознать цифры 1, 6, 3 и проверить обводку нечётных. Геометрии штрихов недостаточно для надёжного вывода.",.2);
    }
-   return taskResult("review","Нельзя уверенно отделить три точки от коротких штрихов; проверьте рисунок.",.35);
-  }
-  if(task===14){
-   const loops=strokes.filter(closed);
-   const triangleShapes=loops.filter(s=>{
-    const q=pointsOf(s),corners=[];
-    for(let i=1;i<q.length-1;i++){const a=segment(q[i-1],q[i]),c=segment(q[i],q[i+1]);const turn=Math.abs(Math.atan2(Math.sin(c.angle-a.angle),Math.cos(c.angle-a.angle)));if(turn>.45)corners.push(q[i]);}
-    return corners.length>=2&&corners.length<=5&&bbox(q)?.w>.18&&bbox(q)?.h>.18;
-   });
-   const roundShapes=loops.filter(s=>{const q=pointsOf(s),bb=bbox(q);if(!bb||bb.w<.08||bb.h<.08)return false;const ratio=bb.w/bb.h;return ratio>.62&&ratio<1.6&&q.length>=8;});
-   const nested=triangleShapes.some(t=>roundShapes.some(r=>{const tb=bbox(pointsOf(t)),rb=bbox(pointsOf(r));return rb.minX>tb.minX+.025&&rb.maxX<tb.maxX-.025&&rb.minY>tb.minY+.025&&rb.maxY<tb.maxY-.025;}));
-   if(nested)return taskResult("correct","Обнаружены замкнутый треугольный контур и округлый контур внутри него.",.72);
-   if(loops.length>=2)return taskResult("review","Есть замкнутые фигуры, но треугольник и вложенный круг не подтверждены.",.4);
-   return taskResult("review","Не удалось надёжно выделить треугольник и круг. Нужна визуальная проверка.",.25);
-  }
-  if(task===16){
-   const check=strokes.some(s=>{
-    const q=pointsOf(s);if(q.length<3)return false;
-    let min=q[0][1],minIndex=0;for(let i=1;i<q.length;i++)if(q[i][1]>min){min=q[i][1];minIndex=i;}
-    if(minIndex<1||minIndex>=q.length-1)return false;
-    const left=q[minIndex][0]-q[0][0],right=q[q.length-1][0]-q[minIndex][0];
-    return left>.035&&right>.035&&q[minIndex][1]-q[0][1]>.025&&q[minIndex][1]-q[q.length-1][1]>.025;
-   });
-   return check?taskResult("correct","Обнаружен двухчастный штрих с нижней точкой и подъёмом вправо — характерная форма галочки.",.74):taskResult("review","Форма галочки не распознана достаточно уверенно; проверьте вручную.",.3);
-  }
-  if(task===18){
-   if(strokes.length===1&&stats.segs.length>=1&&b&&b.w>.16&&b.h<.12&&b.w>Math.max(.001,b.h)*2.7){
-    const deviation=stats.segs.every(s=>Math.abs(s.angle)<.22||Math.abs(Math.abs(s.angle)-Math.PI)<.22);
-    return deviation?taskResult("correct","Обнаружен один короткий почти горизонтальный штрих — тире.",.82):taskResult("review","Штрих не выглядит достаточно прямым и горизонтальным.",.4);
+   case 3:return taskResult("review","Ожидается слово «рап» (слово «пар» наоборот). Рукописное слово пока не распознаётся надёжно локальным геометрическим анализом.",0);
+   case 4:{
+    const h=stats.horizontal.filter(s=>s.len>.22),v=stats.vertical.filter(s=>s.len>.22);
+    if(h.length>=2&&v.length>=2&&lineCoverage(h,"x")>.45&&lineCoverage(v,"y")>.45)return taskResult("correct","Обнаружены две протяжённые горизонтальные и две вертикальные линии — структура прямоугольника 3 × 3 присутствует.",.82);
+    if(h.length+v.length<3)return taskResult("wrong","Не обнаружено достаточного количества линий для прямоугольника, разделённого на 9 частей.",.8);
+    return taskResult("review","Сетка нарисована не вполне однозначно; проверьте наличие двух горизонтальных и двух вертикальных разделителей.",.4);
    }
-   return taskResult("review","Ответ похож на рисунок или содержит несколько штрихов; проверьте, является ли он тире.",.25);
+   case 5:{
+    const ordered=rounds.slice().sort((a,c)=>a.box.cx-c.box.cx);
+    if(ordered.length!==4)return taskResult("review","Для ответа нужны четыре круга. Не удалось уверенно выделить ровно четыре круглых контура.",.3);
+    const first=ordered[0].box,third=ordered[2].box;
+    const crossed=strokes.some(s=>isCrossingStroke(s,first));
+    const underlined=horizontalAt(stats,third.maxY-.005,third.maxY+.09,Math.max(.07,third.w*.55));
+    if(crossed&&underlined)return taskResult("correct","Обнаружены четыре круга, пересекающий штрих в первом и горизонтальный штрих под третьим.",.76);
+    if(!crossed&&!underlined)return taskResult("wrong","Четыре круга обнаружены, но не найдены оба требуемых обозначения: зачёркивание первого и подчёркивание третьего.",.72);
+    return taskResult("review","Четыре круга найдены, но одно из обозначений распознано неоднозначно.",.42);
+   }
+   case 6:{
+    const pairs=[];for(const t of triangles)for(const q of quads)if(intersects(t.box,q.box,.015))pairs.push([t,q]);
+    if(pairs.length)return taskResult("correct","Обнаружены замкнутые треугольный и четырёхугольный контуры, их области пересекаются.",.72);
+    if(triangles.length&&quads.length)return taskResult("wrong","Треугольник и четырёхугольник обнаружены, но их области не пересекаются.",.7);
+    return taskResult("review","Не удалось уверенно распознать одновременно треугольник и квадрат; проверьте рисунок.",.25);
+   }
+   case 7:{
+    const arrows=strokes.filter(isArrow);
+    return arrows.length>=3?taskResult("review","Обнаружены как минимум три штриха, похожих на стрелки. Нужно дополнительно проверить слово «мел» и направления стрелок: вниз под «м» и «л», влево под «е».",.48):taskResult("review","Ожидается слово «мел» и три стрелки. Написание букв и точное положение стрелок требуют визуальной проверки.",.15);
+   }
+   case 9:{
+    const rect=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)>.12);
+    const diamond=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35&&s.corners>=3);
+    return rect&&diamond?taskResult("review","Обнаружены два четырёхугольных контура, похожих на прямоугольник и ромб. Цифры 7 и 3 и их расположение без распознавания текста подтвердить нельзя.",.48):taskResult("review","Ожидаются прямоугольник с цифрой 7 и ромб с цифрой 3. Нужна визуальная проверка фигур и цифр.",.2);
+   }
+   case 10:{
+    const taps=strokes.filter(s=>pointsOf(s).length<=3&&length(pointsOf(s))<.07);
+    if(taps.length===3){const q=taps.map(s=>pointsOf(s)[0]),area=Math.abs((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1]));return area>.025?taskResult("correct","Обнаружены три отдельные точки, не лежащие на одной прямой.",.9):taskResult("wrong","Три точки расположены почти на одной прямой и не образуют треугольник.",.86);}
+    return taskResult("review","Нельзя уверенно отделить три точки от коротких штрихов; проверьте рисунок.",.35);
+   }
+   case 11:return taskResult("review","Ожидается слово «ручка» с зачёркнутыми гласными «у» и «а». Требуется распознавание букв и проверка расположения зачёркиваний.",0);
+   case 12:{
+    const square=quads.find(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35);
+    const diagonalPairs=stats.diagonal.length>=2;
+    const central=!!square&&stats.all.some(p=>Math.hypot(p[0]-square.box.cx,p[1]-square.box.cy)<.055);
+    if(square&&diagonalPairs&&central)return taskResult("review","Обнаружен квадрат с диагоналями и отметкой около точки пересечения. Последнюю букву названия города нужно сверить вручную.",.62);
+    if(square&&diagonalPairs)return taskResult("review","Квадрат и диагонали похожи на правильную конструкцию, но центральная буква/отметка не распознана.",.42);
+    return taskResult("review","Ожидаются квадрат с двумя диагоналями и буква в точке пересечения. Нужна визуальная проверка.",.2);
+   }
+   case 13:return taskResult("review","Ожидается цифра 1 по правилу о шестой букве слова «синоним». Рукописную цифру нельзя надёжно подтвердить только по геометрии штрихов.",0);
+   case 14:{
+    const nested=triangles.some(t=>rounds.some(r=>r.box.minX>t.box.minX+.018&&r.box.maxX<t.box.maxX-.018&&r.box.minY>t.box.minY+.018&&r.box.maxY<t.box.maxY-.018));
+    if(nested)return taskResult("correct","Обнаружены замкнутый треугольный контур и округлый контур внутри него.",.78);
+    if(triangles.length&&rounds.length)return taskResult("wrong","Треугольник и окружность обнаружены, но окружность не находится внутри треугольника.",.72);
+    return taskResult("review","Не удалось надёжно выделить треугольник и окружность внутри него.",.25);
+   }
+   case 15:return taskResult("review","Ожидается число 82365 с зачёркнутыми цифрами 3 и 5. Без распознавания цифр нельзя проверить ни число, ни выбранные нечётные цифры.",0);
+   case 16:{
+    const check=strokes.some(s=>{const q=pointsOf(s);if(q.length<3)return false;let maxY=-Infinity,idx=-1;for(let i=0;i<q.length;i++)if(q[i][1]>maxY){maxY=q[i][1];idx=i;}if(idx<1||idx>=q.length-1)return false;return q[idx][0]-q[0][0]>.035&&q[q.length-1][0]-q[idx][0]>.035&&q[idx][1]-q[0][1]>.025&&q[idx][1]-q[q.length-1][1]>.025;});
+    return check?taskResult("correct","Обнаружен штрих с нижней точкой и подъёмом вправо — характерная форма галочки.",.78):taskResult("review","Ожидается галочка для верного утверждения «54 делится на 9». Форму отметки не удалось распознать достаточно уверенно.",.28);
+   }
+   case 17:return taskResult("review","По правилу задания ответ — 9 (третья буква слова «подарок» — «д», не «и»). Рукописную цифру 9 пока нельзя надёжно распознать геометрически.",0);
+   case 18:{
+    if(strokes.length===1&&stats.segs.length>=1&&b&&b.w>.16&&b.h<.12&&b.w>Math.max(.001,b.h)*2.7&&stats.segs.every(s=>Math.abs(s.angle)<.22||Math.abs(Math.abs(s.angle)-Math.PI)<.22))return taskResult("correct","Обнаружен один короткий почти горизонтальный штрих — тире.",.84);
+    return taskResult("review","Ожидается тире. Рисунок содержит несколько штрихов или не выглядит достаточно прямым и горизонтальным.",.25);
+   }
+   case 19:{
+    const hasCircle=rounds.length>=1,hasTriangle=triangles.length>=1,hasSquare=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35);
+    return hasCircle&&hasTriangle&&hasSquare?taskResult("review","Обнаружены круг, треугольник и квадрат. Нужно вручную проверить, что внутри них стоят именно К, О и М соответственно.",.52):taskResult("review","Ожидаются три пары: М в квадрате, К в круге, О в треугольнике. Фигуры или буквы распознаны не полностью.",.2);
+   }
+   case 20:return taskResult("review","Ожидается слово «салют» с обведёнными согласными «л» и «т». Нужны распознавание букв и проверка двух обводок.",0);
+   default:return taskResult("review","Для этого задания пока нет надёжного локального правила проверки.",0);
   }
-  return taskResult("review","Для этого задания требуется распознавание рукописных букв, цифр или сложной комбинации символов. Локальный анализ не делает предположений.",0);
  }
  function analyze(answer,timing){
   const cells=Array.isArray(answer?.cells)?answer.cells:[];
   const taskCells={1:0,2:1,3:3,4:4,5:5,6:6,7:7,8:9,9:11,10:12,11:14,12:16,13:17,14:19,15:20,16:21,17:18,18:22,19:23,20:24};
-  const results={};
-  Object.keys(taskCells).forEach(key=>{results[key]=analyzeCell(Number(key),cells[taskCells[key]]||{strokes:[]},timing||{});});
-  return {version:"local-geometry-2",engine:"Локальный геометрический анализ (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(results).map(([k,v])=>[k,v.status])),details:results,summary:{correct:Object.values(results).filter(x=>x.status==="correct").length,wrong:Object.values(results).filter(x=>x.status==="wrong").length,review:Object.values(results).filter(x=>x.status==="review").length}};
+  const details={};
+  for(const [task,index] of Object.entries(taskCells))details[task]=analyzeCell(Number(task),cells[index]||{strokes:[]},timing||{});
+  const values=Object.values(details);
+  return {version:"local-geometry-3",engine:"Локальный анализ штрихов и геометрии (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(details).map(([k,v])=>[k,v.status])),details,summary:{correct:values.filter(x=>x.status==="correct").length,wrong:values.filter(x=>x.status==="wrong").length,review:values.filter(x=>x.status==="review").length,total:values.length}};
  }
  global.PsyspaceIntellectualLabilityProcessor={analyze};
 })(window);
