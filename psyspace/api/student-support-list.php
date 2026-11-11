@@ -22,7 +22,7 @@ try {
         psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
     }
 
-    $select = 'SELECT s.id, s.display_name, h.class_id, c.name AS class_name';
+    $select = 'SELECT s.id, s.display_name, s.gender, h.class_id, c.name AS class_name';
     if (($user['role'] ?? '') !== 'class_teacher') {
         $select .= ', ss.id AS support_id, ss.status, ss.request_type, ss.start_date, ss.end_date';
     }
