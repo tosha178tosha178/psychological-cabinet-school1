@@ -10115,7 +10115,7 @@ function renderExtraMethodItems(group,items){
   const teaser=document.createElement("span");teaser.className="method-card-teaser";teaser.textContent=shortDescription;
   const meta=document.createElement("span");meta.className="method-card-meta";
   const ageLabel=document.createElement("span");ageLabel.textContent="Возраст: "+age;
-  const timeLabel=document.createElement("span");timeLabel.textContent=String(methodKey).startsWith("raven_spm_")?"Время задаёт психолог":"5–7 минут";
+  const timeLabel=document.createElement("span");timeLabel.textContent=String(methodKey).startsWith("raven_spm_")?"Время задаёт психолог":methodKey==="mipt_khvan_zaitseva"?"Около 5 минут":"5–7 минут";
   meta.append(ageLabel,timeLabel);
   const arrow=document.createElement("span");arrow.className="method-card-open-arrow";arrow.textContent="↗";
   main.append(icon,heading,teaser,meta,arrow);main.addEventListener("click",()=>openExtraMethodDetail(methodKey));
@@ -10255,7 +10255,7 @@ function openExtraMethodDetail(key){
  setMethodBackButton("backOneFromMethodDetail",true);
  const info=psyspaceMethodPresentation[key]||{questions:8,description:item[2]};
  byId("methodDetailTitle").textContent=item[1];
- byId("methodDetailDescription").textContent=item[2]+" В анкете "+info.questions+" вопросов. Рекомендуемый возраст: "+item[3]+"."+(String(key).startsWith("raven_spm_")?" Время проведения определяет педагог-психолог.":" Время прохождения — около 5–7 минут.");
+ byId("methodDetailDescription").textContent=item[2]+" В анкете "+info.questions+" вопросов. Рекомендуемый возраст: "+item[3]+"."+(String(key).startsWith("raven_spm_")?" Время проведения определяет педагог-психолог.":key==="mipt_khvan_zaitseva"?" Время прохождения — около 5 минут.":" Время прохождения — около 5–7 минут.");
  renderExtraMethodDescription(key,item,info);
  byId("methodDetailContext").textContent=(group.categories?.find(category=>category.key===psyspaceSelectedExtraSubcategory)?.title||group.title)+" · "+item[1];byId("methodTestTitle").value=item[1];
  const select=byId("methodTestClass");select.replaceChildren(new Option("Выберите класс",""));
