@@ -10602,7 +10602,8 @@ function renderExtraMethodResultsLanding(classId,item,data){
      tasks.forEach(task=>{
       const row=document.createElement("label");row.className="answer-processing-row";
       const taskTitle=document.createElement("strong");taskTitle.textContent="Задание "+task.n+" · ячейка "+task.cell;
-      const answerSheetWeekday=String(timing.weekday_name||"").trim().toLocaleLowerCase("ru-RU")|| (timing.started_at?new Intl.DateTimeFormat("ru-RU",{weekday:"long",timeZone:"Europe/Moscow"}).format(new Date(timing.started_at)).toLocaleLowerCase("ru-RU"):"");\n      const expected=document.createElement("span");expected.textContent=task.n===8?(answerSheetWeekday==="среда"?"Среда ("+(timing.date||timing.started_at||"дата не указана")+"): квадрат должен быть пустым":answerSheetWeekday?"Не среда ("+answerSheetWeekday+"): правильный ответ — буква «Г»":"День тестирования не определён: требуется дата начала тестирования для проверки"):task.expected;
+      const answerSheetWeekday=String(timing.weekday_name||"").trim().toLocaleLowerCase("ru-RU")|| (timing.started_at?new Intl.DateTimeFormat("ru-RU",{weekday:"long",timeZone:"Europe/Moscow"}).format(new Date(timing.started_at)).toLocaleLowerCase("ru-RU"):"");
+      const expected=document.createElement("span");expected.textContent=task.n===8?(answerSheetWeekday==="среда"?"Среда ("+(timing.date||timing.started_at||"дата не указана")+"): квадрат должен быть пустым":answerSheetWeekday?"Не среда ("+answerSheetWeekday+"): правильный ответ — буква «Г»":"День тестирования не определён: требуется дата начала тестирования для проверки"):task.expected;
       const select=document.createElement("select");select.className="field answer-processing-select";
       statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
       select.value=String(saved[String(task.n)]||"");select.disabled=!canGrade;selects[String(task.n)]=select;
