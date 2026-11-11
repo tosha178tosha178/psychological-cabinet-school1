@@ -10547,7 +10547,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
      {n:5,cell:6,expected:"Четыре круга; первый зачёркнут, третий подчёркнут"},
      {n:6,cell:7,expected:"Пересекающиеся треугольник и квадрат"},
      {n:7,cell:8,expected:"«мел»: стрелки вниз под м и л, влево под е"},
-     {n:8,cell:10,expected:"Ответ зависит от дня недели; для среды эталон ещё нужно уточнить"},
+     {n:8,cell:10,expected:"Не среда — буква «и»; среда — квадрат пустой"},
      {n:9,cell:12,expected:"Прямоугольник с 7 и ромб с 3"},
      {n:10,cell:13,expected:"Три точки, образующие треугольник"},
      {n:11,cell:15,expected:"«ручка», зачёркнуты у и а"},
@@ -10589,7 +10589,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
      tasks.forEach(task=>{
       const row=document.createElement("label");row.className="answer-processing-row";
       const taskTitle=document.createElement("strong");taskTitle.textContent="Задание "+task.n+" · ячейка "+task.cell;
-      const expected=document.createElement("span");expected.textContent=task.n===8?(timing.weekday_name==="среда"?"Среда ("+(timing.date||"дата не указана")+"): эталон ответа для среды нужно уточнить":"Не среда ("+(timing.weekday_name||"день не определён")+"): правильная буква «и»"):task.expected;
+      const expected=document.createElement("span");expected.textContent=task.n===8?(timing.weekday_name==="среда"?"Среда ("+(timing.date||"дата не указана")+"): квадрат должен быть пустым":"Не среда ("+(timing.weekday_name||"день не определён")+"): правильный ответ — буква «и»"):task.expected;
       const select=document.createElement("select");select.className="field answer-processing-select";
       statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
       select.value=String(saved[String(task.n)]||"");select.disabled=!canGrade;selects[String(task.n)]=select;
