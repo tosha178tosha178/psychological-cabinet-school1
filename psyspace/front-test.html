@@ -256,7 +256,7 @@ function updateRavenTimer(){
  timer.classList.toggle('warning',remaining<=60&&remaining>20);timer.classList.toggle('critical',remaining<=20);
  if(remaining===0){clearInterval(ravenTimerInterval);ravenTimerInterval=null;submitRavenTimeout();}
 }
-async async function prepareCurrentMethod(){
+async function prepareCurrentMethod(){
  if(ravenTimerInterval){clearInterval(ravenTimerInterval);ravenTimerInterval=null;}
  ravenDeadline=0;document.getElementById('ravenTimer').hidden=true;
  const method=currentMethod();if(!method)return;
