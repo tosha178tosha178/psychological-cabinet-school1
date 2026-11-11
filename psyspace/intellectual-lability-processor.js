@@ -93,6 +93,30 @@
   const nearEnd=p.slice(0,-1).filter(q=>Math.hypot(q[0]-end[0],q[1]-end[1])<.11);
   return nearEnd.length>=2&&Math.hypot(end[0]-tail[0],end[1]-tail[1])>.08&&(Math.abs(dx)+Math.abs(dy)>.005);
  }
+ function recognizeSimpleDigit(strokes){
+  const stats=strokeStats(strokes),b=stats.box,shapes=closedShapes(strokes);
+  if(!b||!strokes.length)return {digit:null,confidence:0,reason:"Нет штрихов для распознавания цифры."};
+  const loops=shapes.filter(s=>s.round);
+  if(loops.length){
+   const loop=loops.sort((a,z)=>z.box.w*z.box.h-a.box.w*a.box.h)[0];
+   const tail=strokes.some(stroke=>{
+    const q=pointsOf(stroke),bb=bbox(q);if(!bb||q.length<2)return false;
+    const aligned=Math.abs(bb.cx-loop.box.cx)<Math.max(.08,loop.box.w*.8);
+    const extendsDown=bb.maxY>loop.box.maxY+.035||bb.minY<loop.box.minY-.035;
+    const vertical=bb.h>bb.w*1.25;
+    return aligned&&extendsDown&&vertical;
+   });
+   if(tail&&loop.box.cy<b.cy+b.h*.62)return {digit:"9",confidence:.76,reason:"Обнаружена округлая верхняя петля и продолжающийся вниз штрих — структура рукописной цифры 9."};
+  }
+  const vertical=stats.vertical.filter(s=>s.len>.08);
+  const verticalCoverage=vertical.reduce((m,s)=>Math.max(m,Math.abs(s.b[1]-s.a[1])),0);
+  const diagonal=stats.diagonal.filter(s=>s.len>.025);
+  const closedCount=shapes.length;
+  if(b.h>.13&&b.h>Math.max(.025,b.w)*1.35&&verticalCoverage>b.h*.55&&closedCount===0&&diagonal.length<=2){
+   return {digit:"1",confidence:.72,reason:"Преобладает высокий вертикальный штрих без замкнутой петли — структура рукописной цифры 1."};
+  }
+  return {digit:null,confidence:.18,reason:"Контур не соответствует достаточно надёжно распознаваемым здесь вариантам цифр 1 или 9."};
+ }
  function analyzeCell(task,cell,timing){
   const strokes=strokesOf(cell),stats=strokeStats(strokes),b=stats.box,shapes=closedShapes(strokes);
   const loops=shapes.filter(s=>s.box),rounds=loops.filter(s=>s.round),triangles=loops.filter(s=>s.triangle),quads=loops.filter(s=>s.quadrilateral);
@@ -156,7 +180,12 @@
     if(square&&diagonalPairs)return taskResult("review","Квадрат и диагонали похожи на правильную конструкцию, но центральная буква/отметка не распознана.",.42);
     return taskResult("review","Ожидаются квадрат с двумя диагоналями и буква в точке пересечения. Нужна визуальная проверка.",.2);
    }
-   case 13:return taskResult("review","Ожидается цифра 1 по правилу о шестой букве слова «синоним». Рукописную цифру нельзя надёжно подтвердить только по геометрии штрихов.",0);
+   case 13:{
+    const digit=recognizeSimpleDigit(strokes);
+    if(digit.digit==="1")return taskResult("correct",digit.reason,digit.confidence);
+    if(digit.digit==="9")return taskResult("wrong","Распознана цифра 9, а ожидается 1. "+digit.reason,digit.confidence);
+    return taskResult("review","Ожидается цифра 1. "+digit.reason,digit.confidence);
+   }
    case 14:{
     const nested=triangles.some(t=>rounds.some(r=>r.box.minX>t.box.minX+.018&&r.box.maxX<t.box.maxX-.018&&r.box.minY>t.box.minY+.018&&r.box.maxY<t.box.maxY-.018));
     if(nested)return taskResult("correct","Обнаружены замкнутый треугольный контур и округлый контур внутри него.",.78);
@@ -168,7 +197,12 @@
     const check=strokes.some(s=>{const q=pointsOf(s);if(q.length<3)return false;let maxY=-Infinity,idx=-1;for(let i=0;i<q.length;i++)if(q[i][1]>maxY){maxY=q[i][1];idx=i;}if(idx<1||idx>=q.length-1)return false;return q[idx][0]-q[0][0]>.035&&q[q.length-1][0]-q[idx][0]>.035&&q[idx][1]-q[0][1]>.025&&q[idx][1]-q[q.length-1][1]>.025;});
     return check?taskResult("correct","Обнаружен штрих с нижней точкой и подъёмом вправо — характерная форма галочки.",.78):taskResult("review","Ожидается галочка для верного утверждения «54 делится на 9». Форму отметки не удалось распознать достаточно уверенно.",.28);
    }
-   case 17:return taskResult("review","По правилу задания ответ — 9 (третья буква слова «подарок» — «д», не «и»). Рукописную цифру 9 пока нельзя надёжно распознать геометрически.",0);
+   case 17:{
+    const digit=recognizeSimpleDigit(strokes);
+    if(digit.digit==="9")return taskResult("correct","Ожидается цифра 9. "+digit.reason,digit.confidence);
+    if(digit.digit==="1")return taskResult("wrong","Распознана цифра 1, а ожидается 9. "+digit.reason,digit.confidence);
+    return taskResult("review","Ожидается цифра 9. "+digit.reason,digit.confidence);
+   }
    case 18:{
     if(strokes.length===1&&stats.segs.length>=1&&b&&b.w>.16&&b.h<.12&&b.w>Math.max(.001,b.h)*2.7&&stats.segs.every(s=>Math.abs(s.angle)<.22||Math.abs(Math.abs(s.angle)-Math.PI)<.22))return taskResult("correct","Обнаружен один короткий почти горизонтальный штрих — тире.",.84);
     return taskResult("review","Ожидается тире. Рисунок содержит несколько штрихов или не выглядит достаточно прямым и горизонтальным.",.25);
