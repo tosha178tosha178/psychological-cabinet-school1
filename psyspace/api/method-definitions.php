@@ -224,7 +224,7 @@ function psyspace_method_definitions(): array {
    'id'=>'q'.($index+1),
    'text'=>$text,
    'type'=>'single',
-   'required'=>false,
+   'required'=>true,
    'options'=>$andreevaOptions
   ],$andreevaQuestions,array_keys($andreevaQuestions))
  ];
