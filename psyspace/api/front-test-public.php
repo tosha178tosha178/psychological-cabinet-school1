@@ -601,12 +601,6 @@ try {
             $value = $answers[$questionId] ?? null;
             if (!front_public_valid_method_answer($question,$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
-            if ($methodKey === 'intellectual_lability' && is_array($clean[$questionId])) {
-                $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
-                $started->execute(['sid'=>$childId,'student'=>$studentId]);
-                $startedAt = (int)$started->fetchColumn();
-                if ($startedAt) $clean[$questionId]['meta'] = front_public_answer_sheet_timing($startedAt);
-            }
             // Качественные и составные ответы не переводим в искусственные числовые баллы.
             $questionType = (string)($question['type'] ?? 'single');
             if (in_array($questionType, ['ranking','color','text','tree_positions','answer_sheet','multiple'], true)) continue;
@@ -630,6 +624,17 @@ try {
         $child->execute(['class_id'=>(int)$session['class_id'],'front_id'=>$sessionId,'method_key'=>$methodKey]);
         $childId = (int)$child->fetchColumn();
         if (!$childId) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409); }
+        if ($methodKey === 'intellectual_lability') {
+            foreach ($definition['questions'] as $question) {
+                $qid = (string)$question['id'];
+                if (isset($clean[$qid]) && is_array($clean[$qid])) {
+                    $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
+                    $started->execute(['sid'=>$childId,'student'=>$studentId]);
+                    $startedAt = (int)$started->fetchColumn();
+                    if ($startedAt) $clean[$qid]['meta'] = front_public_answer_sheet_timing($startedAt);
+                }
+            }
+        }
         $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
         $existing->execute(['sid'=>$childId,'student'=>$studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
