@@ -41,7 +41,7 @@
  function closedShapes(strokes){
   return strokes.filter(closed).map(stroke=>{
    const p=pointsOf(stroke),b=bbox(p),corners=cornerCount(p),ratio=b&&b.h?b.w/b.h:0;
-   const round=!!b&&ratio>.62&&ratio<1.55&&corners>=5;
+   const round=!!b&&ratio>.62&&ratio<1.55&&p.length>=8&&(corners===0||corners>=5);
    const triangle=!!b&&corners>=2&&corners<=5&&b.w>.13&&b.h>.13&&!round;
    const quadrilateral=!!b&&corners>=3&&corners<=7&&b.w>.12&&b.h>.12&&!round;
    const axisAligned=!!b&&Math.min(Math.abs(ratio-1),Math.abs(ratio-1.5),Math.abs(ratio-.67))<.65;
@@ -63,8 +63,15 @@
   return top&&left;
  }
  function lineCoverage(list,axis){let maximum=0;for(const s of list){const v=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);maximum=Math.max(maximum,v);}return maximum;}
- function horizontalAt(stats,yMin,yMax,minWidth=.2){
-  return stats.horizontal.some(s=>{const y=(s.a[1]+s.b[1])/2;return Math.abs(s.a[0]-s.b[0])>=minWidth&&y>=yMin&&y<=yMax;});
+ function underlineBelow(strokes,box){
+  return strokes.some(stroke=>{
+   if(closed(stroke))return false;
+   const p=pointsOf(stroke),bb=bbox(p);if(!bb)return false;
+   const overlapsX=bb.maxX>=box.minX-.04&&bb.minX<=box.maxX+.04;
+   const below=bb.cy>box.maxY+.004&&bb.cy<box.maxY+.13;
+   const horizontal=bb.w>=Math.max(.07,box.w*.55)&&bb.h<Math.max(.035,box.h*.32);
+   return overlapsX&&below&&horizontal;
+  });
  }
  function isCrossingStroke(stroke,box){
   const p=pointsOf(stroke),bb=bbox(p);if(!bb||!box)return false;
@@ -107,7 +114,7 @@
     if(ordered.length!==4)return taskResult("review","Для ответа нужны четыре круга. Не удалось уверенно выделить ровно четыре круглых контура.",.3);
     const first=ordered[0].box,third=ordered[2].box;
     const crossed=strokes.some(s=>isCrossingStroke(s,first));
-    const underlined=horizontalAt(stats,third.maxY-.005,third.maxY+.09,Math.max(.07,third.w*.55));
+    const underlined=underlineBelow(strokes,third);
     if(crossed&&underlined)return taskResult("correct","Обнаружены четыре круга, пересекающий штрих в первом и горизонтальный штрих под третьим.",.76);
     if(!crossed&&!underlined)return taskResult("wrong","Четыре круга обнаружены, но не найдены оба требуемых обозначения: зачёркивание первого и подчёркивание третьего.",.72);
     return taskResult("review","Четыре круга найдены, но одно из обозначений распознано неоднозначно.",.42);
