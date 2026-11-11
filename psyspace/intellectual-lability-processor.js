@@ -21,16 +21,48 @@
   let maximum=0;for(const s of list){const value=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);if(value>maximum)maximum=value;}return maximum;
  }
  function taskResult(status,reason,confidence){return {status,reason,confidence};}
+ function resolveWeekday(timing){
+  const supplied=String(timing?.weekday_name||"").trim().toLocaleLowerCase("ru-RU");
+  if(["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"].includes(supplied))return supplied;
+  const raw=timing?.started_at||timing?.date||timing?.startedAt;
+  if(!raw)return "";
+  const date=new Date(raw);
+  if(!Number.isFinite(date.getTime()))return "";
+  try{return new Intl.DateTimeFormat("ru-RU",{weekday:"long",timeZone:"Europe/Moscow"}).format(date).toLocaleLowerCase("ru-RU");}catch(_){return "";}
+ }
+ function looksLikeCyrillicGe(strokes,stats){
+  const b=stats.box;if(!b||b.w<.12||b.h<.12)return false;
+  const horizontal=stats.segs.filter(s=>Math.abs(s.angle)<.28||Math.abs(Math.abs(s.angle)-Math.PI)<.28);
+  const vertical=stats.segs.filter(s=>Math.abs(Math.abs(s.angle)-Math.PI/2)<.28);
+  const top=horizontal.some(h=>{
+   const left=Math.min(h.a[0],h.b[0]),right=Math.max(h.a[0],h.b[0]);
+   const y=(h.a[1]+h.b[1])/2;
+   return right-left>=b.w*.55&&y<=b.minY+b.h*.3;
+  });
+  const down=vertical.some(v=>{
+   const x=(v.a[0]+v.b[0])/2,upper=Math.min(v.a[1],v.b[1]),lower=Math.max(v.a[1],v.b[1]);
+   return lower-upper>=b.h*.55&&x>=b.minX+b.w*.68&&upper<=b.minY+b.h*.38;
+  });
+  if(!top||!down)return false;
+  const topRight=horizontal.some(h=>Math.max(h.a[0],h.b[0])>=b.maxX-b.w*.25&&Math.abs(h.a[1]-h.b[1])<=b.h*.2);
+  const rightVertical=vertical.some(v=>(v.a[0]+v.b[0])/2>=b.maxX-b.w*.25);
+  return topRight&&rightVertical;
+ }
  function analyzeCell(task,cell,timing){
   const strokes=strokesOf(cell),stats=shapeStats(strokes),p=stats.all,b=stats.box;
-  if(!strokes.length){
-   if(task===8&&timing?.weekday_name==="среда")return taskResult("correct","Среда: ячейка оставлена пустой — это правильный ответ.",1);
-   return taskResult("wrong",task===8?"Не среда: в ячейке должна быть буква «И».":"Ячейка пустая, а в этом задании требуется ответ.",1);
-  }
   if(task===8){
-   if(timing?.weekday_name==="среда")return taskResult("wrong","Среда: ячейка должна оставаться пустой.",1);
-   return taskResult("review","Нужно распознать рукописную букву «И»; геометрический анализ не подтверждает написание.",0);
+   const weekday=resolveWeekday(timing);
+   if(!weekday)return taskResult("review","Не удалось определить день недели по дате начала тестирования. Ячейка № 10 не оценивается автоматически.",0);
+   if(!strokes.length){
+    return weekday==="среда"
+     ?taskResult("correct","Среда: ячейка оставлена пустой — это правильный ответ.",1)
+     :taskResult("wrong","Тестирование проходило не в среду: в ячейке должна быть буква «Г», но она пустая.",1);
+   }
+   if(weekday==="среда")return taskResult("wrong","Среда: ячейка должна оставаться пустой, но в ней есть рисунок.",1);
+   if(looksLikeCyrillicGe(strokes,stats))return taskResult("correct","Не среда: распознана характерная форма заглавной буквы «Г».",.82);
+   return taskResult("review","Не среда: в ячейке должна быть буква «Г», но её написание не удалось надёжно распознать. Проверьте вручную.",.25);
   }
+  if(!strokes.length)return taskResult("wrong","Ячейка пустая, а в этом задании требуется ответ.",1);
   if(task===4){
    const h=stats.horizontal.filter(s=>s.len>.22),v=stats.vertical.filter(s=>s.len>.22);
    const hCoverage=lineCoverage(h,"x"),vCoverage=lineCoverage(v,"y");
@@ -83,7 +115,7 @@
   const taskCells={1:0,2:1,3:3,4:4,5:5,6:6,7:7,8:9,9:11,10:12,11:14,12:16,13:17,14:19,15:20,16:21,17:18,18:22,19:23,20:24};
   const results={};
   Object.keys(taskCells).forEach(key=>{results[key]=analyzeCell(Number(key),cells[taskCells[key]]||{strokes:[]},timing||{});});
-  return {version:"local-geometry-1",engine:"Локальный геометрический анализ (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(results).map(([k,v])=>[k,v.status])),details:results,summary:{correct:Object.values(results).filter(x=>x.status==="correct").length,wrong:Object.values(results).filter(x=>x.status==="wrong").length,review:Object.values(results).filter(x=>x.status==="review").length}};
+  return {version:"local-geometry-2",engine:"Локальный геометрический анализ (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(results).map(([k,v])=>[k,v.status])),details:results,summary:{correct:Object.values(results).filter(x=>x.status==="correct").length,wrong:Object.values(results).filter(x=>x.status==="wrong").length,review:Object.values(results).filter(x=>x.status==="review").length}};
  }
  global.PsyspaceIntellectualLabilityProcessor={analyze};
 })(window);
