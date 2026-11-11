@@ -197,8 +197,8 @@ try{
  $questionIds=array_map(static fn($q)=>(string)$q['id'],$definition['questions']);
  if($action==='start_raven_timer'){
   if(!str_starts_with((string)$s['method_key'],'raven_spm_'))psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
-  $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);
-  if($done->fetchColumn()!==false)psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
+  $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);$usedAt=$done->fetchColumn();
+  if($usedAt!==false&&$usedAt!==null)psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
   $pdo->prepare("INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json,started_at) VALUES(:sid,:student,0,'{}',NOW()) ON DUPLICATE KEY UPDATE started_at=COALESCE(started_at,NOW())")
    ->execute(['sid'=>$sid,'student'=>$studentId]);
   $progress=method_public_progress($pdo,$sid,$studentId);
