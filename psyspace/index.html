@@ -3553,6 +3553,10 @@
     .front-method-setup-item{display:flex;align-items:center;gap:11px;min-width:0;padding:12px 13px;border:1px solid #dce9df;border-radius:13px;background:#fff}
     .front-method-setup-item-index{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#edf6ef;color:#34764c;font-size:12px;font-weight:800}
     .front-method-setup-item-title{flex:1;min-width:0;color:var(--ink);font-size:13px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+    .front-method-setup-reorder{display:flex;flex:0 0 auto;gap:4px}
+    .front-method-setup-move{display:grid;place-items:center;width:30px;height:30px;border:1px solid #dce9df;border-radius:8px;background:#f7fbf8;color:#34764c;font-size:16px;font-weight:800;cursor:pointer}
+    .front-method-setup-move:hover:not(:disabled){background:#eaf5ed;border-color:#9fc8a9}
+    .front-method-setup-move:disabled{opacity:.3;cursor:not-allowed}
     .front-method-setup-remove{flex:0 0 auto;width:32px;height:32px;border:1px solid #e8e3e1;border-radius:9px;background:#fff;color:#8b625d;font-size:19px;cursor:pointer}
     .front-method-setup-remove:hover{background:#fff4f2;border-color:#e8c8c2}
     .front-method-setup-empty{margin:0;padding:15px;border:1px dashed #bfd6c5;border-radius:13px;color:var(--muted);font-size:12px;line-height:1.55;background:#ffffff9c}
@@ -9939,9 +9943,15 @@ function renderFrontMethodSetup(){
    const row=document.createElement("div");row.className="front-method-setup-item";
    const number=document.createElement("span");number.className="front-method-setup-item-index";number.textContent=String(index+1);
    const title=document.createElement("strong");title.className="front-method-setup-item-title";title.textContent=options.find(item=>item[0]===key)?.[1]||psyspaceMethodTitle(key);
+   const reorder=document.createElement("div");reorder.className="front-method-setup-reorder";
+   const up=document.createElement("button");up.type="button";up.className="front-method-setup-move";up.textContent="↑";up.title="Переместить выше";up.setAttribute("aria-label","Переместить выше: "+title.textContent);up.disabled=index===0;
+   up.addEventListener("click",()=>moveFrontMethodSetup(key,-1));
+   const down=document.createElement("button");down.type="button";down.className="front-method-setup-move";down.textContent="↓";down.title="Переместить ниже";down.setAttribute("aria-label","Переместить ниже: "+title.textContent);down.disabled=index===psyspaceFrontMethodSetupKeys.length-1;
+   down.addEventListener("click",()=>moveFrontMethodSetup(key,1));
+   reorder.append(up,down);
    const remove=document.createElement("button");remove.type="button";remove.className="front-method-setup-remove";remove.textContent="×";remove.title="Убрать методику из настройки";remove.setAttribute("aria-label","Убрать методику: "+title.textContent);
-   remove.addEventListener("click",async()=>{psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(item=>item!==key);if(await psyspaceFrontMethodSetupSave())renderFrontMethodSetup();});
-   row.append(number,title,remove);root.append(row);
+   remove.addEventListener("click",async()=>{const previous=[...psyspaceFrontMethodSetupKeys];psyspaceFrontMethodSetupKeys=psyspaceFrontMethodSetupKeys.filter(item=>item!==key);if(await psyspaceFrontMethodSetupSave())renderFrontMethodSetup();else psyspaceFrontMethodSetupKeys=previous;});
+   row.append(number,title,reorder,remove);root.append(row);
   });
  }
  const previous=select.value;select.replaceChildren(new Option("Выберите методику",""));
@@ -9957,6 +9967,13 @@ function openFrontMethodPicker(){
 function closeFrontMethodPicker(){
  byId("frontMethodPicker").hidden=true;
  byId("frontMethodAddButton").hidden=psyspaceFrontMethodSetupOptions().every(([key])=>psyspaceFrontMethodSetupKeys.includes(key));
+}
+async function moveFrontMethodSetup(key,direction){
+ const previous=[...psyspaceFrontMethodSetupKeys],index=psyspaceFrontMethodSetupKeys.indexOf(key),target=index+direction;
+ if(index<0||target<0||target>=psyspaceFrontMethodSetupKeys.length)return;
+ const next=[...psyspaceFrontMethodSetupKeys];[next[index],next[target]]=[next[target],next[index]];
+ psyspaceFrontMethodSetupKeys=next;renderFrontMethodSetup();
+ if(!await psyspaceFrontMethodSetupSave()){psyspaceFrontMethodSetupKeys=previous;renderFrontMethodSetup();}
 }
 async function addFrontMethodFromPicker(){
  const select=byId("frontMethodPickerSelect"),key=String(select.value||"");
