@@ -10571,8 +10571,10 @@ function renderExtraMethodResultsLanding(classId,item,data){
     autoToolbar.append(autoAll,autoInfo);
     const processingUi={};
     const canGrade=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
+    autoAll.hidden=!canGrade;
     responses.forEach(response=>{
-     const saved=response.answers?.q1?.processing?.grades||{};
+     const processing=response.answers?.q1?.processing||{};
+     const saved=processing.grades||{};
      const timing=response.answers?.q1?.meta||{};
      const timingLabel=timing.started_at?" · "+new Date(timing.started_at).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"}):"";
      const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
@@ -10603,7 +10605,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
       row.append(taskTitle,expected,select);controls.append(row);
      });
      const actions=document.createElement("div");actions.className="answer-processing-actions";
-     const autoResult=document.createElement("span");autoResult.className="data-status";autoResult.textContent=saved.auto_analysis?"Автоанализ выполнен ранее.":"Автоанализ ещё не запускался.";
+     const autoResult=document.createElement("span");autoResult.className="data-status";autoResult.textContent=processing.auto_analysis?"Автоанализ выполнен ранее.":"Автоанализ ещё не запускался.";
      const save=document.createElement("button");save.type="button";save.className="primary-btn";save.textContent="Сохранить обработку";
      const result=document.createElement("span");result.className="data-status";
      save.hidden=!canGrade;
@@ -10619,7 +10621,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
       finally{save.disabled=false;}
      });
      actions.append(save,result,autoResult);controls.append(actions);card.append(controls);list.append(card);updateSummary();
-     processingUi[String(response.student_id)]={selects,updateSummary,autoResult,saved,sources:response.answers?.q1?.processing?.sources||{},timing};
+     processingUi[String(response.student_id)]={selects,updateSummary,autoResult,saved,sources:processing.sources||{},timing};
     });
     const submittedIds=new Set(responses.map(response=>Number(response.student_id)));
     roster.filter(student=>!submittedIds.has(Number(student.id))).forEach(student=>{
