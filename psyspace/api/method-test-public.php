@@ -28,6 +28,30 @@ function method_public_progress(PDO $pdo,int $sessionId,int $studentId): array {
  return ['current_question_index'=>(int)$row['current_question_index'],'answers'=>$answers,'started_at'=>isset($row['started_at_epoch'])?(int)$row['started_at_epoch']:null];
 }
 
+function method_public_answer_sheet_timing(int $timestamp): array {
+ $zone=new DateTimeZone('Europe/Moscow');
+ $date=(new DateTimeImmutable('@'.$timestamp))->setTimezone($zone);
+ $weekday=(int)$date->format('w');
+ $weekdayNames=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+ return [
+  'started_at'=>$date->format(DateTimeInterface::ATOM),
+  'date'=>$date->format('Y-m-d'),
+  'time'=>$date->format('H:i:s'),
+  'weekday'=>$weekday,
+  'weekday_name'=>$weekdayNames[$weekday],
+  'timezone'=>'Europe/Moscow'
+ ];
+}
+function method_public_attach_answer_sheet_timing(array $definition,array $clean,?int $timestamp): array {
+ if((string)($definition['key']??'')!=='intellectual_lability')return $clean;
+ $question=$definition['questions'][0]??null;
+ if(!is_array($question))return $clean;
+ $id=(string)($question['id']??'');
+ if($id===''||!isset($clean[$id])||!is_array($clean[$id]))return $clean;
+ $clean[$id]['meta']=method_public_answer_sheet_timing($timestamp??time());
+ return $clean;
+}
+
 function method_public_validate_answers(array $definition, array $answers, bool $partial): array {
  $questions=$definition['questions']??[];$byId=[];foreach($questions as $q)$byId[(string)$q['id']]=$q;
  $clean=[];$scoreSum=0.0;$scoreCount=0;
@@ -124,7 +148,7 @@ try{
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
   psyspace_json(['ok'=>true]);
  }
- if(!in_array($action,['verify','register_identity','resume_identity','save_progress','submit','start_raven_timer','submit_timeout'],true))psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+ if(!in_array($action,['verify','register_identity','resume_identity','save_progress','submit','start_raven_timer','start_answer_sheet','submit_timeout'],true))psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
  $secret=method_public_secret();
  if($action==='register_identity'||$action==='resume_identity'){
   $surname=trim((string)($in['surname']??''));$secretWord=trim((string)($in['secret_word']??''));
@@ -230,6 +254,17 @@ try{
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
   psyspace_json(['ok'=>true,'started_at'=>(int)$progress['started_at'],'deadline'=>$deadline,'remaining'=>max(0,$deadline-(int)$pdo->query('SELECT UNIX_TIMESTAMP(NOW())')->fetchColumn()),'progress'=>$progress]);
  }
+ if($action==='start_answer_sheet'){
+  if((string)$s['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+  $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);$used=$done->fetchColumn();
+  if($used!==null&&$used!==false)psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
+  $pdo->prepare("INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json,started_at) VALUES(:sid,:student,0,'{}',NOW()) ON DUPLICATE KEY UPDATE started_at=COALESCE(started_at,NOW())")
+   ->execute(['sid'=>$sid,'student'=>$studentId]);
+  $progress=method_public_progress($pdo,$sid,$studentId);
+  $timing=method_public_answer_sheet_timing((int)($progress['started_at']??time()));
+  $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
+  psyspace_json(['ok'=>true,'timing'=>$timing,'progress'=>$progress]);
+ }
  if($action==='save_progress'){
   $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);$used=$done->fetchColumn();
   $responseCheck=$pdo->prepare('SELECT 1 FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');$responseCheck->execute(['sid'=>$sid,'student'=>$studentId]);
@@ -238,6 +273,7 @@ try{
   if($step===false||$step<0||$step>=count($questionIds)||!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
   try{$validated=method_public_validate_answers($definition,$answers,true);}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);}
   $clean=$validated['answers'];
+  if((string)$s['method_key']==='intellectual_lability'){$timingProgress=method_public_progress($pdo,$sid,$studentId);$clean=method_public_attach_answer_sheet_timing($definition,$clean,isset($timingProgress['started_at'])?(int)$timingProgress['started_at']:null);}
   $pdo->prepare('INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json) VALUES(:sid,:student,:step,:answers) ON DUPLICATE KEY UPDATE current_question_index=VALUES(current_question_index),answers_json=VALUES(answers_json),updated_at=CURRENT_TIMESTAMP')
    ->execute(['sid'=>$sid,'student'=>$studentId,'step'=>$step,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
@@ -290,6 +326,7 @@ if($action==='submit_timeout'){
  if($missingRequired)psyspace_json(['ok'=>false,'error'=>'invalid_answers_missing_'.implode('_',$missingRequired)],400);
  try{$validated=method_public_validate_answers($definition,$answers,str_starts_with((string)$s['method_key'],'raven_spm_'));}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_answers_value'],400);}
  $clean=$validated['answers'];
+ if((string)$s['method_key']==='intellectual_lability'){$timingProgress=method_public_progress($pdo,$sid,$studentId);$clean=method_public_attach_answer_sheet_timing($definition,$clean,isset($timingProgress['started_at'])?(int)$timingProgress['started_at']:null);}
  $pdo->beginTransaction();
  $pinLock=$pdo->prepare('SELECT id,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student FOR UPDATE');$pinLock->execute(['sid'=>$sid,'student'=>$studentId]);$pinRow=$pinLock->fetch();
  if(!$pinRow||$pinRow['used_at']){$pdo->rollBack();psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);}
