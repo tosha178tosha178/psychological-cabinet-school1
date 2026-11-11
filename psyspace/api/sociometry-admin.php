@@ -33,7 +33,7 @@ function sociometry_data_fingerprint(PDO $pdo,int $sessionId,int $classId): arra
  $status=(string)($sessionStmt->fetchColumn()?:'missing');
  $responsesStmt=$pdo->prepare('SELECT r.id,r.student_id,r.submitted_at,s.display_name FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY r.id');
  $responsesStmt->execute(['id'=>$sessionId]);$responses=$responsesStmt->fetchAll(PDO::FETCH_ASSOC);
- $choicesStmt=$pdo->prepare('SELECT ch.response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.response_id,ch.question_code,ch.chosen_student_id');
+ $choicesStmt=$pdo->prepare('SELECT ch.response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name,chosen.gender AS chosen_gender FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.response_id,ch.question_code,ch.chosen_student_id');
  $choicesStmt->execute(['id'=>$sessionId]);$choices=$choicesStmt->fetchAll(PDO::FETCH_ASSOC);
  $rosterStmt=$pdo->prepare('SELECT s.id,s.display_name,s.gender FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.id');
  $rosterStmt->execute(['class_id'=>$classId]);$roster=$rosterStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -113,12 +113,12 @@ try{
    // только своего назначенного класса; управляющие действия остаются закрыты.
    $responses=$pdo->prepare('SELECT r.id,r.student_id,s.display_name,r.submitted_at FROM sociometry_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY s.display_name');
    $responses->execute(['id'=>(int)$sessionId]);$rows=$responses->fetchAll();
-   $choices=$pdo->prepare('SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name');
+   $choices=$pdo->prepare('SELECT r.id AS response_id,ch.question_code,ch.chosen_student_id,chosen.display_name AS chosen_name,chosen.gender AS chosen_gender FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id INNER JOIN students chosen ON chosen.id=ch.chosen_student_id WHERE r.session_id=:id ORDER BY ch.question_code,chosen.display_name');
    $choices->execute(['id'=>(int)$sessionId]);$byResponse=[];$summary=[];
    foreach($choices->fetchAll() as $choice){
     $responseKey=(int)$choice['response_id'];$question=$choice['question_code'];$studentKey=(int)$choice['chosen_student_id'];
-    $byResponse[$responseKey][$question][]=['student_id'=>$studentKey,'name'=>$choice['chosen_name']];
-    if(!isset($summary[$question][$studentKey]))$summary[$question][$studentKey]=['student_id'=>$studentKey,'name'=>$choice['chosen_name'],'count'=>0];
+    $byResponse[$responseKey][$question][]=['student_id'=>$studentKey,'name'=>$choice['chosen_name'],'gender'=>$choice['chosen_gender']];
+    if(!isset($summary[$question][$studentKey]))$summary[$question][$studentKey]=['student_id'=>$studentKey,'name'=>$choice['chosen_name'],'gender'=>$choice['chosen_gender'],'count'=>0];
     $summary[$question][$studentKey]['count']++;
    }
    foreach($rows as &$row){$row['answers']=[];foreach(['seat_positive','seat_negative','birthday_positive','birthday_negative'] as $q)$row['answers'][$q]=$byResponse[(int)$row['id']][$q]??[];}
