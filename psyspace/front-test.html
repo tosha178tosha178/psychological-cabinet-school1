@@ -197,10 +197,14 @@ function methodQuestionOptions(method,question){
  return source.map((option,index)=>typeof option==='object'&&option!==null?{value:String(option.value??index),label:String(option.label??option.value??index),color:option.color||null}:{value:String(index),label:String(option),color:null});
 }
 function isValidMethodAnswer(method,question,value){
- const options=methodQuestionOptions(method,question);
- if(question.type==='ranking')return Array.isArray(value)&&value.length===options.length&&new Set(value.map(String)).size===options.length&&options.every(option=>value.map(String).includes(option.value));
- if(question.type==='color')return typeof value==='string'&&options.some(option=>option.value===value);
- return Number.isInteger(value)&&options.some(option=>Number(option.value)===value);
+ const type=question.type||'single',options=methodQuestionOptions(method,question);
+ if(type==='ranking')return Array.isArray(value)&&value.length===options.length&&new Set(value.map(String)).size===options.length&&options.every(option=>value.map(String).includes(option.value));
+ if(type==='color')return typeof value==='string'&&options.some(option=>option.value===value);
+ if(type==='text')return typeof value==='string'&&(!question.required||value.trim().length>0)&&value.length<=(Number(question.max_length)||1000);
+ if(type==='tree_positions')return !!value&&typeof value==='object'&&/^(?:[1-9]|1[0-9]|2[01])$/.test(String(value.current||''))&&/^(?:[1-9]|1[0-9]|2[01])$/.test(String(value.desired||''))&&String(value.current)!==String(value.desired);
+ if(type==='multiple')return Array.isArray(value)&&(!question.required||value.length>0)&&new Set(value.map(String)).size===value.length&&value.every(item=>options.some(option=>option.value===String(item)));
+ if(type==='answer_sheet')return !!value&&Array.isArray(value.cells)&&value.cells.length===25&&value.cells.every(cell=>cell&&Array.isArray(cell.strokes));
+ return (typeof value==='string'||Number.isInteger(value))&&options.some(option=>option.value===String(value));
 }
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
@@ -281,6 +285,20 @@ function renderStep(){
   const countText=document.createElement('span');countText.textContent='Можно выбрать до трёх человек';
   const countValue=document.createElement('strong');countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';
   countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);
+ }else if(question.type==='tree_positions'){
+  hint.textContent='Посмотри на рисунок и укажи номера двух разных человечков.';
+  const image=document.createElement('img');image.src=question.image||'';image.alt='Дерево с 21 пронумерованным человечком';image.loading='eager';image.decoding='async';image.draggable=false;
+  image.style.cssText='display:block;width:100%;max-width:620px;height:auto;object-fit:contain;margin:4px auto 18px;border:1px solid #e1e9e3;border-radius:12px;background:#fff';
+  const savedPositions=saved[question.id]&&typeof saved[question.id]==='object'?saved[question.id]:{};
+  const makePosition=(field,labelText)=>{const wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:7px;margin:14px 0;font-size:14px;font-weight:650;color:#244b36';const label=document.createElement('span');label.textContent=labelText;const input=document.createElement('input');input.type='number';input.inputMode='numeric';input.min='1';input.max='21';input.step='1';input.className='field';input.placeholder='Введите номер от 1 до 21';input.value=savedPositions[field]||'';input.style.cssText='width:100%;max-width:260px;min-height:46px;font-size:17px';input.addEventListener('input',()=>{const updated={...(saved[question.id]||{current:'',desired:''}),[field]:input.value.trim()};saved[question.id]=updated;updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});wrap.append(label,input);return wrap;};
+  const note=document.createElement('p');note.textContent='На рисунке 21 человечек. Выбери два разных номера: где ты находишься сейчас и где хотел(а) бы находиться.';note.style.cssText='font-size:13px;line-height:1.5;color:#718078;margin:0 0 12px';
+  panel.append(kicker,title,hint,image,note,makePosition('current','1. Где ты находишься сейчас?'),makePosition('desired','2. Где ты хотел(а) бы находиться?'));
+ }else if(question.type==='text'){
+  hint.textContent='Напиши свой ответ своими словами.';
+  const input=document.createElement('textarea');input.className='field';input.style.cssText='width:100%;min-height:130px;letter-spacing:normal;text-align:left;font-size:16px;resize:vertical';input.maxLength=Number(question.max_length)||1000;input.placeholder='Введите ответ…';input.value=saved[question.id]||'';input.addEventListener('input',()=>{saved[question.id]=input.value;updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});panel.append(kicker,title,hint,input);
+ }else if(question.type==='multiple'){
+  hint.textContent='Можно выбрать несколько вариантов ответа.';
+  methodQuestionOptions(method,question).forEach(option=>{const labelEl=document.createElement('label');labelEl.className='choice';const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=option.value;input.checked=Array.isArray(saved[question.id])&&saved[question.id].map(String).includes(option.value);input.addEventListener('change',()=>{const selected=new Set(Array.isArray(saved[question.id])?saved[question.id].map(String):[]);if(input.checked)selected.add(option.value);else selected.delete(option.value);saved[question.id]=Array.from(selected);updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});const name=document.createElement('span');name.textContent=option.label;labelEl.append(input,name);grid.append(labelEl);});panel.append(kicker,title,hint,grid);
  }else if(method.method_key==='luscher'&&question.type==='ranking'){
   hint.textContent='Расположи все восемь цветов от самого приятного к самому неприятному. Меняй порядок стрелками и обязательно подтверди его.';
   const options=methodQuestionOptions(method,question),validSaved=Array.isArray(saved[question.id])&&saved[question.id].length===options.length&&new Set(saved[question.id].map(String)).size===options.length&&options.every(option=>saved[question.id].map(String).includes(option.value));
