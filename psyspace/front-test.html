@@ -279,7 +279,7 @@ async function submitRavenTimeout(){
   if(methodIndex<0){finishStudentForm();return;}
   await prepareCurrentMethod();renderStep();scrollToCurrentStep();setStatus('Время серии Равена истекло. Сохранены ответы, которые ты успел дать.','success');
  }catch(error){
-  if(error.message==='timer_not_expired'){ravenDeadline=Date.now()+Math.max(1,Number(error.remaining)||1)*1000;}
+  if(error.message==='timer_not_expired'){ravenDeadline=Date.now()+Math.max(1,Number(error.remaining)||1)*1000;if(!ravenTimerInterval)ravenTimerInterval=setInterval(updateRavenTimer,250);}
   setStatus('Не удалось автоматически сохранить ответы по истечении времени. Не закрывай страницу и обратись к психологу.','error');
   if(ravenDeadline&&ravenDeadline<=Date.now())setTimeout(()=>{ravenTimeoutSubmitting=false;submitting=false;submitRavenTimeout();},2000);
  }finally{ravenTimeoutSubmitting=false;submitting=false;updateNavigation();}
