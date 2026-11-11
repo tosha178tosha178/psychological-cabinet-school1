@@ -4475,6 +4475,7 @@
   <footer class="custom-builder-footer"><div class="custom-builder-footer-note"><span>✓</span> Методика сохранится в каталоге PsySpace</div><div class="custom-builder-footer-actions"><button type="button" class="secondary-btn" id="customMethodCancel">Отмена</button><button type="button" class="primary-btn custom-builder-save" id="customMethodSave"><span>Сохранить методику</span><b>→</b></button></div></footer>
  </section>
 </div>
+<script src="intellectual-lability-processor.js"></script>
 <script>
   // Дополнительная защита от масштабирования жестами в iOS Safari.
   document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
@@ -10564,6 +10565,11 @@ function renderExtraMethodResultsLanding(classId,item,data){
     if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
     const list=document.createElement("div");list.className="sociometry-result-individual-list";
     const statusOptions=[["","Не проверено"],["correct","Верно"],["wrong","Ошибка"],["review","Нужно уточнить"]];
+    const autoToolbar=document.createElement("div");autoToolbar.className="answer-processing-actions";
+    const autoAll=document.createElement("button");autoAll.type="button";autoAll.className="primary-btn";autoAll.textContent="Запустить автообработку всех бланков";
+    const autoInfo=document.createElement("span");autoInfo.className="data-status";autoInfo.textContent="Работает локально: без платных API и передачи рисунков наружу. Неоднозначные рукописные ответы отправляются на ручную проверку.";
+    autoToolbar.append(autoAll,autoInfo);
+    const processingUi={};
     const canGrade=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
     responses.forEach(response=>{
      const saved=response.answers?.q1?.processing?.grades||{};
@@ -10597,6 +10603,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
       row.append(taskTitle,expected,select);controls.append(row);
      });
      const actions=document.createElement("div");actions.className="answer-processing-actions";
+     const autoResult=document.createElement("span");autoResult.className="data-status";autoResult.textContent=saved.auto_analysis?"Автоанализ выполнен ранее.":"Автоанализ ещё не запускался.";
      const save=document.createElement("button");save.type="button";save.className="primary-btn";save.textContent="Сохранить обработку";
      const result=document.createElement("span");result.className="data-status";
      save.hidden=!canGrade;
@@ -10611,7 +10618,8 @@ function renderExtraMethodResultsLanding(classId,item,data){
       }catch(error){result.textContent="Не удалось сохранить. Повторите попытку.";}
       finally{save.disabled=false;}
      });
-     actions.append(save,result);controls.append(actions);card.append(controls);list.append(card);updateSummary();
+     actions.append(save,result,autoResult);controls.append(actions);card.append(controls);list.append(card);updateSummary();
+     processingUi[String(response.student_id)]={selects,updateSummary,autoResult,saved,sources:response.answers?.q1?.processing?.sources||{},timing};
     });
     const submittedIds=new Set(responses.map(response=>Number(response.student_id)));
     roster.filter(student=>!submittedIds.has(Number(student.id))).forEach(student=>{
@@ -10620,7 +10628,25 @@ function renderExtraMethodResultsLanding(classId,item,data){
      const state=document.createElement("span");state.className="sociometry-result-response-state is-waiting";state.textContent="—/20 · Бланк не отправлен";
      row.append(name,state);list.append(row);
     });
-    content.append(list);
+    autoAll.addEventListener("click",async()=>{
+     if(typeof window.PsyspaceIntellectualLabilityProcessor?.analyze!=="function"){autoInfo.textContent="Модуль локального анализа не загрузился. Обновите страницу и повторите попытку.";return;}
+     autoAll.disabled=true;let completed=0,failed=0;autoInfo.textContent="Анализируем рисунки…";
+     for(const response of responses){
+      const ui=processingUi[String(response.student_id)];if(!ui)continue;
+      try{
+       const analysis=window.PsyspaceIntellectualLabilityProcessor.analyze(response.answers?.q1||{},ui.timing||{});
+       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_auto_grade",student_id:Number(response.student_id),analysis})});
+       Object.entries(analysis.grades).forEach(([key,value])=>{if(!ui.saved?.[key]||ui.sources?.[key]==="auto")ui.selects[key].value=value;});
+       ui.updateSummary();ui.autoResult.textContent="Автоанализ: "+analysis.summary.correct+" верно · "+analysis.summary.wrong+" ошибок · "+analysis.summary.review+" на уточнение. Применено "+savedResult.applied+", сохранено вручную "+savedResult.preserved_manual+".";
+       Object.entries(analysis.details).forEach(([key,detail])=>{if(ui.selects[key])ui.selects[key].title=detail.reason+" Уверенность: "+Math.round((detail.confidence||0)*100)+"%";});
+       completed++;
+      }catch(error){failed++;ui.autoResult.textContent="Не удалось выполнить автоанализ. Повторите попытку.";
+      }
+     }
+     autoInfo.textContent="Готово: "+completed+" бланков обработано"+(failed?"; ошибок: "+failed:"")+". Рукописные ответы без надёжного распознавания оставлены на ручную проверку.";
+     autoAll.disabled=false;
+    });
+    content.append(autoToolbar,list);
    });
   }));
   grid.append(makeFolder("📝","Бланки ответов","Рисунки учащихся в сетке 5 × 5",answered,"участников",()=>{
