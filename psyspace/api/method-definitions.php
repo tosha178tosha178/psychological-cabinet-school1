@@ -178,6 +178,24 @@ function psyspace_method_definitions(): array {
    'cell_count' => 25
   ]]
  ];
+ // «Дерево с человечками» — два самостоятельных выбора ученика.
+ // Не рассчитываем автоматический психологический балл или диагноз.
+ $definitions[] = [
+  'key' => 'tree_with_little_people',
+  'title' => 'Дерево с человечками',
+  'category' => 'Стандартизированные методики',
+  'description' => 'Ученик выбирает положение, которое отражает его состояние сейчас, и желаемое положение.',
+  'age' => 'По решению педагога-психолога',
+  'scale' => [],
+  'questions' => [[
+   'id' => 'q1',
+   'text' => 'Рассмотри дерево и человечков. Сначала выбери того человечка, который больше всего похож на тебя сейчас. Затем выбери того, на чьём месте ты хотел(а) бы оказаться.',
+   'type' => 'tree_positions',
+   'image' => 'https://cspsid-pechatniki.ru/wp-content/uploads/test-derevo-s-chelovechkami-interpretaciya_3.jpg',
+   'required' => true
+  ]]
+ ];
+
  $indexed = [];
  foreach ($definitions as $definition) {
   $indexed[$definition['key']] = $definition;
