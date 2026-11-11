@@ -86,9 +86,7 @@
    if(!weekday)return taskResult("review","Не удалось определить день недели по дате начала конкретного тестирования. Ячейка № 10 не оценивается автоматически.",0);
    if(!strokes.length)return weekday==="среда"?taskResult("correct","Среда: ячейка оставлена пустой — это правильный ответ.",1):taskResult("wrong","Не среда: в ячейке должна быть буква «Г», но она пустая.",1);
    if(weekday==="среда")return taskResult("wrong","Среда: ячейка должна оставаться пустой, но в ней есть рисунок.",1);
-   const horizontal=stats.horizontal.some(s=>Math.abs(s.a[0]-s.b[0])>.1);
-   const rightVertical=stats.vertical.some(s=>(s.a[0]+s.b[0])/2>(b?.minX||0)+(b?.w||0)*.55);
-   return horizontal&&rightVertical?taskResult("correct","Не среда: рисунок соответствует базовой структуре заглавной буквы «Г».",.78):taskResult("review","Не среда: ожидается буква «Г», но локальная проверка не смогла надёжно распознать её написание.",.25);
+   return isGeLetter(stats)?taskResult("correct","Не среда: обнаружена базовая структура заглавной буквы «Г» — вертикаль слева и горизонталь сверху.",.82):taskResult("review","Не среда: ожидается буква «Г», но локальная проверка не смогла надёжно распознать её написание.",.25);
   }
   if(!strokes.length)return taskResult("wrong","Ячейка пустая, хотя в этом задании требуется ответ.",1);
   switch(task){
