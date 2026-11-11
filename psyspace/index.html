@@ -10005,12 +10005,12 @@ function closeExtraMethodGroup(){
  scrollToPageTop();
 }
 
-psyspaceMethodPresentation.luscher={questions:7,description:"Адаптированный исследовательский опрос о субъективных цветовых предпочтениях. Ученик ранжирует восемь цветов от наименее приятного к наиболее приятному, затем выбирает цвет для школы, дома, общения с друзьями, а также для размышлений о прошлом, настоящем и будущем. В результатах показываются распределения выборов и индивидуальная последовательность без нормативных оценок и автоматических психологических заключений."};
+psyspaceMethodPresentation.luscher={questions:7,description:"Адаптированный исследовательский опрос о субъективных цветовых предпочтениях. Ученик ранжирует восемь цветов от наиболее приятного к наименее приятному, затем выбирает цвет для школы, дома, общения с друзьями, а также для размышлений о прошлом, настоящем и будущем. В результатах показываются распределения выборов и индивидуальная последовательность без нормативных оценок и автоматических психологических заключений."};
 psyspaceMethodDescriptionSections.luscher={
  goal:"Получить описательное представление о том, какие цвета ученик субъективно связывает с разными контекстами своей жизни и временными перспективами.",
  study:"Порядок предпочтения восьми цветовых карточек; отдельные цветовые ассоциации со школой, домом, друзьями, прошлым, настоящим и будущим.",
- content:"Семь заданий: одно ранжирование восьми цветов от неприятного к приятному и шесть самостоятельных выборов цвета для указанных ситуаций.",
- procedure:"Ученик самостоятельно располагает цветовые карточки в порядке предпочтения, затем выбирает по одному цвету для каждой ситуации. Перед началом объясните, что нет правильных цветов, а выбор не влияет на отметки. Участие должно быть добровольным.",
+ content:"Семь заданий: одно ранжирование восьми цветов от самого приятного к самому неприятному и шесть самостоятельных выборов цвета для указанных ситуаций.",
+ procedure:"Ученик самостоятельно располагает цветовые карточки от самого приятного к самому неприятному, затем выбирает по одному цвету для каждой ситуации. Перед началом объясните, что нет правильных цветов, а выбор не влияет на отметки. Участие должно быть добровольным.",
  analysis:"Смотрите частоту выбора каждого цвета в разных ситуациях и распределение цветов по каждой позиции ранжирования. Сопоставляйте ответы с беседой и наблюдением; не используйте универсальные таблицы значений цветов или автоматические типологии как доказательство состояния ребёнка.",
  application:"Использование как нейтрального повода для беседы о субъективных ассоциациях, школьном опыте и ожиданиях. Можно уточнить у ученика, почему конкретный цвет связан у него с определённой ситуацией.",
  limits:"Это адаптированный опрос по мотивам цветового теста, а не полная стандартизированная процедура Люшера и не самостоятельный диагностический инструмент. Цветовые предпочтения зависят от культуры, личного опыта, освещения, экрана и индивидуальных ассоциаций. По ним нельзя устанавливать диагноз, определять характер или делать выводы о психическом состоянии без дополнительной оценки.",
@@ -10412,7 +10412,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
       textAnswers.forEach(answer=>{const row=document.createElement("div");row.className="sociometry-result-summary-row";row.textContent=answer;list.append(row);});
      }else if(type==="ranking"){
       for(let position=0;position<options.length;position++){
-       const positionHead=document.createElement("strong");positionHead.className="sociometry-result-summary-position";positionHead.textContent=(position+1)+". "+(position===0?"Самый неприятный":position===options.length-1?"Самый приятный":"Позиция")+" цвет";list.append(positionHead);
+       const positionHead=document.createElement("strong");positionHead.className="sociometry-result-summary-position";positionHead.textContent=(position+1)+". "+(position===0?"Самый приятный":position===options.length-1?"Самый неприятный":"Позиция")+" цвет";list.append(positionHead);
        const counts=new Map(options.map(option=>[String(option.value),0]));
        responses.forEach(response=>{const raw=response.answers?.[question.id];const value=Array.isArray(raw)?raw[position]:null;if(value!==undefined&&value!==null&&counts.has(String(value)))counts.set(String(value),counts.get(String(value))+1);});
        options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.style.display="inline-flex";name.style.alignItems="center";name.style.gap="9px";if(option.color){const swatch=document.createElement("span");swatch.style.cssText="display:inline-block;width:16px;height:16px;flex:0 0 16px;border:1px solid #00000018;border-radius:5px;background:"+option.color;name.append(swatch);}const label=document.createElement("span");label.textContent=option.label;name.append(label);const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
@@ -10482,7 +10482,7 @@ async function copyMethodTestLink(classId,sessionId){
  if(!confirm("Выпустить новую ссылку? Старая ссылка и текущие подключения перестанут работать. Уже отправленные ответы сохранятся, а подключение класса начнётся заново."))return;
  try{
   const data=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"rotate_token"})});
-  const link=new URL("method-test.html",location.href);link.searchParams.set("token",data.token);
+  const link=new URL("https://psysbor1.ru/psyspace/method-test.html");link.searchParams.set("token",data.token);
   try{await navigator.clipboard.writeText(link.href);alert("Новая ссылка скопирована. Предыдущая ссылка больше не действует.");}
   catch(clipboardError){prompt("Скопируйте новую ссылку для учеников. Предыдущая ссылка больше не действует:",link.href);}
   const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
@@ -10535,7 +10535,7 @@ async function openExtraMethodResult(classId,item){
     const connectionsOpen=Number(item.connections_open)===1;
     addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","🛟","Резервные PIN-коды","Отдельный служебный список для восстановления незавершённых попыток",()=>openSociometryRecoveryPins(classId,Number(item.id),item.title,"method"));
     addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","▦","Показать QR-код",connectionsOpen?"Открыть QR-код · подключение открыто":"Открыть QR-код · подключение закрыто",()=>{
-     const link=new URL("method-test.html",location.href);link.searchParams.set("token",item.public_token);
+     const link=new URL("https://psysbor1.ru/psyspace/method-test.html");link.searchParams.set("token",item.public_token);
      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
     });
     if(!connectionsOpen){
@@ -10545,7 +10545,7 @@ async function openExtraMethodResult(classId,item){
        const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
        psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
        await openExtraMethodResult(classId,latest);
-       const link=new URL("method-test.html",location.href);link.searchParams.set("token",latest.public_token||item.public_token);
+       const link=new URL("https://psysbor1.ru/psyspace/method-test.html");link.searchParams.set("token",latest.public_token||item.public_token);
        openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
       }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
      });
