@@ -106,14 +106,15 @@ try {
             if ($definition) {
                 unset($definition['polarity']);
                 // Баллы вариантов не передаются на ученический экран.
-                foreach (($definition['questions'] ?? []) as &$question) {
-                    if (!isset($question['options']) || !is_array($question['options'])) continue;
-                    foreach ($question['options'] as &$option) {
-                        if (is_array($option)) unset($option['score']);
+                if (isset($definition['questions']) && is_array($definition['questions'])) {
+                    foreach ($definition['questions'] as $questionIndex => $question) {
+                        if (!isset($question['options']) || !is_array($question['options'])) continue;
+                        foreach ($definition['questions'][$questionIndex]['options'] as &$option) {
+                            if (is_array($option)) unset($option['score']);
+                        }
+                        unset($option);
                     }
-                    unset($option);
                 }
-                unset($question);
             }
             $items[] = ['method_key'=>$key,'sort_order'=>(int)$item['sort_order'],'title'=>$key === 'sociometry' ? 'Социометрия' : $definition['title'],'definition'=>$definition];
         }
