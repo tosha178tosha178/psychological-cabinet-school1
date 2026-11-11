@@ -10539,7 +10539,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
    });
   }));
   grid.append(makeFolder("🧮","Обработка ответов","Проверка 20 заданий и подсчёт правильных ответов и ошибок",roster.length||responses.length,"учеников",()=>{
-   openSection("Обработка ответов","Отметьте результат каждого задания. Система автоматически подсчитает правильные ответы, ошибки и задания, требующие проверки. Рисунки не оцениваются автоматически: решение по каждому ответу подтверждает психолог.",content=>{
+   openSection("Обработка ответов","Локальный анализ рисунков выполняется без внешних сервисов. Однозначные геометрические ответы проверяются автоматически, а рукописные и неоднозначные ответы остаются на подтверждение психологу.",content=>{
     const tasks=[
      {n:1,cell:1,expected:"Буквы «Ся»"},
      {n:2,cell:2,expected:"Цифры 1, 6, 3; обведены 1 и 3"},
@@ -10601,6 +10601,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const select=document.createElement("select");select.className="field answer-processing-select";
       statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
       select.value=String(saved[String(task.n)]||"");select.disabled=!canGrade;selects[String(task.n)]=select;
+      const previousDetail=processing.auto_analysis?.details?.[String(task.n)];if(previousDetail)select.title=previousDetail.reason+" Уверенность: "+Math.round((previousDetail.confidence||0)*100)+"%";
       select.addEventListener("change",updateSummary);
       row.append(taskTitle,expected,select);controls.append(row);
      });
@@ -10616,6 +10617,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
        const grades={};Object.entries(selects).forEach(([key,select])=>grades[key]=select.value);
        const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades})});
        result.textContent="Сохранено: "+savedResult.correct+" верно, "+savedResult.wrong+" ошибок";
+       const ui=processingUi[String(response.student_id)];if(ui){Object.entries(grades).forEach(([key,value])=>ui.saved[key]=value);ui.sources=Object.fromEntries(Object.keys(grades).map(key=>[key,"manual"]));}
        updateSummary();
       }catch(error){result.textContent="Не удалось сохранить. Повторите попытку.";}
       finally{save.disabled=false;}
@@ -10652,7 +10654,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
    });
   }));
   grid.append(makeFolder("📝","Бланки ответов","Рисунки учащихся в сетке 5 × 5",answered,"участников",()=>{
-   openSection("Бланки ответов","Каждый бланк показан в исходной сетке 5 × 5. Автоматическая оценка не выполняется.",content=>{
+   openSection("Бланки ответов","Каждый бланк показан в исходной сетке 5 × 5; рисунки доступны для визуальной проверки.",content=>{
     if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
     const list=document.createElement("div");list.className="sociometry-result-individual-list";const ns="http://www.w3.org/2000/svg";
     responses.forEach(response=>{
