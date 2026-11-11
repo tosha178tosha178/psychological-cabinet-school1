@@ -312,7 +312,6 @@ async function enterTest(data){
  methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
  if(methodIndex<0){finishStudentForm();return;}
  restorePosition(data.progress||{});await prepareCurrentMethod();renderStep();
- intro.textContent='Доступ подтверждён. Твой прогресс восстановлен, можно продолжать.';
  setStatus('Начни с первой доступной методики. Отвечай самостоятельно.','success');scrollToCurrentStep();
 }
 function showIdentityForm(){
