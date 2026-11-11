@@ -10784,7 +10784,12 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const values=(type==="multiple"||type==="ranking")?(Array.isArray(raw)?raw:[]):[raw];
       const hasAnswer=raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0);
       if(!hasAnswer){const empty=document.createElement("span");empty.className="sociometry-result-individual-empty";empty.textContent="Нет ответа";choices.append(empty);}
-      else{
+      else if(type==="tree_positions"){
+       [["Текущее положение",raw.current],["Желаемое положение",raw.desired]].forEach(([caption,number])=>{
+        const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
+        choice.textContent=caption+": человечек №"+String(number||"—");choices.append(choice);
+       });
+      }else{
        values.forEach(value=>{
         const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
         choice.textContent=type==="text"?String(value):optionLabel(value);const option=options.find(o=>String(o.value)===String(value));if(isSpielberger&&option&&Number.isFinite(Number(option.score)))choice.textContent+=" · "+Number(option.score)+" б.";if(option?.color)choice.style.borderLeft="7px solid "+option.color;if(type==="ranking")choice.textContent=(values.indexOf(value)+1)+". "+choice.textContent;choices.append(choice);
