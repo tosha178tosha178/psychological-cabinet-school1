@@ -21,11 +21,11 @@ function method_public_connection(PDO $pdo,int $sessionId,string $token,bool $lo
  $q=$pdo->prepare($sql);$q->execute(['sid'=>$sessionId,'hash'=>hash('sha256',$token)]);return $q->fetch()?:null;
 }
 function method_public_progress(PDO $pdo,int $sessionId,int $studentId): array {
- $q=$pdo->prepare('SELECT current_question_index,answers_json,started_at FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
+ $q=$pdo->prepare('SELECT current_question_index,answers_json,UNIX_TIMESTAMP(started_at) AS started_at_epoch FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
  $q->execute(['sid'=>$sessionId,'student'=>$studentId]);$row=$q->fetch();
  if(!$row)return ['current_question_index'=>0,'answers'=>[],'started_at'=>null];
  $answers=json_decode((string)$row['answers_json'],true);if(!is_array($answers))$answers=[];
- return ['current_question_index'=>(int)$row['current_question_index'],'answers'=>$answers,'started_at'=>$row['started_at']?:null];
+ return ['current_question_index'=>(int)$row['current_question_index'],'answers'=>$answers,'started_at'=>isset($row['started_at_epoch'])?(int)$row['started_at_epoch']:null];
 }
 
 function method_public_validate_answers(array $definition, array $answers, bool $partial): array {
@@ -203,9 +203,9 @@ try{
   $pdo->prepare("INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json,started_at) VALUES(:sid,:student,0,'{}',NOW()) ON DUPLICATE KEY UPDATE started_at=COALESCE(started_at,NOW())")
    ->execute(['sid'=>$sid,'student'=>$studentId]);
   $progress=method_public_progress($pdo,$sid,$studentId);
-  $deadline=strtotime((string)$progress['started_at'])+240;
+  $deadline=(int)$progress['started_at']+240;
   $pdo->prepare('UPDATE method_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
-  psyspace_json(['ok'=>true,'started_at'=>strtotime((string)$progress['started_at']),'deadline'=>$deadline,'remaining'=>max(0,$deadline-time()),'progress'=>$progress]);
+  psyspace_json(['ok'=>true,'started_at'=>(int)$progress['started_at'],'deadline'=>$deadline,'remaining'=>max(0,$deadline-(int)$pdo->query('SELECT UNIX_TIMESTAMP(NOW())')->fetchColumn()),'progress'=>$progress]);
  }
  if($action==='save_progress'){
   $done=$pdo->prepare('SELECT used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$done->execute(['sid'=>$sid,'student'=>$studentId]);$used=$done->fetchColumn();
