@@ -523,7 +523,7 @@ async function submitCurrentMethod(){
  const method=currentMethod();if(!method)return;
  const answers=currentAnswers(method);
  if(method.method_key==='sociometry'){
-  if(sociometryQuestions.some(([key])=>!Array.isArray(answers[key])||answers[key].length<1||answers[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
+  if(sociometryQuestions.some(([key])=>!Array.isArray(answers[key])||answers[key].length>3||(!answers[key].length&&!answers._none?.[key])||(answers[key].length>0&&answers._none?.[key]))){setStatus('Проверь ответы на все четыре вопроса. Для каждого вопроса выбери одноклассников или вариант «Ни с кем» / «Никого».','error');return;}
   for(const [key] of sociometryQuestions){if(answers[key].includes(selectedStudentId)){setStatus('Нельзя выбрать себя. Проверь ответы.','error');return;}}
  }else if(methodQuestions(method).some(question=>!isValidMethodAnswer(method,question,answers[question.id]))){
   setStatus('Проверь ответы на все вопросы этой методики.','error');return;
