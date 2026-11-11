@@ -119,13 +119,21 @@ try{
   if((string)$session['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_method'],400);
   $studentId=filter_var($input['student_id']??null,FILTER_VALIDATE_INT);
   $grades=$input['grades']??null;
-  if(!$studentId||$studentId<1||!is_array($grades)||count($grades)!==20)psyspace_json(['ok'=>false,'error'=>'invalid_grades'],400);
+  $blankCellGrades=$input['blank_cell_grades']??[];
+  if(!$studentId||$studentId<1||!is_array($grades)||count($grades)!==20||!is_array($blankCellGrades))psyspace_json(['ok'=>false,'error'=>'invalid_grades'],400);
   $normalized=[];$allowed=['correct','wrong','review',''];
   for($i=1;$i<=20;$i++){
    $value=(string)($grades[(string)$i]??$grades[$i]??'');
    if(!in_array($value,$allowed,true))psyspace_json(['ok'=>false,'error'=>'invalid_grades'],400);
    $normalized[(string)$i]=$value;
   }
+  $normalizedBlankCells=[];
+  foreach(['3','9','11','14','16'] as $cellNumber){
+   $value=(string)($blankCellGrades[$cellNumber]??'');
+   if(!in_array($value,$allowed,true))psyspace_json(['ok'=>false,'error'=>'invalid_blank_cell_grades'],400);
+   if($value!=='')$normalizedBlankCells[$cellNumber]=$value;
+  }
+  if(count($blankCellGrades)>5)psyspace_json(['ok'=>false,'error'=>'invalid_blank_cell_grades'],400);
   $q=$pdo->prepare('SELECT answers_json FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
   $q->execute(['sid'=>(int)$sessionId,'student'=>(int)$studentId]);$raw=$q->fetchColumn();
   if($raw===false)psyspace_json(['ok'=>false,'error'=>'response_not_found'],404);
@@ -133,7 +141,12 @@ try{
   if(!isset($answers['q1'])||!is_array($answers['q1']))$answers['q1']=[];
   $sources=[];foreach($normalized as $key=>$value)$sources[$key]='manual';
   $previous=$answers['q1']['processing']??[];
-  $answers['q1']['processing']=array_merge(is_array($previous)?$previous:[],['grades'=>$normalized,'sources'=>$sources,'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']]);
+  $previous=is_array($previous)?$previous:[];
+  $previous['grades']=$normalized;$previous['sources']=$sources;
+  $previous['blank_cell_grades']=$normalizedBlankCells;
+  $previous['updated_at']=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM);
+  $previous['updated_by']=(int)$user['id'];
+  $answers['q1']['processing']=$previous;
   $correct=count(array_filter($normalized,static fn($v)=>$v==='correct'));
   $wrong=count(array_filter($normalized,static fn($v)=>$v==='wrong'));
   $review=count(array_filter($normalized,static fn($v)=>$v==='review'));
