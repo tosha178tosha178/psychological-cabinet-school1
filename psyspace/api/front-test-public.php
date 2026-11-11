@@ -62,12 +62,22 @@ function front_public_question_values(array $definition): array {
         $allowed = [];
         foreach ($options as $key => $option) {
             $raw = is_array($option) ? ($option['value'] ?? $key) : $key;
-            $number = filter_var($raw, FILTER_VALIDATE_INT);
-            if ($number !== false) $allowed[] = (int)$number;
+            if (is_scalar($raw)) $allowed[] = (string)$raw;
         }
         $result[$id] = array_values(array_unique($allowed));
     }
     return $result;
+}
+function front_public_valid_method_answer(array $question, $value, array $allowed): bool {
+    $type = (string)($question['type'] ?? 'single');
+    if ($type === 'ranking') {
+        if (!is_array($value) || count($value) !== count($allowed)) return false;
+        $values = array_map('strval', $value);
+        return count(array_unique($values)) === count($allowed) && !array_diff($allowed, $values) && !array_diff($values, $allowed);
+    }
+    if ($type === 'color') return is_string($value) && in_array($value, $allowed, true);
+    $number = filter_var($value, FILTER_VALIDATE_INT);
+    return $number !== false && in_array((string)$number, $allowed, true);
 }
 
 function front_public_mark_if_complete(PDO $pdo, int $sessionId, int $studentId, int $connectionId): bool {
@@ -359,6 +369,8 @@ try {
             if (!$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
             $questionValues = front_public_question_values($definition);
             $questionIds = array_keys($questionValues);
+            $questionsById = [];
+            foreach ($definition['questions'] as $question) $questionsById[(string)$question['id']] = $question;
         }
         if ($step >= count($questionIds)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
         $clean = [];
@@ -380,9 +392,8 @@ try {
             $allowedKeys = array_fill_keys($questionIds,true);
             foreach ($answers as $questionId=>$value) {
                 $questionId = (string)$questionId;
-                $number = filter_var($value,FILTER_VALIDATE_INT);
-                if (!isset($allowedKeys[$questionId]) || $number===false || !in_array($number,$questionValues[$questionId]??[],true)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
-                $clean[$questionId] = $number;
+                if (!isset($allowedKeys[$questionId]) || !front_public_valid_method_answer($questionsById[$questionId],$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                $clean[$questionId] = $value;
             }
         }
         $pdo->prepare('INSERT INTO front_test_progress(front_session_id,student_id,method_key,current_question_index,answers_json) VALUES(:sid,:student,:key,:step,:answers) ON DUPLICATE KEY UPDATE current_question_index=VALUES(current_question_index),answers_json=VALUES(answers_json),updated_at=CURRENT_TIMESTAMP')
@@ -449,9 +460,11 @@ try {
         $questionValues = front_public_question_values($definition);
         foreach ($definition['questions'] as $question) {
             $questionId = (string)$question['id'];
-            $value = filter_var($answers[$questionId] ?? null,FILTER_VALIDATE_INT);
-            if ($value === false || !in_array($value,$questionValues[$questionId]??[],true)) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
+            $value = $answers[$questionId] ?? null;
+            if (!front_public_valid_method_answer($question,$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
+            // Цветовые предпочтения и ранжирование не являются числовой шкалой.
+            if (in_array((string)($question['type'] ?? 'single'), ['ranking','color'], true)) continue;
             $scoreValue = (float)$value;
             foreach (($question['options'] ?? []) as $option) {
                 if (is_array($option) && (string)($option['value'] ?? '') === (string)$value && isset($option['score']) && is_numeric($option['score'])) {
@@ -475,7 +488,8 @@ try {
         $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
         $existing->execute(['sid'=>$childId,'student'=>$studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
-        $score = round($sum / count($clean),3);
+        $numericQuestionCount = count(array_filter($definition['questions'],static fn($question)=>!in_array((string)($question['type'] ?? 'single'),['ranking','color'],true)));
+        $score = $numericQuestionCount > 0 ? round($sum / $numericQuestionCount,3) : 0;
         $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
         $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
         $pdo->prepare('DELETE FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student AND method_key=:key')->execute(['sid'=>$sessionId,'student'=>$studentId,'key'=>$methodKey]);
