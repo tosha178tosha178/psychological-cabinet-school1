@@ -74,15 +74,15 @@ function method_public_validate_answers(array $definition, array $answers, bool 
     if(!is_array($cell))throw new InvalidArgumentException('invalid_answers');
     // Старое поле text принимаем только для совместимости с уже сохранённым прогрессом,
     // но никогда не переносим его в новые ответы и результаты.
-    $rawStrokes=$cell['strokes']??[];if(!is_array($rawStrokes)||count($rawStrokes)>20)throw new InvalidArgumentException('invalid_answers');
+    $rawStrokes=$cell['strokes']??[];if(!is_array($rawStrokes)||count($rawStrokes)>200)throw new InvalidArgumentException('invalid_answers');
     $strokes=[];
     foreach($rawStrokes as $stroke){
-     if(!is_array($stroke)||!isset($stroke['points'])||!is_array($stroke['points'])||count($stroke['points'])<1||count($stroke['points'])>100)throw new InvalidArgumentException('invalid_answers');
+     if(!is_array($stroke)||!isset($stroke['points'])||!is_array($stroke['points'])||count($stroke['points'])<1||count($stroke['points'])>1000)throw new InvalidArgumentException('invalid_answers');
      $points=[];
      foreach($stroke['points'] as $point){
       if(!is_array($point)||count($point)!==2||!is_numeric($point[0])||!is_numeric($point[1]))throw new InvalidArgumentException('invalid_answers');
       $x=(float)$point[0];$y=(float)$point[1];if(!is_finite($x)||!is_finite($y)||$x<0||$x>1||$y<0||$y>1)throw new InvalidArgumentException('invalid_answers');
-      $points[]=[$x,$y];$totalPoints++;if($totalPoints>3000)throw new InvalidArgumentException('invalid_answers');
+      $points[]=[$x,$y];$totalPoints++;if($totalPoints>25000)throw new InvalidArgumentException('invalid_answers');
      }
      $strokes[]=['points'=>$points];
     }
