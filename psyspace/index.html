@@ -10530,19 +10530,19 @@ function renderExtraMethodResultsLanding(classId,item,data){
     });content.append(list);
    });
   }));
-  grid.append(makeFolder("📝","Бланки ответов","Заполненные сетки учащихся — текст и рисунки",answered,"участников",()=>{
-   openSection("Бланки ответов","Каждый бланк показан в сетке 5 × 5. Автоматическая оценка не выполняется.",content=>{
+  grid.append(makeFolder("📝","Бланки ответов","Рисунки учащихся в сетке 5 × 5",answered,"участников",()=>{
+   openSection("Бланки ответов","Каждый бланк показан в исходной сетке 5 × 5. Автоматическая оценка не выполняется.",content=>{
     if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
     const list=document.createElement("div");list.className="sociometry-result-individual-list";const ns="http://www.w3.org/2000/svg";
     responses.forEach(response=>{
      const answer=response.answers?.q1,cellData=Array.isArray(answer?.cells)?answer.cells:[];
-     const filled=cellData.filter(cell=>(String(cell?.text||"").trim()||(Array.isArray(cell?.strokes)&&cell.strokes.length))).length;
+     const filled=cellData.filter(cell=>Array.isArray(cell?.strokes)&&cell.strokes.length).length;
      const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
      const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
      const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
      const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
      const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
-     const note=document.createElement("small");note.textContent=filled+" из 25 ячеек содержат ответ";copy.append(name,note);
+     const note=document.createElement("small");note.textContent=filled+" из 25 ячеек содержат рисунок";copy.append(name,note);
      const badge=document.createElement("span");badge.className="sociometry-result-student-count";badge.textContent=filled+"/25";
      const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
      summary.append(avatar,copy,badge,chevron);card.append(summary);
@@ -10551,8 +10551,6 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const cell=cellData[i]&&typeof cellData[i]==="object"?cellData[i]:{};
       const cellEl=document.createElement("div");cellEl.className="method-answer-sheet-result-cell";
       const number=document.createElement("span");number.className="method-answer-sheet-result-number";number.textContent=String(i+1);cellEl.append(number);
-      const textValue=String(cell.text||"");
-      if(textValue){const textEl=document.createElement("div");textEl.className="method-answer-sheet-result-text";textEl.textContent=textValue;cellEl.append(textEl);}
       const strokes=Array.isArray(cell.strokes)?cell.strokes:[];
       if(strokes.length){
        const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 70");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-label","Рисунок в ячейке "+(i+1));
@@ -10562,8 +10560,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
         const path=document.createElementNS(ns,"path");const d=points.map((point,index)=>(index?"L":"M")+(Number(point[0])*100).toFixed(2)+" "+(Number(point[1])*70).toFixed(2)).join(" ");
         path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke","#20352b");path.setAttribute("stroke-width","2.2");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");svg.append(path);
        });cellEl.append(svg);
-      }
-      if(!textValue&&!strokes.length){const empty=document.createElement("span");empty.className="method-answer-sheet-result-empty";empty.textContent="—";cellEl.append(empty);}
+      }else{const empty=document.createElement("span");empty.className="method-answer-sheet-result-empty";empty.textContent="—";cellEl.append(empty);}
       sheet.append(cellEl);
      }
      card.append(sheet);list.append(card);
