@@ -147,13 +147,13 @@ try{
   $previous['updated_at']=(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM);
   $previous['updated_by']=(int)$user['id'];
   $answers['q1']['processing']=$previous;
-  $correct=count(array_filter($normalized,static fn($v)=>$v==='correct'));
-  $wrong=count(array_filter($normalized,static fn($v)=>$v==='wrong'));
-  $review=count(array_filter($normalized,static fn($v)=>$v==='review'));
+  $correct=count(array_filter($normalized,static fn($v)=>$v==='correct'))+count(array_filter($normalizedBlankCells,static fn($v)=>$v==='correct'));
+  $wrong=count(array_filter($normalized,static fn($v)=>$v==='wrong'))+count(array_filter($normalizedBlankCells,static fn($v)=>$v==='wrong'));
+  $review=count(array_filter($normalized,static fn($v)=>$v==='review'))+count(array_filter($normalizedBlankCells,static fn($v)=>$v==='review'));
   $pdo->prepare('UPDATE method_test_responses SET answers_json=:answers,score=:score WHERE session_id=:sid AND student_id=:student')
    ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
   psyspace_audit($pdo,$user,'method_test.answer_sheet.grade','method_test_session',(int)$sessionId);
-  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>20-$correct-$wrong-$review]);
+  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>25-$correct-$wrong-$review]);
  }
  if($action==='save_answer_sheet_auto_grade'){
   if((string)$session['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_method'],400);
@@ -182,14 +182,15 @@ try{
    if(!empty($merged[$key])&&$source!=='auto'){$preserved++;continue;}
    $merged[$key]=$normalized[$key];$sources[$key]='auto';$applied++;
   }
-  $correct=count(array_filter($merged,static fn($v)=>$v==='correct'));
-  $wrong=count(array_filter($merged,static fn($v)=>$v==='wrong'));
-  $review=count(array_filter($merged,static fn($v)=>$v==='review'));
+  $blankCellGrades=is_array($previous['blank_cell_grades']??null)?$previous['blank_cell_grades']:[];
+  $correct=count(array_filter($merged,static fn($v)=>$v==='correct'))+count(array_filter($blankCellGrades,static fn($v)=>$v==='correct'));
+  $wrong=count(array_filter($merged,static fn($v)=>$v==='wrong'))+count(array_filter($blankCellGrades,static fn($v)=>$v==='wrong'));
+  $review=count(array_filter($merged,static fn($v)=>$v==='review'))+count(array_filter($blankCellGrades,static fn($v)=>$v==='review'));
   $answers['q1']['processing']=array_merge($previous,['grades'=>$merged,'sources'=>$sources,'auto_analysis'=>['version'=>(string)($analysis['version']??'local'),'engine'=>(string)($analysis['engine']??'Локальный анализ'),'analyzed_at'=>(string)($analysis['analyzed_at']??''),'details'=>$details],'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']]);
   $pdo->prepare('UPDATE method_test_responses SET answers_json=:answers,score=:score WHERE session_id=:sid AND student_id=:student')
    ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
   psyspace_audit($pdo,$user,'method_test.answer_sheet.auto_process','method_test_session',(int)$sessionId);
-  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'applied'=>$applied,'preserved_manual'=>$preserved]);
+  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>25-$correct-$wrong-$review,'applied'=>$applied,'preserved_manual'=>$preserved]);
  }
  if($action==='rotate_token'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
