@@ -2053,6 +2053,16 @@
     @media(max-width:760px){
       .folder-backbar{top:82px !important}
     }
+    /* Результаты дополнительной методики: панель возврата не должна оставаться приклеенной при прокрутке. */
+    #methodTestResultsScreen{scroll-margin-top:112px}
+    #methodTestResultsScreen>.folder-backbar{
+      position:static !important;
+      top:auto !important;
+      z-index:auto !important;
+      -webkit-backdrop-filter:none !important;
+      backdrop-filter:none !important;
+    }
+    @media(max-width:760px){#methodTestResultsScreen{scroll-margin-top:88px}}
     .topbar{
       position:sticky !important;
       top:0 !important;
@@ -10317,7 +10327,7 @@ function openExtraMethodResultsScreen(classId,item,data){
   {label:item.title||"Тестирование"},
   {label:"Результаты"}
  ]);
- scrollToPageTop();
+ requestAnimationFrame(()=>screen.scrollIntoView({block:"start",behavior:"smooth"}));
 }
 function startMethodTestResultsChangeWatch(classId,item,knownCount){
  const key=Number(classId)+":"+Number(item.id);
@@ -10381,7 +10391,8 @@ function renderExtraMethodResultsLanding(classId,item,data){
   const h=document.createElement("h3");h.textContent=title;
   const p=document.createElement("p");p.textContent=description;heading.append(h,p);
   const body=document.createElement("div");body.className="sociometry-result-section-content";
-  page.append(heading,body);target.append(page);render(body);scrollToPageTop();
+  page.append(heading,body);target.append(page);render(body);
+  requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));
  };
  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
  grid.append(
@@ -10581,7 +10592,7 @@ byId("backFromMethodTestResults").addEventListener("click",()=>{
   psyspaceExtraMethodResultsOpenFolder="";
   if(context?.data){
    renderExtraMethodResultsLanding(context.classId,context.item,context.data);
-   scrollToPageTop();return;
+   requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));return;
   }
  }
  const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;
