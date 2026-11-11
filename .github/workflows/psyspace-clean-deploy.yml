@@ -32,6 +32,19 @@ jobs:
       - name: Check out the clean PsySpace branch
         uses: actions/checkout@v4
 
+      - name: Prepare Raven task images for validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/raven-pages psyspace/assets/raven
+          unzip -q Raven-pages.zip -d /tmp/raven-pages
+          for page in $(seq 4 63); do
+            printf -v filename "%04d.jpg" "$page"
+            test -s "/tmp/raven-pages/$filename"
+            cp "/tmp/raven-pages/$filename" "psyspace/assets/raven/$filename"
+          done
+          test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
+
       - name: Verify source files
         shell: bash
         run: |
@@ -59,6 +72,11 @@ jobs:
           test -f psyspace/api/student-import.php
           test -f psyspace/api/sociometry-admin.php
           test -f psyspace/api/sociometry-public.php
+          test -f psyspace/method-test.html
+          test -f psyspace/api/method-test-public.php
+          test -f psyspace/api/method-test-admin.php
+          test -f psyspace/api/method-definitions.php
+          test -s Raven-pages.zip
           test -f psyspace/api/method-custom-admin.php
           test -f psyspace/api/method-catalog.php
           test -f psyspace/sociometry.html
@@ -103,9 +121,14 @@ jobs:
           const studentScripts = [...studentHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (studentScripts.length !== 1) throw new Error('Expected one sociometry student script');
           fs.writeFileSync('/tmp/psyspace-sociometry.js', studentScripts[0][1]);
+          const methodHtml = fs.readFileSync('psyspace/method-test.html', 'utf8');
+          const methodScripts = [...methodHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+          if (methodScripts.length !== 1) throw new Error('Expected one method-test student script');
+          fs.writeFileSync('/tmp/psyspace-method-test.js', methodScripts[0][1]);
           NODE
           node --check /tmp/psyspace-inline.js
           node --check /tmp/psyspace-sociometry.js
+          node --check /tmp/psyspace-method-test.js
 
   deploy:
     name: Upload PsySpace to the website subfolder
@@ -116,6 +139,19 @@ jobs:
     steps:
       - name: Check out the clean PsySpace branch
         uses: actions/checkout@v4
+
+      - name: Prepare Raven task images for deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/raven-pages psyspace/assets/raven
+          unzip -q Raven-pages.zip -d /tmp/raven-pages
+          for page in $(seq 4 63); do
+            printf -v filename "%04d.jpg" "$page"
+            test -s "/tmp/raven-pages/$filename"
+            cp "/tmp/raven-pages/$filename" "psyspace/assets/raven/$filename"
+          done
+          test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
