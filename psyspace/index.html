@@ -7214,6 +7214,8 @@
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=false;
     byId("diagnosticsClassesDropdown").open=true;
+    const allEntryWrap=byId("showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");
+    if(allEntryWrap)allEntryWrap.hidden=false;
     byId("diagnosticsMethodScreen").hidden=true;
     byId("diagnosticsPageIntro").hidden=true;
     byId("methodTestResultsScreen").hidden=true;
@@ -7254,6 +7256,9 @@
     byId("diagnosticsClassFolder").hidden=!opened;
     const resultsIntro=root.querySelector(":scope > .diagnostics-results-intro");
     if(resultsIntro) resultsIntro.hidden=opened;
+    // Кнопка общего архива доступна только на стартовом экране выбора класса.
+    const allEntryWrap=byId("showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");
+    if(allEntryWrap) allEntryWrap.hidden=opened || byId("diagnosticsAllTestsHome").hidden===false;
     byId("sociometryFolder").hidden=true;
     byId("frontTestFolder").hidden=true;
     byId("methodTestFolder").hidden=true;
