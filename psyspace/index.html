@@ -243,6 +243,13 @@
     .class-card strong { font-size:19px; }
     .class-card > span:nth-of-type(2) { color:var(--muted); font-size:11px; }
     .class-card-arrow { position:absolute; top:16px; right:17px; color:#9aa89f; font-size:17px; }
+    .answer-processing-list{display:grid;gap:9px;margin:14px 0 4px}
+    .answer-processing-row{display:grid;grid-template-columns:minmax(115px,.7fr) minmax(180px,1.6fr) minmax(125px,.7fr);align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+    .answer-processing-row strong{font-size:12px}.answer-processing-row>span{font-size:11px;line-height:1.4;color:var(--muted)}
+    .answer-processing-select{min-height:36px;padding:7px 9px;font-size:12px}
+    .answer-processing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0}
+    .answer-processing-actions .data-status{margin:0;font-size:11px}
+    @media(max-width:650px){.answer-processing-row{grid-template-columns:1fr 1fr}.answer-processing-row>span{grid-column:1/-1}.answer-processing-row select{grid-column:1/-1}}
     .diagnostics-aggregate-entry{min-height:158px!important;gap:8px;padding:18px 19px!important;overflow:visible}
     .diagnostics-aggregate-entry .diagnostics-aggregate-icon{width:43px;height:43px;border-radius:14px;font-size:25px;box-shadow:inset 0 0 0 1px rgba(40,90,55,.06),0 4px 10px rgba(35,85,50,.07)}
     .diagnostics-aggregate-entry strong{font-size:17px!important;line-height:1.3}
@@ -10528,6 +10535,80 @@ function renderExtraMethodResultsLanding(classId,item,data){
      const done=student.responded===1||student.responded==="1";const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Бланк отправлен":"Ожидает заполнения";
      row.append(name,state);list.append(row);
     });content.append(list);
+   });
+  }));
+  grid.append(makeFolder("🧮","Обработка ответов","Проверка 20 заданий и подсчёт правильных ответов и ошибок",responses.length,"учеников",()=>{
+   openSection("Обработка ответов","Отметьте результат каждого задания. Система автоматически подсчитает правильные ответы, ошибки и задания, требующие проверки. Рисунки не оцениваются автоматически: решение по каждому ответу подтверждает психолог.",content=>{
+    const tasks=[
+     {n:1,cell:1,expected:"Буквы «Ся»"},
+     {n:2,cell:2,expected:"Цифры 1, 6, 3; обведены 1 и 3"},
+     {n:3,cell:4,expected:"Слово «рап»"},
+     {n:4,cell:5,expected:"Прямоугольник, разделённый на 9 частей"},
+     {n:5,cell:6,expected:"Четыре круга; первый зачёркнут, третий подчёркнут"},
+     {n:6,cell:7,expected:"Пересекающиеся треугольник и квадрат"},
+     {n:7,cell:8,expected:"«мел»: стрелки вниз под м и л, влево под е"},
+     {n:8,cell:10,expected:"Ответ зависит от дня недели; для среды эталон ещё нужно уточнить"},
+     {n:9,cell:12,expected:"Прямоугольник с 7 и ромб с 3"},
+     {n:10,cell:13,expected:"Три точки, образующие треугольник"},
+     {n:11,cell:15,expected:"«ручка», зачёркнуты у и а"},
+     {n:12,cell:17,expected:"Квадрат с диагоналями и буквой Р в точке пересечения"},
+     {n:13,cell:18,expected:"Цифра 1"},
+     {n:14,cell:20,expected:"Треугольник с окружностью внутри"},
+     {n:15,cell:21,expected:"82365; зачёркнуты 3 и 5"},
+     {n:16,cell:22,expected:"Галочка"},
+     {n:17,cell:19,expected:"Число 9; запись 6+3=9 тоже верна"},
+     {n:18,cell:23,expected:"Тире"},
+     {n:19,cell:24,expected:"М в квадрате, К в круге, О в треугольнике"},
+     {n:20,cell:25,expected:"«салют», обведены л и т"}
+    ];
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";
+    const statusOptions=[["","Не проверено"],["correct","Верно"],["wrong","Ошибка"],["review","Нужно уточнить"]];
+    responses.forEach(response=>{
+     const saved=response.answers?.q1?.processing?.grades||{};
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");copy.append(name,note);
+     const badge=document.createElement("span");badge.className="sociometry-result-student-count";
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,badge,chevron);card.append(summary);
+     const controls=document.createElement("div");controls.className="answer-processing-list";
+     const selects={};
+     const updateSummary=()=>{
+      const values=Object.values(selects).map(x=>x.value);
+      const correct=values.filter(x=>x==="correct").length,wrong=values.filter(x=>x==="wrong").length,review=values.filter(x=>x==="review").length,blank=20-correct-wrong-review;
+      note.textContent=correct+" из 20 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки";
+      badge.textContent=correct+"/20";
+     };
+     tasks.forEach(task=>{
+      const row=document.createElement("label");row.className="answer-processing-row";
+      const taskTitle=document.createElement("strong");taskTitle.textContent="Задание "+task.n+" · ячейка "+task.cell;
+      const expected=document.createElement("span");expected.textContent=task.expected;
+      const select=document.createElement("select");select.className="field answer-processing-select";
+      statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
+      select.value=String(saved[String(task.n)]||"");selects[String(task.n)]=select;
+      select.addEventListener("change",updateSummary);
+      row.append(taskTitle,expected,select);controls.append(row);
+     });
+     const actions=document.createElement("div");actions.className="answer-processing-actions";
+     const save=document.createElement("button");save.type="button";save.className="primary-btn";save.textContent="Сохранить обработку";
+     const result=document.createElement("span");result.className="data-status";
+     save.addEventListener("click",async()=>{
+      save.disabled=true;result.textContent="Сохраняем…";
+      try{
+       const grades={};Object.entries(selects).forEach(([key,select])=>grades[key]=select.value);
+       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades})});
+       result.textContent="Сохранено: "+savedResult.correct+" верно, "+savedResult.wrong+" ошибок";
+       updateSummary();
+      }catch(error){result.textContent="Не удалось сохранить. Повторите попытку.";}
+      finally{save.disabled=false;}
+     });
+     actions.append(save,result);controls.append(actions);card.append(controls);list.append(card);updateSummary();
+    });
+    content.append(list);
    });
   }));
   grid.append(makeFolder("📝","Бланки ответов","Рисунки учащихся в сетке 5 × 5",answered,"участников",()=>{
