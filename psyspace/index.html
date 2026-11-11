@@ -10611,28 +10611,37 @@ function renderExtraMethodResultsLanding(classId,item,data){
       select.addEventListener("change",updateSummary);
       row.append(taskTitle,expected,select);controls.append(row);
      });
-     // Пять ячеек бланка не относятся к 20 заданиям и по ключу должны оставаться пустыми.
-     // Проверяем сохранённые векторные штрихи; пустые ячейки сразу показываем как верные.
+     // Пять незадействованных ячеек — отдельные проверяемые позиции, не входящие в 20 заданий.
+     // Пустые ячейки получают реальный статус «Верно»; заполненные — «Нужно уточнить».
      const blankCellChecks=document.createElement("section");
      blankCellChecks.className="answer-processing-blank-cells";
      blankCellChecks.style.cssText="margin:14px 0;padding:12px 14px;border:1px solid #dce9df;border-radius:12px;background:#f7fbf8";
      const blankCellHeading=document.createElement("strong");
-     blankCellHeading.textContent="Контроль пустых ячеек по ключу";
+     blankCellHeading.textContent="Пустые ячейки по ключу (не входят в 20 заданий)";
      blankCellHeading.style.cssText="display:block;margin-bottom:8px;font-size:12px;color:#244b36";
      blankCellChecks.append(blankCellHeading);
      const answerCells=Array.isArray(response.answers?.q1?.cells)?response.answers.q1.cells:[];
+     const savedBlankCellGrades=processing.blank_cell_grades&&typeof processing.blank_cell_grades==="object"?processing.blank_cell_grades:{};
+     const blankCellSelects={};
      [3,9,11,14,16].forEach(cellNumber=>{
-      const cell=answerCells[cellNumber-1];
-      const strokes=Array.isArray(cell?.strokes)?cell.strokes:[];
+      const cell=answerCells[cellNumber-1]||{};
+      const strokes=Array.isArray(cell.strokes)?cell.strokes:[];
       const hasDrawing=strokes.some(stroke=>Array.isArray(stroke?.points)&&stroke.points.length>0);
-      const line=document.createElement("div");
-      line.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font-size:12px";
-      const label=document.createElement("span");
-      label.textContent="Ячейка №"+cellNumber+" · по ключу должна быть пустой";
-      const state=document.createElement("strong");
-      state.textContent=hasDrawing?"Нужно уточнить":"Верно";
-      state.style.cssText=hasDrawing?"color:#9a6a24;white-space:nowrap":"color:#247a55;white-space:nowrap";
-      line.append(label,state);blankCellChecks.append(line);
+      const line=document.createElement("label");
+      line.className="answer-processing-row";
+      const label=document.createElement("strong");
+      label.textContent="Ячейка №"+cellNumber+" · должна быть пустой";
+      const detail=document.createElement("span");
+      detail.textContent=hasDrawing?"В ячейке обнаружены штрихи — автоматом не засчитываем.":"Штрихи не обнаружены — правильный пустой ответ.";
+      const select=document.createElement("select");
+      select.className="field answer-processing-select";
+      statusOptions.forEach(([value,title])=>select.add(new Option(title,value)));
+      const savedValue=String(savedBlankCellGrades[String(cellNumber)]||"");
+      select.value=savedValue|| (hasDrawing?"review":"correct");
+      select.disabled=!canGrade;
+      blankCellSelects[String(cellNumber)]=select;
+      line.append(label,detail,select);
+      blankCellChecks.append(line);
      });
      controls.append(blankCellChecks);
      const actions=document.createElement("div");actions.className="answer-processing-actions";
@@ -10645,7 +10654,8 @@ function renderExtraMethodResultsLanding(classId,item,data){
       save.disabled=true;result.textContent="Сохраняем…";
       try{
        const grades={};Object.entries(selects).forEach(([key,select])=>grades[key]=select.value);
-       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades})});
+       const blankCellGrades=Object.fromEntries(Object.entries(blankCellSelects).map(([key,select])=>[key,select.value]));
+       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades,blank_cell_grades:blankCellGrades})});
        result.textContent="Сохранено: "+savedResult.correct+" верно, "+savedResult.wrong+" ошибок";
        const ui=processingUi[String(response.student_id)];if(ui){Object.entries(grades).forEach(([key,value])=>ui.saved[key]=value);ui.sources=Object.fromEntries(Object.keys(grades).map(key=>[key,"manual"]));}
        updateSummary();
