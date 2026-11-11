@@ -604,13 +604,17 @@ try {
         $definition = $definitions[$methodKey] ?? null;
         if (!$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
         $answers = $input['answers'] ?? null;
-        if (!is_array($answers) || count($answers) !== count($definition['questions'])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
+        if (!is_array($answers)) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
         $clean = [];
         $sum = 0.0;
         $questionValues = front_public_question_values($definition);
         foreach ($definition['questions'] as $question) {
             $questionId = (string)$question['id'];
-            $value = $answers[$questionId] ?? null;
+            if (!array_key_exists($questionId,$answers)) {
+                if (!array_key_exists('required',$question) || (bool)$question['required']) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
+                continue;
+            }
+            $value = $answers[$questionId];
             if (!front_public_valid_method_answer($question,$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
             // Качественные и составные ответы не переводим в искусственные числовые баллы.
