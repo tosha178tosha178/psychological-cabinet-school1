@@ -290,7 +290,7 @@ function finishStudentForm(){
  setStatus('Все подключённые методики пройдены. Ответы сохранены. Эту страницу можно закрыть.','success');
  if(heartbeatTimer)clearInterval(heartbeatTimer);
 }
-function enterTest(data){
+async function enterTest(data){
  selectedStudentId=Number(data.student_id);students=data.students||[];
  completedMethods=new Set(data.completed_methods||[]);restoreProgress(data.progress||{});
  pinArea.hidden=true;identityArea.hidden=true;area.hidden=false;
