@@ -9734,6 +9734,7 @@ const psyspaceExtraMethodGroups=[
  {key:"standardized",title:"Стандартизированные методики",icon:"📊",description:"Методики, вынесенные в каталог стандартизированных инструментов психодиагностики.",items:[
   ["sociometry","Социометрия","Изучение межличностных предпочтений и структуры отношений в классе.","2–11 классы"],
   ["luscher","Цветовой тест Люшера (адаптированный опрос)","Субъективные цветовые предпочтения в школьной, домашней и временной перспективах.","5–11 классы"],
+  ["spielberger_state_anxiety","Шкала ситуативной тревожности Спилбергера","Оценка текущего эмоционального состояния по 20 утверждениям.","По решению психолога"],
   ["raven_spm_a","Прогрессивные матрицы Равена — серия A","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
   ["raven_spm_b","Прогрессивные матрицы Равена — серия B","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
   ["raven_spm_c","Прогрессивные матрицы Равена — серия C","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
@@ -9743,6 +9744,7 @@ const psyspaceExtraMethodGroups=[
  ],categories:[
   {key:"sociometry-relations",title:"Межличностные отношения и положение в коллективе",icon:"🤝",description:"Социометрическое изучение системы выборов, взаимных предпочтений и структуры отношений в классе.",methodKeys:["sociometry"]},
   {key:"color-preferences",title:"Цветовые предпочтения и жизненные контексты",icon:"🎨",description:"Субъективные цветовые ассоциации с разными сторонами жизни и временными перспективами.",methodKeys:["luscher"]},
+  {key:"state-anxiety",title:"Эмоциональное состояние и ситуативная тревожность",icon:"🫧",description:"Оценка того, как ученик чувствует себя непосредственно в момент обследования.",methodKeys:["spielberger_state_anxiety"]},
   {key:"raven-matrices",title:"Невербальный интеллект · Матрицы Равена",icon:"🧩",description:"Пять самостоятельных серий по 12 заданий. Каждую серию можно проводить отдельным тестированием.",methodKeys:["raven_spm_a","raven_spm_b","raven_spm_c","raven_spm_d","raven_spm_e"]},
   {key:"intellectual-lability",title:"Внимание и интеллектуальная лабильность",icon:"🧠",description:"Методики оценки переключения внимания и интеллектуальной работоспособности.",methodKeys:["intellectual_lability"]}
  ]}
@@ -10077,7 +10079,7 @@ function renderExtraMethodItems(group,items){
    class_climate:"🌿",school_anxiety:"🫧",psychological_safety:"🛡️",
    learning_motivation:"🎓",self_esteem:"✨",conflict_strategies:"🤝",
    emotional_wellbeing:"☀️",communication_skills:"💬",career_interests:"🧭",
-   leadership_potential:"🌟",values_orientation:"💎",school_adaptation:"🏫",raven_spm_a:"🧩",raven_spm_b:"🧩",raven_spm_c:"🧩",raven_spm_d:"🧩",raven_spm_e:"🧩"
+   leadership_potential:"🌟",values_orientation:"💎",school_adaptation:"🏫",raven_spm_a:"🧩",raven_spm_b:"🧩",raven_spm_c:"🧩",raven_spm_d:"🧩",raven_spm_e:"🧩",spielberger_state_anxiety:"🫧"
   };
   const card=document.createElement("article");card.className="class-card method-card method-card-item method-card-item--"+methodKey;
   const main=document.createElement("button");main.type="button";main.className="method-card-main";
@@ -10142,6 +10144,7 @@ function closeExtraMethodGroup(){
  scrollToPageTop();
 }
 
+psyspaceMethodPresentation.spielberger_state_anxiety={questions:20,description:"Шкала ситуативной тревожности: 20 утверждений о текущем самочувствии. Ученик выбирает один из четырёх вариантов ответа для каждого утверждения. Итог рассчитывается по ключу с прямым и обратным начислением баллов; диапазон суммы — от 20 до 80 баллов. Результат следует интерпретировать в контексте обследования и беседы, не рассматривая его как самостоятельный диагноз."};
 psyspaceMethodPresentation.luscher={questions:7,description:"Адаптированный исследовательский опрос о субъективных цветовых предпочтениях. Ученик ранжирует восемь цветов от наиболее приятного к наименее приятному, затем выбирает цвет для школы, дома, общения с друзьями, а также для размышлений о прошлом, настоящем и будущем. В результатах показываются распределения выборов и индивидуальная последовательность без нормативных оценок и автоматических психологических заключений."};
 psyspaceMethodPresentation.raven_spm_a={questions:12,description:"Невербальные задания серии A прогрессивных матриц Равена. Ученик последовательно выбирает один из фрагментов, который дополняет каждую матрицу."};
 psyspaceMethodPresentation.raven_spm_b={questions:12,description:"Невербальные задания серии B прогрессивных матриц Равена. Ученик последовательно выбирает один из фрагментов, который дополняет каждую матрицу."};
