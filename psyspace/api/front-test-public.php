@@ -607,6 +607,7 @@ try {
         if (!is_array($answers)) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
         $clean = [];
         $sum = 0.0;
+        $numericAnsweredCount = 0;
         $questionValues = front_public_question_values($definition);
         foreach ($definition['questions'] as $question) {
             $questionId = (string)$question['id'];
@@ -620,6 +621,7 @@ try {
             // Качественные и составные ответы не переводим в искусственные числовые баллы.
             $questionType = (string)($question['type'] ?? 'single');
             if (in_array($questionType, ['ranking','color','text','tree_positions','answer_sheet','multiple'], true)) continue;
+            $numericAnsweredCount++;
             $scoreValue = (float)$value;
             foreach (($question['options'] ?? []) as $option) {
                 if (is_array($option) && (string)($option['value'] ?? '') === (string)$value && isset($option['score']) && is_numeric($option['score'])) {
@@ -654,8 +656,7 @@ try {
         $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
         $existing->execute(['sid'=>$childId,'student'=>$studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
-        $numericQuestionCount = count(array_filter($definition['questions'],static fn($question)=>!in_array((string)($question['type'] ?? 'single'),['ranking','color','text','tree_positions','answer_sheet','multiple'],true)));
-        $score = $numericQuestionCount > 0 ? round($sum / $numericQuestionCount,3) : 0;
+        $score = $numericAnsweredCount > 0 ? round($sum / $numericAnsweredCount,3) : 0;
         $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
         $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
         $pdo->prepare('DELETE FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student AND method_key=:key')->execute(['sid'=>$sessionId,'student'=>$studentId,'key'=>$methodKey]);
