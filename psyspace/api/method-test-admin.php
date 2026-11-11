@@ -72,9 +72,9 @@ try{
    $q=$pdo->prepare('SELECT id,class_id,method_key,title,status,created_at,closed_at,expires_at FROM method_test_sessions WHERE id=:id AND class_id=:class_id');
    $q->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
    $def=psyspace_method_definition($pdo,(string)$session['method_key']);if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
-   $q=$pdo->prepare('SELECT r.student_id,s.display_name,r.answers_json,r.score,r.submitted_at FROM method_test_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:sid ORDER BY s.display_name');$q->execute(['sid'=>(int)$sessionId]);$responses=$q->fetchAll();
+   $q=$pdo->prepare('SELECT r.student_id,s.display_name,s.gender,r.answers_json,r.score,r.submitted_at FROM method_test_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:sid ORDER BY s.display_name');$q->execute(['sid'=>(int)$sessionId]);$responses=$q->fetchAll();
    foreach($responses as &$r){$r['answers']=json_decode((string)$r['answers_json'],true)?:[];unset($r['answers_json']);}$responses=array_values($responses);unset($r);
-   $q=$pdo->prepare('SELECT s.id,s.display_name,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=:sid WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');
+   $q=$pdo->prepare('SELECT s.id,s.display_name,s.gender,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=:sid WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');
    $q->execute(['sid'=>(int)$sessionId,'cid'=>(int)$classId]);$roster=$q->fetchAll();
    psyspace_audit($pdo,$user,'method_test.results.view','method_test_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'method'=>$def,'responses'=>$responses,'roster'=>$roster,'students_total'=>count($roster)]);
