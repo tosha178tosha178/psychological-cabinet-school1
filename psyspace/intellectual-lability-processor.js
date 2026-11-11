@@ -74,9 +74,17 @@
   });
  }
  function isCrossingStroke(stroke,box){
-  const p=pointsOf(stroke),bb=bbox(p);if(!bb||!box)return false;
-  const inside=p.filter(q=>q[0]>=box.minX-.015&&q[0]<=box.maxX+.015&&q[1]>=box.minY-.015&&q[1]<=box.maxY+.015);
-  return inside.length>=2&&bb.w>.035&&bb.h>.035;
+  const p=pointsOf(stroke),bb=bbox(p);if(!bb||!box||p.length<2)return false;
+  const width=Math.max(.001,box.w),height=Math.max(.001,box.h);
+  const inside=p.filter(q=>q[0]>=box.minX-.02&&q[0]<=box.maxX+.02&&q[1]>=box.minY-.02&&q[1]<=box.maxY+.02);
+  if(inside.length<2)return false;
+  // Зачёркивание может быть горизонтальным, вертикальным или диагональным.
+  // Требуем, чтобы штрих действительно проходил через заметную часть круга,
+  // а не просто касался его или оставлял короткую случайную отметку.
+  const horizontalPass=bb.w>=width*.58&&bb.h<=height*.48&&bb.cy>=box.minY+height*.2&&bb.cy<=box.maxY-height*.2;
+  const verticalPass=bb.h>=height*.58&&bb.w<=width*.48&&bb.cx>=box.minX+width*.2&&bb.cx<=box.maxX-width*.2;
+  const diagonalPass=bb.w>=width*.42&&bb.h>=height*.42;
+  return horizontalPass||verticalPass||diagonalPass;
  }
  function isArrow(stroke){
   const p=pointsOf(stroke);if(p.length<3||length(p)<.045)return false;
@@ -169,7 +177,7 @@
     const hasCircle=rounds.length>=1,hasTriangle=triangles.length>=1,hasSquare=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35);
     return hasCircle&&hasTriangle&&hasSquare?taskResult("review","Обнаружены круг, треугольник и квадрат. Нужно вручную проверить, что внутри них стоят именно К, О и М соответственно.",.52):taskResult("review","Ожидаются три пары: М в квадрате, К в круге, О в треугольнике. Фигуры или буквы распознаны не полностью.",.2);
    }
-   case 20:return taskResult("review","Ожидается слово «салют» с обведёнными согласными «л» и «т». Нужны распознавание букв и проверка двух обводок.",0);
+   case 20:return taskResult("review","Ожидается слово «салют» с обведёнными буквами «с», «л» и «т». Для автоматического подтверждения нужно распознать все пять букв, установить границы каждой буквы и проверить, что обводки относятся именно к «с», «л» и «т», не захватывая соседние символы. Пока это не подтверждено надёжным OCR, ответ остаётся на проверке психолога.",0);
    default:return taskResult("review","Для этого задания пока нет надёжного локального правила проверки.",0);
   }
  }
@@ -179,7 +187,7 @@
   const details={};
   for(const [task,index] of Object.entries(taskCells))details[task]=analyzeCell(Number(task),cells[index]||{strokes:[]},timing||{});
   const values=Object.values(details);
-  return {version:"local-geometry-3",engine:"Локальный анализ штрихов и геометрии (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(details).map(([k,v])=>[k,v.status])),details,summary:{correct:values.filter(x=>x.status==="correct").length,wrong:values.filter(x=>x.status==="wrong").length,review:values.filter(x=>x.status==="review").length,total:values.length}};
+  return {version:"local-geometry-4",engine:"Локальный анализ штрихов и геометрии (без внешних сервисов)",analyzed_at:new Date().toISOString(),grades:Object.fromEntries(Object.entries(details).map(([k,v])=>[k,v.status])),details,summary:{correct:values.filter(x=>x.status==="correct").length,wrong:values.filter(x=>x.status==="wrong").length,review:values.filter(x=>x.status==="review").length,total:values.length}};
  }
  global.PsyspaceIntellectualLabilityProcessor={analyze};
 })(window);
