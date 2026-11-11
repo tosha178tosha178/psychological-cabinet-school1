@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 jobs:
@@ -25,26 +25,6 @@ jobs:
           echo "Extracted files: $count"
           test "$count" -gt 0
           find /tmp/raven-pages -type f | sort | head -30
-
-      - name: Install Raven task images into PsySpace
-        run: |
-          set -euo pipefail
-          mkdir -p psyspace/assets/raven
-          for page in $(seq 4 63); do
-            printf -v filename "%04d.jpg" "$page"
-            test -s "/tmp/raven-pages/$filename"
-            cp "/tmp/raven-pages/$filename" "psyspace/assets/raven/$filename"
-          done
-          test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add psyspace/assets/raven/
-          if git diff --cached --quiet; then
-            echo "Raven task images are already present."
-          else
-            git commit -m "Add Raven SPM student task images"
-            git push origin HEAD:feature/psyspace-clean-deploy-2026-11-04
-          fi
 
       - name: Upload extracted pages for temporary inspection
         uses: actions/upload-artifact@v4
