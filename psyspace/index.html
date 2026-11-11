@@ -9741,6 +9741,7 @@ const psyspaceExtraMethodGroups=[
   ["tree_with_little_people","Дерево с человечками","Выбор положения, которое отражает состояние ученика сейчас, и положения, к которому он хотел бы стремиться.","По решению педагога-психолога"],
   ["luscher","Цветовой тест Люшера (адаптированный опрос)","Субъективные цветовые предпочтения в школьной, домашней и временной перспективах.","5–11 классы"],
   ["spielberger_state_anxiety","Шкала ситуативной тревожности Спилбергера","Оценка текущего эмоционального состояния по 20 утверждениям.","По решению психолога"],
+  ["spielberger_andreeva_learning_motivation","Диагностика мотивации учения и эмоционального отношения к учению (Спилбергер — Андреева)","40 утверждений; четыре шкалы: ПА, МД, ТР и ГН; рассчитывается интегральный показатель.","10–17 лет"],
   ["mipt_khvan_zaitseva","МИПТ Хван — Зайцева","Оценка тревожности в значимых жизненных ситуациях: отношения со сверстниками и родителями, будущее и самооценка.","15–17 лет"],
   ["raven_spm_a","Прогрессивные матрицы Равена — серия A","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
   ["raven_spm_b","Прогрессивные матрицы Равена — серия B","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
@@ -9753,6 +9754,7 @@ const psyspaceExtraMethodGroups=[
   {key:"tree-self-position",title:"Самовосприятие и желаемое положение",icon:"🌳",description:"Выбор человечка, который отражает текущее положение, и того, на чьём месте ученик хотел бы оказаться.",methodKeys:["tree_with_little_people"]},
   {key:"color-preferences",title:"Цветовые предпочтения и жизненные контексты",icon:"🎨",description:"Субъективные цветовые ассоциации с разными сторонами жизни и временными перспективами.",methodKeys:["luscher"]},
   {key:"state-anxiety",title:"Эмоциональное состояние и ситуативная тревожность",icon:"🫧",description:"Оценка того, как ученик чувствует себя непосредственно в момент обследования.",methodKeys:["spielberger_state_anxiety"]},
+  {key:"learning-motivation-andreeva",title:"Мотивация учения и эмоциональное отношение к учению",icon:"📚",description:"Четыре шкалы: познавательная активность, мотивация достижения, тревожность и гнев; дополнительно рассчитывается интегральный показатель.",methodKeys:["spielberger_andreeva_learning_motivation"]},
   {key:"mipt-anxiety",title:"Тревожность в значимых жизненных ситуациях",icon:"🧭",description:"Четыре частные шкалы: отношения со сверстниками, отношения с родителями, тревожность будущего и тревожность самооценки; также рассчитывается общий показатель.",methodKeys:["mipt_khvan_zaitseva"]},
   {key:"raven-matrices",title:"Невербальный интеллект · Матрицы Равена",icon:"🧩",description:"Пять самостоятельных серий по 12 заданий. Каждую серию можно проводить отдельным тестированием.",methodKeys:["raven_spm_a","raven_spm_b","raven_spm_c","raven_spm_d","raven_spm_e"]},
   {key:"intellectual-lability",title:"Внимание и интеллектуальная лабильность",icon:"🧠",description:"Методики оценки переключения внимания и интеллектуальной работоспособности.",methodKeys:["intellectual_lability"]}
@@ -9768,6 +9770,7 @@ const psyspaceMethodPresentation={
  emotional_wellbeing:{questions:8,description:"Опросник посвящён повседневному эмоциональному самочувствию школьника и доступности поддержки. Утверждения помогают обратить внимание на ощущение спокойствия, способность распознавать собственные чувства, наличие человека для доверительного разговора, восстановление после неприятных событий и возможность попросить о помощи. Ответы дают предварительную картину субъективного состояния в школьной жизни и могут стать отправной точкой для бережной беседы. Они не являются медицинской оценкой психического здоровья и не позволяют делать выводы о состоянии ребёнка без дополнительного контекста, наблюдения и индивидуального разговора."},
  school_subject_interests:{questions:3,description:"Короткий качественный опрос помогает узнать, какие школьные предметы ученик называет любимыми, какие кажутся ему интересными и какие он считает важными. Три ответа отражают субъективное отношение ребёнка к учебным дисциплинам и могут стать отправной точкой для беседы об учебных интересах, познавательной мотивации и личных образовательных предпочтениях. Ответы не оцениваются баллами и не являются показателем способностей или успеваемости."},
  learning_motivation:{questions:8,description:"Анкета помогает изучить отношение ученика к учебной деятельности: интерес к новым знаниям, стремление разобраться в сложной теме, готовность задавать вопросы, замечать собственный прогресс и доводить задания до конца. Она затрагивает как познавательный интерес, так и настойчивость при столкновении с трудностями и желание применять знания на практике. Ответы могут подсказать, какие стороны учебного процесса вызывают вовлечённость, а где ребёнку нужна дополнительная поддержка или более подходящие условия. Результаты не следует сводить к оценке способностей или прилежания: на мотивацию влияют предмет, нагрузка, отношения и текущая ситуация ученика."},
+ spielberger_andreeva_learning_motivation:{questions:40,description:"Методика изучает мотивацию учения и эмоциональное отношение к школьным урокам по четырём шкалам: познавательная активность (ПА), мотивация достижения (МД), тревожность (ТР) и гнев (ГН). По ответам рассчитывается интегральный показатель ПА + МД − ТР − ГН с диапазоном от −60 до +60 и уровнями I–V. Один пропуск в пределах шкалы допускает расчёт по среднему значению девяти ответов с округлением вверх; при двух и более пропусках шкала не рассчитывается. Возрастно-половые нормативы требуют возраста ученика, которого текущий API результатов не передаёт, поэтому в карточке будут показаны сырые баллы без выдуманного нормативного уровня."},
  school_adaptation:{questions:8,description:"Методика предназначена для предварительного изучения того, насколько ребёнок освоился в школьной жизни или в новой образовательной среде. Вопросы касаются понимания школьных правил и ожиданий, ориентации в том, к кому обратиться за помощью, чувства принадлежности к классу, общения со сверстниками и переживания учебной нагрузки. Ответы помогают заметить области, в которых адаптация проходит уверенно, и темы, требующие внимания взрослых. Особенно полезно рассматривать результаты в динамике и вместе с наблюдениями семьи и педагогов. Опросник не заменяет комплексную оценку адаптации и не предназначен для постановки диагнозов."},
  self_esteem:{questions:8,description:"Опросник предлагает ученику оценить собственное отношение к себе и уверенность в повседневных действиях. Вопросы затрагивают способность замечать сильные стороны и успехи, пробовать снова после ошибки, высказывать мнение, принимать посильные решения и обращаться за помощью. Ответы помогают понять, в каких ситуациях ребёнок чувствует опору на собственные возможности, а где может сомневаться или нуждаться в поддержке. Это не измерение ценности личности и не окончательный вывод об уровне самооценки: важно учитывать возраст, конкретные обстоятельства и то, насколько свободно ученик воспринимает формулировки анкеты."},
  values_orientation:{questions:8,description:"Методика помогает школьнику поразмышлять о принципах и отношениях, которые он считает значимыми. Вопросы посвящены справедливости, ответственности за обещания и поступки, уважению личных границ, готовности помогать, самостоятельности и вниманию к мнению других людей. Ответы отражают то, как ученик сам воспринимает эти ориентиры, и могут стать основой для разговора о жизненных ситуациях и личном выборе. Анкета не проверяет моральность ребёнка, не делит ответы на «хорошие» и «плохие» и не должна использоваться для оценки или сравнения личных убеждений учащихся."},
@@ -10545,6 +10548,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
  const isRaven=String(data.method?.key||'').startsWith('raven_spm_');
  const isSpielberger=data.method?.key==='spielberger_state_anxiety';
  const isMipt=data.method?.key==='mipt_khvan_zaitseva';
+ const isAndreeva=data.method?.key==='spielberger_andreeva_learning_motivation';
  const makeFolder=(icon,title,description,count,unit,handler)=>{
   const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
   card.setAttribute("aria-label","Открыть раздел: "+title);
@@ -10804,7 +10808,101 @@ function renderExtraMethodResultsLanding(classId,item,data){
   if(restoreFolder){const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);if(card)card.click();}
   return;
  }
+
  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+ if(isAndreeva){
+  const scaleDefinitions=[
+   {key:"ПА",title:"Познавательная активность",items:[2,6,10,14,18,22,26,30,34,38],reverse:[14,30,38]},
+   {key:"МД",title:"Мотивация достижения",items:[4,8,12,16,20,24,28,32,36,40],reverse:[4,20,32]},
+   {key:"ТР",title:"Тревожность",items:[1,5,9,13,17,21,25,29,33,37],reverse:[1,9,25,33]},
+   {key:"ГН",title:"Гнев",items:[3,7,11,15,19,23,27,31,35,39],reverse:[]}
+  ];
+  const integralLevels=[
+   {min:45,max:60,roman:"I",description:"Продуктивная мотивация, сильная познавательная мотивация и положительное эмоциональное отношение к учению."},
+   {min:29,max:44,roman:"II",description:"Продуктивная мотивация, положительное отношение к учению и принятие школьных норм."},
+   {min:13,max:28,roman:"III",description:"Средний уровень; познавательная мотивация несколько снижена."},
+   {min:-2,max:12,roman:"IV",description:"Сниженная мотивация; возможны школьная скука и отрицательное эмоциональное отношение к учению."},
+   {min:-60,max:-3,roman:"V",description:"Резко отрицательное отношение к школе и учению."}
+  ];
+  const calculateAndreeva=response=>{
+   const answers=response.answers&&typeof response.answers==="object"?response.answers:{};
+   const scales=scaleDefinitions.map(definition=>{
+    let sum=0,missing=0;
+    definition.items.forEach(number=>{
+     const raw=answers["q"+number];
+     if(raw===undefined||raw===null||raw===""){missing++;return;}
+     const value=Number(raw);
+     if(!Number.isInteger(value)||value<1||value>4){missing++;return;}
+     sum+=definition.reverse.includes(number)?5-value:value;
+    });
+    const valid=missing<=1;
+    const score=!valid?null:(missing===1?Math.ceil(sum/9*10):sum);
+    return {...definition,score,missing,valid};
+   });
+   const integralValid=scales.every(scale=>scale.valid);
+   const integral=integralValid?scales[0].score+scales[1].score-scales[2].score-scales[3].score:null;
+   const level=integral===null?null:integralLevels.find(item=>integral>=item.min&&integral<=item.max)||null;
+   return {scales,integral,level,integralValid};
+  };
+  const calculated=responses.map(response=>({response,result:calculateAndreeva(response)}));
+  const renderIndicators=content=>{
+   if(!responses.length){
+    const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных ответов пока нет. Показатели появятся после прохождения методики учениками.";content.append(empty);return;
+   }
+   const caveat=document.createElement("p");caveat.className="data-status";
+   caveat.textContent="Показаны сырые баллы по шкалам (10–40) и интегральный результат (−60…+60). Возрастно-половые нормативы для ПА, ТР и ГН требуют точного возраста ученика; возраст сейчас не передаётся в API карточки результатов, поэтому нормативные уровни шкал не присваиваются. Один пропуск в шкале пересчитывается по среднему девяти ответов с округлением вверх; при двух и более пропусках шкала не рассчитывается.";
+   content.append(caveat);
+   const summary=document.createElement("article");summary.className="sociometry-result-summary-card";
+   const summaryTitle=document.createElement("h4");summaryTitle.textContent="Сводка по классу";summary.append(summaryTitle);
+   const summaryList=document.createElement("div");summaryList.className="sociometry-result-summary-list";
+   const averageRow=(label,values)=>{
+    const row=document.createElement("div");row.className="sociometry-result-summary-row";
+    const name=document.createElement("span");name.textContent=label;
+    const value=document.createElement("strong");
+    value.textContent=values.length?(values.reduce((sum,item)=>sum+item,0)/values.length).toLocaleString("ru-RU",{maximumFractionDigits:1})+" балла · "+values.length+" валидн.":"нет валидных данных";
+    row.append(name,value);summaryList.append(row);
+   };
+   scaleDefinitions.forEach((definition,index)=>averageRow(definition.key+" — "+definition.title,calculated.map(item=>item.result.scales[index]).filter(scale=>scale.valid).map(scale=>scale.score)));
+   const integralValues=calculated.map(item=>item.result.integral).filter(value=>value!==null);
+   averageRow("Интегральный показатель",integralValues);
+   summary.append(summaryList);
+   const formula=document.createElement("p");formula.className="data-status";formula.textContent="Формула: ПА + МД − ТР − ГН. Интегральный уровень рассчитывается только при наличии всех четырёх валидных шкал.";summary.append(formula);
+   content.append(summary);
+   const list=document.createElement("div");list.className="sociometry-result-individual-list";
+   calculated.forEach(({response,result})=>{
+    const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+    const head=document.createElement("summary");head.className="sociometry-result-individual-summary";
+    const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+    const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+    const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+    const note=document.createElement("small");
+    note.textContent=result.integralValid?"Интегральный результат: "+(result.integral>0?"+":"")+result.integral+" баллов · уровень "+result.level.roman:"Интегральный результат не рассчитан";
+    copy.append(name,note);
+    const badge=document.createElement("span");badge.className="sociometry-result-student-count";
+    badge.textContent=result.integralValid?(result.integral>0?"+":"")+result.integral:"—";
+    const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+    head.append(avatar,copy,badge,chevron);card.append(head);
+    const rows=document.createElement("div");rows.className="answer-processing-list";
+    result.scales.forEach(scale=>{
+     const row=document.createElement("div");row.className="answer-processing-row";
+     const label=document.createElement("strong");label.textContent=scale.key+" — "+scale.title;
+     const value=document.createElement("span");value.textContent=scale.valid?scale.score+"/40 баллов"+(scale.missing===1?" · расчёт по 9 ответам":""):"не рассчитана · пропусков: "+scale.missing;
+     const meaning=document.createElement("small");meaning.textContent=scale.reverse.length?"Обратные пункты учтены при подсчёте.":"Прямое начисление баллов.";
+     row.append(label,value,meaning);rows.append(row);
+    });
+    const overallRow=document.createElement("div");overallRow.className="answer-processing-row";
+    const overallLabel=document.createElement("strong");overallLabel.textContent="Общая сумма баллов — интегральный показатель";
+    const overallValue=document.createElement("span");overallValue.textContent=result.integralValid?(result.integral>0?"+":"")+result.integral+" баллов · уровень "+result.level.roman:"не рассчитан";
+    const overallMeaning=document.createElement("small");overallMeaning.textContent=result.integralValid?result.level.description:"Нужно не менее девяти ответов в каждой из четырёх шкал.";
+    overallRow.append(overallLabel,overallValue,overallMeaning);rows.append(overallRow);
+    card.append(rows);list.append(card);
+   });
+   content.append(list);
+  };
+  grid.append(makeFolder("📈","Показатели и интегральный результат","ПА, МД, ТР, ГН и общая сумма баллов по каждому ученику и по классу",answered,"участников",()=>{
+   openSection("Показатели и интегральный результат","Индивидуальные шкалы, средние значения по классу и интегральный уровень I–V.",renderIndicators);
+  }));
+ }
  grid.append(
   makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
    openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",content=>{
