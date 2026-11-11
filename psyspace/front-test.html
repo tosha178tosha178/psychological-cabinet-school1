@@ -187,7 +187,7 @@ function startHeartbeat(){
  heartbeatTimer=setInterval(()=>{if(connectionToken)post({action:'heartbeat',connection_token:connectionToken}).catch(()=>{});},15000);
 }
 function scrollToCurrentStep(){requestAnimationFrame(()=>{const top=panel.getBoundingClientRect().top+window.pageYOffset-16;window.scrollTo({top:Math.max(0,top),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
-function scrollToNextButton(){requestAnimationFrame(()=>{if(next.disabled)return;const rect=next.getBoundingClientRect();if(rect.bottom>window.innerHeight-12||rect.top<0)next.scrollIntoView({block:'end',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});}
+function scrollToNextButton(){requestAnimationFrame(()=>{if(next.disabled)return;const rect=next.getBoundingClientRect();if(rect.bottom>window.innerHeight-20||rect.top<0){const top=Math.max(0,window.scrollY+rect.bottom-window.innerHeight+24);window.scrollTo({top,left:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}});}
 function methodQuestions(method){
  return method.method_key==='sociometry'?sociometryQuestions.map(([id,text])=>({id,text})):((method.definition&&method.definition.questions)||[]);
 }
