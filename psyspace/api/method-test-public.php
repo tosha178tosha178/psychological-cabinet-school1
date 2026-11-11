@@ -200,7 +200,21 @@ try{
   psyspace_json(['ok'=>true,'saved'=>true]);
  }
  $answers=$in['answers']??null;if(!is_array($answers))psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
- try{$validated=method_public_validate_answers($definition,$answers,false);}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);}
+ // Люшер: объединяем клиентский снимок с сохранённым прогрессом,
+ // чтобы восстановление страницы не приводило к потере ранее введённых ответов.
+ if((string)$s['method_key']==='luscher'){
+  $savedProgress=method_public_progress($pdo,$sid,$studentId);
+  $savedAnswers=is_array($savedProgress['answers']??null)?$savedProgress['answers']:[];
+  $answers=array_replace($savedAnswers,$answers);
+ }
+ $missingRequired=[];
+ foreach(($definition['questions']??[]) as $question){
+  $questionId=(string)($question['id']??'');
+  $required=!array_key_exists('required',$question)||(bool)$question['required'];
+  if($required&&(!array_key_exists($questionId,$answers)||$answers[$questionId]===null||$answers[$questionId]===''||$answers[$questionId]===[]))$missingRequired[]=$questionId;
+ }
+ if($missingRequired)psyspace_json(['ok'=>false,'error'=>'invalid_answers_missing_'.implode('_',$missingRequired)],400);
+ try{$validated=method_public_validate_answers($definition,$answers,false);}catch(InvalidArgumentException $e){psyspace_json(['ok'=>false,'error'=>'invalid_answers_value'],400);}
  $clean=$validated['answers'];
  $pdo->beginTransaction();
  $pinLock=$pdo->prepare('SELECT id,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student FOR UPDATE');$pinLock->execute(['sid'=>$sid,'student'=>$studentId]);$pinRow=$pinLock->fetch();
