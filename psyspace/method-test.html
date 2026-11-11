@@ -44,9 +44,11 @@ let method=null,step=0,answers={},pin='',studentName='',busy=false,connectionTok
 function message(s,type=''){status.textContent=s;status.className='status'+(type?' '+type:'');}
 async function request(data){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({...data,token,connection_token:data.connection_token??connectionToken})});const raw=await r.text();let j;try{j=raw?JSON.parse(raw):{};}catch(_){throw Error('invalid_server_response_http_'+r.status);}if(!r.ok||!j.ok)throw Error((j.error||'request_failed')+'_http_'+r.status);return j;}
 function scroll(){requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
+function scrollToNext(){requestAnimationFrame(()=>next.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
 function persistProgress(){if(!connectionToken)return Promise.resolve();const snapshot={current_question_index:step,answers:JSON.parse(JSON.stringify(answers))};progressSaveQueue=progressSaveQueue.catch(()=>{}).then(()=>request({action:'save_progress',connection_token:connectionToken,...snapshot}));return progressSaveQueue;}
 function restoreProgress(progress){const saved=progress&&typeof progress==='object'?progress:{};const restored=saved.answers;answers=restored&&typeof restored==='object'&&!Array.isArray(restored)?{...restored}:{};const max=Math.max(0,method.questions.length-1);step=Math.min(max,Math.max(0,Number(saved.current_question_index)||0));}
 function render(){
+ message('');
  const q=method.questions[step],pct=Math.round((step+1)/method.questions.length*100),type=q.type||'scale';
  $('stepLabel').textContent='Вопрос '+(step+1)+' из '+method.questions.length;$('percent').textContent=pct+'%';$('fill').style.width=pct+'%';
  back.hidden=step===0;next.textContent=step===method.questions.length-1?'Отправить ответы':'Далее';
@@ -60,7 +62,7 @@ function render(){
   const hint=document.createElement('p');hint.className='ranking-intro';hint.textContent='Первое место — самый приятный цвет, последнее — самый неприятный. Используй стрелки, чтобы менять порядок. Если порядок уже подходит, нажми «Подтвердить порядок».';grid.append(hint);
   const list=document.createElement('div');list.className='ranking-list';grid.append(list);
   const confirm=document.createElement('button');confirm.type='button';confirm.className='btn ranking-confirm';confirm.textContent=Array.isArray(answers[q.id])?'Порядок сохранён':'Подтвердить порядок';
-  const commit=()=>{answers[q.id]=order.slice();confirm.textContent='Порядок сохранён';next.disabled=busy;save();};
+  const commit=()=>{answers[q.id]=order.slice();confirm.textContent='Порядок сохранён';next.disabled=busy;save();scrollToNext();};
   const draw=()=>{list.replaceChildren();order.forEach((value,index)=>{const option=labels.get(String(value));if(!option)return;
    const row=document.createElement('div');row.className='ranking-item';row.draggable=canDrag;row.dataset.value=String(value);
    const number=document.createElement('span');number.className='ranking-number';number.textContent=String(index+1);
@@ -84,7 +86,7 @@ function render(){
   const options=q.options||Object.entries(method.scale||{}).map(([value,label])=>({value,label}));
   options.forEach(option=>{const value=String(option.value),label=document.createElement('label');label.className='choice'+(type==='color'?' color-choice':'');const input=document.createElement('input');input.type=type==='multiple'?'checkbox':'radio';input.name=q.id;input.value=value;
    input.checked=type==='multiple'?Array.isArray(answers[q.id])&&answers[q.id].includes(value):String(answers[q.id])===value;
-   input.addEventListener('change',()=>{if(type==='multiple'){const selected=new Set(Array.isArray(answers[q.id])?answers[q.id]:[]);if(input.checked)selected.add(value);else selected.delete(value);answers[q.id]=Array.from(selected);}else answers[q.id]=value;next.disabled=!answers[q.id]||(Array.isArray(answers[q.id])&&!answers[q.id].length)||busy;save();});
+   input.addEventListener('change',()=>{if(type==='multiple'){const selected=new Set(Array.isArray(answers[q.id])?answers[q.id]:[]);if(input.checked)selected.add(value);else selected.delete(value);answers[q.id]=Array.from(selected);}else answers[q.id]=value;next.disabled=!answers[q.id]||(Array.isArray(answers[q.id])&&!answers[q.id].length)||busy;save();scrollToNext();});
    const span=document.createElement('span');span.textContent=option.label;if(type==='color'){const swatch=document.createElement('span');swatch.className='color-swatch';swatch.style.backgroundColor=option.color||'#ddd';swatch.setAttribute('aria-hidden','true');label.append(input,swatch,span);}else label.append(input,span);grid.append(label);
   });
  }
