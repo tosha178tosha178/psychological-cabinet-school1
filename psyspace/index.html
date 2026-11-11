@@ -7110,6 +7110,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Каталог методик"}]);
   }
   function closeDiagnosticsCatalog() {
+    byId("diagnosticsAggregateFolder").hidden=true;
     savePsyspaceRoute({page:"diagnostics",view:"main",classId:null});
     byId("diagnosticsMethodsDropdown").hidden=true;
     byId("diagnosticsClassesDropdown").hidden=true;
@@ -7127,6 +7128,7 @@
     renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика"}]);
   }
   function openDiagnosticsClassCatalog() {
+    byId("diagnosticsAggregateFolder").hidden=true;
     byId("frontTestCreateScreen").hidden=true;
     savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});
     byId("diagnosticsLanding").hidden=true;
@@ -7153,6 +7155,10 @@
     completedCount.textContent=completed+" "+testWord(completed);
   }
   function setDiagnosticsFolderView(opened) {
+    // При любом переходе на уровень выбора классов или папки класса
+    // сводная папка активных/завершённых тестирований должна закрываться.
+    const aggregate=byId("diagnosticsAggregateFolder");
+    if(aggregate)aggregate.hidden=true;
     const root=byId("diagnosticsClassesDropdown");
     if (!root) return;
     const summary=root.querySelector(":scope > summary");
