@@ -28,6 +28,10 @@ h1{font-size:clamp(23px,4vw,30px);margin:0 0 8px;color:#1b3829;letter-spacing:-.
 .color-choice input{margin-right:2px}
 .raven-question-image{grid-column:1/-1;display:block;width:100%;max-width:620px;height:auto;margin:2px auto 14px;border:1px solid #e2e8e3;border-radius:12px;background:#fff;object-fit:contain}
 .raven-option{justify-content:center;min-height:52px;font-size:16px;font-weight:750}
+.raven-timer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:13px 16px;border:1px solid #dce9df;border-radius:14px;background:#f7fbf7;color:#52675a;font-size:13px;font-weight:700}
+.raven-timer strong{font-size:24px;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#236b45}
+.raven-timer.warning{border-color:#f0d28a;background:#fff9e9}.raven-timer.warning strong{color:#a96b12}
+.raven-timer.critical{border-color:#efb6b0;background:#fff1ef}.raven-timer.critical strong{color:#b33f35}
 @media(max-width:560px){.ranking-item{grid-template-columns:28px 22px 1fr auto;gap:7px;padding:8px}.ranking-controls button{width:32px;height:32px}}
 </style></head><body><main class="card">
 <div class="brand"><span class="mark">✳</span><div><strong>МБОУ «СОШ № 1»</strong><small>Психологический кабинет · PsySpace</small></div></div>
@@ -35,18 +39,43 @@ h1{font-size:clamp(23px,4vw,30px);margin:0 0 8px;color:#1b3829;letter-spacing:-.
 <section class="pin" id="pinArea" hidden><strong>Введи свой индивидуальный PIN-код</strong><p class="intro">Попроси у психолога восьмизначный код, который выдан лично тебе.</p><button class="btn switch" id="showIdentity" type="button">Это мой не первый вход — войти по фамилии и секретному слову</button><form id="pinForm"><input class="field" id="pin" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 цифр" required><button class="btn" id="pinButton">Продолжить</button></form></section>
 <section class="identity" id="identityArea" hidden><strong id="identityTitle">Продолжить тестирование</strong><p class="intro" id="identityHint">Введи фамилию и секретное слово, которые ты указал при первом входе.</p><form id="identityForm"><input class="field" id="surname" type="text" autocomplete="family-name" maxlength="100" placeholder="Твоя фамилия" required><input class="field" id="secretWord" type="password" autocomplete="off" maxlength="100" placeholder="Секретное слово" required><button class="btn" id="identityButton" type="submit">Продолжить тестирование</button></form><button class="btn switch" id="showPin" type="button">Первый вход — у меня ещё нет секретного слова</button></section>
 
-<section id="testArea" hidden><div class="progress"><div class="progress-meta"><span id="stepLabel">Вопрос 1</span><b id="percent">0%</b></div><div class="track"><div class="fill" id="fill"></div></div></div><section class="question" id="question" aria-live="polite"></section><div class="nav"><button class="back" id="back" type="button" hidden>Назад</button><button class="btn" id="next" type="button" disabled>Далее</button></div><div class="privacy" id="privacyText">🔒 Отвечай самостоятельно. Здесь нет правильных или неправильных ответов. Твои ответы используются для анализа школьной среды и обсуждения с психологом.</div></section>
+<section id="testArea" hidden><div class="raven-timer" id="ravenTimer" hidden><span>Осталось времени</span><strong id="ravenTimerValue">04:00</strong></div><div class="progress"><div class="progress-meta"><span id="stepLabel">Вопрос 1</span><b id="percent">0%</b></div><div class="track"><div class="fill" id="fill"></div></div></div><section class="question" id="question" aria-live="polite"></section><div class="nav"><button class="back" id="back" type="button" hidden>Назад</button><button class="btn" id="next" type="button" disabled>Далее</button></div><div class="privacy" id="privacyText">🔒 Отвечай самостоятельно. Здесь нет правильных или неправильных ответов. Твои ответы используются для анализа школьной среды и обсуждения с психологом.</div></section>
 <div class="status" id="status" role="status" aria-live="polite"></div></main>
 <script>
 (()=>{'use strict';
 const token=new URLSearchParams(location.search).get('token')||'';
 const API_URL=new URL('/psyspace/api/method-test-public.php','https://psysbor1.ru').href;
 const $=id=>document.getElementById(id),intro=$('intro'),pinArea=$('pinArea'),testArea=$('testArea'),status=$('status'),panel=$('question'),next=$('next'),back=$('back');
-let method=null,step=0,answers={},pin='',studentName='',busy=false,connectionToken='',heartbeatTimer=null,progressSaveQueue=Promise.resolve(),identitySetup=false;
+let method=null,step=0,answers={},pin='',studentName='',busy=false,connectionToken='',heartbeatTimer=null,progressSaveQueue=Promise.resolve(),identitySetup=false,ravenDeadline=0,ravenTimerInterval=null,ravenTimeoutSubmitting=false;
 function message(s,type=''){status.textContent=s;status.className='status'+(type?' '+type:'');}
 async function request(data){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({...data,token,connection_token:data.connection_token??connectionToken})});const raw=await r.text();let j;try{j=raw?JSON.parse(raw):{};}catch(_){throw Error('invalid_server_response_http_'+r.status);}if(!r.ok||!j.ok)throw Error((j.error||'request_failed')+'_http_'+r.status);return j;}
 function scroll(){requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
 function scrollToNext(){requestAnimationFrame(()=>next.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
+function updateRavenTimer(){
+ if(!ravenDeadline||$('ravenTimer').hidden)return;
+ const remaining=Math.max(0,Math.ceil((ravenDeadline-Date.now())/1000));
+ const minutes=String(Math.floor(remaining/60)).padStart(2,'0'),seconds=String(remaining%60).padStart(2,'0');
+ $('ravenTimerValue').textContent=minutes+':'+seconds;
+ $('ravenTimer').classList.toggle('warning',remaining<=60&&remaining>20);
+ $('ravenTimer').classList.toggle('critical',remaining<=20);
+ if(remaining===0){clearInterval(ravenTimerInterval);ravenTimerInterval=null;submitRavenTimeout();}
+}
+async function submitRavenTimeout(){
+ if(ravenTimeoutSubmitting||busy)return;
+ ravenTimeoutSubmitting=true;busy=true;next.disabled=true;back.disabled=true;next.textContent='Время вышло…';
+ try{
+  try{await progressSaveQueue;}catch(_){}
+  const result=await request({action:'submit_timeout',answers});
+  testArea.hidden=true;intro.textContent='Время вышло. Твои ответы сохранены.';
+  message('4 минуты истекли. Сохранены все ответы, которые ты успел дать. Тестирование завершено.','success');
+  if(heartbeatTimer)clearInterval(heartbeatTimer);
+ }catch(err){
+  busy=false;next.disabled=true;back.disabled=false;next.textContent='Отправить ответы';
+  if(err.message==='timer_not_expired'){ravenDeadline=Date.now()+Math.max(1,Number(err.remaining)||1)*1000;}
+  else if(err.message==='already_submitted'){testArea.hidden=true;intro.textContent='Тестирование уже завершено.';message('Ответы уже сохранены.','success');}
+  else{message('Время вышло. Не закрывай страницу: повторяем сохранение ответов…','error');setTimeout(()=>{ravenTimeoutSubmitting=false;submitRavenTimeout();},2000);return;}
+ }finally{ravenTimeoutSubmitting=false;}
+}
 function persistProgress(){if(!connectionToken)return Promise.resolve();const snapshot={current_question_index:step,answers:JSON.parse(JSON.stringify(answers))};progressSaveQueue=progressSaveQueue.catch(()=>{}).then(()=>request({action:'save_progress',connection_token:connectionToken,...snapshot}));return progressSaveQueue;}
 function restoreProgress(progress){const saved=progress&&typeof progress==='object'?progress:{};const restored=saved.answers;answers=restored&&typeof restored==='object'&&!Array.isArray(restored)?{...restored}:{};const max=Math.max(0,method.questions.length-1);step=Math.min(max,Math.max(0,Number(saved.current_question_index)||0));}
 function render(){
@@ -101,17 +130,28 @@ function showIdentity(setup=false,allowPin=true){
  $('showPin').hidden=setup||!allowPin;$('surname').focus();
 }
 function showPin(){ $('identityArea').hidden=true;pinArea.hidden=false;testArea.hidden=true;$('pin').focus(); }
-function enterTest(d){
- studentName=d.student_name||studentName;restoreProgress(d.progress||{});$('identityArea').hidden=true;pinArea.hidden=true;testArea.hidden=false;
- intro.textContent=(studentName?'Привет, '+studentName+'! ':'')+'Твой прогресс восстановлен. Продолжай с сохранённого вопроса.';
- render();scroll();message('Доступ подтверждён. Прогресс восстановлен.','success');
- if(d.completed){testArea.hidden=true;intro.textContent='Тестирование уже завершено.';message('Ответы уже сохранены. Эту страницу можно закрыть.','success');}
+async function enterTest(d){
+ studentName=d.student_name||studentName;restoreProgress(d.progress||{});
+ $('identityArea').hidden=true;pinArea.hidden=true;
+ if(d.completed){testArea.hidden=true;intro.textContent='Тестирование уже завершено.';message('Ответы уже сохранены. Эту страницу можно закрыть.','success');return;}
+ const isRaven=String(method?.key||'').startsWith('raven_spm_');
+ if(isRaven){
+  const timer=await request({action:'start_raven_timer'});
+  ravenDeadline=Number(timer.deadline)*1000;
+  $('ravenTimer').hidden=false;
+  updateRavenTimer();
+  if(ravenTimerInterval)clearInterval(ravenTimerInterval);
+  ravenTimerInterval=setInterval(updateRavenTimer,250);
+ }
+ testArea.hidden=false;
+ intro.textContent=(studentName?'Привет, '+studentName+'! ':'')+(isRaven?'На каждую серию даётся 4 минуты. Время уже пошло.':'Твой прогресс восстановлен. Продолжай с сохранённого вопроса.');
+ render();scroll();message(isRaven?'У тебя есть 4 минуты на эту серию. Ответы сохраняются автоматически.':'Доступ подтверждён. Прогресс восстановлен.','success');
 }
 $('pinForm').addEventListener('submit',async e=>{e.preventDefault();pin=$('pin').value.trim();if(!/^\d{8}$/.test(pin)){message('Введи восемь цифр PIN-кода.','error');return;}$('pinButton').disabled=true;$('pinButton').textContent='Проверяем…';try{const d=await request({action:'verify',pin});studentName=d.student_name||'';restoreProgress(d.progress||{});if(d.needs_identity){showIdentity(true);message('PIN принят. Теперь создай фамилию и секретное слово для следующих входов.','success');return;}enterTest(d);}catch(err){const m={connections_closed:'Новое подключение закрыто. Для возврата используй фамилию и секретное слово.',invalid_pin:'Код не подошёл. Проверь цифры.',already_submitted:'По этому PIN-коду ответы уже отправлены.',identity_required:'Для этого тестирования уже настроен вход по фамилии и секретному слову.',pin_blocked:'Слишком много попыток. Обратись к психологу.',session_unavailable:'Тестирование закрыто.'};if(err.message==='identity_required')showIdentity(false);message(m[err.message]||'Не удалось проверить код. Попробуй ещё раз.','error');}finally{$('pinButton').disabled=false;$('pinButton').textContent='Продолжить';$('pin').value='';}});
 $('surname').addEventListener('input',()=>{const value=$('surname').value;if(value){const first=Array.from(value)[0],upper=first.toLocaleUpperCase('ru-RU');if(first!==upper)$('surname').value=upper+value.slice(first.length);}});
 $('identityForm').addEventListener('submit',async e=>{e.preventDefault();const surname=$('surname').value.trim(),secretWord=$('secretWord').value.trim();if(surname.length<2||secretWord.length<3){message('Укажи фамилию и секретное слово не короче трёх символов.','error');return;}$('identityButton').disabled=true;$('identityButton').textContent='Проверяем…';try{const d=await request({action:identitySetup?'register_identity':'resume_identity',surname,secret_word:secretWord});localStorage.setItem('psyspace_method_identity_'+token,'1');enterTest(d);}catch(err){const m={identity_not_found:'Не удалось найти сочетание фамилии и секретного слова. Проверь данные.',identity_conflict:'Такое сочетание уже выбрал другой ученик. Придумай другое секретное слово.',identity_temporarily_blocked:'Слишком много попыток. Подожди 10 минут или обратись к психологу.',identity_already_set:'Данные для входа уже созданы. Используй вход по фамилии и секретному слову.',connection_expired:'QR-подключение устарело. Отсканируй QR-код ещё раз.'};message(m[err.message]||'Не удалось выполнить вход. Проверь данные.','error');}finally{$('identityButton').disabled=false;$('identityButton').textContent='Продолжить тестирование';}});
 $('showIdentity').addEventListener('click',()=>showIdentity(false));$('showPin').addEventListener('click',showPin);
-next.addEventListener('click',async()=>{if(answers[method.questions[step].id]===undefined)return;if(step<method.questions.length-1){const previous=step;step++;try{await persistProgress();}catch(err){step=previous;message('Не удалось сохранить положение. Проверь соединение и повтори попытку.','error');return;}render();scroll();return;}try{await progressSaveQueue;}catch(err){message('Не удалось сохранить последний ответ. Проверь соединение и повтори попытку.','error');return;}busy=true;next.disabled=true;next.textContent='Отправляем…';try{await request({action:'submit',pin,answers});testArea.hidden=true;intro.textContent='Спасибо! Твои ответы сохранены.';message('Тестирование успешно завершено. Эту страницу можно закрыть.','success');if(heartbeatTimer)clearInterval(heartbeatTimer);}catch(err){busy=false;next.textContent='Отправить ответы';const m={already_submitted:'Ответы по этому PIN-коду уже отправлены.',session_unavailable:'Тестирование закрыто.'};message(m[err.message]||('Не удалось сохранить ответы. Код ошибки: '+err.message+'. Проверь соединение и повтори попытку.'),'error');next.disabled=false;}});
+next.addEventListener('click',async()=>{if(answers[method.questions[step].id]===undefined)return;if(step<method.questions.length-1){const previous=step;step++;try{await persistProgress();}catch(err){step=previous;message('Не удалось сохранить положение. Проверь соединение и повтори попытку.','error');return;}render();scroll();return;}try{await progressSaveQueue;}catch(err){message('Не удалось сохранить последний ответ. Проверь соединение и повтори попытку.','error');return;}busy=true;next.disabled=true;next.textContent='Отправляем…';try{await request({action:'submit',pin,answers});testArea.hidden=true;intro.textContent='Спасибо! Твои ответы сохранены.';message('Тестирование успешно завершено. Эту страницу можно закрыть.','success');if(ravenTimerInterval)clearInterval(ravenTimerInterval);if(heartbeatTimer)clearInterval(heartbeatTimer);}catch(err){busy=false;next.textContent='Отправить ответы';const m={already_submitted:'Ответы по этому PIN-коду уже отправлены.',session_unavailable:'Тестирование закрыто.'};message(m[err.message]||('Не удалось сохранить ответы. Код ошибки: '+err.message+'. Проверь соединение и повтори попытку.'),'error');next.disabled=false;}});
 back.addEventListener('click',async()=>{if(step>0&&!busy){step--;try{await persistProgress();}catch(err){message('Не удалось сохранить положение. Проверь соединение.','error');}render();scroll();}});
 async function start(){if(!/^[a-f0-9]{64}$/.test(token)){intro.textContent='Ссылка недействительна.';message('Попроси психолога показать актуальный QR-код.','error');return;}try{const r=await fetch(API_URL+'?token='+encodeURIComponent(token),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error('session_unavailable');method=d.method;$('title').textContent=method.title;const isRaven=String(method.key||'').startsWith('raven_spm_');intro.textContent=isRaven?'Класс '+d.session.class_name+' · '+method.description+' · 12 заданий':'Класс '+d.session.class_name+' · '+method.age+' · '+method.questions.length+' вопросов';if(isRaven){$('privacyText').textContent='🔒 Работай самостоятельно и не используй подсказки. Для каждого изображения выбери только один вариант ответа. Ответы сохраняются автоматически.';}
    const saved=localStorage.getItem('psyspace_method_connection_'+token)||'';
