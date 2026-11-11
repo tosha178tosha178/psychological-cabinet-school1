@@ -131,7 +131,9 @@ try{
   if($raw===false)psyspace_json(['ok'=>false,'error'=>'response_not_found'],404);
   $answers=json_decode((string)$raw,true);if(!is_array($answers))$answers=[];
   if(!isset($answers['q1'])||!is_array($answers['q1']))$answers['q1']=[];
-  $answers['q1']['processing']=['grades'=>$normalized,'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']];
+  $sources=[];foreach($normalized as $key=>$value)$sources[$key]='manual';
+  $previous=$answers['q1']['processing']??[];
+  $answers['q1']['processing']=array_merge(is_array($previous)?$previous:[],['grades'=>$normalized,'sources'=>$sources,'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']]);
   $correct=count(array_filter($normalized,static fn($v)=>$v==='correct'));
   $wrong=count(array_filter($normalized,static fn($v)=>$v==='wrong'));
   $review=count(array_filter($normalized,static fn($v)=>$v==='review'));
@@ -139,6 +141,42 @@ try{
    ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
   psyspace_audit($pdo,$user,'method_test.answer_sheet.grade','method_test_session',(int)$sessionId);
   psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>20-$correct-$wrong-$review]);
+ }
+ if($action==='save_answer_sheet_auto_grade'){
+  if((string)$session['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_method'],400);
+  $studentId=filter_var($input['student_id']??null,FILTER_VALIDATE_INT);
+  $analysis=$input['analysis']??null;
+  $grades=is_array($analysis)?($analysis['grades']??null):null;
+  $details=is_array($analysis)?($analysis['details']??null):null;
+  if(!$studentId||$studentId<1||!is_array($grades)||count($grades)!==20||!is_array($details))psyspace_json(['ok'=>false,'error'=>'invalid_analysis'],400);
+  $normalized=[];$allowed=['correct','wrong','review'];
+  for($i=1;$i<=20;$i++){
+   $value=(string)($grades[(string)$i]??'');
+   if(!in_array($value,$allowed,true))psyspace_json(['ok'=>false,'error'=>'invalid_analysis'],400);
+   $normalized[(string)$i]=$value;
+  }
+  $q=$pdo->prepare('SELECT answers_json FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
+  $q->execute(['sid'=>(int)$sessionId,'student'=>(int)$studentId]);$raw=$q->fetchColumn();
+  if($raw===false)psyspace_json(['ok'=>false,'error'=>'response_not_found'],404);
+  $answers=json_decode((string)$raw,true);if(!is_array($answers))$answers=[];
+  if(!isset($answers['q1'])||!is_array($answers['q1']))$answers['q1']=[];
+  $previous=$answers['q1']['processing']??[];if(!is_array($previous))$previous=[];
+  $merged=is_array($previous['grades']??null)?$previous['grades']:[];
+  $sources=is_array($previous['sources']??null)?$previous['sources']:[];
+  $applied=0;$preserved=0;
+  for($i=1;$i<=20;$i++){
+   $key=(string)$i;$source=(string)($sources[$key]??'');
+   if(!empty($merged[$key])&&$source!=='auto'){$preserved++;continue;}
+   $merged[$key]=$normalized[$key];$sources[$key]='auto';$applied++;
+  }
+  $correct=count(array_filter($merged,static fn($v)=>$v==='correct'));
+  $wrong=count(array_filter($merged,static fn($v)=>$v==='wrong'));
+  $review=count(array_filter($merged,static fn($v)=>$v==='review'));
+  $answers['q1']['processing']=array_merge($previous,['grades'=>$merged,'sources'=>$sources,'auto_analysis'=>['version'=>(string)($analysis['version']??'local'),'engine'=>(string)($analysis['engine']??'Локальный анализ'),'analyzed_at'=>(string)($analysis['analyzed_at']??''),'details'=>$details],'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']]);
+  $pdo->prepare('UPDATE method_test_responses SET answers_json=:answers,score=:score WHERE session_id=:sid AND student_id=:student')
+   ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
+  psyspace_audit($pdo,$user,'method_test.answer_sheet.auto_process','method_test_session',(int)$sessionId);
+  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'applied'=>$applied,'preserved_manual'=>$preserved]);
  }
  if($action==='rotate_token'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
