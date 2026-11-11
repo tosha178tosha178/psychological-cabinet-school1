@@ -69,7 +69,7 @@ const token=new URLSearchParams(location.search).get('token')||'';
 const API_URL=new URL('/psyspace/api/method-test-public.php','https://psysbor1.ru').href;
 const $=id=>document.getElementById(id),intro=$('intro'),pinArea=$('pinArea'),testArea=$('testArea'),status=$('status'),panel=$('question'),next=$('next'),back=$('back');
 let method=null,step=0,answers={},pin='',studentName='',busy=false,connectionToken='',heartbeatTimer=null,progressSaveQueue=Promise.resolve(),identitySetup=false,ravenDeadline=0,ravenTimerInterval=null,ravenTimeoutSubmitting=false,answerSheetSaveTimer=null;
-function message(s,type=''){status.textContent=s;status.className='status'+(type?' '+type:'');}
+function message(s,type=''){status.hidden=method?.key==='intellectual_lability'&&type!=='error';status.textContent=s;status.className='status'+(type?' '+type:'');}
 async function request(data){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({...data,token,connection_token:data.connection_token??connectionToken})});const raw=await r.text();let j;try{j=raw?JSON.parse(raw):{};}catch(_){throw Error('invalid_server_response_http_'+r.status);}if(!r.ok||!j.ok)throw Error((j.error||'request_failed')+'_http_'+r.status);return j;}
 function scroll(){requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
 function scrollToNext(){requestAnimationFrame(()=>next.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));}
@@ -102,18 +102,18 @@ function persistProgress(){if(!connectionToken)return Promise.resolve();const sn
 function restoreProgress(progress){const saved=progress&&typeof progress==='object'?progress:{};const restored=saved.answers;answers=restored&&typeof restored==='object'&&!Array.isArray(restored)?{...restored}:{};const max=Math.max(0,method.questions.length-1);step=Math.min(max,Math.max(0,Number(saved.current_question_index)||0));}
 function scheduleAnswerSheetSave(){
  if(answerSheetSaveTimer)clearTimeout(answerSheetSaveTimer);
- message('Сохраняем бланк…');
  answerSheetSaveTimer=setTimeout(()=>{
   answerSheetSaveTimer=null;
-  persistProgress().then(()=>message('Бланк сохранён. Можно продолжить позже.','success')).catch(()=>message('Не удалось сохранить бланк. Проверь соединение.','error'));
+  persistProgress().catch(()=>{});
  },350);
 }
 function renderAnswerSheet(){
  const q=method.questions[0],count=25,saved=answers[q.id]&&typeof answers[q.id]==='object'?answers[q.id]:{};
+ const meta=saved.meta&&typeof saved.meta==='object'?saved.meta:null;
  const cells=Array.isArray(saved.cells)?saved.cells.slice(0,count):[];
  while(cells.length<count)cells.push({strokes:[]});
  cells.forEach((cell,index)=>{if(!cell||typeof cell!=='object')cells[index]={strokes:[]};else cells[index]={strokes:Array.isArray(cell.strokes)?cell.strokes:[]};});
- answers[q.id]={cells};
+ answers[q.id]={cells,...(meta?{meta}:{})};
  const progress=document.querySelector('.progress');if(progress)progress.hidden=true;
  back.hidden=true;next.hidden=false;next.disabled=busy;next.textContent='Завершить и отправить';
  panel.replaceChildren();
@@ -252,6 +252,11 @@ async function enterTest(d){
  if(d.completed){testArea.hidden=true;intro.textContent='Тестирование уже завершено.';message('Ответы уже сохранены. Эту страницу можно закрыть.','success');return;}
  const isRaven=String(method?.key||'').startsWith('raven_spm_');
  const isAnswerSheet=method?.key==='intellectual_lability';
+ if(isAnswerSheet){
+  const timing=await request({action:'start_answer_sheet'});
+  const q=method.questions[0],saved=answers[q.id]&&typeof answers[q.id]==='object'?answers[q.id]:{};
+  answers[q.id]={...saved,meta:timing.timing};
+ }
  if(isRaven){
   const timer=await request({action:'start_raven_timer'});
   ravenDeadline=Number(timer.deadline)*1000;
