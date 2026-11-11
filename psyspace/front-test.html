@@ -285,6 +285,7 @@ function completedQuestionCount(){
  return count;
 }
 function finishStudentForm(){
+ if(ravenTimerInterval){clearInterval(ravenTimerInterval);ravenTimerInterval=null;}
  area.hidden=true;pinArea.hidden=true;
  intro.textContent='Фронтальное тестирование завершено!';
  setStatus('Все подключённые методики пройдены. Ответы сохранены. Эту страницу можно закрыть.','success');
@@ -423,27 +424,39 @@ function renderStep(){
   return;
  }
  if(method.method_key==='sociometry'){
-  hint.textContent='Выбери от одного до трёх человек. Себя в списке нет.';
+  hint.textContent='Выбери от одного до трёх человек или вариант «Ни с кем» / «Никого». Себя в списке нет.';
+  const noneAnswers=saved._none&&typeof saved._none==='object'?saved._none:(saved._none={});
   students.filter(student=>Number(student.id)!==selectedStudentId).forEach(student=>{
-   const labelEl=document.createElement('label');labelEl.className='choice'+(question.image?' raven-option':'');
+   const labelEl=document.createElement('label');labelEl.className='choice';
    const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=String(student.id);
    input.checked=Array.isArray(saved[question.id])&&saved[question.id].includes(Number(student.id));
    input.addEventListener('change',()=>{
     const previousCount=Array.isArray(saved[question.id])?saved[question.id].length:0;
     const id=Number(input.value),list=Array.isArray(saved[question.id])?saved[question.id]:[];
-    if(input.checked){if(list.length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}saved[question.id]=list.concat(id);}
+    if(input.checked){if(list.length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}noneAnswers[question.id]=false;saved[question.id]=list.concat(id);}
     else saved[question.id]=list.filter(value=>value!==id);
     const selectedCount=(saved[question.id]||[]).length;
-    countValue.textContent=selectedCount+' из 3 выбрано';updateNavigation();
+    countValue.textContent=noneAnswers[question.id]?'Ни один человек не выбран':selectedCount+' из 3 выбрано';updateNavigation();
     if(previousCount<3&&selectedCount===3)scrollToNextButton();
     persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжать в удобное время.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));
-    if(!(saved[question.id]||[]).length)setStatus('Выбери хотя бы одного одноклассника.');
+    if(!(saved[question.id]||[]).length&&!noneAnswers[question.id])setStatus('Выбери одноклассника или вариант «'+noneText.textContent+'».');
    });
    const name=document.createElement('span');name.textContent=student.display_name;labelEl.append(input,name);grid.append(labelEl);
   });
+  const noneLabel=document.createElement('label');noneLabel.className='choice';
+  const noneInput=document.createElement('input');noneInput.type='checkbox';noneInput.name=question.id+'_none';noneInput.dataset.none='true';noneInput.checked=!!noneAnswers[question.id];
+  const noneText=document.createElement('span');noneText.textContent=question.id.startsWith('seat_')?'Ни с кем':'Никого';
+  noneInput.addEventListener('change',()=>{
+   noneAnswers[question.id]=noneInput.checked;
+   if(noneInput.checked){saved[question.id]=[];grid.querySelectorAll('input[type="checkbox"]:not([data-none="true"])').forEach(el=>el.checked=false);}
+   countValue.textContent=noneAnswers[question.id]?'Ни один человек не выбран':(saved[question.id]||[]).length+' из 3 выбрано';updateNavigation();
+   persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));
+   if(noneAnswers[question.id])setStatus('Выбран вариант «'+noneText.textContent+'».');
+  });
+  noneLabel.append(noneInput,noneText);grid.append(noneLabel);
   const countLabel=document.createElement('div');countLabel.className='selection-count';
   const countText=document.createElement('span');countText.textContent='Можно выбрать до трёх человек';
-  const countValue=document.createElement('strong');countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';
+  const countValue=document.createElement('strong');countValue.textContent=noneAnswers[question.id]?'Ни один человек не выбран':(saved[question.id]||[]).length+' из 3 выбрано';
   countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);
  }else if(question.type==='tree_positions'){
   hint.textContent='Посмотри на рисунок и укажи номера двух разных человечков.';
@@ -502,7 +515,7 @@ function hasCurrentAnswer(){
  const method=currentMethod();if(!method)return false;
  const question=methodQuestions(method)[currentStep];if(!question)return false;
  const value=currentAnswers(method)[question.id];
- return method.method_key==='sociometry'?Array.isArray(value)&&value.length>=1&&value.length<=3:isValidMethodAnswer(method,question,value);
+ return method.method_key==='sociometry'?(Array.isArray(value)&&value.length>=1&&value.length<=3)||!!currentAnswers(method)._none?.[question.id]:isValidMethodAnswer(method,question,value);
 }
 function updateNavigation(){next.disabled=!hasCurrentAnswer()||submitting;back.disabled=submitting;}
 async function submitCurrentMethod(){
