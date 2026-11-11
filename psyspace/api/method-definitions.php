@@ -191,7 +191,7 @@ function psyspace_method_definitions(): array {
    'id' => 'q1',
    'text' => 'Рассмотри дерево и человечков. Сначала выбери того человечка, который больше всего похож на тебя сейчас. Затем выбери того, на чьём месте ты хотел(а) бы оказаться.',
    'type' => 'tree_positions',
-   'image' => '../derevo.png',
+   'image' => 'derevo.png',
    'required' => true
   ]]
  ];
