@@ -9741,6 +9741,7 @@ const psyspaceExtraMethodGroups=[
   ["tree_with_little_people","Дерево с человечками","Выбор положения, которое отражает состояние ученика сейчас, и положения, к которому он хотел бы стремиться.","По решению педагога-психолога"],
   ["luscher","Цветовой тест Люшера (адаптированный опрос)","Субъективные цветовые предпочтения в школьной, домашней и временной перспективах.","5–11 классы"],
   ["spielberger_state_anxiety","Шкала ситуативной тревожности Спилбергера","Оценка текущего эмоционального состояния по 20 утверждениям.","По решению психолога"],
+  ["mipt_khvan_zaitseva","МИПТ Хван — Зайцева","Оценка тревожности в значимых жизненных ситуациях: отношения со сверстниками и родителями, будущее и самооценка.","15–17 лет"],
   ["raven_spm_a","Прогрессивные матрицы Равена — серия A","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
   ["raven_spm_b","Прогрессивные матрицы Равена — серия B","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
   ["raven_spm_c","Прогрессивные матрицы Равена — серия C","12 невербальных заданий на выявление закономерностей.","По решению психолога"],
@@ -9752,6 +9753,7 @@ const psyspaceExtraMethodGroups=[
   {key:"tree-self-position",title:"Самовосприятие и желаемое положение",icon:"🌳",description:"Выбор человечка, который отражает текущее положение, и того, на чьём месте ученик хотел бы оказаться.",methodKeys:["tree_with_little_people"]},
   {key:"color-preferences",title:"Цветовые предпочтения и жизненные контексты",icon:"🎨",description:"Субъективные цветовые ассоциации с разными сторонами жизни и временными перспективами.",methodKeys:["luscher"]},
   {key:"state-anxiety",title:"Эмоциональное состояние и ситуативная тревожность",icon:"🫧",description:"Оценка того, как ученик чувствует себя непосредственно в момент обследования.",methodKeys:["spielberger_state_anxiety"]},
+  {key:"mipt-anxiety",title:"Тревожность в значимых жизненных ситуациях",icon:"🧭",description:"Четыре частные шкалы: отношения со сверстниками, отношения с родителями, тревожность будущего и тревожность самооценки; также рассчитывается общий показатель.",methodKeys:["mipt_khvan_zaitseva"]},
   {key:"raven-matrices",title:"Невербальный интеллект · Матрицы Равена",icon:"🧩",description:"Пять самостоятельных серий по 12 заданий. Каждую серию можно проводить отдельным тестированием.",methodKeys:["raven_spm_a","raven_spm_b","raven_spm_c","raven_spm_d","raven_spm_e"]},
   {key:"intellectual-lability",title:"Внимание и интеллектуальная лабильность",icon:"🧠",description:"Методики оценки переключения внимания и интеллектуальной работоспособности.",methodKeys:["intellectual_lability"]}
  ]}
@@ -10166,6 +10168,7 @@ function closeExtraMethodGroup(){
 }
 
 psyspaceMethodPresentation.spielberger_state_anxiety={questions:20,description:"Шкала ситуативной тревожности: 20 утверждений о текущем самочувствии. Ученик выбирает один из четырёх вариантов ответа для каждого утверждения. Итог рассчитывается по ключу с прямым и обратным начислением баллов; диапазон суммы — от 20 до 80 баллов. Результат следует интерпретировать в контексте обследования и беседы, не рассматривая его как самостоятельный диагноз."};
+psyspaceMethodPresentation.mipt_khvan_zaitseva={questions:30,description:"30 ситуаций и четыре варианта ответа от 0 до 3 баллов. Рассчитываются общий показатель тревожности и четыре частные шкалы: отношения со сверстниками, отношения с родителями, тревожность будущего и тревожность самооценки. Возрастная группа — 15–17 лет. Обработка выполняется по ключу Хван — Зайцева; обратных пунктов нет."};
 psyspaceMethodPresentation.luscher={questions:7,description:"Адаптированный исследовательский опрос о субъективных цветовых предпочтениях. Ученик ранжирует восемь цветов от наиболее приятного к наименее приятному, затем выбирает цвет для школы, дома, общения с друзьями, а также для размышлений о прошлом, настоящем и будущем. В результатах показываются распределения выборов и индивидуальная последовательность без нормативных оценок и автоматических психологических заключений."};
 psyspaceMethodPresentation.raven_spm_a={questions:12,description:"Невербальные задания серии A прогрессивных матриц Равена. Ученик последовательно выбирает один из фрагментов, который дополняет каждую матрицу."};
 psyspaceMethodPresentation.raven_spm_b={questions:12,description:"Невербальные задания серии B прогрессивных матриц Равена. Ученик последовательно выбирает один из фрагментов, который дополняет каждую матрицу."};
@@ -10181,6 +10184,16 @@ psyspaceMethodDescriptionSections.luscher={
  application:"Использование как нейтрального повода для беседы о субъективных ассоциациях, школьном опыте и ожиданиях. Можно уточнить у ученика, почему конкретный цвет связан у него с определённой ситуацией.",
  limits:"Это адаптированный опрос по мотивам цветового теста, а не полная стандартизированная процедура Люшера и не самостоятельный диагностический инструмент. Цветовые предпочтения зависят от культуры, личного опыта, освещения, экрана и индивидуальных ассоциаций. По ним нельзя устанавливать диагноз, определять характер или делать выводы о психическом состоянии без дополнительной оценки.",
  privacy:"Индивидуальные цветовые ответы доступны только специалистам, которым они необходимы для сопровождения ученика. Не публикуйте персональные результаты и не используйте их для сравнения детей."
+};
+psyspaceMethodDescriptionSections.mipt_khvan_zaitseva={
+ goal:"Оценить, насколько неприятными и тревожащими для старшеклассника оказываются ситуации, связанные с отношениями со сверстниками и родителями, будущим и самооценкой.",
+ study:"Общий показатель тревожности и четыре частные области: отношения со сверстниками, отношения с родителями, тревожность будущего и тревожность самооценки.",
+ content:"30 ситуаций. Для каждой выбирается один ответ: 0 — совершенно безразлично; 1 — немного беспокоит; 2 — сильно неприятно; 3 — постоянно думаешь о ситуации. Максимум общего показателя — 90 баллов.",
+ procedure:"Рекомендуемый возраст — 15–17 лет. Перед началом попросите ученика внимательно прочитать инструкцию и представить себя в каждой ситуации. Важно отвечать быстро и самостоятельно. Участие должно быть добровольным, а ответы — конфиденциальными.",
+ analysis:"Баллы суммируются напрямую, обратных пунктов нет. Частные шкалы: сверстники — пункты 4, 9, 11, 15, 20, 23, 24, 27 (0–24); родители — 1, 3, 5, 10, 14, 18, 19 (0–21); будущее — 2, 7, 16, 17, 21, 25, 26, 30 (0–24); самооценка — 6, 8, 12, 13, 22, 28, 29 (0–21). Дополнительно рассчитывается сумма всех 30 пунктов (0–90) и перевод в стены по таблице методики.",
+ application:"Результаты могут помочь определить темы для индивидуальной беседы и планирования психологической поддержки. Особенно важно уточнять конкретные ситуации, которые ученик оценивает как сильно неприятные или постоянно обдумываемые.",
+ limits:"Это не медицинская диагностика и не самостоятельное основание для заключений о психическом состоянии. Стены отражают нормативное преобразование сырых баллов в рамках предоставленной таблицы; их следует рассматривать вместе с беседой, наблюдением и другими данными. Высокие значения по шкале самооценки в описании методики связаны с низкой самооценкой; низкие — с высокой или завышенной самооценкой.",
+ privacy:"Индивидуальные ответы и результаты предназначены для конфиденциальной профессиональной работы педагога-психолога. Не показывайте ученикам результаты других участников и не используйте показатели для публичного сравнения."
 };
 function renderExtraMethodDescription(key,item,info){
  const data=psyspaceMethodDescriptionSections[key];
@@ -10556,7 +10569,72 @@ function renderExtraMethodResultsLanding(classId,item,data){
   requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));
  };
  if(data.method?.key==="intellectual_lability"||questions.some(question=>question.type==="answer_sheet")){
+  if(isMipt){
+  const scaleDefs=[
+   {key:"overall",title:"Общая тревожность",items:Array.from({length:30},(_,i)=>i+1),max:90,limits:[7,14,21,28,35,42,49,56,63,90],interpretation:"Общий показатель субъективной тревожности по всем 30 ситуациям."},
+   {key:"peers",title:"Отношения со сверстниками",items:[4,9,11,15,20,23,24,27],max:24,limits:[0,1,3,5,7,9,11,13,15,24],interpretation:"Высокие значения: значимость оценок сверстников и групповых норм; собственные критерии оценки могут быть недостаточно сформированы."},
+   {key:"parents",title:"Отношения с родителями",items:[1,3,5,10,14,18,19],max:21,limits:[0,3,5,7,9,11,13,15,17,21],interpretation:"Высокие значения: недостаточное чувство защищённости в семье; возможны высокие требования родителей и неудовлетворённость своими возможностями."},
+   {key:"future",title:"Тревожность будущего",items:[2,7,16,17,21,25,26,30],max:24,limits:[0,3,6,8,11,14,16,18,21,24],interpretation:"Высокие значения: неуверенность в завтрашнем дне и в способности адаптироваться к меняющимся условиям."},
+   {key:"self",title:"Тревожность самооценки",items:[6,8,12,13,22,28,29],max:21,limits:[0,2,4,6,8,10,12,14,16,21],interpretation:"Высокие значения связаны с низкой самооценкой; низкие — с высокой или завышенной самооценкой."}
+  ];
+  const stenLevel=sten=>sten<=2?"Низкий":sten<=4?"Средний, ближе к низкому":sten<=6?"Средний, ближе к высокому":sten===7?"Высокий":"Очень высокий";
+  const getSten=(raw,limits)=>{for(let i=0;i<limits.length;i++)if(raw<=limits[i])return i+1;return 10;};
+  const calculate=response=>{
+   const values=response.answers||{},rawByQuestion={};
+   questions.forEach((q,index)=>{const value=Number(values[q.id]);rawByQuestion[index+1]=Number.isFinite(value)&&value>=0&&value<=3?value:0;});
+   return scaleDefs.map(scale=>{
+    const raw=scale.items.reduce((sum,n)=>sum+rawByQuestion[n],0),sten=getSten(raw,scale.limits);
+    return {...scale,raw,sten,level:stenLevel(sten)};
+   });
+  };
   const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+  const makeMiptRows=()=>{
+   const list=document.createElement("div");list.className="sociometry-result-individual-list";
+   if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных ответов пока нет.";list.append(empty);return list;}
+   responses.forEach(response=>{
+    const scores=calculate(response),overall=scores[0];
+    const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+    const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+    const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+    const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+    const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+    const note=document.createElement("small");note.textContent="Общий показатель: "+overall.raw+"/90 · стен "+overall.sten+" · "+overall.level.toLocaleLowerCase("ru-RU");
+    copy.append(name,note);
+    const badge=document.createElement("span");badge.className="sociometry-result-student-count";badge.textContent=overall.raw+"/90";
+    const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+    summary.append(avatar,copy,badge,chevron);card.append(summary);
+    const table=document.createElement("div");table.className="answer-processing-list";
+    scores.forEach(score=>{
+     const row=document.createElement("div");row.className="answer-processing-row";
+     const label=document.createElement("strong");label.textContent=score.title;
+     const value=document.createElement("span");value.textContent=score.raw+"/"+score.max+" баллов · стен "+score.sten+" · "+score.level;
+     const meaning=document.createElement("small");meaning.textContent=score.interpretation;
+     row.append(label,value,meaning);table.append(row);
+    });
+    const noteText=document.createElement("p");noteText.className="data-status";noteText.textContent="Уровень по стенам: 1–2 — низкий; 3–4 — средний, ближе к низкому; 5–6 — средний, ближе к высокому; 7 — высокий; 8–10 — очень высокий. Показатели требуют профессиональной интерпретации.";
+    card.append(table,noteText);list.append(card);
+   });
+   return list;
+  };
+  grid.append(makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл методику.",content=>{
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const done=student.responded===1||student.responded==="1";const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Ответы отправлены":"Ожидает заполнения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }));
+  grid.append(makeFolder("📊","Индивидуальные результаты","Общий показатель и четыре частные шкалы в стенах",answered,"участников",()=>{
+   openSection("Индивидуальные результаты","Откройте карточку ученика, чтобы увидеть сырые баллы, стен и уровень по каждой шкале.",content=>content.append(makeMiptRows()));
+  }));
+  target.append(grid);
+  if(restoreFolder){const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);if(card)card.click();}
+  return;
+ }
+ const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
   grid.append(makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
    openSection("Участие класса","Кто уже отправил бланк, а кто ещё не завершил тестирование.",content=>{
     const list=document.createElement("div");list.className="sociometry-result-roster";
