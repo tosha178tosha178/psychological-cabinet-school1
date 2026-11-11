@@ -191,6 +191,13 @@ function scrollToNextButton(){requestAnimationFrame(()=>{if(next.disabled)return
 function methodQuestions(method){
  return method.method_key==='sociometry'?sociometryQuestions.map(([id,text])=>({id,text})):((method.definition&&method.definition.questions)||[]);
 }
+function methodQuestionOptions(method,question){
+ const source=Array.isArray(question.options)?question.options:Object.entries(method.definition?.scale||{}).map(([value,label])=>({value,label}));
+ return source.map((option,index)=>typeof option==='object'&&option!==null?{value:String(option.value??index),label:String(option.label??option.value??index)}:{value:String(index),label:String(option)});
+}
+function isValidMethodAnswer(method,question,value){
+ return Number.isInteger(value)&&methodQuestionOptions(method,question).some(option=>Number(option.value)===value);
+}
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
 function restoreProgress(progress){Object.keys(answersByMethod).forEach(key=>delete answersByMethod[key]);if(!progress||typeof progress!=='object')return;Object.entries(progress).forEach(([key,item])=>{if(item&&item.answers&&typeof item.answers==='object')answersByMethod[key]=item.answers;});}
@@ -254,11 +261,13 @@ function renderStep(){
    const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=String(student.id);
    input.checked=Array.isArray(saved[question.id])&&saved[question.id].includes(Number(student.id));
    input.addEventListener('change',()=>{
-    const wasReady=hasCurrentAnswer();
+    const previousCount=Array.isArray(saved[question.id])?saved[question.id].length:0;
     const id=Number(input.value),list=Array.isArray(saved[question.id])?saved[question.id]:[];
     if(input.checked){if(list.length>=3){input.checked=false;setStatus('В одном вопросе можно выбрать не более трёх человек.');return;}saved[question.id]=list.concat(id);}
     else saved[question.id]=list.filter(value=>value!==id);
-    countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();
+    const selectedCount=(saved[question.id]||[]).length;
+    countValue.textContent=selectedCount+' из 3 выбрано';updateNavigation();
+    if(previousCount<3&&selectedCount===3)scrollToNextButton();
     persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжать в удобное время.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));
     if(!(saved[question.id]||[]).length)setStatus('Выбери хотя бы одного одноклассника.');
    });
@@ -270,9 +279,10 @@ function renderStep(){
   countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);
  }else{
   hint.textContent='Прочитай утверждение и выбери один вариант ответа.';
-  Object.entries(method.definition.scale||{}).forEach(([value,label])=>{
+  methodQuestionOptions(method,question).forEach(option=>{
+   const value=option.value,label=option.label;
    const labelEl=document.createElement('label');labelEl.className='choice';
-   const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=value;input.checked=Number(saved[question.id])===Number(value);
+   const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=value;input.checked=String(saved[question.id])===value;
    input.addEventListener('change',()=>{const wasReady=hasCurrentAnswer();saved[question.id]=Number(value);updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
    const name=document.createElement('span');name.textContent=label;labelEl.append(input,name);grid.append(labelEl);
   });
@@ -284,7 +294,7 @@ function hasCurrentAnswer(){
  const method=currentMethod();if(!method)return false;
  const question=methodQuestions(method)[currentStep];if(!question)return false;
  const value=currentAnswers(method)[question.id];
- return method.method_key==='sociometry'?Array.isArray(value)&&value.length>=1&&value.length<=3:Number.isInteger(value)&&value>=0&&value<=3;
+ return method.method_key==='sociometry'?Array.isArray(value)&&value.length>=1&&value.length<=3:isValidMethodAnswer(method,question,value);
 }
 function updateNavigation(){next.disabled=!hasCurrentAnswer()||submitting;back.disabled=submitting;}
 async function submitCurrentMethod(){
@@ -294,7 +304,7 @@ async function submitCurrentMethod(){
  if(method.method_key==='sociometry'){
   if(sociometryQuestions.some(([key])=>!Array.isArray(answers[key])||answers[key].length<1||answers[key].length>3)){setStatus('Проверь ответы на все четыре вопроса.','error');return;}
   for(const [key] of sociometryQuestions){if(answers[key].includes(selectedStudentId)){setStatus('Нельзя выбрать себя. Проверь ответы.','error');return;}}
- }else if(methodQuestions(method).some(question=>!Number.isInteger(answers[question.id])||answers[question.id]<0||answers[question.id]>3)){
+ }else if(methodQuestions(method).some(question=>!isValidMethodAnswer(method,question,answers[question.id]))){
   setStatus('Проверь ответы на все вопросы этой методики.','error');return;
  }
  try{await progressSaveQueue;}catch(error){setStatus('Не удалось сохранить последний ответ. Проверь соединение и повтори попытку.','error');return;}
