@@ -2053,16 +2053,13 @@
     @media(max-width:760px){
       .folder-backbar{top:82px !important}
     }
-    /* Результаты дополнительной методики: панель возврата не должна оставаться приклеенной при прокрутке. */
+    /* Все вложенные экраны используют одинаковую липкую навигацию с передачей верхней позиции. */
     #methodTestResultsScreen{scroll-margin-top:112px}
-    #methodTestResultsScreen>.folder-backbar{
-      position:static !important;
-      top:auto !important;
-      z-index:auto !important;
-      -webkit-backdrop-filter:none !important;
-      backdrop-filter:none !important;
-    }
     @media(max-width:760px){#methodTestResultsScreen{scroll-margin-top:88px}}
+    .folder-backbar.folder-backbar--covered{
+      visibility:hidden !important;
+      pointer-events:none !important;
+    }
     .topbar{
       position:sticky !important;
       top:0 !important;
@@ -5005,7 +5002,29 @@
 
   let psyspaceScrollFrame=0;
   const pageScrollToggle=byId("pageScrollToggle");
+
+  // Когда следующая вложенная кнопка «Назад» доходит до липкой позиции,
+  // предыдущая панель скрывается, сохраняя место в потоке. При прокрутке вверх
+  // она автоматически появляется снова. Правило едино для всех разделов.
+  function updateFolderBackbarHandoff(){
+    const stickyTop=window.matchMedia("(max-width:760px)").matches?82:104;
+    document.querySelectorAll(".page-view.active").forEach(page=>{
+      const bars=Array.from(page.querySelectorAll(".folder-backbar")).filter(bar=>{
+        if(bar.closest("[hidden]"))return false;
+        if(!bar.getClientRects().length)return false;
+        const style=window.getComputedStyle(bar);
+        return style.display!=="none"&&style.visibility!=="hidden"&&style.position==="sticky";
+      });
+      let currentIndex=0;
+      for(let i=1;i<bars.length;i++){
+        if(bars[i].getBoundingClientRect().top<=stickyTop+1)currentIndex=i;
+      }
+      bars.forEach((bar,index)=>bar.classList.toggle("folder-backbar--covered",index<currentIndex));
+    });
+  }
+
   function updatePageScrollToggle() {
+    updateFolderBackbarHandoff();
     if(!pageScrollToggle)return;
     const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     const canScroll=maxScroll>24;
@@ -5032,7 +5051,7 @@
     window.addEventListener("scroll",schedulePageScrollToggleUpdate,{passive:true});
     window.addEventListener("resize",schedulePageScrollToggleUpdate);
     const scrollContentObserver=new MutationObserver(schedulePageScrollToggleUpdate);
-    scrollContentObserver.observe(document.querySelector(".main"),{childList:true,subtree:true});
+    scrollContentObserver.observe(document.querySelector(".main"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
     schedulePageScrollToggleUpdate();
   }
 
