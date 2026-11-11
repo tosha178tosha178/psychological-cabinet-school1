@@ -76,6 +76,43 @@ function psyspace_method_definitions(): array {
    ['id'=>'q7','text'=>'Ваш цвет, когда вы думаете о будущем?','type'=>'color','options'=>$colors]
   ]
  ];
+
+ // Прогрессивные матрицы Равена SPM по предоставленному комплекту.
+ // Пять независимых серий; ключ хранится только на сервере в score вариантов.
+ $ravenSeries = [
+  ['key'=>'raven_spm_a','letter'=>'A','original'=>'А','pages'=>range(4,15),'answers'=>[4,5,1,2,6,3,6,2,1,3,4,2],'option_count'=>6],
+  ['key'=>'raven_spm_b','letter'=>'B','original'=>'Б','pages'=>range(16,27),'answers'=>[5,6,1,2,1,3,5,6,4,3,4,8],'option_counts'=>array_fill(0,11,6)+[11=>8]],
+  ['key'=>'raven_spm_c','letter'=>'C','original'=>'В','pages'=>range(28,39),'answers'=>[5,3,2,7,8,4,5,1,7,1,6,2],'option_count'=>8],
+  ['key'=>'raven_spm_d','letter'=>'D','original'=>'Г','pages'=>range(40,51),'answers'=>[3,4,3,8,7,6,5,4,1,2,5,6],'option_count'=>8],
+  ['key'=>'raven_spm_e','letter'=>'E','original'=>'Д','pages'=>range(52,63),'answers'=>[7,6,8,2,1,5,1,3,6,2,4,5],'option_count'=>8],
+ ];
+ foreach ($ravenSeries as $series) {
+  $questions=[];
+  foreach ($series['pages'] as $index=>$page) {
+   $correct=(int)$series['answers'][$index];
+   $count=(int)($series['option_counts'][$index]??$series['option_count']??6);
+   $options=[];
+   for($choice=1;$choice<=$count;$choice++){
+    $options[]=['value'=>(string)$choice,'label'=>(string)$choice,'score'=>$choice===$correct?1:0];
+   }
+   $questions[]=[
+    'id'=>'q'.($index+1),
+    'text'=>'Выберите фрагмент, который правильно дополняет изображение.',
+    'type'=>'single',
+    'image'=>'assets/raven/'.sprintf('%04d',$page).'.jpg',
+    'options'=>$options
+   ];
+  }
+  $definitions[]=[
+   'key'=>$series['key'],
+   'title'=>'Прогрессивные матрицы Равена — серия '.$series['letter'],
+   'category'=>'Стандартизированные методики',
+   'description'=>'Невербальные задания на выявление закономерностей. Пройдите все 12 заданий серии самостоятельно. Выберите один фрагмент для каждого изображения.',
+   'age'=>'По решению педагога-психолога',
+   'scale'=>[],
+   'questions'=>$questions
+  ];
+ }
  $indexed = [];
  foreach ($definitions as $definition) {
   $indexed[$definition['key']] = $definition;
