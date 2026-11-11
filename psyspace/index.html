@@ -7266,6 +7266,7 @@
     }
   }
   let psyspaceDiagnosticsAggregateStatus="active";
+  let psyspaceDiagnosticsAggregateAllClasses=false;
   let psyspaceDiagnosticsAggregateReturnContext=null;
   async function returnToDiagnosticsAggregateFromDetail(){
     const context=psyspaceDiagnosticsAggregateReturnContext;
@@ -7303,6 +7304,7 @@
     return true;
   }
 async function loadDiagnosticsAggregate(status,allClasses=false){
+ psyspaceDiagnosticsAggregateAllClasses=Boolean(allClasses);
  psyspaceDiagnosticsAggregateStatus=status==="completed"?"completed":"active";
  const cid=Number(byId("sociometryClass").value),cls=psyspaceClasses.find(x=>Number(x.id)===cid),root=byId("diagnosticsAggregateFolder"),wrap=byId("diagnosticsAggregateList"),active=psyspaceDiagnosticsAggregateStatus==="active";
  const classes=allClasses?psyspaceClasses.filter(x=>Number(x.id)>0):(cls?[cls]:[]);if(!classes.length)return;
@@ -7380,8 +7382,8 @@ function openDiagnosticsAggregate(status,allClasses=false){
 }
 byId("openDiagnosticsActiveTests").addEventListener("click",()=>openDiagnosticsAggregate("active"));
 byId("openDiagnosticsCompletedTests").addEventListener("click",()=>openDiagnosticsAggregate("completed"));
-byId("backFromDiagnosticsAggregate").addEventListener("click",()=>{byId("diagnosticsAggregateFolder").hidden=true;if(psyspaceDiagnosticsAggregateReturnContext?.allClasses){byId("diagnosticsAllTestsHome").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"all-diagnostics",classId:null});}else{byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});}scrollToPageTop();});
-byId("refreshDiagnosticsAggregate").addEventListener("click",()=>loadDiagnosticsAggregate(psyspaceDiagnosticsAggregateStatus,psyspaceDiagnosticsAggregateReturnContext?.allClasses===true));
+byId("backFromDiagnosticsAggregate").addEventListener("click",()=>{byId("diagnosticsAggregateFolder").hidden=true;if(psyspaceDiagnosticsAggregateAllClasses){byId("diagnosticsAllTestsHome").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"all-diagnostics",classId:null});}else{byId("diagnosticsClassFolder").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"diagnostics-folder",classId:Number(byId("sociometryClass").value)||null});}scrollToPageTop();});
+byId("refreshDiagnosticsAggregate").addEventListener("click",()=>loadDiagnosticsAggregate(psyspaceDiagnosticsAggregateStatus,psyspaceDiagnosticsAggregateAllClasses));
 byId("showAllDiagnosticsTests").addEventListener("click",()=>{
  if(!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return;
  byId("diagnosticsClassFolders").hidden=true;byId("sociometryStatus").hidden=true;byId("diagnosticsClassFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;byId("diagnosticsAggregateFolder").hidden=true;
