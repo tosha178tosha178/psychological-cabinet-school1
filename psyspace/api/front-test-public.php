@@ -526,6 +526,14 @@ try {
                 foreach ($ids as $id) if ($id<1 || $id===$studentId || !isset($allowedIds[$id])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
                 $clean[$questionId] = $ids;
             }
+            $none = $answers['_none'] ?? [];
+            if (!is_array($none)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+            $clean['_none'] = [];
+            foreach ($questionIds as $questionId) {
+                if (isset($none[$questionId]) && !is_bool($none[$questionId])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                $clean['_none'][$questionId] = !empty($none[$questionId]);
+                if ($clean['_none'][$questionId] && !empty($clean[$questionId])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+            }
         } else {
             $allowedKeys = array_fill_keys($questionIds,true);
             foreach ($answers as $questionId=>$value) {
@@ -544,9 +552,12 @@ try {
         $answers = $input['answers'] ?? null;
         $questions = ['seat_positive','seat_negative','birthday_positive','birthday_negative'];
         if (!is_array($answers)) psyspace_json(['ok' => false, 'error' => 'answers_required'], 400);
+        $none = $answers['_none'] ?? [];
+        if (!is_array($none)) psyspace_json(['ok'=>false,'error'=>'invalid_choices'],400);
         foreach ($questions as $question) {
             $ids = $answers[$question] ?? null;
-            if (!is_array($ids) || count($ids) < 1 || count($ids) > 3) psyspace_json(['ok' => false, 'error' => 'select_one_to_three'], 400);
+            $isNone = !empty($none[$question]);
+            if (!is_array($ids) || count($ids) > 3 || (count($ids) < 1 && !$isNone) || ($isNone && count($ids) > 0)) psyspace_json(['ok' => false, 'error' => 'select_one_to_three'], 400);
             $ids = array_map('intval', $ids);
             if (count(array_unique($ids)) !== count($ids) || min($ids) < 1) psyspace_json(['ok' => false, 'error' => 'invalid_choices'], 400);
             $answers[$question] = $ids;
