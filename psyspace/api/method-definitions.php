@@ -113,6 +113,23 @@ function psyspace_method_definitions(): array {
    'questions'=>$questions
   ];
  }
+ // Интеллектуальная лабильность (модификация С. Н. Костроминой).
+ // Психолог зачитывает задания очно; ученик заполняет только электронный бланк.
+ $definitions[] = [
+  'key' => 'intellectual_lability',
+  'title' => 'Интеллектуальная лабильность (модификация С. Н. Костроминой)',
+  'category' => 'Стандартизированные методики',
+  'description' => 'Электронный бланк для заполнения во время очного проведения методики педагогом-психологом.',
+  'age' => '12–15 лет',
+  'scale' => [],
+  'questions' => [[
+   'id' => 'q1',
+   'text' => '',
+   'type' => 'answer_sheet',
+   'required' => true,
+   'cell_count' => 25
+  ]]
+ ];
  $indexed = [];
  foreach ($definitions as $definition) {
   $indexed[$definition['key']] = $definition;

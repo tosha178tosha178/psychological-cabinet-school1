@@ -43,6 +43,28 @@ function method_public_validate_answers(array $definition, array $answers, bool 
    if(count($normalized)!==count($map))throw new InvalidArgumentException('invalid_answers');
    $clean[$id]=$normalized;continue;
   }
+  if($type==='answer_sheet'){
+   if(!is_array($value)||!isset($value['cells'])||!is_array($value['cells'])||count($value['cells'])!==25)throw new InvalidArgumentException('invalid_answers');
+   $cells=[];$totalPoints=0;
+   foreach(array_values($value['cells']) as $cell){
+    if(!is_array($cell))throw new InvalidArgumentException('invalid_answers');
+    $cellText=$cell['text']??'';if(!is_string($cellText)||mb_strlen($cellText,'UTF-8')>300)throw new InvalidArgumentException('invalid_answers');
+    $rawStrokes=$cell['strokes']??[];if(!is_array($rawStrokes)||count($rawStrokes)>20)throw new InvalidArgumentException('invalid_answers');
+    $strokes=[];
+    foreach($rawStrokes as $stroke){
+     if(!is_array($stroke)||!isset($stroke['points'])||!is_array($stroke['points'])||count($stroke['points'])<1||count($stroke['points'])>100)throw new InvalidArgumentException('invalid_answers');
+     $points=[];
+     foreach($stroke['points'] as $point){
+      if(!is_array($point)||count($point)!==2||!is_numeric($point[0])||!is_numeric($point[1]))throw new InvalidArgumentException('invalid_answers');
+      $x=(float)$point[0];$y=(float)$point[1];if(!is_finite($x)||!is_finite($y)||$x<0||$x>1||$y<0||$y>1)throw new InvalidArgumentException('invalid_answers');
+      $points[]=[$x,$y];$totalPoints++;if($totalPoints>3000)throw new InvalidArgumentException('invalid_answers');
+     }
+     $strokes[]=['points'=>$points];
+    }
+    $cells[]=['text'=>$cellText,'strokes'=>$strokes];
+   }
+   $clean[$id]=['cells'=>$cells];continue;
+  }
   if($type==='text'){if(!is_string($value))throw new InvalidArgumentException('invalid_answers');$value=trim($value);$max=min(5000,max(1,(int)($q['max_length']??1000)));if(mb_strlen($value,'UTF-8')>$max)throw new InvalidArgumentException('invalid_answers');$clean[$id]=$value;continue;}
   $options=$q['options']??($definition['scale']??[]);$map=[];
   foreach($options as $key=>$option){if(is_array($option))$map[(string)($option['value']??$key)]=$option;else $map[(string)$key]=['value'=>(string)$key,'label'=>(string)$option,'score'=>(float)$key];}

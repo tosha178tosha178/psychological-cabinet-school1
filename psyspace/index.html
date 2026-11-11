@@ -3761,6 +3761,13 @@
     .socio-report-star-row{border-color:#e8d8a9;background:#fffaf0}
     .socio-report-star-row strong{color:#80601c}
     @media(max-width:600px){.socio-report-person-row{flex-direction:column;gap:3px}.socio-report-person-row span{text-align:left}}
+.method-answer-sheet-results{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:14px}
+.method-answer-sheet-result-cell{min-width:0;min-height:95px;padding:6px;border:1px solid #dce8df;border-radius:9px;background:#fbfdfb;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.method-answer-sheet-result-number{font-size:11px;font-weight:800;color:#26734d}
+.method-answer-sheet-result-text{font-size:12px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;color:#26392e}
+.method-answer-sheet-result-cell svg{display:block;width:100%;height:54px;background:#fff;border:1px dashed #d5e0d7;border-radius:6px}
+.method-answer-sheet-result-empty{font-size:11px;color:#a0aaa3}
+@media(max-width:560px){.method-answer-sheet-results{gap:4px}.method-answer-sheet-result-cell{min-height:78px;padding:4px;border-radius:6px}.method-answer-sheet-result-number{font-size:10px}.method-answer-sheet-result-text{font-size:10px}.method-answer-sheet-result-cell svg{height:44px}}
 </style>
 </head>
 <body class="auth-pending">
@@ -10508,6 +10515,63 @@ function renderExtraMethodResultsLanding(classId,item,data){
   page.append(heading,body);target.append(page);render(body);
   requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));
  };
+ if(data.method?.key==="intellectual_lability"||questions.some(question=>question.type==="answer_sheet")){
+  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+  grid.append(makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил бланк, а кто ещё не завершил тестирование.",content=>{
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const done=student.responded===1||student.responded==="1";const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Бланк отправлен":"Ожидает заполнения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }));
+  grid.append(makeFolder("📝","Бланки ответов","Заполненные сетки учащихся — текст и рисунки",answered,"участников",()=>{
+   openSection("Бланки ответов","Каждый бланк показан в сетке 5 × 5. Автоматическая оценка не выполняется.",content=>{
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";const ns="http://www.w3.org/2000/svg";
+    responses.forEach(response=>{
+     const answer=response.answers?.q1,cellData=Array.isArray(answer?.cells)?answer.cells:[];
+     const filled=cellData.filter(cell=>(String(cell?.text||"").trim()||(Array.isArray(cell?.strokes)&&cell.strokes.length))).length;
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");note.textContent=filled+" из 25 ячеек содержат ответ";copy.append(name,note);
+     const badge=document.createElement("span");badge.className="sociometry-result-student-count";badge.textContent=filled+"/25";
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,badge,chevron);card.append(summary);
+     const sheet=document.createElement("div");sheet.className="method-answer-sheet-results";
+     for(let i=0;i<25;i++){
+      const cell=cellData[i]&&typeof cellData[i]==="object"?cellData[i]:{};
+      const cellEl=document.createElement("div");cellEl.className="method-answer-sheet-result-cell";
+      const number=document.createElement("span");number.className="method-answer-sheet-result-number";number.textContent=String(i+1);cellEl.append(number);
+      const textValue=String(cell.text||"");
+      if(textValue){const textEl=document.createElement("div");textEl.className="method-answer-sheet-result-text";textEl.textContent=textValue;cellEl.append(textEl);}
+      const strokes=Array.isArray(cell.strokes)?cell.strokes:[];
+      if(strokes.length){
+       const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 70");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-label","Рисунок в ячейке "+(i+1));
+       strokes.forEach(stroke=>{
+        const points=Array.isArray(stroke?.points)?stroke.points:[];if(!points.length)return;
+        if(points.length===1){const circle=document.createElementNS(ns,"circle");circle.setAttribute("cx",String(Number(points[0][0])*100));circle.setAttribute("cy",String(Number(points[0][1])*70));circle.setAttribute("r","2.2");circle.setAttribute("fill","#20352b");svg.append(circle);return;}
+        const path=document.createElementNS(ns,"path");const d=points.map((point,index)=>(index?"L":"M")+(Number(point[0])*100).toFixed(2)+" "+(Number(point[1])*70).toFixed(2)).join(" ");
+        path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke","#20352b");path.setAttribute("stroke-width","2.2");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");svg.append(path);
+       });cellEl.append(svg);
+      }
+      if(!textValue&&!strokes.length){const empty=document.createElement("span");empty.className="method-answer-sheet-result-empty";empty.textContent="—";cellEl.append(empty);}
+      sheet.append(cellEl);
+     }
+     card.append(sheet);list.append(card);
+    });content.append(list);
+   });
+  }));
+  target.append(grid);
+  if(restoreFolder){const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);if(card)card.click();}
+  return;
+ }
  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
  grid.append(
   makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
