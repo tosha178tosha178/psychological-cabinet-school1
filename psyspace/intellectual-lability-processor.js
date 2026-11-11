@@ -49,6 +49,19 @@
   });
  }
  function intersects(a,b,pad=.02){return !!a&&!!b&&a.minX<=b.maxX+pad&&a.maxX>=b.minX-pad&&a.minY<=b.maxY+pad&&a.maxY>=b.minY-pad;}
+ function contourCrosses(a,b){
+  const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const cross=(p1,p2,q1,q2)=>{const a1=orient(p1,p2,q1),a2=orient(p1,p2,q2),b1=orient(q1,q2,p1),b2=orient(q1,q2,p2);return a1*a2<-.00001&&b1*b2<-.00001;};
+  const x=a.points,y=b.points;
+  for(let i=1;i<x.length;i++)for(let j=1;j<y.length;j++)if(cross(x[i-1],x[i],y[j-1],y[j]))return true;
+  return false;
+ }
+ function isGeLetter(stats){
+  const b=stats.box;if(!b||b.w<.08||b.h<.08)return false;
+  const top=stats.horizontal.some(s=>{const y=(s.a[1]+s.b[1])/2;return Math.abs(s.a[0]-s.b[0])>=b.w*.5&&y<=b.minY+b.h*.28;});
+  const left=stats.vertical.some(s=>{const x=(s.a[0]+s.b[0])/2,lo=Math.min(s.a[1],s.b[1]),hi=Math.max(s.a[1],s.b[1]);return hi-lo>=b.h*.5&&x<=b.minX+b.w*.3&&lo<=b.minY+b.h*.3;});
+  return top&&left;
+ }
  function lineCoverage(list,axis){let maximum=0;for(const s of list){const v=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);maximum=Math.max(maximum,v);}return maximum;}
  function horizontalAt(stats,yMin,yMax,minWidth=.2){
   return stats.horizontal.some(s=>{const y=(s.a[1]+s.b[1])/2;return Math.abs(s.a[0]-s.b[0])>=minWidth&&y>=yMin&&y<=yMax;});
@@ -102,7 +115,7 @@
     return taskResult("review","Четыре круга найдены, но одно из обозначений распознано неоднозначно.",.42);
    }
    case 6:{
-    const pairs=[];for(const t of triangles)for(const q of quads)if(intersects(t.box,q.box,.015))pairs.push([t,q]);
+    const pairs=[];for(const t of triangles)for(const q of quads)if(intersects(t.box,q.box,.015)&&contourCrosses(t,q))pairs.push([t,q]);
     if(pairs.length)return taskResult("correct","Обнаружены замкнутые треугольный и четырёхугольный контуры, их области пересекаются.",.72);
     if(triangles.length&&quads.length)return taskResult("wrong","Треугольник и четырёхугольник обнаружены, но их области не пересекаются.",.7);
     return taskResult("review","Не удалось уверенно распознать одновременно треугольник и квадрат; проверьте рисунок.",.25);
