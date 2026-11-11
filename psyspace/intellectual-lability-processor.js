@@ -164,7 +164,9 @@
    case 9:{
     const rect=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)>.12);
     const diamond=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35&&s.corners>=3);
-    return rect&&diamond?taskResult("review","Обнаружены два четырёхугольных контура, похожих на прямоугольник и ромб. Цифры 7 и 3 и их расположение без распознавания текста подтвердить нельзя.",.48):taskResult("review","Ожидаются прямоугольник с цифрой 7 и ромб с цифрой 3. Нужна визуальная проверка фигур и цифр.",.2);
+    if(!quads.length)return taskResult("wrong","Не обнаружены замкнутые четырёхугольные контуры; ожидаются прямоугольник и ромб.",.72);
+    if(rect&&diamond)return taskResult("review","Геометрия прямоугольника и ромба обнаружена. Цифры 7 и 3 и их расположение пока требуют отдельной визуальной проверки.",.58);
+    return taskResult("review","Обнаружены не все ожидаемые фигуры. Проверьте прямоугольник с цифрой 7 и ромб с цифрой 3.",.3);
    }
    case 10:{
     const taps=strokes.filter(s=>pointsOf(s).length<=3&&length(pointsOf(s))<.07);
@@ -176,9 +178,10 @@
     const square=quads.find(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35);
     const diagonalPairs=stats.diagonal.length>=2;
     const central=!!square&&stats.all.some(p=>Math.hypot(p[0]-square.box.cx,p[1]-square.box.cy)<.055);
-    if(square&&diagonalPairs&&central)return taskResult("review","Обнаружен квадрат с диагоналями и отметкой около точки пересечения. Последнюю букву названия города нужно сверить вручную.",.62);
-    if(square&&diagonalPairs)return taskResult("review","Квадрат и диагонали похожи на правильную конструкцию, но центральная буква/отметка не распознана.",.42);
-    return taskResult("review","Ожидаются квадрат с двумя диагоналями и буква в точке пересечения. Нужна визуальная проверка.",.2);
+    if(!square&&!diagonalPairs)return taskResult("wrong","Не обнаружены квадрат и две диагонали, которые должны пересекаться в центре.",.78);
+    if(square&&diagonalPairs&&central)return taskResult("review","Квадрат, две диагонали и центральная отметка обнаружены. Букву в точке пересечения нужно сверить вручную.",.68);
+    if(square&&diagonalPairs)return taskResult("review","Квадрат и диагонали обнаружены; проверьте наличие буквы точно в точке пересечения.",.48);
+    return taskResult("review","Часть требуемой геометрии не распознана однозначно. Проверьте квадрат, обе диагонали и центральную букву.",.28);
    }
    case 13:{
     const digit=recognizeSimpleDigit(strokes);
@@ -209,7 +212,8 @@
    }
    case 19:{
     const hasCircle=rounds.length>=1,hasTriangle=triangles.length>=1,hasSquare=quads.some(s=>s.box&&Math.abs(s.box.w/s.box.h-1)<.35);
-    return hasCircle&&hasTriangle&&hasSquare?taskResult("review","Обнаружены круг, треугольник и квадрат. Нужно вручную проверить, что внутри них стоят именно К, О и М соответственно.",.52):taskResult("review","Ожидаются три пары: М в квадрате, К в круге, О в треугольнике. Фигуры или буквы распознаны не полностью.",.2);
+    if(!hasCircle&&!hasTriangle&&!hasSquare)return taskResult("wrong","Не обнаружены три требуемые замкнутые фигуры: квадрат, круг и треугольник.",.72);
+    return hasCircle&&hasTriangle&&hasSquare?taskResult("review","Все три фигуры обнаружены. Нужно вручную проверить, что внутри них стоят именно М в квадрате, К в круге и О в треугольнике.",.58):taskResult("review","Обнаружена только часть требуемых фигур. Проверьте наличие квадрата, круга и треугольника, а также букв внутри них.",.3);
    }
    case 20:return taskResult("review","Ожидается слово «салют» с обведёнными буквами «с», «л» и «т». Для автоматического подтверждения нужно распознать все пять букв, установить границы каждой буквы и проверить, что обводки относятся именно к «с», «л» и «т», не захватывая соседние символы. Пока это не подтверждено надёжным OCR, ответ остаётся на проверке психолога.",0);
    default:return taskResult("review","Для этого задания пока нет надёжного локального правила проверки.",0);
