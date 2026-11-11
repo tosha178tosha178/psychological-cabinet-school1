@@ -1448,6 +1448,9 @@
     .sociometry-result-summary-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:9px;background:#f7faf7}
     .sociometry-result-summary-row span{min-width:0;font-size:12px;overflow-wrap:anywhere}
     .sociometry-result-summary-row strong{flex:0 0 auto;min-width:28px;text-align:center;padding:4px 7px;border-radius:8px;background:#e7f2e9;color:#2c7048}
+    .student-name-with-gender{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
+    .student-gender-inline-icon{display:inline-grid;place-items:center;flex:0 0 auto;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.2em;line-height:1}
+    .student-gender-inline-icon[hidden],.sociometry-result-roster-avatar[hidden],.sociometry-result-student-icon[hidden]{display:none!important}
     .sociometry-result-answer-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:12px;padding:9px 0;border-top:1px solid #edf1ed}
     .sociometry-result-answer-row span{color:#738078;font-size:11px;line-height:1.5}
     .sociometry-result-answer-row strong{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
@@ -4897,7 +4900,7 @@
         });
         students.slice(0,12).forEach(student=>{
           const classItem=classes.find(item=>Number(item.id)===Number(student.class_id))||{id:Number(student.class_id),name:student.class_name||"Класс"};
-          results.push({type:"student",title:student.display_name,description:"Учащийся · "+(student.class_name||classItem.name),action:()=>{
+          results.push({type:"student",title:(studentGenderSymbol(student.gender)?studentGenderSymbol(student.gender)+" ":"")+student.display_name,description:"Учащийся · "+(student.class_name||classItem.name),action:()=>{
             if(psyspaceCurrentUser?.role==="class_teacher"){
               psyspaceSelectedClass=classItem;byId("studentSearch").value=student.display_name;showPage("class-catalog");
             }else openStudentDialog(Number(student.id));
@@ -4908,7 +4911,7 @@
         loaded[2].value.slice(0,12).forEach(student=>{
           const classItem=classes.find(item=>Number(item.id)===Number(student.class_id))||{id:Number(student.class_id),name:student.class_name||"Класс"};
           const status=student.status==="new"?"Новый":"В работе";
-          results.push({type:"support",title:student.display_name+(student.request_type?" · "+student.request_type:""),description:"Сопровождение · "+classItem.name+" · "+status,action:async()=>{
+          results.push({type:"support",title:(studentGenderSymbol(student.gender)?studentGenderSymbol(student.gender)+" ":"")+student.display_name+(student.request_type?" · "+student.request_type:""),description:"Сопровождение · "+classItem.name+" · "+status,action:async()=>{
             openStudentSupportClass(classItem,"student-support");
             byId("studentSupportSearch").value=query;
             await loadStudentSupportCatalog();
@@ -6035,6 +6038,25 @@
     return cell;
   }
 
+  function studentGenderKind(value) {
+    const gender=String(value??"").trim().toUpperCase().replace(/Ё/g,"Е");
+    if(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(gender)||gender.startsWith("ЖЕН"))return "girl";
+    if(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(gender)||gender.startsWith("МУЖ"))return "boy";
+    return "unknown";
+  }
+
+  function createStudentGenderIcon(gender,className="student-gender-inline-icon") {
+    const kind=studentGenderKind(gender);
+    const icon=document.createElement("span");
+    icon.className=className+(kind==="boy"?" is-boy":kind==="girl"?" is-girl":"");
+    icon.textContent=kind==="boy"?"💁‍♂️":kind==="girl"?"💁‍♀️":"";
+    icon.hidden=kind==="unknown";
+    icon.setAttribute("aria-hidden","true");
+    return icon;
+  }
+
+  function studentGenderSymbol(gender){const kind=studentGenderKind(gender);return kind==="boy"?"💁‍♂️":kind==="girl"?"💁‍♀️":"";}
+
   async function loadStudents() {
     if (!psyspaceSelectedClass) {
       setStatus("studentsListStatus","Выберите класс.");
@@ -6075,7 +6097,7 @@
       students.forEach(student => {
         const row = document.createElement("tr");
         row.dataset.studentId = String(student.id);
-        makeCell(row,student.display_name);
+        const nameCell=document.createElement("td");const studentName=document.createElement("span");studentName.className="student-name-with-gender";studentName.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"—")));nameCell.append(studentName);row.append(nameCell);
         makeCell(row,student.birth_date);
         makeCell(row,student.gender);
         if (hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin") {
@@ -6165,7 +6187,9 @@
       const row = document.createElement("tr");
       headers.forEach(header => {
         const key = header.key;
-        makeCell(row, item[key]);
+        if(key==="display_name"){
+          const cell=document.createElement("td");const name=document.createElement("span");name.className="student-name-with-gender";name.append(createStudentGenderIcon(item.gender),document.createTextNode(String(item[key]??"—")));cell.append(name);row.append(cell);
+        }else makeCell(row, item[key]);
       });
       if (onRowClick) {
         row.tabIndex = 0;
@@ -6256,7 +6280,7 @@
       const data=await apiRequest("api/students-list.php?"+new URLSearchParams({class_id:classId}).toString());
       const students=data.students||[];
       studentSelect.replaceChildren(new Option("Выберите ученика",""));
-      students.forEach(item=>studentSelect.add(new Option(item.display_name,String(item.id))));
+      students.forEach(item=>studentSelect.add(new Option((studentGenderSymbol(item.gender)?studentGenderSymbol(item.gender)+" ":"")+item.display_name,String(item.id))));
       studentSelect.disabled=!students.length;
       if(!students.length)studentSelect.replaceChildren(new Option("В этом классе нет активных учеников",""));
     }catch(error){
@@ -8209,7 +8233,7 @@ function setDiagnosticsMethodFolderView(opened) {
                 const meta=questionMeta[key]||{icon:"📊",positive:key.endsWith("_positive"),description:"Количество полученных выборов по вопросу"};
                 const summaryItems=(data.summary&&data.summary[key])||[];
                 const countsByStudent=new Map(summaryItems.map(item=>[Number(item.student_id),Number(item.count)||0]));
-                const items=roster.map(student=>({student_id:Number(student.id),name:String(student.display_name||"Ученик"),count:countsByStudent.get(Number(student.id))||0}));
+                const items=roster.map(student=>({student_id:Number(student.id),name:String(student.display_name||"Ученик"),gender:student.gender,count:countsByStudent.get(Number(student.id))||0}));
                 questionGrid.append(makeFolder(meta.icon,labels[key],meta.description,items.length,"учащ.",()=>{
                   openSection(labels[key],meta.positive
                     ?"Положительные выборы: сверху учащиеся, получившие больше всего выборов. По мере уменьшения количества цвет плавно меняется с зелёного на красный."
@@ -8223,7 +8247,7 @@ function setDiagnosticsMethodFolderView(opened) {
                       const row=document.createElement("div");row.className="sociometry-result-summary-row";
                       row.style.background="hsl("+hue+" 58% 94%)";
                       row.style.border="1px solid hsl("+hue+" 38% 84%)";
-                      const name=document.createElement("span");name.textContent=String(item.name||"Ученик");
+                      const name=document.createElement("span");name.className="student-name-with-gender";name.append(createStudentGenderIcon(item.gender),document.createTextNode(String(item.name||"Ученик")));
                       const count=document.createElement("strong");count.textContent=String(Number(item.count)||0);
                       count.style.background="hsl("+hue+" 52% 86%)";
                       count.style.color="hsl("+hue+" 48% 27%)";
@@ -8277,7 +8301,7 @@ function setDiagnosticsMethodFolderView(opened) {
                   const choices=Array.isArray(answers[key])?answers[key]:[];
                   if(choices.length){
                     choices.forEach(choice=>{
-                      const chip=document.createElement("span");chip.className="sociometry-result-individual-choice";chip.textContent=String(choice?.name||"Ученик");choicesWrap.append(chip);
+                      const chip=document.createElement("span");chip.className="sociometry-result-individual-choice student-name-with-gender";chip.append(createStudentGenderIcon(choice?.gender),document.createTextNode(String(choice?.name||"Ученик")));choicesWrap.append(chip);
                     });
                   }else{
                     const empty=document.createElement("span");empty.className="sociometry-result-individual-empty";empty.textContent="Ученик никого не выбрал";choicesWrap.append(empty);
@@ -8475,10 +8499,10 @@ function setDiagnosticsMethodFolderView(opened) {
       if(mutualGroups.length){
         const groupList=document.createElement("div");groupList.className="socio-report-people-list";
         mutualGroups.slice(0,10).forEach((ids,index)=>{
-          const names=ids.map(id=>byId.get(id)?.name||"Ученик").sort((a,b)=>a.localeCompare(b,"ru"));
+          const names=ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
           const item=document.createElement("div");item.className="socio-report-person-row socio-report-group-row";
           const label=document.createElement("strong");label.textContent="Микрогруппа "+(index+1)+" · "+ids.length+" уч.";
-          const people=document.createElement("span");people.textContent=names.join(", ");
+          const people=document.createElement("span");people.className="student-name-with-gender";names.forEach((student,index)=>{if(index)people.append(document.createTextNode(", "));people.append(createStudentGenderIcon(student.gender),document.createTextNode(student.name));});
           item.append(label,people);groupList.append(item);
         });
         groupsSection.append(groupList);
@@ -8496,7 +8520,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const list=document.createElement("div");list.className="socio-report-people-list";
         noPositive.forEach(st=>{
           const item=document.createElement("div");item.className="socio-report-person-row";
-          const name=document.createElement("strong");name.textContent=st.name;
+          const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(st.gender),document.createTextNode(st.name));
           const detail=document.createElement("span");detail.textContent=st.responded?"Не получил положительных выборов":"Не участвовал(а) в тестировании; исходящие выборы неизвестны";
           item.append(name,detail);list.append(item);
         });
@@ -8508,7 +8532,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const list=document.createElement("div");list.className="socio-report-people-list";
         noMutual.forEach(st=>{
           const item=document.createElement("div");item.className="socio-report-person-row";
-          const name=document.createElement("strong");name.textContent=st.name;
+          const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(st.gender),document.createTextNode(st.name));
           const detail=document.createElement("span");detail.textContent="Ответил(а), но взаимные положительные связи не выявлены";
           item.append(name,detail);list.append(item);
         });
@@ -8523,7 +8547,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const list=document.createElement("div");list.className="socio-report-people-list";
         topNegative.forEach(st=>{
           const item=document.createElement("div");item.className="socio-report-person-row socio-report-negative-row";
-          const name=document.createElement("strong");name.textContent=st.name;
+          const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(st.gender),document.createTextNode(st.name));
           const detail=document.createElement("span");detail.textContent=negativeTotal(st.id)+" отрицат. выбор(а)";
           item.append(name,detail);list.append(item);
         });
@@ -8540,7 +8564,7 @@ function setDiagnosticsMethodFolderView(opened) {
         const list=document.createElement("div");list.className="socio-report-people-list";
         stars.forEach(st=>{
           const item=document.createElement("div");item.className="socio-report-person-row socio-report-star-row";
-          const name=document.createElement("strong");name.textContent="⭐ "+st.name;
+          const name=document.createElement("strong");name.className="student-name-with-gender";name.append(document.createTextNode("⭐ "),createStudentGenderIcon(st.gender),document.createTextNode(st.name));
           const detail=document.createElement("span");detail.textContent=positiveTotal(st.id)+" положительных выборов";
           item.append(name,detail);list.append(item);
         });
@@ -10447,7 +10471,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
     if(!roster.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Список учащихся для этого класса не найден.";list.append(empty);}
     roster.forEach(student=>{
      const row=document.createElement("div");row.className="sociometry-result-roster-row";
-     const name=document.createElement("strong");name.textContent=String(student.display_name||"Ученик");
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
      const done=student.responded===1||student.responded==="1";
      const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Ответ отправлен":"Ожидает прохождения";
      row.append(name,state);list.append(row);
@@ -10493,7 +10517,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
      },0);
      const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
      const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
-     const genderRaw=String(response.gender||response.sex||"").trim().toUpperCase();const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(genderRaw)||genderRaw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(genderRaw)||genderRaw.startsWith("МУЖ"))?"boy":"unknown";const avatar=document.createElement("span");avatar.className="sociometry-result-student-icon"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"";avatar.hidden=genderClass==="unknown";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
      const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
      const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
      const note=document.createElement("small");note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
