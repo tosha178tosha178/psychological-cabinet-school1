@@ -10619,18 +10619,6 @@ async function openExtraMethodResult(classId,item){
      const link=new URL("https://psysbor1.ru/psyspace/method-test.html");link.searchParams.set("token",item.public_token);
      openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
     });
-    if(!connectionsOpen){
-     addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","↻","Возобновить подключение","Снова разрешить ученикам подключаться по этой ссылке",async()=>{
-      try{
-       await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"open_connections"})});
-       const all=(await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId))).sessions||[];
-       psyspaceMethodSessionCache=all;const latest=all.find(x=>Number(x.id)===Number(item.id))||item;
-       await openExtraMethodResult(classId,latest);
-       const link=new URL("https://psysbor1.ru/psyspace/method-test.html");link.searchParams.set("token",latest.public_token||item.public_token);
-       openSociometryQr(link.href,item.title,Number(item.id),classId,"method");
-      }catch(e){alert("Не удалось снова открыть подключение. Возможно, срок тестирования истёк.");}
-     });
-    }
    }
    addAction("control","Управление тестированием","Ссылки и инструменты для организации участия","✓","Завершить тестирование","Закрыть сбор ответов и зафиксировать результаты",async()=>{
     if(!confirm("Завершить сбор ответов? После этого ссылка перестанет принимать ответы."))return;
