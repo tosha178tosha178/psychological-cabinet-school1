@@ -66,6 +66,7 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
 .page-scroll-toggle[hidden]{display:none!important}
 @media(max-width:760px){.page-scroll-toggle{width:39px;height:39px;font-size:21px}}
 @media(prefers-reduced-motion:reduce){.page-scroll-toggle{transition:none}}
+ .luscher-ranking-list{display:grid;gap:9px;margin-top:4px}.luscher-ranking-row{display:grid;grid-template-columns:30px 38px 1fr auto;align-items:center;gap:11px;min-height:58px;padding:9px 11px;border:1px solid #dfe9e1;border-radius:13px;background:#fbfdfb}.luscher-ranking-number{font-size:13px;color:#728078;text-align:center}.luscher-color-swatch{width:34px;height:34px;display:inline-block;flex:0 0 34px;border:1px solid #00000020;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff28}.luscher-ranking-name{font-size:14px;font-weight:700}.luscher-ranking-controls{display:flex;gap:6px}.luscher-ranking-controls button{width:36px;height:36px;border:1px solid #dce7de;border-radius:9px;background:#fff;color:#315c43;font-size:18px;font-weight:800}.luscher-ranking-controls button:disabled{opacity:.28;cursor:not-allowed}.luscher-ranking-confirm{width:100%;margin-top:13px}.luscher-color-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.luscher-color-choice{min-height:66px}.luscher-color-choice .luscher-color-swatch{width:38px;height:38px;flex-basis:38px;border-radius:11px}@media(max-width:560px){.luscher-color-choices{grid-template-columns:1fr}.luscher-ranking-row{grid-template-columns:26px 34px 1fr auto;gap:8px;padding:8px}.luscher-ranking-controls button{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -193,10 +194,13 @@ function methodQuestions(method){
 }
 function methodQuestionOptions(method,question){
  const source=Array.isArray(question.options)?question.options:Object.entries(method.definition?.scale||{}).map(([value,label])=>({value,label}));
- return source.map((option,index)=>typeof option==='object'&&option!==null?{value:String(option.value??index),label:String(option.label??option.value??index)}:{value:String(index),label:String(option)});
+ return source.map((option,index)=>typeof option==='object'&&option!==null?{value:String(option.value??index),label:String(option.label??option.value??index),color:option.color||null}:{value:String(index),label:String(option),color:null});
 }
 function isValidMethodAnswer(method,question,value){
- return Number.isInteger(value)&&methodQuestionOptions(method,question).some(option=>Number(option.value)===value);
+ const options=methodQuestionOptions(method,question);
+ if(question.type==='ranking')return Array.isArray(value)&&value.length===options.length&&new Set(value.map(String)).size===options.length&&options.every(option=>value.map(String).includes(option.value));
+ if(question.type==='color')return typeof value==='string'&&options.some(option=>option.value===value);
+ return Number.isInteger(value)&&options.some(option=>Number(option.value)===value);
 }
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
@@ -277,6 +281,31 @@ function renderStep(){
   const countText=document.createElement('span');countText.textContent='Можно выбрать до трёх человек';
   const countValue=document.createElement('strong');countValue.textContent=(saved[question.id]||[]).length+' из 3 выбрано';
   countLabel.append(countText,countValue);panel.append(kicker,title,hint,grid,countLabel);
+ }else if(method.method_key==='luscher'&&question.type==='ranking'){
+  hint.textContent='Расположи все восемь цветов от самого приятного к самому неприятному. Меняй порядок стрелками и обязательно подтверди его.';
+  const options=methodQuestionOptions(method,question),validSaved=Array.isArray(saved[question.id])&&saved[question.id].length===options.length&&new Set(saved[question.id].map(String)).size===options.length&&options.every(option=>saved[question.id].map(String).includes(option.value));
+  let order=validSaved?saved[question.id].map(String):options.map(option=>option.value);
+  const list=document.createElement('div');list.className='luscher-ranking-list';
+  const confirm=document.createElement('button');confirm.type='button';confirm.className='btn luscher-ranking-confirm';confirm.textContent=validSaved?'Порядок сохранён':'Подтвердить порядок';confirm.disabled=validSaved;
+  const draw=()=>{list.replaceChildren();order.forEach((value,index)=>{const option=options.find(item=>item.value===value);if(!option)return;
+   const row=document.createElement('div');row.className='luscher-ranking-row';
+   const number=document.createElement('strong');number.className='luscher-ranking-number';number.textContent=String(index+1);
+   const swatch=document.createElement('span');swatch.className='luscher-color-swatch';swatch.style.backgroundColor=option.color||'#ddd';
+   const name=document.createElement('span');name.className='luscher-ranking-name';name.textContent=option.label;
+   const controls=document.createElement('span');controls.className='luscher-ranking-controls';
+   const up=document.createElement('button');up.type='button';up.textContent='↑';up.disabled=index===0;up.setAttribute('aria-label','Переместить '+option.label+' выше');up.addEventListener('click',()=>{[order[index-1],order[index]]=[order[index],order[index-1]];draw();confirm.disabled=false;confirm.textContent='Подтвердить новый порядок';});
+   const down=document.createElement('button');down.type='button';down.textContent='↓';down.disabled=index===order.length-1;down.setAttribute('aria-label','Переместить '+option.label+' ниже');down.addEventListener('click',()=>{[order[index+1],order[index]]=[order[index],order[index+1]];draw();confirm.disabled=false;confirm.textContent='Подтвердить новый порядок';});
+   controls.append(up,down);row.append(number,swatch,name,controls);list.append(row);
+  });};
+  confirm.addEventListener('click',()=>{saved[question.id]=order.slice();updateNavigation();confirm.disabled=true;confirm.textContent='Порядок сохранён';persistProgress().then(()=>setStatus('Порядок цветов сохранён. Можно продолжить.','success')).catch(()=>setStatus('Не удалось сохранить порядок. Проверь соединение.','error'));});
+  draw();panel.append(kicker,title,hint,list,confirm);
+ }else if(method.method_key==='luscher'&&question.type==='color'){
+  hint.textContent='Выбери один цвет, который лучше всего подходит к этой ситуации.';
+  const options=methodQuestionOptions(method,question);grid.classList.add('luscher-color-choices');
+  options.forEach(option=>{const labelEl=document.createElement('label');labelEl.className='choice luscher-color-choice';const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=option.value;input.checked=String(saved[question.id]??'')===option.value;
+   input.addEventListener('change',()=>{saved[question.id]=option.value;updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
+   const swatch=document.createElement('span');swatch.className='luscher-color-swatch';swatch.style.backgroundColor=option.color||'#ddd';const name=document.createElement('span');name.textContent=option.label;labelEl.append(input,swatch,name);grid.append(labelEl);
+  });panel.append(kicker,title,hint,grid);
  }else{
   hint.textContent='Прочитай утверждение и выбери один вариант ответа.';
   methodQuestionOptions(method,question).forEach(option=>{
