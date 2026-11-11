@@ -559,7 +559,7 @@ try {
             $isNone = !empty($none[$question]);
             if (!is_array($ids) || count($ids) > 3 || (count($ids) < 1 && !$isNone) || ($isNone && count($ids) > 0)) psyspace_json(['ok' => false, 'error' => 'select_one_to_three'], 400);
             $ids = array_map('intval', $ids);
-            if (count(array_unique($ids)) !== count($ids) || min($ids) < 1) psyspace_json(['ok' => false, 'error' => 'invalid_choices'], 400);
+            if (count(array_unique($ids)) !== count($ids) || ($ids && min($ids) < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_choices'], 400);
             $answers[$question] = $ids;
         }
         $pdo->beginTransaction();
@@ -579,10 +579,12 @@ try {
             $allIds = array_merge($allIds, $answers[$question]);
         }
         $allIds = array_values(array_unique($allIds));
-        $marks = implode(',', array_fill(0, count($allIds), '?'));
-        $check = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN (' . $marks . ')');
-        $check->execute(array_merge([(int)$session['class_id']], $allIds));
-        if ((int)$check->fetchColumn() !== count($allIds)) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'choice_not_in_class'], 400); }
+        if ($allIds) {
+            $marks = implode(',', array_fill(0, count($allIds), '?'));
+            $check = $pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN (' . $marks . ')');
+            $check->execute(array_merge([(int)$session['class_id']], $allIds));
+            if ((int)$check->fetchColumn() !== count($allIds)) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'choice_not_in_class'], 400); }
+        }
         $existing = $pdo->prepare('SELECT id FROM sociometry_responses WHERE session_id=:sid AND student_id=:student');
         $existing->execute(['sid' => $sociometrySessionId, 'student' => $studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok' => false, 'error' => 'already_submitted'], 409); }
