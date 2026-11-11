@@ -10593,11 +10593,12 @@ function renderExtraMethodResultsLanding(classId,item,data){
      summary.append(avatar,copy,badge,chevron);card.append(summary);
      const controls=document.createElement("div");controls.className="answer-processing-list";
      const selects={};
+     const blankCellSelects={};
      const updateSummary=()=>{
-      const values=Object.values(selects).map(x=>x.value);
-      const correct=values.filter(x=>x==="correct").length,wrong=values.filter(x=>x==="wrong").length,review=values.filter(x=>x==="review").length,blank=20-correct-wrong-review;
-      note.textContent=correct+" из 20 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки"+timingLabel;
-      badge.textContent=correct+"/20";
+      const values=[...Object.values(selects),...Object.values(blankCellSelects)].map(x=>x.value);
+      const correct=values.filter(x=>x==="correct").length,wrong=values.filter(x=>x==="wrong").length,review=values.filter(x=>x==="review").length,blank=25-correct-wrong-review;
+      note.textContent=correct+" из 25 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки"+timingLabel;
+      badge.textContent=correct+"/25";
      };
      tasks.forEach(task=>{
       const row=document.createElement("label");row.className="answer-processing-row";
@@ -10617,12 +10618,11 @@ function renderExtraMethodResultsLanding(classId,item,data){
      blankCellChecks.className="answer-processing-blank-cells";
      blankCellChecks.style.cssText="margin:14px 0;padding:12px 14px;border:1px solid #dce9df;border-radius:12px;background:#f7fbf8";
      const blankCellHeading=document.createElement("strong");
-     blankCellHeading.textContent="Пустые ячейки по ключу (не входят в 20 заданий)";
+     blankCellHeading.textContent="Пять дополнительных проверок пустых ячеек (всего 25 позиций)";
      blankCellHeading.style.cssText="display:block;margin-bottom:8px;font-size:12px;color:#244b36";
      blankCellChecks.append(blankCellHeading);
      const answerCells=Array.isArray(response.answers?.q1?.cells)?response.answers.q1.cells:[];
      const savedBlankCellGrades=processing.blank_cell_grades&&typeof processing.blank_cell_grades==="object"?processing.blank_cell_grades:{};
-     const blankCellSelects={};
      [3,9,11,14,16].forEach(cellNumber=>{
       const cell=answerCells[cellNumber-1]||{};
       const strokes=Array.isArray(cell.strokes)?cell.strokes:[];
@@ -10656,7 +10656,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
        const grades={};Object.entries(selects).forEach(([key,select])=>grades[key]=select.value);
        const blankCellGrades=Object.fromEntries(Object.entries(blankCellSelects).map(([key,select])=>[key,select.value]));
        const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades,blank_cell_grades:blankCellGrades})});
-       result.textContent="Сохранено: "+savedResult.correct+" верно, "+savedResult.wrong+" ошибок";
+       result.textContent="Сохранено: "+savedResult.correct+" из 25 верно, "+savedResult.wrong+" ошибок";
        const ui=processingUi[String(response.student_id)];if(ui){Object.entries(grades).forEach(([key,value])=>ui.saved[key]=value);ui.sources=Object.fromEntries(Object.keys(grades).map(key=>[key,"manual"]));}
        updateSummary();
       }catch(error){result.textContent="Не удалось сохранить. Повторите попытку.";}
@@ -10669,7 +10669,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
     roster.filter(student=>!submittedIds.has(Number(student.id))).forEach(student=>{
      const row=document.createElement("div");row.className="sociometry-result-roster-row";
      const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
-     const state=document.createElement("span");state.className="sociometry-result-response-state is-waiting";state.textContent="—/20 · Бланк не отправлен";
+     const state=document.createElement("span");state.className="sociometry-result-response-state is-waiting";state.textContent="—/25 · Бланк не отправлен";
      row.append(name,state);list.append(row);
     });
     autoAll.addEventListener("click",async()=>{
