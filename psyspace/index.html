@@ -10315,6 +10315,9 @@ function openExtraMethodResultsScreen(classId,item,data){
  const backButton=byId("backFromMethodTestResults");
  if(backButton)backButton.textContent="← Карточка тестирования";
  const folder=byId("methodTestFolder"),screen=byId("methodTestResultsScreen");
+ // Результаты Люшера — отдельный экран. Скрываем все соседние уровни,
+ // чтобы сводная папка класса не оставалась под ним при переходе из агрегированного списка.
+ ["diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","sociometryFolder","sociometryInsightScreen"].forEach(id=>{const el=byId(id);if(el)el.hidden=true;});
  folder.hidden=true;screen.hidden=false;
  renderExtraMethodResultsLanding(classId,item,data);
  if(data.session?.status==="open")startMethodTestResultsChangeWatch(classId,item,data.responses?.length||0);
@@ -10510,6 +10513,8 @@ async function openExtraMethodResult(classId,item){
  try{
   const d=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
   const detail=byId("methodTestResultDetail"),list=byId("methodTestSessions"),overview=byId("methodTestResultOverview"),actions=byId("methodTestResultActions"),wrap=byId("methodTestResultContent");
+  // При открытии карточки методики убираем оставшиеся экраны других уровней навигации.
+  ["diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","sociometryFolder","sociometryInsightScreen","methodTestResultsScreen"].forEach(id=>{const el=byId(id);if(el)el.hidden=true;});
   list.hidden=true;detail.hidden=false;overview.replaceChildren();actions.replaceChildren();wrap.replaceChildren();
   psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Все тестирования");psyspaceSetDetailBackbarHidden("methodTestResultDetail",true);
   const session=Object.assign({},item,d.session||{}),active=session.status==="open";
