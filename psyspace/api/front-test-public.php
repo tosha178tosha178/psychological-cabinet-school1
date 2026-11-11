@@ -119,6 +119,22 @@ function front_public_valid_method_answer(array $question, $value, array $allowe
     $number = filter_var($value, FILTER_VALIDATE_INT);
     return $number !== false && in_array((string)$number, $allowed, true);
 }
+
+function front_public_answer_sheet_timing(int $timestamp): array {
+    $zone = new DateTimeZone('Europe/Moscow');
+    $date = (new DateTimeImmutable('@'.$timestamp))->setTimezone($zone);
+    $weekday = (int)$date->format('w');
+    $names = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+    return [
+        'started_at'=>$date->format(DateTimeInterface::ATOM),
+        'date'=>$date->format('Y-m-d'),
+        'time'=>$date->format('H:i:s'),
+        'weekday'=>$weekday,
+        'weekday_name'=>$names[$weekday],
+        'timezone'=>'Europe/Moscow'
+    ];
+}
+
 function front_public_mark_if_complete(PDO $pdo, int $sessionId, int $studentId, int $connectionId): bool {
     $methods = $pdo->prepare('SELECT method_key,method_session_id FROM front_test_methods WHERE front_session_id=:id ORDER BY sort_order');
     $methods->execute(['id'=>$sessionId]);
@@ -390,6 +406,89 @@ try {
         psyspace_json(['ok'=>true,'student_id'=>$studentId,'completed'=>$isCompleted,'students'=>$roster->fetchAll(),'completed_methods'=>front_public_completed_methods($pdo,$sessionId,$studentId),'progress'=>front_public_progress($pdo,$sessionId,$studentId)]);
     }
 
+    if ($action === 'start_raven_timer' || $action === 'start_answer_sheet') {
+        $methodKey = trim((string)($input['method_key'] ?? ''));
+        $isRaven = $action === 'start_raven_timer';
+        if ($isRaven !== str_starts_with($methodKey, 'raven_spm_') || (!$isRaven && $methodKey !== 'intellectual_lability')) {
+            psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+        }
+        $connection = front_public_connection($pdo,$sessionId,$rawConnection);
+        if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
+        $studentId = (int)$connection['student_id'];
+        $child = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id=:front_id AND method_key=:method_key LIMIT 1');
+        $child->execute(['front_id'=>$sessionId,'method_key'=>$methodKey]);
+        $childId = (int)$child->fetchColumn();
+        if (!$childId) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
+        $done = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
+        $done->execute(['sid'=>$childId,'student'=>$studentId]);
+        if ($done->fetchColumn()) psyspace_json(['ok'=>false,'error'=>'already_submitted'],409);
+        $pdo->prepare("INSERT INTO method_test_progress(session_id,student_id,current_question_index,answers_json,started_at) VALUES(:sid,:student,0,'{}',NOW()) ON DUPLICATE KEY UPDATE started_at=COALESCE(started_at,NOW())")
+            ->execute(['sid'=>$childId,'student'=>$studentId]);
+        $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
+        $started->execute(['sid'=>$childId,'student'=>$studentId]);
+        $startedAt = (int)$started->fetchColumn();
+        $pdo->prepare('UPDATE front_test_connections SET last_seen_at=NOW() WHERE id=:id')->execute(['id'=>(int)$connection['id']]);
+        if ($isRaven) {
+            $deadline = $startedAt + 240;
+            psyspace_json(['ok'=>true,'started_at'=>$startedAt,'deadline'=>$deadline,'remaining'=>max(0,$deadline-time())]);
+        }
+        psyspace_json(['ok'=>true,'timing'=>front_public_answer_sheet_timing($startedAt),'started_at'=>$startedAt]);
+    }
+
+    if ($action === 'submit_timeout') {
+        $methodKey = trim((string)($input['method_key'] ?? ''));
+        if (!str_starts_with($methodKey,'raven_spm_')) psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+        $definitions = psyspace_method_definitions();
+        $definition = $definitions[$methodKey] ?? null;
+        if (!$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
+        $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
+        if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
+        $studentId = (int)$connection['student_id'];
+        $child = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id=:front_id AND method_key=:method_key LIMIT 1');
+        $child->execute(['front_id'=>$sessionId,'method_key'=>$methodKey]);
+        $childId = (int)$child->fetchColumn();
+        if (!$childId) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
+        $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
+        $started->execute(['sid'=>$childId,'student'=>$studentId]);
+        $startedAt = (int)$started->fetchColumn();
+        if (!$startedAt) psyspace_json(['ok'=>false,'error'=>'timer_not_started'],409);
+        $remaining = $startedAt + 240 - time();
+        if ($remaining > 0) psyspace_json(['ok'=>false,'error'=>'timer_not_expired','remaining'=>$remaining],409);
+        $progress = front_public_progress($pdo,$sessionId,$studentId);
+        $saved = is_array($progress[$methodKey]['answers'] ?? null) ? $progress[$methodKey]['answers'] : [];
+        $posted = $input['answers'] ?? [];
+        if (!is_array($posted)) $posted = [];
+        $answers = array_replace($saved,$posted);
+        $questionValues = front_public_question_values($definition);
+        $clean = []; $sum = 0.0;
+        foreach ($definition['questions'] as $question) {
+            $qid = (string)$question['id'];
+            if (!array_key_exists($qid,$answers)) continue;
+            $value = $answers[$qid];
+            if (!front_public_valid_method_answer($question,$value,$questionValues[$qid] ?? [],true)) psyspace_json(['ok'=>false,'error'=>'invalid_answers_value'],400);
+            $clean[$qid] = $value;
+            foreach (($question['options'] ?? []) as $option) {
+                if (is_array($option) && (string)($option['value'] ?? '') === (string)$value && isset($option['score']) && is_numeric($option['score'])) {
+                    $sum += (float)$option['score']; break;
+                }
+            }
+        }
+        $pdo->beginTransaction();
+        $lock = $pdo->prepare("SELECT id FROM front_test_sessions WHERE id=:id AND status='open' AND expires_at>NOW() FOR UPDATE");
+        $lock->execute(['id'=>$sessionId]);
+        if (!$lock->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404); }
+        $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
+        $existing->execute(['sid'=>$childId,'student'=>$studentId]);
+        if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
+        $score = count($definition['questions']) ? round($sum/count($definition['questions']),3) : 0;
+        $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
+        $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
+        $pdo->prepare('DELETE FROM front_test_progress WHERE front_session_id=:sid AND student_id=:student AND method_key=:key')->execute(['sid'=>$sessionId,'student'=>$studentId,'key'=>$methodKey]);
+        $completed = front_public_mark_if_complete($pdo,$sessionId,$studentId,(int)$connection['id']);
+        $pdo->commit();
+        psyspace_json(['ok'=>true,'completed'=>$completed,'completed_methods'=>front_public_completed_methods($pdo,$sessionId,$studentId),'timed_out'=>true]);
+    }
+
     if ($action === 'save_progress') {
         $methodKey = trim((string)($input['method_key'] ?? ''));
         $step = filter_var($input['current_question_index'] ?? null, FILTER_VALIDATE_INT);
@@ -502,6 +601,12 @@ try {
             $value = $answers[$questionId] ?? null;
             if (!front_public_valid_method_answer($question,$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
+            if ($methodKey === 'intellectual_lability' && is_array($clean[$questionId])) {
+                $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
+                $started->execute(['sid'=>$childId,'student'=>$studentId]);
+                $startedAt = (int)$started->fetchColumn();
+                if ($startedAt) $clean[$questionId]['meta'] = front_public_answer_sheet_timing($startedAt);
+            }
             // Качественные и составные ответы не переводим в искусственные числовые баллы.
             $questionType = (string)($question['type'] ?? 'single');
             if (in_array($questionType, ['ranking','color','text','tree_positions','answer_sheet','multiple'], true)) continue;
