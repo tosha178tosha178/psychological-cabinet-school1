@@ -115,6 +115,31 @@ try{
   }
   psyspace_audit($pdo,$user,'method_test.session.pins.view','method_test_session',(int)$sessionId);psyspace_json(['ok'=>true,'pins'=>$items]);
  }
+ if($action==='save_answer_sheet_grade'){
+  if((string)$session['method_key']!=='intellectual_lability')psyspace_json(['ok'=>false,'error'=>'invalid_method'],400);
+  $studentId=filter_var($input['student_id']??null,FILTER_VALIDATE_INT);
+  $grades=$input['grades']??null;
+  if(!$studentId||$studentId<1||!is_array($grades)||count($grades)!==20)psyspace_json(['ok'=>false,'error'=>'invalid_grades'],400);
+  $normalized=[];$allowed=['correct','wrong','review',''];
+  for($i=1;$i<=20;$i++){
+   $value=(string)($grades[(string)$i]??$grades[$i]??'');
+   if(!in_array($value,$allowed,true))psyspace_json(['ok'=>false,'error'=>'invalid_grades'],400);
+   $normalized[(string)$i]=$value;
+  }
+  $q=$pdo->prepare('SELECT answers_json FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
+  $q->execute(['sid'=>(int)$sessionId,'student'=>(int)$studentId]);$raw=$q->fetchColumn();
+  if($raw===false)psyspace_json(['ok'=>false,'error'=>'response_not_found'],404);
+  $answers=json_decode((string)$raw,true);if(!is_array($answers))$answers=[];
+  if(!isset($answers['q1'])||!is_array($answers['q1']))$answers['q1']=[];
+  $answers['q1']['processing']=['grades'=>$normalized,'updated_at'=>(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format(DateTimeInterface::ATOM),'updated_by'=>(int)$user['id']];
+  $correct=count(array_filter($normalized,static fn($v)=>$v==='correct'));
+  $wrong=count(array_filter($normalized,static fn($v)=>$v==='wrong'));
+  $review=count(array_filter($normalized,static fn($v)=>$v==='review'));
+  $pdo->prepare('UPDATE method_test_responses SET answers_json=:answers,score=:score WHERE session_id=:sid AND student_id=:student')
+   ->execute(['answers'=>json_encode($answers,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>(float)$correct,'sid'=>(int)$sessionId,'student'=>(int)$studentId]);
+  psyspace_audit($pdo,$user,'method_test.answer_sheet.grade','method_test_session',(int)$sessionId);
+  psyspace_json(['ok'=>true,'correct'=>$correct,'wrong'=>$wrong,'review'=>$review,'ungraded'=>20-$correct-$wrong-$review]);
+ }
  if($action==='rotate_token'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
   $token=bin2hex(random_bytes(32));
