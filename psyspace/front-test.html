@@ -107,7 +107,7 @@ body.answer-sheet-modal-open{overflow:hidden}
 <body>
 <main class="card">
   <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><div><div class="brand-name">МБОУ «СОШ № 1»</div><div class="brand-sub">Психологический кабинет школы</div></div></div>
-  <h1>Фронтальное тестирование</h1>
+  <h1 id="pageTitle">Фронтальное тестирование</h1>
   <p id="intro" class="intro">Загрузка формы…</p>
   <div id="pinArea" class="pin-area" hidden>
     <h2 class="step-title">Введи свой PIN-код</h2>
@@ -300,6 +300,7 @@ function completedQuestionCount(){
 }
 function finishStudentForm(){
  if(ravenTimerInterval){clearInterval(ravenTimerInterval);ravenTimerInterval=null;}
+ const pageTitle=document.getElementById('pageTitle');if(pageTitle)pageTitle.textContent='Фронтальное тестирование завершено';
  area.hidden=true;pinArea.hidden=true;
  intro.textContent='Фронтальное тестирование завершено!';
  setStatus('Все подключённые методики пройдены. Ответы сохранены. Эту страницу можно закрыть.','success');
@@ -416,6 +417,7 @@ function renderFrontAnswerSheet(method,answers){
  panel.append(heading,introText,grid,note);
 }
 function setCurrentMethodContext(method){
+ const pageTitle=document.getElementById('pageTitle');if(pageTitle)pageTitle.textContent=method?.title||'Фронтальное тестирование';
  const definition=method?.definition||{},key=method?.method_key||'',questions=methodQuestions(method),privacy=document.querySelector('.privacy-note span:last-child');
  const age=definition.age?definition.age+' · ':'';
  if(key.startsWith('raven_spm_')){
