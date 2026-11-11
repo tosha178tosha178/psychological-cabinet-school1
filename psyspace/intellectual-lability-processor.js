@@ -5,7 +5,7 @@
  function strokesOf(cell){return Array.isArray(cell?.strokes)?cell.strokes.filter(s=>Array.isArray(s?.points)&&s.points.length):[];}
  function pointsOf(stroke){return stroke.points.map(p=>[clamp(Number(p?.[0])||0,0,1),clamp(Number(p?.[1])||0,0,1)]);}
  function length(points){let n=0;for(let i=1;i<points.length;i++)n+=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);return n;}
- function bbox(points){if(!points.length)return null;const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};}
+ function bbox(points){if(!points.length)return null;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const p of points){const x=p[0],y=p[1];if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}return {minX,maxX,minY,maxY,w:maxX-minX,h:maxY-minY};}
  function segment(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);return {a,b,len,angle:Math.atan2(dy,dx)};}
  function segments(strokes){const out=[];strokes.forEach(s=>{const p=pointsOf(s);for(let i=1;i<p.length;i++){const z=segment(p[i-1],p[i]);if(z.len>.012)out.push(z);}});return out;}
  function near(a,b,t=.12){return Math.hypot(a[0]-b[0],a[1]-b[1])<=t;}
@@ -18,8 +18,7 @@
   return {all,box,segs,horizontal,vertical,diagonal};
  }
  function lineCoverage(list,axis){
-  if(!list.length)return 0;
-  return Math.max(...list.map(s=>axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1])));
+  let maximum=0;for(const s of list){const value=axis==="x"?Math.abs(s.b[0]-s.a[0]):Math.abs(s.b[1]-s.a[1]);if(value>maximum)maximum=value;}return maximum;
  }
  function taskResult(status,reason,confidence){return {status,reason,confidence};}
  function analyzeCell(task,cell,timing){
