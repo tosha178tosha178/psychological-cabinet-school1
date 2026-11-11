@@ -152,11 +152,11 @@ function psyspace_method_definitions(): array {
     'id' => 'q'.($index+1),
     'text' => $text,
     'type' => 'single',
-    'options' => array_map(static fn($value,$score)=>[
+    'options' => array_map(static fn($value,$label,$score)=>[
      'value'=>(string)$value,
-     'label'=>(string)$value,
+     'label'=>$label,
      'score'=>$score
-    ],[1,2,3,4],$scores)
+    ],[1,2,3,4],['Нет, это не так','Пожалуй, так','Верно','Совершенно верно'],$scores)
    ];
   },$spielbergerQuestions,array_keys($spielbergerQuestions))
  ];
