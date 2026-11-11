@@ -34,13 +34,27 @@ h1{font-size:clamp(23px,4vw,30px);margin:0 0 8px;color:#1b3829;letter-spacing:-.
 .raven-timer.critical{border-color:#efb6b0;background:#fff1ef}.raven-timer.critical strong{color:#b33f35}
 @media(max-width:560px){.ranking-item{grid-template-columns:28px 22px 1fr auto;gap:7px;padding:8px}.ranking-controls button{width:32px;height:32px}}
 .answer-sheet-intro{margin:0 0 12px;color:#718078;font-size:13px;line-height:1.45}
-.answer-sheet-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%}
-.answer-sheet-cell{min-width:0;overflow:hidden;border:1px solid #dce8df;border-radius:10px;background:#fbfdfb;padding:5px;display:flex;flex-direction:column;gap:4px}
+.answer-sheet-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
+.answer-sheet-cell{appearance:none;-webkit-appearance:none;min-width:0;min-height:112px;overflow:hidden;border:1px solid #dce8df;border-radius:11px;background:#fbfdfb;padding:7px;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.answer-sheet-cell:hover,.answer-sheet-cell:focus-visible{border-color:#69a980;box-shadow:0 0 0 3px #26734d18;outline:none;background:#f5fbf6}
 .answer-sheet-cell-number{font-size:12px;font-weight:800;color:#26734d;text-align:left;line-height:1}
-.answer-sheet-cell textarea{display:block;width:100%;min-width:0;height:34px;min-height:34px;max-height:60px;resize:vertical;border:1px solid #e2eae3;border-radius:6px;padding:4px;font:inherit;font-size:12px;line-height:1.25;color:#20352b;background:#fff;letter-spacing:normal;text-align:left}
-.answer-sheet-cell canvas{display:block;width:100%;height:58px;border:1px dashed #cbd9ce;border-radius:6px;background:#fff;touch-action:none;cursor:crosshair}
+.answer-sheet-cell-preview{display:block;width:100%;height:78px;border:1px dashed #cbd9ce;border-radius:7px;background:#fff;touch-action:none}
 .answer-sheet-submit-note{margin:12px 0 0;color:#718078;font-size:12px;line-height:1.45}
-@media(max-width:560px){body{padding:8px 5px}.card{padding:14px 10px;border-radius:15px;margin:5px auto}.answer-sheet-grid{gap:4px}.answer-sheet-cell{padding:3px;border-radius:7px;gap:3px}.answer-sheet-cell-number{font-size:10px}.answer-sheet-cell textarea{height:31px;min-height:31px;padding:3px;font-size:11px}.answer-sheet-cell canvas{height:50px}}
+body.answer-sheet-modal-open{overflow:hidden}
+.answer-sheet-draw-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(12,25,17,.72);overscroll-behavior:contain}
+.answer-sheet-draw-modal[hidden]{display:none}
+.answer-sheet-draw-panel{width:min(100%,1200px);height:min(96dvh,1000px);min-height:360px;display:flex;flex-direction:column;gap:12px;padding:clamp(12px,2vw,22px);border:1px solid #dce8df;border-radius:18px;background:#fff;box-shadow:0 24px 80px #0004}
+.answer-sheet-draw-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.answer-sheet-draw-title{margin:0;font-size:clamp(19px,3vw,25px);color:#20392c}
+.answer-sheet-draw-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:0 0 auto}
+.answer-sheet-tool{min-height:42px;border:1px solid #d6e3d9;border-radius:10px;padding:9px 13px;background:#f8fbf8;color:#315c43;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.answer-sheet-tool:disabled{opacity:.4;cursor:not-allowed}
+.answer-sheet-close{margin-left:auto;background:#fff;color:#59675e}
+.answer-sheet-save{border-color:#26734d;background:#26734d;color:#fff}
+.answer-sheet-draw-canvas-wrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;border:1px solid #dce8df;border-radius:12px;background:#fff}
+.answer-sheet-draw-canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:none;cursor:crosshair;background:#fff}
+@media(max-width:560px){body{padding:8px 5px}.card{padding:14px 10px;border-radius:15px;margin:5px auto}.answer-sheet-grid{gap:5px}.answer-sheet-cell{min-height:84px;padding:5px;border-radius:8px;gap:5px}.answer-sheet-cell-number{font-size:10px}.answer-sheet-cell-preview{height:56px}.answer-sheet-draw-modal{padding:5px}.answer-sheet-draw-panel{width:100%;height:98dvh;min-height:320px;padding:10px;border-radius:12px;gap:9px}.answer-sheet-draw-toolbar{gap:6px}.answer-sheet-tool{min-height:40px;padding:8px 10px;font-size:12px}.answer-sheet-draw-canvas{min-height:180px}}
+
 </style></head><body><main class="card">
 <div class="brand"><span class="mark">✳</span><div><strong>МБОУ «СОШ № 1»</strong><small>Психологический кабинет · PsySpace</small></div></div>
 <h1 id="title">Школьное тестирование</h1><p id="intro" class="intro">Загружаем анкету…</p>
@@ -97,47 +111,86 @@ function scheduleAnswerSheetSave(){
 function renderAnswerSheet(){
  const q=method.questions[0],count=25,saved=answers[q.id]&&typeof answers[q.id]==='object'?answers[q.id]:{};
  const cells=Array.isArray(saved.cells)?saved.cells.slice(0,count):[];
- while(cells.length<count)cells.push({text:'',strokes:[]});
- cells.forEach((cell,index)=>{if(!cell||typeof cell!=='object')cells[index]={text:'',strokes:[]};else cells[index]={text:typeof cell.text==='string'?cell.text:'',strokes:Array.isArray(cell.strokes)?cell.strokes:[]};});
+ while(cells.length<count)cells.push({strokes:[]});
+ cells.forEach((cell,index)=>{if(!cell||typeof cell!=='object')cells[index]={strokes:[]};else cells[index]={strokes:Array.isArray(cell.strokes)?cell.strokes:[]};});
  answers[q.id]={cells};
  const progress=document.querySelector('.progress');if(progress)progress.hidden=true;
  back.hidden=true;next.hidden=false;next.disabled=busy;next.textContent='Завершить и отправить';
  panel.replaceChildren();
  const heading=document.createElement('h2');heading.textContent='Бланк ответов';heading.style.marginBottom='6px';
- const introText=document.createElement('p');introText.className='answer-sheet-intro';introText.textContent='Заполняй ячейки по указанию педагога-психолога. Все 25 ячеек доступны одновременно.';
+ const introText=document.createElement('p');introText.className='answer-sheet-intro';introText.textContent='Нажми на нужный квадрат, чтобы открыть большое поле для рисования. Все 25 ячеек доступны одновременно.';
  const grid=document.createElement('div');grid.className='answer-sheet-grid';
- const totalPoints=()=>cells.reduce((sum,cell)=>sum+(cell.strokes||[]).reduce((n,stroke)=>n+(stroke.points||[]).length,0),0);
+ const totalPointsExcept=index=>cells.reduce((sum,cell,i)=>i===index?sum:sum+(cell.strokes||[]).reduce((n,stroke)=>n+(stroke.points||[]).length,0),0);
  const redraw=(canvas,strokes)=>{
   const ctx=canvas.getContext('2d');if(!ctx)return;
   const rect=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),width=Math.max(1,Math.round(rect.width*dpr)),height=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#20352b';ctx.fillStyle='#20352b';ctx.lineWidth=2.2*dpr;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#20352b';ctx.fillStyle='#20352b';ctx.lineWidth=2.4*dpr;ctx.lineCap='round';ctx.lineJoin='round';
   (strokes||[]).forEach(stroke=>{const points=Array.isArray(stroke?.points)?stroke.points:[];if(!points.length)return;if(points.length===1){ctx.beginPath();ctx.arc(points[0][0]*canvas.width,points[0][1]*canvas.height,1.8*dpr,0,Math.PI*2);ctx.fill();return;}ctx.beginPath();ctx.moveTo(points[0][0]*canvas.width,points[0][1]*canvas.height);points.slice(1).forEach(point=>ctx.lineTo(point[0]*canvas.width,point[1]*canvas.height));ctx.stroke();});
  };
- cells.forEach((cell,index)=>{
-  const card=document.createElement('div');card.className='answer-sheet-cell';
-  const number=document.createElement('div');number.className='answer-sheet-cell-number';number.textContent=String(index+1);
-  const input=document.createElement('textarea');input.maxLength=300;input.rows=2;input.setAttribute('aria-label','Текстовый ответ в ячейке '+(index+1));input.placeholder='Текст';input.value=cell.text;
-  input.addEventListener('input',()=>{cells[index].text=input.value;answers[q.id]={cells};scheduleAnswerSheetSave();});
-  const canvas=document.createElement('canvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Поле для рисунка в ячейке '+(index+1));
-  const drawState=()=>redraw(canvas,cells[index].strokes);
-  let activeStroke=null;
-  const coords=event=>{const rect=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width))),Math.max(0,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)))];};
-  canvas.addEventListener('pointerdown',event=>{
-   if(event.pointerType==='mouse'&&event.button!==0)return;
-   if(cells[index].strokes.length>=20){message('В одной ячейке можно сохранить не более 20 линий.','error');return;}
-   if(totalPoints()>=3000){message('Достигнут предел объёма рисунков.','error');return;}
-   event.preventDefault();canvas.setPointerCapture?.(event.pointerId);activeStroke={points:[coords(event)]};cells[index].strokes.push(activeStroke);drawState();
-  });
-  canvas.addEventListener('pointermove',event=>{
-   if(!activeStroke)return;event.preventDefault();const point=coords(event),last=activeStroke.points[activeStroke.points.length-1];
-   if((!last||Math.hypot(point[0]-last[0],point[1]-last[1])>.003)&&activeStroke.points.length<100&&totalPoints()<3000){activeStroke.points.push(point);drawState();}
-  });
-  const finishStroke=()=>{if(!activeStroke)return;activeStroke=null;answers[q.id]={cells};scheduleAnswerSheetSave();};
-  canvas.addEventListener('pointerup',finishStroke);canvas.addEventListener('pointercancel',finishStroke);canvas.addEventListener('lostpointercapture',finishStroke);
-  card.append(number,input,canvas);grid.append(card);requestAnimationFrame(drawState);
+ const modal=document.createElement('div');modal.className='answer-sheet-draw-modal';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Поле для рисования');
+ const modalPanel=document.createElement('section');modalPanel.className='answer-sheet-draw-panel';
+ const modalHeader=document.createElement('header');modalHeader.className='answer-sheet-draw-header';
+ const modalTitle=document.createElement('h2');modalTitle.className='answer-sheet-draw-title';modalTitle.textContent='Ячейка 1';
+ const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='answer-sheet-tool answer-sheet-close';closeButton.textContent='Закрыть';closeButton.setAttribute('aria-label','Закрыть окно рисования без сохранения');
+ modalHeader.append(modalTitle,closeButton);
+ const toolbar=document.createElement('div');toolbar.className='answer-sheet-draw-toolbar';
+ const undoButton=document.createElement('button');undoButton.type='button';undoButton.className='answer-sheet-tool';undoButton.textContent='↶ Отменить последнее действие';
+ const clearButton=document.createElement('button');clearButton.type='button';clearButton.className='answer-sheet-tool';clearButton.textContent='Очистить рисунок';
+ const saveButton=document.createElement('button');saveButton.type='button';saveButton.className='answer-sheet-tool answer-sheet-save';saveButton.textContent='Сохранить рисунок';
+ toolbar.append(undoButton,clearButton,saveButton);
+ const canvasWrap=document.createElement('div');canvasWrap.className='answer-sheet-draw-canvas-wrap';
+ const drawCanvas=document.createElement('canvas');drawCanvas.className='answer-sheet-draw-canvas';drawCanvas.setAttribute('aria-label','Область рисования');drawCanvas.setAttribute('role','img');canvasWrap.append(drawCanvas);
+ modalPanel.append(modalHeader,toolbar,canvasWrap);modal.append(modalPanel);document.body.append(modal);
+ let selectedIndex=-1,workingStrokes=[],activeStroke=null;
+ const cloneStrokes=strokes=>JSON.parse(JSON.stringify(Array.isArray(strokes)?strokes:[]));
+ const redrawModal=()=>{
+  const ctx=drawCanvas.getContext('2d');if(!ctx)return;
+  const rect=drawCanvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),width=Math.max(1,Math.round(rect.width*dpr)),height=Math.max(1,Math.round(rect.height*dpr));
+  if(drawCanvas.width!==width||drawCanvas.height!==height){drawCanvas.width=width;drawCanvas.height=height;}
+  ctx.clearRect(0,0,width,height);ctx.strokeStyle='#20352b';ctx.fillStyle='#20352b';ctx.lineWidth=2.4*dpr;ctx.lineCap='round';ctx.lineJoin='round';
+  workingStrokes.forEach(stroke=>{const points=Array.isArray(stroke?.points)?stroke.points:[];if(!points.length)return;if(points.length===1){ctx.beginPath();ctx.arc(points[0][0]*width,points[0][1]*height,2*dpr,0,Math.PI*2);ctx.fill();return;}ctx.beginPath();ctx.moveTo(points[0][0]*width,points[0][1]*height);points.slice(1).forEach(point=>ctx.lineTo(point[0]*width,point[1]*height));ctx.stroke();});
+  undoButton.disabled=workingStrokes.length===0;clearButton.disabled=workingStrokes.length===0;
+ };
+ const closeModal=()=>{modal.hidden=true;selectedIndex=-1;workingStrokes=[];activeStroke=null;document.body.classList.remove('answer-sheet-modal-open');};
+ const openModal=index=>{
+  selectedIndex=index;workingStrokes=cloneStrokes(cells[index].strokes);activeStroke=null;modalTitle.textContent='Ячейка '+(index+1);modal.hidden=false;document.body.classList.add('answer-sheet-modal-open');
+  requestAnimationFrame(()=>redrawModal());
+ };
+ closeButton.addEventListener('click',closeModal);
+ undoButton.addEventListener('click',()=>{if(!workingStrokes.length)return;workingStrokes.pop();activeStroke=null;redrawModal();});
+ clearButton.addEventListener('click',()=>{workingStrokes=[];activeStroke=null;redrawModal();});
+ saveButton.addEventListener('click',()=>{
+  if(selectedIndex<0)return;
+  cells[selectedIndex]={strokes:cloneStrokes(workingStrokes)};
+  answers[q.id]={cells:cells.map(cell=>({strokes:cloneStrokes(cell.strokes)}))};
+  const preview=grid.querySelector('[data-cell-preview="'+selectedIndex+'"]');if(preview)redraw(preview,cells[selectedIndex].strokes);
+  closeModal();scheduleAnswerSheetSave();message('Рисунок сохранён в ячейке '+(selectedIndex+1)+'.','success');
  });
- const note=document.createElement('p');note.className='answer-sheet-submit-note';note.textContent='Ответы сохраняются автоматически. После отправки изменить бланк будет нельзя.';
+ const coords=event=>{const rect=drawCanvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width))),Math.max(0,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)))];};
+ drawCanvas.addEventListener('pointerdown',event=>{
+  if(selectedIndex<0||(event.pointerType==='mouse'&&event.button!==0))return;
+  const total=totalPointsExcept(selectedIndex)+workingStrokes.reduce((n,stroke)=>n+(stroke.points||[]).length,0);
+  if(workingStrokes.length>=20){message('В одной ячейке можно сохранить не более 20 линий.','error');return;}
+  if(total>=3000){message('Достигнут предел объёма рисунков.','error');return;}
+  event.preventDefault();drawCanvas.setPointerCapture?.(event.pointerId);activeStroke={points:[coords(event)]};workingStrokes.push(activeStroke);redrawModal();
+ });
+ drawCanvas.addEventListener('pointermove',event=>{
+  if(!activeStroke)return;event.preventDefault();const point=coords(event),last=activeStroke.points[activeStroke.points.length-1];
+  const total=totalPointsExcept(selectedIndex)+workingStrokes.reduce((n,stroke)=>n+(stroke.points||[]).length,0);
+  if((!last||Math.hypot(point[0]-last[0],point[1]-last[1])>.002)&&activeStroke.points.length<100&&total<3000){activeStroke.points.push(point);redrawModal();}
+ });
+ const finishStroke=()=>{if(!activeStroke)return;activeStroke=null;redrawModal();};
+ drawCanvas.addEventListener('pointerup',finishStroke);drawCanvas.addEventListener('pointercancel',finishStroke);drawCanvas.addEventListener('lostpointercapture',finishStroke);
+ modal.addEventListener('click',event=>{if(event.target===modal)closeModal();});
+ window.addEventListener('resize',()=>{if(!modal.hidden)redrawModal();});
+ cells.forEach((cell,index)=>{
+  const card=document.createElement('button');card.type='button';card.className='answer-sheet-cell';card.setAttribute('aria-label','Открыть ячейку '+(index+1)+' для рисования');
+  const number=document.createElement('span');number.className='answer-sheet-cell-number';number.textContent=String(index+1);
+  const preview=document.createElement('canvas');preview.className='answer-sheet-cell-preview';preview.dataset.cellPreview=String(index);preview.setAttribute('aria-hidden','true');
+  card.append(number,preview);card.addEventListener('click',()=>openModal(index));grid.append(card);requestAnimationFrame(()=>redraw(preview,cell.strokes));
+ });
+ const note=document.createElement('p');note.className='answer-sheet-submit-note';note.textContent='Рисунки сохраняются отдельно в каждой ячейке. После отправки бланка изменить ответы будет нельзя.';
  panel.append(heading,introText,grid,note);
 }
 function render(){
