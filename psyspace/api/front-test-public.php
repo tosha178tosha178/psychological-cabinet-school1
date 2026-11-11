@@ -52,6 +52,24 @@ function front_public_progress(PDO $pdo, int $sessionId, int $studentId): array 
     }
     return $progress;
 }
+function front_public_question_values(array $definition): array {
+    $result = [];
+    foreach (($definition['questions'] ?? []) as $question) {
+        if (!is_array($question)) continue;
+        $id = (string)($question['id'] ?? '');
+        if ($id === '') continue;
+        $options = $question['options'] ?? ($definition['scale'] ?? []);
+        $allowed = [];
+        foreach ($options as $key => $option) {
+            $raw = is_array($option) ? ($option['value'] ?? $key) : $key;
+            $number = filter_var($raw, FILTER_VALIDATE_INT);
+            if ($number !== false) $allowed[] = (int)$number;
+        }
+        $result[$id] = array_values(array_unique($allowed));
+    }
+    return $result;
+}
+
 function front_public_mark_if_complete(PDO $pdo, int $sessionId, int $studentId, int $connectionId): bool {
     $methods = $pdo->prepare('SELECT method_key,method_session_id FROM front_test_methods WHERE front_session_id=:id ORDER BY sort_order');
     $methods->execute(['id'=>$sessionId]);
@@ -85,7 +103,18 @@ try {
             $key = (string)$item['method_key'];
             $definition = $key === 'sociometry' ? null : ($definitions[$key] ?? null);
             if ($key !== 'sociometry' && !$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
-            if ($definition) unset($definition['polarity']);
+            if ($definition) {
+                unset($definition['polarity']);
+                // Баллы вариантов не передаются на ученический экран.
+                foreach (($definition['questions'] ?? []) as &$question) {
+                    if (!isset($question['options']) || !is_array($question['options'])) continue;
+                    foreach ($question['options'] as &$option) {
+                        if (is_array($option)) unset($option['score']);
+                    }
+                    unset($option);
+                }
+                unset($question);
+            }
             $items[] = ['method_key'=>$key,'sort_order'=>(int)$item['sort_order'],'title'=>$key === 'sociometry' ? 'Социометрия' : $definition['title'],'definition'=>$definition];
         }
         psyspace_json(['ok' => true, 'title' => $session['title'], 'class_name' => $session['class_name'], 'methods' => $items]);
@@ -327,7 +356,8 @@ try {
         else {
             $definition = $definitions[$methodKey] ?? null;
             if (!$definition) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
-            $questionIds = array_map(static fn($q)=>(string)$q['id'],$definition['questions']);
+            $questionValues = front_public_question_values($definition);
+            $questionIds = array_keys($questionValues);
         }
         if ($step >= count($questionIds)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
         $clean = [];
@@ -350,7 +380,7 @@ try {
             foreach ($answers as $questionId=>$value) {
                 $questionId = (string)$questionId;
                 $number = filter_var($value,FILTER_VALIDATE_INT);
-                if (!isset($allowedKeys[$questionId]) || $number===false || $number<0 || $number>3) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                if (!isset($allowedKeys[$questionId]) || $number===false || !in_array($number,$questionValues[$questionId]??[],true)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
                 $clean[$questionId] = $number;
             }
         }
@@ -414,13 +444,21 @@ try {
         $answers = $input['answers'] ?? null;
         if (!is_array($answers) || count($answers) !== count($definition['questions'])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
         $clean = [];
-        $sum = 0;
+        $sum = 0.0;
+        $questionValues = front_public_question_values($definition);
         foreach ($definition['questions'] as $question) {
             $questionId = (string)$question['id'];
             $value = filter_var($answers[$questionId] ?? null,FILTER_VALIDATE_INT);
-            if ($value === false || $value < 0 || $value > 3) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
+            if ($value === false || !in_array($value,$questionValues[$questionId]??[],true)) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
-            $sum += $value;
+            $scoreValue = (float)$value;
+            foreach (($question['options'] ?? []) as $option) {
+                if (is_array($option) && (string)($option['value'] ?? '') === (string)$value && isset($option['score']) && is_numeric($option['score'])) {
+                    $scoreValue = (float)$option['score'];
+                    break;
+                }
+            }
+            $sum += $scoreValue;
         }
         $pdo->beginTransaction();
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
