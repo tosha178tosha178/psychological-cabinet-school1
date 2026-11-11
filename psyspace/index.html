@@ -7376,7 +7376,7 @@ async function loadDiagnosticsAggregate(status,allClasses=false){
 function openDiagnosticsAggregate(status,allClasses=false){
  if(!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return;
  loadDiagnosticsAggregate(status,allClasses);const cls=psyspaceClasses.find(x=>Number(x.id)===Number(byId("sociometryClass").value));
- renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:cls?.name||"Класс"},{label:status==="completed"?"Завершённые тестирования":"Активные тестирования"}]);scrollToPageTop();
+ renderBreadcrumb(allClasses?[{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Все тестирования"},{label:status==="completed"?"Завершённые тестирования":"Активные тестирования"}]:[{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Результаты тестирований",onClick:()=>setDiagnosticsFolderView(false)},{label:cls?.name||"Класс"},{label:status==="completed"?"Завершённые тестирования":"Активные тестирования"}]);scrollToPageTop();
 }
 byId("openDiagnosticsActiveTests").addEventListener("click",()=>openDiagnosticsAggregate("active"));
 byId("openDiagnosticsCompletedTests").addEventListener("click",()=>openDiagnosticsAggregate("completed"));
