@@ -9423,7 +9423,7 @@ function setDiagnosticsMethodFolderView(opened) {
           const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(genderRaw)||genderRaw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(genderRaw)||genderRaw.startsWith("МУЖ"))?"boy":"unknown";
           const nameWrap=document.createElement("div");nameWrap.className="socio-status-student-name";
           const avatar=document.createElement("span");avatar.className="socio-status-student-avatar"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");
-          avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"";avatar.setAttribute("aria-hidden","true");
+          avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"";avatar.hidden=genderClass==="unknown";avatar.setAttribute("aria-hidden","true");
           const name=document.createElement("strong");name.textContent=student.name;
           nameWrap.append(avatar,name);          const stats=document.createElement("div");stats.className="socio-status-stats";
           const positive=document.createElement("span");positive.className="socio-status-positive";
@@ -10493,7 +10493,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
      },0);
      const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
      const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
-     const avatar=document.createElement("span");avatar.className="sociometry-result-student-icon";avatar.textContent="";
+     const genderRaw=String(response.gender||response.sex||"").trim().toUpperCase();const genderClass=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(genderRaw)||genderRaw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(genderRaw)||genderRaw.startsWith("МУЖ"))?"boy":"unknown";const avatar=document.createElement("span");avatar.className="sociometry-result-student-icon"+(genderClass==="boy"?" is-boy":genderClass==="girl"?" is-girl":"");avatar.textContent=genderClass==="boy"?"💁‍♂️":genderClass==="girl"?"💁‍♀️":"";avatar.hidden=genderClass==="unknown";
      const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
      const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
      const note=document.createElement("small");note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
