@@ -59,7 +59,16 @@ try{
  if($http==='GET'){
   $s=method_public_session($pdo,trim((string)($_GET['token']??'')));if(!$s)psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404);
   $def=psyspace_method_definition($pdo,(string)$s['method_key']);if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
-  unset($def['polarity']);psyspace_json(['ok'=>true,'session'=>['title'=>$s['title'],'class_name'=>$s['class_name']],'method'=>$def]);
+  unset($def['polarity']);
+  // Не передаём правильные ответы ученику: баллы вариантов используются только сервером.
+  if(str_starts_with((string)$s['method_key'],'raven_spm_')){
+   foreach(($def['questions']??[]) as &$question){
+    foreach(($question['options']??[]) as &$option){unset($option['score']);}
+    unset($option);
+   }
+   unset($question);
+  }
+  psyspace_json(['ok'=>true,'session'=>['title'=>$s['title'],'class_name'=>$s['class_name']],'method'=>$def]);
  }
  if($http!=='POST'){header('Allow: GET, POST');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
  psyspace_check_same_origin();$in=psyspace_read_json();$s=method_public_session($pdo,trim((string)($in['token']??'')));if(!$s)psyspace_json(['ok'=>false,'error'=>'session_unavailable'],404);
