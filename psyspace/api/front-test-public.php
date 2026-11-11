@@ -68,7 +68,7 @@ function front_public_question_values(array $definition): array {
     }
     return $result;
 }
-function front_public_valid_method_answer(array $question, $value, array $allowed): bool {
+function front_public_valid_method_answer(array $question, $value, array $allowed, bool $partial = false): bool {
     $type = (string)($question['type'] ?? 'single');
     if ($type === 'ranking') {
         if (!is_array($value) || count($value) !== count($allowed)) return false;
@@ -76,10 +76,49 @@ function front_public_valid_method_answer(array $question, $value, array $allowe
         return count(array_unique($values)) === count($allowed) && !array_diff($allowed, $values) && !array_diff($values, $allowed);
     }
     if ($type === 'color') return is_string($value) && in_array($value, $allowed, true);
+    if ($type === 'text') {
+        if (!is_string($value)) return false;
+        $value = trim($value);
+        $max = min(5000, max(1, (int)($question['max_length'] ?? 1000)));
+        return mb_strlen($value, 'UTF-8') <= $max && ($partial || empty($question['required']) || $value !== '');
+    }
+    if ($type === 'tree_positions') {
+        if (!is_array($value)) return false;
+        $current = trim((string)($value['current'] ?? ''));
+        $desired = trim((string)($value['desired'] ?? ''));
+        foreach ([$current, $desired] as $position) {
+            if ($position !== '' && !preg_match('/^(?:[1-9]|1[0-9]|2[01])$/', $position)) return false;
+        }
+        if ($current !== '' && $desired !== '' && $current === $desired) return false;
+        return $partial || (empty($question['required']) || ($current !== '' && $desired !== '' && $current !== $desired));
+    }
+    if ($type === 'answer_sheet') {
+        if (!is_array($value) || !isset($value['cells']) || !is_array($value['cells']) || count($value['cells']) !== 25) return false;
+        $totalPoints = 0;
+        foreach (array_values($value['cells']) as $cell) {
+            if (!is_array($cell)) return false;
+            $strokes = $cell['strokes'] ?? [];
+            if (!is_array($strokes) || count($strokes) > 200) return false;
+            foreach ($strokes as $stroke) {
+                if (!is_array($stroke) || !isset($stroke['points']) || !is_array($stroke['points']) || count($stroke['points']) < 1 || count($stroke['points']) > 1000) return false;
+                foreach ($stroke['points'] as $point) {
+                    if (!is_array($point) || count($point) !== 2 || !is_numeric($point[0]) || !is_numeric($point[1])) return false;
+                    $x = (float)$point[0]; $y = (float)$point[1];
+                    if (!is_finite($x) || !is_finite($y) || $x < 0 || $x > 1 || $y < 0 || $y > 1) return false;
+                    if (++$totalPoints > 25000) return false;
+                }
+            }
+        }
+        return true;
+    }
+    if ($type === 'multiple') {
+        if (!is_array($value) || (!$partial && !empty($question['required']) && count($value) < 1)) return false;
+        $values = array_map('strval', $value);
+        return count(array_unique($values)) === count($values) && !array_diff($values, $allowed);
+    }
     $number = filter_var($value, FILTER_VALIDATE_INT);
     return $number !== false && in_array((string)$number, $allowed, true);
 }
-
 function front_public_mark_if_complete(PDO $pdo, int $sessionId, int $studentId, int $connectionId): bool {
     $methods = $pdo->prepare('SELECT method_key,method_session_id FROM front_test_methods WHERE front_session_id=:id ORDER BY sort_order');
     $methods->execute(['id'=>$sessionId]);
@@ -392,7 +431,7 @@ try {
             $allowedKeys = array_fill_keys($questionIds,true);
             foreach ($answers as $questionId=>$value) {
                 $questionId = (string)$questionId;
-                if (!isset($allowedKeys[$questionId]) || !front_public_valid_method_answer($questionsById[$questionId],$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
+                if (!isset($allowedKeys[$questionId]) || !front_public_valid_method_answer($questionsById[$questionId],$value,$questionValues[$questionId]??[],true)) psyspace_json(['ok'=>false,'error'=>'invalid_progress'],400);
                 $clean[$questionId] = $value;
             }
         }
@@ -463,8 +502,9 @@ try {
             $value = $answers[$questionId] ?? null;
             if (!front_public_valid_method_answer($question,$value,$questionValues[$questionId]??[])) psyspace_json(['ok'=>false,'error'=>'invalid_answers'],400);
             $clean[$questionId] = $value;
-            // Цветовые предпочтения и ранжирование не являются числовой шкалой.
-            if (in_array((string)($question['type'] ?? 'single'), ['ranking','color'], true)) continue;
+            // Качественные и составные ответы не переводим в искусственные числовые баллы.
+            $questionType = (string)($question['type'] ?? 'single');
+            if (in_array($questionType, ['ranking','color','text','tree_positions','answer_sheet','multiple'], true)) continue;
             $scoreValue = (float)$value;
             foreach (($question['options'] ?? []) as $option) {
                 if (is_array($option) && (string)($option['value'] ?? '') === (string)$value && isset($option['score']) && is_numeric($option['score'])) {
@@ -488,7 +528,7 @@ try {
         $existing = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
         $existing->execute(['sid'=>$childId,'student'=>$studentId]);
         if ($existing->fetchColumn()) { $pdo->rollBack(); psyspace_json(['ok'=>false,'error'=>'already_submitted'],409); }
-        $numericQuestionCount = count(array_filter($definition['questions'],static fn($question)=>!in_array((string)($question['type'] ?? 'single'),['ranking','color'],true)));
+        $numericQuestionCount = count(array_filter($definition['questions'],static fn($question)=>!in_array((string)($question['type'] ?? 'single'),['ranking','color','text','tree_positions','answer_sheet','multiple'],true)));
         $score = $numericQuestionCount > 0 ? round($sum / $numericQuestionCount,3) : 0;
         $insert = $pdo->prepare('INSERT INTO method_test_responses(session_id,student_id,answers_json,score) VALUES(:sid,:student,:answers,:score)');
         $insert->execute(['sid'=>$childId,'student'=>$studentId,'answers'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'score'=>$score]);
