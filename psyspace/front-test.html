@@ -175,6 +175,7 @@ const sociometryQuestions=[
  ['birthday_negative','Кого бы ты не позвал на день рождения?']
 ];
 let methods=[];
+let frontClassName='';
 let students=[];
 let selectedStudentId=0;
 let methodIndex=0;
@@ -415,19 +416,44 @@ function renderFrontAnswerSheet(method,answers){
  const note=document.createElement('p');note.className='answer-sheet-submit-note';note.textContent='Рисунки сохраняются отдельно в каждой ячейке. После отправки бланка изменить ответы будет нельзя.';
  panel.append(heading,introText,grid,note);
 }
+function setCurrentMethodContext(method){
+ const definition=method?.definition||{},key=method?.method_key||'',questions=methodQuestions(method),privacy=document.querySelector('.privacy-note span:last-child');
+ const age=definition.age?definition.age+' · ':'';
+ if(key.startsWith('raven_spm_')){
+  intro.textContent='Класс '+frontClassName+' · '+(definition.description||'')+' · '+questions.length+' заданий';
+  if(privacy)privacy.textContent='Работай самостоятельно и не используй подсказки. Для каждого изображения выбери только один вариант ответа. Ответы сохраняются автоматически.';
+ }else if(key==='intellectual_lability'){
+  intro.textContent='Класс '+frontClassName+' · '+age+'электронный бланк ответов';
+  if(privacy)privacy.textContent='Заполняй бланк по указанию педагога-психолога. Каждый квадрат предназначен для отдельного задания. Ответы сохраняются автоматически.';
+ }else if(key==='mipt_khvan_zaitseva'){
+  intro.textContent='Класс '+frontClassName+' · '+age+'30 ситуаций. '+(definition.description||'');
+  if(privacy)privacy.textContent='Выбирай один ответ для каждой ситуации. Здесь нет правильных или неправильных вариантов. Отвечай самостоятельно и быстро; твои ответы конфиденциальны и доступны специалистам школы.';
+ }else if(key==='spielberger_andreeva_learning_motivation'){
+  intro.textContent='Класс '+frontClassName+' · '+age+'40 утверждений. '+(definition.description||'');
+  if(privacy)privacy.textContent='Для каждого утверждения выбери один вариант ответа в соответствии с инструкцией. Здесь нет правильных или неправильных ответов.';
+ }else if(key==='sociometry'){
+  intro.textContent='Класс '+frontClassName+' · Социометрия';
+  if(privacy)privacy.textContent='Отвечай самостоятельно. Можно выбрать до трёх одноклассников или вариант «Ни с кем» / «Никого».';
+ }else{
+  intro.textContent='Класс '+frontClassName+' · '+age+questions.length+' вопросов';
+  if(privacy)privacy.textContent='Отвечай самостоятельно. Здесь нет правильных или неправильных ответов. Твои ответы используются для анализа и обсуждения с психологом.';
+ }
+}
 function renderStep(){
  const progressWrap=document.querySelector('.progress-wrap');if(progressWrap)progressWrap.hidden=false;
  const method=currentMethod();
+ if(method)setCurrentMethodContext(method);
  if(!method){finishStudentForm();return;}
  const questions=methodQuestions(method),question=questions[currentStep];
  if(!question){submitCurrentMethod();return;}
  const globalTotal=totalQuestionCount(),globalDone=completedQuestionCount();
  const percent=Math.round(((globalDone+1)/Math.max(1,globalTotal))*100);
- stepLabel.textContent=method.title+' · вопрос '+(currentStep+1)+' из '+questions.length;
+ const isRaven=String(method.method_key||'').startsWith('raven_spm_'),itemWord=isRaven?'задание ':'вопрос ';
+ stepLabel.textContent=method.title+' · '+itemWord+(currentStep+1)+' из '+questions.length;
  stepPercent.textContent=percent+'%';progressFill.style.width=percent+'%';
  back.hidden=currentStep===0;next.textContent=currentStep===questions.length-1?(methodIndex===methods.length-1?'Завершить тестирование':'Перейти к следующей методике'):'Далее';
  panel.replaceChildren();
- const kicker=document.createElement('p');kicker.className='step-kicker';kicker.textContent='Методика '+(methodIndex+1)+' из '+methods.length+' · Вопрос '+(currentStep+1);
+ const kicker=document.createElement('p');kicker.className='step-kicker';kicker.textContent='Методика '+(methodIndex+1)+' из '+methods.length+' · '+(isRaven?'Задание ':'Вопрос ')+(currentStep+1);
  const title=document.createElement('h2');title.className='step-title';title.textContent=question.text;
  const hint=document.createElement('p');hint.className='step-hint';
  const grid=document.createElement('div');grid.className='choices';
@@ -615,6 +641,7 @@ async function start(){
   if(!response.ok||!meta.ok)throw Error('session_unavailable');
   methods=Array.isArray(meta.methods)?meta.methods:[];
   if(!methods.length)throw Error('method_unavailable');
+  frontClassName=String(meta.class_name||'');
   intro.textContent='Класс '+meta.class_name+' · '+meta.title+'. '+methods.length+' методик.';
   const saved=localStorage.getItem(storageKey())||'';
   const connected=await post({action:'connect',connection_token:saved});
