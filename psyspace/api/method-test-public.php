@@ -109,7 +109,7 @@ try{
   $def=psyspace_method_definition($pdo,(string)$s['method_key']);if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
   unset($def['polarity']);
   // Не передаём правильные ответы ученику: баллы вариантов используются только сервером.
-  if(str_starts_with((string)$s['method_key'],'raven_spm_')){
+  if(str_starts_with((string)$s['method_key'],'raven_spm_')||(string)$s['method_key']==='spielberger_state_anxiety'){
    foreach(($def['questions']??[]) as &$question){
     foreach(($question['options']??[]) as &$option){unset($option['score']);}
     unset($option);
