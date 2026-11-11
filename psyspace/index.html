@@ -10436,6 +10436,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
  const questions=Array.isArray(data.method?.questions)?data.method.questions:[];
  const total=Number(data.students_total)||roster.length;
  const answered=responses.length;
+ const isRaven=String(data.method?.key||'').startsWith('raven_spm_');
  const makeFolder=(icon,title,description,count,unit,handler)=>{
   const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
   card.setAttribute("aria-label","Открыть раздел: "+title);
@@ -10520,7 +10521,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
      const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
      const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
      const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
-     const note=document.createElement("small");note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
+     const note=document.createElement("small");if(isRaven){const correct=Math.round(Number(response.score||0)*questions.length);note.textContent=answeredCount+" из "+questions.length+" заданий с ответами · "+correct+" из "+questions.length+" верно · "+Math.round(Number(response.score||0)*100)+"%";}else note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
      copy.append(name,note);
      const countBadge=document.createElement("span");countBadge.className="sociometry-result-student-count";countBadge.textContent=answeredCount+"/"+questions.length;
      const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
