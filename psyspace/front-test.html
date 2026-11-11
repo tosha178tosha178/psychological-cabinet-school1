@@ -506,7 +506,7 @@ function renderStep(){
    const value=option.value,label=option.label;
    const labelEl=document.createElement('label');labelEl.className='choice'+(question.image?' raven-option':'');
    const input=document.createElement('input');input.type='radio';input.name=question.id;input.value=value;input.checked=String(saved[question.id])===value;
-   input.addEventListener('change',()=>{const wasReady=hasCurrentAnswer();saved[question.id]=Number(value);updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
+   input.addEventListener('change',()=>{const wasReady=hasCurrentAnswer();saved[question.id]=value;updateNavigation();if(!wasReady&&hasCurrentAnswer())scrollToNextButton();persistProgress().then(()=>setStatus('Ответ сохранён. Можно продолжить позже.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});
    const name=document.createElement('span');name.textContent=label;labelEl.append(input,name);grid.append(labelEl);
   });
   panel.append(kicker,title,hint,grid);
