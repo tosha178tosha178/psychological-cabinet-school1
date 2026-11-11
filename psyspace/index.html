@@ -10564,6 +10564,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
     if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
     const list=document.createElement("div");list.className="sociometry-result-individual-list";
     const statusOptions=[["","Не проверено"],["correct","Верно"],["wrong","Ошибка"],["review","Нужно уточнить"]];
+    const canGrade=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
     responses.forEach(response=>{
      const saved=response.answers?.q1?.processing?.grades||{};
      const timing=response.answers?.q1?.meta||{};
@@ -10591,13 +10592,15 @@ function renderExtraMethodResultsLanding(classId,item,data){
       const expected=document.createElement("span");expected.textContent=task.n===8?(timing.weekday_name==="среда"?"Среда ("+(timing.date||"дата не указана")+"): эталон ответа для среды нужно уточнить":"Не среда ("+(timing.weekday_name||"день не определён")+"): правильная буква «и»"):task.expected;
       const select=document.createElement("select");select.className="field answer-processing-select";
       statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
-      select.value=String(saved[String(task.n)]||"");selects[String(task.n)]=select;
+      select.value=String(saved[String(task.n)]||"");select.disabled=!canGrade;selects[String(task.n)]=select;
       select.addEventListener("change",updateSummary);
       row.append(taskTitle,expected,select);controls.append(row);
      });
      const actions=document.createElement("div");actions.className="answer-processing-actions";
      const save=document.createElement("button");save.type="button";save.className="primary-btn";save.textContent="Сохранить обработку";
      const result=document.createElement("span");result.className="data-status";
+     save.hidden=!canGrade;
+     if(!canGrade)result.textContent="Доступ только для просмотра. Проверку ответов выполняет пользователь с правом управления диагностикой.";
      save.addEventListener("click",async()=>{
       save.disabled=true;result.textContent="Сохраняем…";
       try{
