@@ -10537,7 +10537,7 @@ function renderExtraMethodResultsLanding(classId,item,data){
     });content.append(list);
    });
   }));
-  grid.append(makeFolder("🧮","Обработка ответов","Проверка 20 заданий и подсчёт правильных ответов и ошибок",responses.length,"учеников",()=>{
+  grid.append(makeFolder("🧮","Обработка ответов","Проверка 20 заданий и подсчёт правильных ответов и ошибок",roster.length||responses.length,"учеников",()=>{
    openSection("Обработка ответов","Отметьте результат каждого задания. Система автоматически подсчитает правильные ответы, ошибки и задания, требующие проверки. Рисунки не оцениваются автоматически: решение по каждому ответу подтверждает психолог.",content=>{
     const tasks=[
      {n:1,cell:1,expected:"Буквы «Ся»"},
@@ -10612,6 +10612,13 @@ function renderExtraMethodResultsLanding(classId,item,data){
       finally{save.disabled=false;}
      });
      actions.append(save,result);controls.append(actions);card.append(controls);list.append(card);updateSummary();
+    });
+    const submittedIds=new Set(responses.map(response=>Number(response.student_id)));
+    roster.filter(student=>!submittedIds.has(Number(student.id))).forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const state=document.createElement("span");state.className="sociometry-result-response-state is-waiting";state.textContent="—/20 · Бланк не отправлен";
+     row.append(name,state);list.append(row);
     });
     content.append(list);
    });
