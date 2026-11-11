@@ -414,8 +414,8 @@ try {
         $connection = front_public_connection($pdo,$sessionId,$rawConnection);
         if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
         $studentId = (int)$connection['student_id'];
-        $child = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id=:front_id AND method_key=:method_key LIMIT 1');
-        $child->execute(['front_id'=>$sessionId,'method_key'=>$methodKey]);
+        $child = $pdo->prepare("SELECT fm.method_session_id FROM front_test_methods fm INNER JOIN method_test_sessions ms ON ms.id=fm.method_session_id AND ms.method_key=fm.method_key AND ms.class_id=:class_id AND ms.status='open' WHERE fm.front_session_id=:front_id AND fm.method_key=:method_key LIMIT 1");
+        $child->execute(['class_id'=>(int)$session['class_id'],'front_id'=>$sessionId,'method_key'=>$methodKey]);
         $childId = (int)$child->fetchColumn();
         if (!$childId) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
         $done = $pdo->prepare('SELECT id FROM method_test_responses WHERE session_id=:sid AND student_id=:student LIMIT 1');
@@ -443,8 +443,8 @@ try {
         $connection = front_public_connection($pdo,$sessionId,$rawConnection,true);
         if (!$connection || empty($connection['student_id'])) psyspace_json(['ok'=>false,'error'=>'pin_required'],403);
         $studentId = (int)$connection['student_id'];
-        $child = $pdo->prepare('SELECT method_session_id FROM front_test_methods WHERE front_session_id=:front_id AND method_key=:method_key LIMIT 1');
-        $child->execute(['front_id'=>$sessionId,'method_key'=>$methodKey]);
+        $child = $pdo->prepare("SELECT fm.method_session_id FROM front_test_methods fm INNER JOIN method_test_sessions ms ON ms.id=fm.method_session_id AND ms.method_key=fm.method_key AND ms.class_id=:class_id AND ms.status='open' WHERE fm.front_session_id=:front_id AND fm.method_key=:method_key LIMIT 1");
+        $child->execute(['class_id'=>(int)$session['class_id'],'front_id'=>$sessionId,'method_key'=>$methodKey]);
         $childId = (int)$child->fetchColumn();
         if (!$childId) psyspace_json(['ok'=>false,'error'=>'method_unavailable'],409);
         $started = $pdo->prepare('SELECT UNIX_TIMESTAMP(started_at) FROM method_test_progress WHERE session_id=:sid AND student_id=:student LIMIT 1');
