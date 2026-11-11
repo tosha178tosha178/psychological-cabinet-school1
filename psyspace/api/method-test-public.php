@@ -90,6 +90,16 @@ function method_public_validate_answers(array $definition, array $answers, bool 
    }
    $clean[$id]=['cells'=>$cells];continue;
   }
+  if($type==='tree_positions'){
+   if(!is_array($value))throw new InvalidArgumentException('invalid_answers');
+   $current=trim((string)($value['current']??''));$desired=trim((string)($value['desired']??''));
+   foreach(['current'=>$current,'desired'=>$desired] as $position){
+    if($position!==''&&(!preg_match('/^(?:[1-9]|1[0-9]|2[01])$/',$position)))throw new InvalidArgumentException('invalid_answers');
+   }
+   if(!$partial&&($current===''||$desired===''||$current===$desired))throw new InvalidArgumentException('invalid_answers');
+   if($current!==''&&$desired!==''&&$current===$desired)throw new InvalidArgumentException('invalid_answers');
+   $clean[$id]=['current'=>$current,'desired'=>$desired];continue;
+  }
   if($type==='text'){if(!is_string($value))throw new InvalidArgumentException('invalid_answers');$value=trim($value);$max=min(5000,max(1,(int)($q['max_length']??1000)));if(mb_strlen($value,'UTF-8')>$max)throw new InvalidArgumentException('invalid_answers');$clean[$id]=$value;continue;}
   $options=$q['options']??($definition['scale']??[]);$map=[];
   foreach($options as $key=>$option){if(is_array($option))$map[(string)($option['value']??$key)]=$option;else $map[(string)$key]=['value'=>(string)$key,'label'=>(string)$option,'score'=>(float)$key];}
