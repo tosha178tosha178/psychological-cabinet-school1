@@ -7386,13 +7386,13 @@ byId("backFromDiagnosticsAggregate").addEventListener("click",()=>{byId("diagnos
 byId("refreshDiagnosticsAggregate").addEventListener("click",()=>loadDiagnosticsAggregate(psyspaceDiagnosticsAggregateStatus,psyspaceDiagnosticsAggregateAllClasses));
 byId("showAllDiagnosticsTests").addEventListener("click",()=>{
  if(!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return;
- byId("diagnosticsClassFolders").hidden=true;byId("sociometryStatus").hidden=true;byId("diagnosticsClassFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;byId("diagnosticsAggregateFolder").hidden=true;
+ byId("diagnosticsClassFolders").hidden=true;byId("sociometryStatus").hidden=true;byId("diagnosticsClassFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;byId("diagnosticsAggregateFolder").hidden=true;\n const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=true;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
  savePsyspaceRoute({page:"diagnostics",view:"all-diagnostics",classId:null});
  const classes=psyspaceClasses.filter(x=>Number(x.id)>0),files=["front-test-admin.php","sociometry-admin.php","method-test-admin.php"];
  Promise.allSettled(classes.flatMap(c=>files.map(file=>apiRequest("api/"+file+"?class_id="+encodeURIComponent(c.id))))).then(results=>{const rows=results.flatMap(r=>r.status==="fulfilled"?(r.value.sessions||[]):[]),a=rows.filter(x=>x.status==="open").length,c=rows.length-a,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Все тестирования"}]);scrollToPageTop();
 });
-byId("backFromAllDiagnosticsTests").addEventListener("click",()=>{byId("diagnosticsAllTestsHome").hidden=true;byId("diagnosticsClassFolders").hidden=false;byId("sociometryStatus").hidden=false;savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});scrollToPageTop();});
+byId("backFromAllDiagnosticsTests").addEventListener("click",()=>{byId("diagnosticsAllTestsHome").hidden=true;byId("diagnosticsClassFolders").hidden=false;byId("sociometryStatus").hidden=false;const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=false;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=false;savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});scrollToPageTop();});
 byId("openAllDiagnosticsActive").addEventListener("click",()=>openDiagnosticsAggregate("active",true));
 byId("openAllDiagnosticsCompleted").addEventListener("click",()=>openDiagnosticsAggregate("completed",true));
 function setDiagnosticsMethodFolderView(opened) {
