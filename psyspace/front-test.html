@@ -88,6 +88,7 @@ body.answer-sheet-modal-open{overflow:hidden}
 .answer-sheet-draw-canvas-wrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;border:1px solid #dce8df;border-radius:12px;background:#fff}
 .answer-sheet-draw-canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:none;cursor:crosshair;background:#fff}
 @media(max-width:560px){body{padding:8px 5px}.card{padding:14px 10px;border-radius:15px;margin:5px auto}.answer-sheet-grid{gap:5px}.answer-sheet-cell{min-height:84px;padding:5px;border-radius:8px;gap:5px}.answer-sheet-cell-number{font-size:10px}.answer-sheet-cell-preview{height:56px}.answer-sheet-draw-modal{padding:5px}.answer-sheet-draw-panel{width:100%;height:98dvh;min-height:320px;padding:10px;border-radius:12px;gap:9px}.answer-sheet-draw-toolbar{gap:6px}.answer-sheet-tool{min-height:40px;padding:8px 10px;font-size:12px}.answer-sheet-draw-canvas{min-height:180px}}
+.raven-question-image{grid-column:1/-1;display:block;width:100%;max-width:620px;height:auto;margin:2px auto 14px;border:1px solid #e2e8e3;border-radius:12px;background:#fff;object-fit:contain}.raven-option{justify-content:center;min-height:52px;font-size:16px;font-weight:750}.raven-timer[hidden]{display:none!important}.raven-timer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:13px 16px;border:1px solid #dce9df;border-radius:14px;background:#f7fbf7;color:#52675a;font-size:13px;font-weight:700}.raven-timer strong{font-size:24px;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#236b45}.raven-timer.warning{border-color:#f0d28a;background:#fff9e9}.raven-timer.warning strong{color:#a96b12}.raven-timer.critical{border-color:#efb6b0;background:#fff1ef}.raven-timer.critical strong{color:#b33f35}
 </style>
 </head>
 <body>
@@ -115,6 +116,7 @@ body.answer-sheet-modal-open{overflow:hidden}
     <button id="showPin" class="btn-back identity-switch" type="button">Первый вход — у меня ещё нет секретного слова</button>
   </div>
   <div id="formArea" hidden>
+    <div class="raven-timer" id="ravenTimer" hidden><span>Осталось времени</span><strong id="ravenTimerValue">04:00</strong></div>
     <div class="progress-wrap" aria-label="Прогресс заполнения">
       <div class="progress-meta"><span id="stepLabel">Вопрос 1 из 4</span><strong id="stepPercent">25%</strong></div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
@@ -170,6 +172,7 @@ let heartbeatTimer=null;
 let identitySetup=false;
 let completedMethods=new Set();
 let progressSaveQueue=Promise.resolve();
+let ravenDeadline=0,ravenTimerInterval=null,ravenTimeoutSubmitting=false;
 const answersByMethod={};
 function setStatus(message,type=''){status.textContent=message;status.className='status'+(type?' '+type:'');}
 const pageScrollToggle=document.getElementById('pageScrollToggle');
@@ -227,6 +230,46 @@ function isValidMethodAnswer(method,question,value){
  if(type==='answer_sheet')return !!value&&Array.isArray(value.cells)&&value.cells.length===25&&value.cells.every(cell=>cell&&Array.isArray(cell.strokes));
  return (typeof value==='string'||Number.isInteger(value))&&options.some(option=>option.value===String(value));
 }
+function updateRavenTimer(){
+ const timer=document.getElementById('ravenTimer');if(!ravenDeadline||timer.hidden)return;
+ const remaining=Math.max(0,Math.ceil((ravenDeadline-Date.now())/1000));
+ const minutes=String(Math.floor(remaining/60)).padStart(2,'0'),seconds=String(remaining%60).padStart(2,'0');
+ document.getElementById('ravenTimerValue').textContent=minutes+':'+seconds;
+ timer.classList.toggle('warning',remaining<=60&&remaining>20);timer.classList.toggle('critical',remaining<=20);
+ if(remaining===0){clearInterval(ravenTimerInterval);ravenTimerInterval=null;submitRavenTimeout();}
+}
+async function prepareCurrentMethod(){
+ if(ravenTimerInterval){clearInterval(ravenTimerInterval);ravenTimerInterval=null;}
+ ravenDeadline=0;document.getElementById('ravenTimer').hidden=true;
+ const method=currentMethod();if(!method)return;
+ if(method.method_key==='intellectual_lability'){
+  const data=await post({action:'start_answer_sheet',connection_token:connectionToken,method_key:method.method_key});
+  const question=methodQuestions(method)[0],saved=currentAnswers(method),existing=saved[question.id]&&typeof saved[question.id]==='object'?saved[question.id]:{cells:Array.from({length:25},()=>({strokes:[]}))};
+  if(!existing.meta)existing.meta=data.timing;saved[question.id]=existing;
+ }else if(String(method.method_key).startsWith('raven_spm_')){
+  const data=await post({action:'start_raven_timer',connection_token:connectionToken,method_key:method.method_key});
+  ravenDeadline=Number(data.deadline)*1000;document.getElementById('ravenTimer').hidden=false;updateRavenTimer();ravenTimerInterval=setInterval(updateRavenTimer,250);
+ }
+}
+async function submitRavenTimeout(){
+ if(ravenTimeoutSubmitting||submitting)return;
+ const method=currentMethod();if(!method||!String(method.method_key).startsWith('raven_spm_'))return;
+ ravenTimeoutSubmitting=true;submitting=true;next.disabled=true;back.disabled=true;next.textContent='Время вышло…';
+ try{
+  try{await progressSaveQueue;}catch(_){}
+  const data=await post({action:'submit_timeout',connection_token:connectionToken,method_key:method.method_key,answers:currentAnswers(method)});
+  if(ravenTimerInterval)clearInterval(ravenTimerInterval);ravenTimerInterval=null;
+  completedMethods=new Set(data.completed_methods||Array.from(completedMethods).concat(method.method_key));
+  if(data.completed||completedMethods.size>=methods.length){finishStudentForm();return;}
+  methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
+  if(methodIndex<0){finishStudentForm();return;}
+  await prepareCurrentMethod();renderStep();scrollToCurrentStep();setStatus('Время серии Равена истекло. Сохранены ответы, которые ты успел дать.','success');
+ }catch(error){
+  if(error.message==='timer_not_expired'){ravenDeadline=Date.now()+Math.max(1,Number(error.remaining)||1)*1000;}
+  setStatus('Не удалось автоматически сохранить ответы по истечении времени. Не закрывай страницу и обратись к психологу.','error');
+  if(ravenDeadline&&ravenDeadline<=Date.now())setTimeout(()=>{ravenTimeoutSubmitting=false;submitting=false;submitRavenTimeout();},2000);
+ }finally{ravenTimeoutSubmitting=false;submitting=false;updateNavigation();}
+}
 function currentMethod(){return methods[methodIndex]||null;}
 function currentAnswers(method){if(!answersByMethod[method.method_key])answersByMethod[method.method_key]={};return answersByMethod[method.method_key];}
 function restoreProgress(progress){Object.keys(answersByMethod).forEach(key=>delete answersByMethod[key]);if(!progress||typeof progress!=='object')return;Object.entries(progress).forEach(([key,item])=>{if(item&&item.answers&&typeof item.answers==='object')answersByMethod[key]=item.answers;});}
@@ -253,7 +296,7 @@ function enterTest(data){
  pinArea.hidden=true;identityArea.hidden=true;area.hidden=false;
  methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
  if(methodIndex<0){finishStudentForm();return;}
- restorePosition(data.progress||{});renderStep();
+ restorePosition(data.progress||{});await prepareCurrentMethod();renderStep();
  intro.textContent='Доступ подтверждён. Твой прогресс восстановлен, можно продолжать.';
  setStatus('Начни с первой доступной методики. Отвечай самостоятельно.','success');scrollToCurrentStep();
 }
@@ -382,7 +425,7 @@ function renderStep(){
  if(method.method_key==='sociometry'){
   hint.textContent='Выбери от одного до трёх человек. Себя в списке нет.';
   students.filter(student=>Number(student.id)!==selectedStudentId).forEach(student=>{
-   const labelEl=document.createElement('label');labelEl.className='choice';
+   const labelEl=document.createElement('label');labelEl.className='choice'+(question.image?' raven-option':'');
    const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=String(student.id);
    input.checked=Array.isArray(saved[question.id])&&saved[question.id].includes(Number(student.id));
    input.addEventListener('change',()=>{
@@ -415,6 +458,7 @@ function renderStep(){
   const input=document.createElement('textarea');input.className='field';input.style.cssText='width:100%;min-height:130px;letter-spacing:normal;text-align:left;font-size:16px;resize:vertical';input.maxLength=Number(question.max_length)||1000;input.placeholder='Введите ответ…';input.value=saved[question.id]||'';input.addEventListener('input',()=>{saved[question.id]=input.value;updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});panel.append(kicker,title,hint,input);
  }else if(question.type==='multiple'){
   hint.textContent='Можно выбрать несколько вариантов ответа.';
+  if(question.image){const image=document.createElement('img');image.className='raven-question-image';image.src=question.image;image.alt='Изображение задания '+(currentStep+1);image.loading='eager';image.decoding='async';image.draggable=false;grid.append(image);}
   methodQuestionOptions(method,question).forEach(option=>{const labelEl=document.createElement('label');labelEl.className='choice';const input=document.createElement('input');input.type='checkbox';input.name=question.id;input.value=option.value;input.checked=Array.isArray(saved[question.id])&&saved[question.id].map(String).includes(option.value);input.addEventListener('change',()=>{const selected=new Set(Array.isArray(saved[question.id])?saved[question.id].map(String):[]);if(input.checked)selected.add(option.value);else selected.delete(option.value);saved[question.id]=Array.from(selected);updateNavigation();persistProgress().then(()=>setStatus('Ответ сохранён.','success')).catch(()=>setStatus('Не удалось сохранить ответ. Проверь соединение.','error'));});const name=document.createElement('span');name.textContent=option.label;labelEl.append(input,name);grid.append(labelEl);});panel.append(kicker,title,hint,grid);
  }else if(method.method_key==='luscher'&&question.type==='ranking'){
   hint.textContent='Расположи все восемь цветов от самого приятного к самому неприятному. Меняй порядок стрелками и обязательно подтверди его.';
@@ -482,7 +526,7 @@ async function submitCurrentMethod(){
   if(data.completed||completedMethods.size>=methods.length){finishStudentForm();return;}
   methodIndex=nextIndex>=0?nextIndex:methods.findIndex(item=>!completedMethods.has(item.method_key));
   if(methodIndex<0){finishStudentForm();return;}
-  currentStep=0;renderStep();scrollToCurrentStep();
+  currentStep=0;await prepareCurrentMethod();renderStep();scrollToCurrentStep();
   setStatus('Методика «'+method.title+'» сохранена. Продолжаем следующую.','success');
  }catch(error){
   const messages={already_submitted:'Ответы по этой методике уже сохранены. Обнови страницу или обратись к психологу.',pin_required:'Сначала введи свой PIN-код.',connection_expired:'Сеанс подключения завершился. Отсканируй QR-код ещё раз и войди по фамилии и секретному слову.',session_unavailable:'Тестирование закрыто.',method_unavailable:'Эта методика больше недоступна в составе комплекса.'};
@@ -551,7 +595,7 @@ async function start(){
    completedMethods=new Set(connected.completed_methods||[]);restoreProgress(connected.progress||{});
    pinArea.hidden=true;area.hidden=false;methodIndex=methods.findIndex(item=>!completedMethods.has(item.method_key));currentStep=0;
    if(methodIndex<0){finishStudentForm();return;}
-   restorePosition(connected.progress||{});renderStep();setStatus('Прогресс восстановлен. Продолжай с сохранённого вопроса.','success');return;
+   restorePosition(connected.progress||{});await prepareCurrentMethod();renderStep();setStatus('Прогресс восстановлен. Продолжай с сохранённого вопроса.','success');return;
   }
   const preferIdentity=localStorage.getItem(storageKey()+'_identity')==='1'||connected.connections_open===false;
   if(preferIdentity){showIdentityForm();setStatus('Введи фамилию и секретное слово для продолжения тестирования.');}
