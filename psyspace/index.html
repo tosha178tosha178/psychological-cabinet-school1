@@ -4566,6 +4566,7 @@
  </section>
 </div>
 <script src="intellectual-lability-processor.js?v=20261111-2"></script>
+<script src="psyspace-extensions.js?v=20261112-1"></script>
 <script>
   // Дополнительная защита от масштабирования жестами в iOS Safari.
   document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
@@ -5882,6 +5883,15 @@
       await restorePsyspaceRoute();
       renderExtraMethodCategories();
       document.body.classList.remove("auth-pending");
+      window.PsySpaceExtensions?.start({
+        byId,
+        apiRequest,
+        hasPermission,
+        showPage,
+        getCurrentUser: () => psyspaceCurrentUser,
+        getAccess: () => psyspaceAccess,
+        loadCalendar: loadPsyspaceCalendar
+      });
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
       if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
     } catch (error) {
