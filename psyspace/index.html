@@ -3853,6 +3853,7 @@
     .psy-calendar-class-picker label{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #e4ece6;border-radius:8px;background:#fbfdfb;font-size:11px;font-weight:600}
     .psy-calendar-class-picker input{width:auto;accent-color:#397b51}
     .psy-calendar-class-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+    .psy-calendar-visibility-hint{grid-column:1/-1;margin:-3px 0 0;color:#65796b;font-size:10px;line-height:1.5}
     .psy-calendar-editor input,.psy-calendar-editor textarea,.psy-calendar-editor select{width:100%;border:1px solid var(--line);border-radius:9px;background:#fff;padding:10px 11px;color:var(--ink);font:inherit;font-size:12px}.psy-calendar-editor textarea{min-height:75px;resize:vertical}.psy-calendar-editor .wide{grid-column:1/-1}
     .psy-calendar-editor-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:13px}.psy-calendar-footnote{margin:12px 0 0;color:var(--muted);font-size:10px}
     .consultation-booking-calendar{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fbfdfb}.consultation-booking-calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.consultation-booking-calendar-head strong{font-size:12px;text-transform:capitalize}.consultation-booking-calendar-head button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 9px}
@@ -11970,12 +11971,22 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       classPicker.append(consultationElement("p","psy-calendar-class-hint","Список активных классов не загружен. Обновите календарь и попробуйте снова."));
     }
     const classField=field("Классные руководители каких классов получат доступ",classPicker,true);
-    const updateClassField=()=>{classField.style.display=visibility.value==="classes"?"grid":"none";};
+    const visibilityHint=consultationElement("p","psy-calendar-visibility-hint");
+    const updateClassField=()=>{
+      classField.style.display=visibility.value==="classes"?"grid":"none";
+      visibilityHint.textContent=visibility.value==="shared"
+        ?"Запись видна всем пользователям календаря."
+        :visibility.value==="psychologists"
+          ?"Запись видна всем психологам и администратору."
+          :visibility.value==="classes"
+            ?"Все психологи и администратор видят запись. Классные руководители — только если им назначен один из выбранных классов."
+            :"Личная запись видна только её автору.";
+    };
     updateClassField();
     visibility.addEventListener("change",updateClassField);
     const details=document.createElement("textarea");details.maxLength=4000;details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
     const allDay=document.createElement("input");allDay.type="checkbox";allDay.checked=!!Number(event?.all_day||0);
-    form.append(id,field("Название записи",title,true),field("Дата",date),field("Начало",start),field("Окончание (необязательно)",end),field("Видимость",visibility),classField,field("Описание",details,true));
+    form.append(id,field("Название записи",title,true),field("Дата",date),field("Начало",start),field("Окончание (необязательно)",end),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true));
     const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";allDayLabel.append(allDay,document.createTextNode("На весь день"));form.append(allDayLabel);
     const heading=consultationElement("h4","",event?"Редактировать запись":"Новая запись в календаре"),actions=consultationElement("div","psy-calendar-editor-actions");
     const save=consultationButton(event?"Сохранить изменения":"Добавить запись",async()=>{
