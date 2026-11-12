@@ -62,6 +62,13 @@ try {
         KEY idx_calendar_event_classes_class (class_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+    // Старые установки могли создать visibility как ENUM('private','shared').
+    // Расширяем именно тип поля, чтобы новые режимы сохранялись без ручной миграции.
+    $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
+    if ($visibilityColumn && stripos((string)($visibilityColumn['Type'] ?? ''), 'enum(') === 0) {
+        $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
+    }
+
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $month = (string)($_GET['month'] ?? date('Y-m'));
@@ -270,6 +277,7 @@ try {
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
         if (!$existing || !calendar_event_access($pdo, $user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        if (!$isStaff && (string)$existing['visibility'] !== 'private') psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         if ($visibility !== 'private' && !$isStaff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         $stmt = $pdo->prepare(
             'UPDATE calendar_events SET visibility = :visibility, title = :title, details = :details,
@@ -295,6 +303,9 @@ try {
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
         if (!$existing || !calendar_event_access($pdo, $user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        if (!in_array($role, ['admin', 'psychologist'], true) && (string)$existing['visibility'] !== 'private') {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
         $pdo->prepare('DELETE FROM calendar_event_classes WHERE event_id = :event_id')->execute(['event_id' => (int)$id]);
         $stmt = $pdo->prepare('DELETE FROM calendar_events WHERE id = :id');
         $stmt->execute(['id' => (int)$id]);
