@@ -6,6 +6,13 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+
+    // После чтения пользователя больше не держим блокировку PHP-сессии:
+    // расчёт разрешений и списков классов выполняется без блокировки других API.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     if (psyspace_is_admin($user)) {
         $permissions = psyspace_permission_codes();
         $stmt = $pdo->query('SELECT id FROM classes WHERE is_active = 1');
