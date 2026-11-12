@@ -55,7 +55,7 @@ function consultation_release_day_lock(PDO $pdo, ?string $lockName): void {
 }
 function consultation_day_count(PDO $pdo, string $datetime, ?int $excludeId = null): int {
     $sql = "SELECT COUNT(*) FROM consultations
-            WHERE status IN ('pending','scheduled','completed')
+            WHERE status IN ('pending','scheduled')
               AND DATE(COALESCE(consultation_date, desired_datetime)) = :day";
     $params = ['day' => substr($datetime, 0, 10)];
     if ($excludeId !== null) {
