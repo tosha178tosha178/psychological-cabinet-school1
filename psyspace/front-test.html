@@ -598,12 +598,14 @@ function hasCurrentAnswer(){
 function persistAnswerStatus(questionId,successText='Ответ сохранён.'){
  const savedMethod=currentMethod(),savedMethodIndex=methodIndex;
  persistProgress().then(()=>{
-  const current=methodQuestions(currentMethod())[currentStep];
-  if(currentMethod()!==savedMethod||methodIndex!==savedMethodIndex||current?.id!==questionId)return;
+  if(currentMethod()!==savedMethod||methodIndex!==savedMethodIndex)return;
+  const current=methodQuestions(savedMethod)[currentStep];
+  if(current?.id!==questionId)return;
   if(hasCurrentAnswer())setStatus(successText,'success');else setStatus('');
  }).catch(()=>{
-  const current=methodQuestions(currentMethod())[currentStep];
-  if(currentMethod()===savedMethod&&methodIndex===savedMethodIndex&&current?.id===questionId)setStatus('Не удалось сохранить ответ. Проверь соединение.','error');
+  if(currentMethod()!==savedMethod||methodIndex!==savedMethodIndex)return;
+  const current=methodQuestions(savedMethod)[currentStep];
+  if(current?.id===questionId)setStatus('Не удалось сохранить ответ. Проверь соединение.','error');
  });
 }
 function updateNavigation(){next.disabled=!hasCurrentAnswer()||submitting;back.disabled=submitting;}
