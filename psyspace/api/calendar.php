@@ -99,12 +99,12 @@ try {
 
         // Daily limit is shared by all psychologists; only aggregate counts are exposed.
         $countStmt = $pdo->prepare(
-            "SELECT DATE(COALESCE(desired_datetime, consultation_date)) AS day_key, COUNT(*) AS total
+            "SELECT DATE(COALESCE(consultation_date, desired_datetime)) AS day_key, COUNT(*) AS total
              FROM consultations
-             WHERE status IN ('pending','scheduled')
-               AND COALESCE(desired_datetime, consultation_date) >= :start_at
-               AND COALESCE(desired_datetime, consultation_date) < :end_at
-             GROUP BY DATE(COALESCE(desired_datetime, consultation_date))"
+             WHERE status IN ('pending','scheduled','completed')
+               AND COALESCE(consultation_date, desired_datetime) >= :start_at
+               AND COALESCE(consultation_date, desired_datetime) < :end_at
+             GROUP BY DATE(COALESCE(consultation_date, desired_datetime))"
         );
         $countStmt->execute(['start_at' => $start, 'end_at' => $to]);
         $availability = [];
