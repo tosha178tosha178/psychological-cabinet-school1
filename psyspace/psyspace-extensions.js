@@ -218,7 +218,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".topbar.ps-search-open #globalSearchBox.ps-search-overlay{display:flex!important;position:absolute!important;left:0!important;right:auto!important;top:50%!important;transform:translateY(-50%);width:min(380px,calc(100vw - 100px))!important;max-width:calc(100vw - 100px)!important;z-index:10060!important;margin:0!important;padding:7px!important;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 10px 34px rgba(24,54,37,.2)}",
       ".topbar.ps-search-open #globalSearchBox.ps-search-overlay input{width:100%!important;min-width:0!important}",
       ".ps-notice-root{margin:0 8px!important}",
-      "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:min(330px,calc(100vw - 88px))!important;max-width:calc(100vw - 88px)!important;left:0!important}.ps-notice-root{margin:0 6px!important}}"
+      "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:min(330px,calc(100vw - 88px))!important;max-width:calc(100vw - 88px)!important;left:0!important}.ps-notice-root{margin:0 6px!important}}",
       ".ps-notice-search-shrink{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:100%!important}",
       ".ps-notice-search-shrink input,.ps-notice-search-shrink input[type=search]{min-width:0!important;width:100%!important;max-width:100%!important}",
       ".ps-notice-search-parent{min-width:0!important}",
@@ -299,7 +299,32 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     var topbar = box && box.closest(".topbar");
     var actions = box && box.parentElement;
     if (!box || !actions) return;
+
     box.classList.add("ps-search-overlay");
+
+    // Кнопка «Психология» изначально находится вне .top-actions.
+    // Перемещаем сам DOM-элемент (сохраняя его обработчики) в общий ряд,
+    // чтобы поиск, уведомления, главная и аватарка были соседями.
+    var homeIcon = document.querySelector(".topbar-home");
+    var profileWrap = document.getElementById("profileMenuWrap");
+    if (homeIcon && homeIcon.parentElement !== actions) {
+      actions.insertBefore(homeIcon, profileWrap || null);
+    }
+
+    // Принудительно скрываем исходную поисковую форму даже при наличии
+    // inline-стилей display, которые CSS-правило не могло перекрыть.
+    box.style.setProperty("display", "none", "important");
+
+    function setSearchOpen(open) {
+      if (!topbar) return;
+      topbar.classList.toggle("ps-search-open", open);
+      box.style.setProperty("display", open ? "flex" : "none", "important");
+      if (searchToggle) {
+        searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        searchToggle.setAttribute("aria-label", open ? "Поиск открыт" : "Открыть поиск");
+      }
+    }
+
     if (!searchToggle) {
       searchToggle = document.createElement("button");
       searchToggle.type = "button";
@@ -311,11 +336,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       searchToggle.addEventListener("click", function (event) {
         event.preventDefault();
         event.stopPropagation();
-        if (!topbar) return;
-        var opening = !topbar.classList.contains("ps-search-open");
-        topbar.classList.toggle("ps-search-open", opening);
-        searchToggle.setAttribute("aria-expanded", opening ? "true" : "false");
-        searchToggle.setAttribute("aria-label", opening ? "Поиск открыт" : "Открыть поиск");
+        var opening = !topbar || !topbar.classList.contains("ps-search-open");
+        setSearchOpen(opening);
         if (opening) {
           window.setTimeout(function () {
             var input = document.getElementById("globalSearchInput") || box.querySelector("input");
@@ -324,25 +346,25 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         }
       });
     }
-    if (searchToggle.parentElement !== actions) actions.insertBefore(searchToggle, box);
+
+    if (searchToggle.parentElement !== actions) {
+      actions.insertBefore(searchToggle, box);
+    }
+
     if (topbar && !topbar.dataset.psSearchOutsideBound) {
       topbar.dataset.psSearchOutsideBound = "1";
       document.addEventListener("click", function (event) {
         if (!topbar.classList.contains("ps-search-open")) return;
         if (box.contains(event.target) || searchToggle.contains(event.target)) return;
-        topbar.classList.remove("ps-search-open");
-        searchToggle.setAttribute("aria-expanded", "false");
-        searchToggle.setAttribute("aria-label", "Открыть поиск");
+        setSearchOpen(false);
       });
       document.addEventListener("keydown", function (event) {
-        if (event.key !== "Escape" || !topbar.classList.contains("ps-search-open")) return;
-        topbar.classList.remove("ps-search-open");
-        searchToggle.setAttribute("aria-expanded", "false");
-        searchToggle.setAttribute("aria-label", "Открыть поиск");
+        if (event.key === "Escape" && topbar.classList.contains("ps-search-open")) {
+          setSearchOpen(false);
+        }
       });
     }
   }
-
   function makeSearchShrinkable(anchor, search) {
     if (!anchor) return;
     anchor.classList.add("ps-notice-search-shrink");
@@ -404,11 +426,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       : null;
     var host = findHeaderHost();
     var homeIcon = document.querySelector(".topbar-home");
-    // Иконка уведомлений — отдельный сосед кнопки «Психология»,
-    // а не элемент между поиском и аватаром внутри .top-actions.
-    var destination = homeIcon && homeIcon.parentElement
-      ? homeIcon.parentElement
-      : (anchor && anchor.parentElement ? anchor.parentElement : host);
+    var actions = document.getElementById("globalSearchBox")
+      ? document.getElementById("globalSearchBox").parentElement
+      : null;
+    var destination = actions || (homeIcon && homeIcon.parentElement)
+      || (anchor && anchor.parentElement) || host;
 
     if (!destination) {
       if (!root) {
@@ -509,16 +531,16 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     root.style.display = "inline-flex";
     root.style.visibility = "visible";
 
-    if (homeIcon && homeIcon.parentElement === destination) {
-      // Сохраняем flex-позицию кнопки «Психология», вставляя уведомления непосредственно перед ней.
-      root.style.order = window.getComputedStyle(homeIcon).order;
-      // Визуальный порядок: поиск → уведомления → «Психология» → аватар.
+    var searchBox = document.getElementById("globalSearchBox");
+    if (searchBox && searchBox.parentElement === destination) {
+      // Ряд: лупа → уведомления → скрываемая форма поиска → дата (если есть)
+      // → «Психология» → аватар. Форма поиска при открытии располагается поверх ряда.
+      if (root.parentElement !== destination || searchToggle.nextElementSibling !== root) {
+        destination.insertBefore(root, searchBox);
+      }
+    } else if (homeIcon && homeIcon.parentElement === destination) {
       if (root.parentElement !== destination || root.nextElementSibling !== homeIcon) {
         destination.insertBefore(root, homeIcon);
-      }
-    } else if (anchor && anchor.parentElement === destination) {
-      if (root.parentElement !== destination || anchor.nextElementSibling !== root) {
-        destination.insertBefore(root, anchor.nextSibling);
       }
     } else if (root.parentElement !== destination) {
       destination.insertBefore(root, destination.firstChild);
