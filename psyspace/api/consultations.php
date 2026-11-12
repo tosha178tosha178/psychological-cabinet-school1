@@ -94,7 +94,8 @@ try {
         $providers = $providersStmt->fetchAll();
 
         if ($staff) {
-            $staffFilter = $staff && ($user['role'] ?? '') === 'psychologist' ? ' AND c.provider_id = :provider_id' : '';
+            // Все психологи и администратор видят полный журнал консультаций класса,
+            // независимо от того, кто из психологов назначен исполнителем.
             $stmt = $pdo->prepare(
                 "SELECT c.*, s.display_name AS student_name, u.full_name AS requester_name,
                         p.full_name AS provider_name
@@ -102,12 +103,10 @@ try {
                  LEFT JOIN students s ON s.id = c.student_id
                  INNER JOIN users u ON u.id = c.requester_id
                  LEFT JOIN users p ON p.id = c.provider_id
-                 WHERE c.class_id = :class_id" . $staffFilter . "
+                 WHERE c.class_id = :class_id
                  ORDER BY COALESCE(c.consultation_date, c.desired_datetime, c.created_at) DESC, c.id DESC"
             );
-            $staffParams = ['class_id' => (int)$classId];
-            if ($staffFilter !== '') $staffParams['provider_id'] = (int)$user['id'];
-            $stmt->execute($staffParams);
+            $stmt->execute(['class_id' => (int)$classId]);
             $rows = $stmt->fetchAll();
             foreach ($rows as &$row) $row['participant_label'] = consultation_subject_label($row);
             unset($row);
