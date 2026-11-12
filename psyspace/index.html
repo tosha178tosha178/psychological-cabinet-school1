@@ -8235,10 +8235,12 @@ function setDiagnosticsMethodFolderView(opened) {
     if(staff){
       addDetail("Обращение / запрос",row.request_text);
       addDetail("Итоги консультации",row.result_text);
-      if(row.protocol_path){
+      if(row.protocol_path && psyspaceCurrentUser?.role==="psychologist"){
         const protocol=consultationElement("a","consultation-record-protocol","Открыть скан протокола беседы");
         protocol.href="api/consultation-protocol.php?id="+encodeURIComponent(row.id);
         protocol.target="_blank";protocol.rel="noopener";body.append(protocol);
+      }else if(row.protocol_path){
+        body.append(consultationElement("p","consultation-private-note","Скан протокола приложен. Доступ к сканам предоставлен только психологам."));
       }else{
         body.append(consultationElement("p","consultation-private-note","Скан протокола к этой консультации не прикреплён."));
       }
