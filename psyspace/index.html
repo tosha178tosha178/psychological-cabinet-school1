@@ -5967,7 +5967,7 @@
       // его только теперь: проверка сессии и восстановление маршрута завершены.
       startupStage = "загрузка календаря";
       if (readPsyspaceRoute()?.page === "calendar") {
-        loadPsyspaceCalendar();
+        if (typeof window.loadPsyspaceCalendar === "function") window.loadPsyspaceCalendar();
       }
 
       window.PsySpaceExtensions?.start({
@@ -5977,7 +5977,7 @@
         showPage,
         getCurrentUser: () => psyspaceCurrentUser,
         getAccess: () => psyspaceAccess,
-        loadCalendar: loadPsyspaceCalendar
+        loadCalendar: window.loadPsyspaceCalendar
       });
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
       if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
@@ -11882,6 +11882,8 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       }
     }
   }
+  // Календарь объявлен внутри отдельного IIFE. Экспортируем загрузчик для основного сценария авторизации и реестра расширений.
+  window.loadPsyspaceCalendar = loadPsyspaceCalendar;
   function renderPsyspaceCalendar(){
     if(!psyspaceCalendarPayload)return;const grid=byId("psyCalendarGrid");grid.replaceChildren();
     byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
