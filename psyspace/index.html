@@ -3937,7 +3937,7 @@
         <div class="section-head"><div><h2>Рабочая панель</h2><p>Основные показатели будут заполняться по мере подключения модулей.</p></div><span class="muted-tag">Пока без данных</span></div>
         <div class="stats">
           <div class="stat" id="homeSupportCountCard"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">🤝</span></div><div class="stat-value" id="homeSupportCountValue">—</div><div class="stat-foot" id="homeSupportCountLabel">Загружаем количество…</div></div>
-          <div class="stat"><div class="stat-top"><span>Запланировано мероприятий</span><span class="stat-icon">▦</span></div><div class="stat-value">—</div><div class="stat-foot">Календарь будет доступен в кабинете</div></div>
+          <div class="stat"><div class="stat-top"><span>Запланировано мероприятий</span><span class="stat-icon">▦</span></div><div class="stat-value">—</div><div class="stat-foot">Общие мероприятия, личные записи и консультации</div></div>
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
@@ -4621,7 +4621,9 @@
     const pages = psyspaceCurrentUser.sidebar_pages;
     // null означает, что для роли ещё не сохранена отдельная конфигурация:
     // в этом случае сохраняем прежнее стандартное меню.
-    return new Set(Array.isArray(pages) ? pages : psyspaceMenuPageCodes);
+    const allowed = new Set(Array.isArray(pages) ? pages : psyspaceMenuPageCodes);
+    allowed.add("calendar");
+    return allowed;
   }
   function hasSidebarMenuPage(name) {
     let root = name;
