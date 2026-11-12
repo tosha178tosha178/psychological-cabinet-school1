@@ -169,8 +169,15 @@ try {
             'desired_end' => $to
         ];
         if ($role === 'class_teacher') {
-            $roleFilter = ' AND c.requester_id = :requester_id';
-            $params['requester_id'] = (int)$user['id'];
+            // Классный руководитель видит консультации, относящиеся к его классу,
+            // независимо от того, кто создал запись или провёл консультацию.
+            $roleFilter = ' AND EXISTS (
+                SELECT 1
+                FROM user_class_access uca
+                WHERE uca.class_id = c.class_id
+                  AND uca.user_id = :class_teacher_user_id
+            )';
+            $params['class_teacher_user_id'] = (int)$user['id'];
         }
         $consultationStmt = $pdo->prepare(
             "SELECT c.id, c.class_id, c.subject_type, c.subject_name, c.status,
