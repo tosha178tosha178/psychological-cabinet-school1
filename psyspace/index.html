@@ -3779,6 +3779,27 @@
 .method-answer-sheet-result-cell svg{display:block;width:100%;height:54px;background:#fff;border:1px dashed #d5e0d7;border-radius:6px}
 .method-answer-sheet-result-empty{font-size:11px;color:#a0aaa3}
 @media(max-width:560px){.method-answer-sheet-results{gap:4px}.method-answer-sheet-result-cell{min-height:78px;padding:4px;border-radius:6px}.method-answer-sheet-result-number{font-size:10px}.method-answer-sheet-result-text{font-size:10px}.method-answer-sheet-result-cell svg{height:44px}}
+
+/* Закрытый журнал консультаций */
+.consultation-workspace{display:grid;gap:18px;margin-top:18px;min-width:0}
+.consultation-panel{padding:18px;border:1px solid #dfe9e2;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(32,70,44,.045);min-width:0}
+.consultation-panel h4{margin:0 0 12px;color:#294b37;font-size:16px}
+.consultation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.consultation-field{display:grid;gap:6px;min-width:0;color:#5f7065;font-size:12px;font-weight:700}
+.consultation-field input,.consultation-field select,.consultation-field textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce6de;border-radius:10px;background:#fbfdfb;color:#26392e;font:inherit;font-weight:500}
+.consultation-field textarea{min-height:86px;resize:vertical;line-height:1.5}
+.consultation-field--wide{grid-column:1/-1}
+.consultation-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.consultation-record-list{display:grid;gap:10px;margin-top:12px}
+.consultation-record{padding:14px;border:1px solid #e2ebe4;border-radius:12px;background:#fbfdfb;min-width:0}
+.consultation-record-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:7px}
+.consultation-record-head strong{color:#294b37}
+.consultation-record-meta{color:#718078;font-size:12px;line-height:1.55}
+.consultation-record-detail{margin-top:9px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;color:#35483b}
+.consultation-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.consultation-private-note{padding:11px 13px;border-radius:10px;background:#f2f7f3;color:#607367;font-size:12px;line-height:1.55}
+.consultation-status{display:inline-flex;padding:4px 8px;border-radius:999px;background:#edf5ef;color:#39704d;font-size:11px;font-weight:800}
+@media(max-width:620px){.consultation-form-grid{grid-template-columns:1fr}.consultation-field--wide{grid-column:auto}.consultation-panel{padding:14px}}
 </style>
 </head>
 <body class="auth-pending">
@@ -7780,7 +7801,11 @@ function setDiagnosticsMethodFolderView(opened) {
           const title=document.createElement("h3"); title.textContent="Папка класса "+item.name;
           const message=document.createElement("p"); message.textContent="Пока нет сохранённых записей: "+description+".";
           folder.append(icon,title,message);
-          if (psyspaceCurrentUser?.role !== "class_teacher") folder.append(makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
+          if (section === "consultations") {
+            loadConsultationsWorkspace(Number(item.id), item.name, folder);
+          } else if (psyspaceCurrentUser?.role !== "class_teacher") {
+            folder.append(makeWorkClearButton(section,Number(item.id),item.name,()=>loadWorkClassFolders()));
+          }
           setWorkFolderView(section,true);
           if (byId("page-"+section)?.classList.contains("active")) renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:({consultations:"Консультирование",development:"Коррекционная работа",prevention:"Профилактика"}[section]),page:section,onClick:()=>{byId(selectId).value="";showPage(section);}},{label:item.name}]);
         };
@@ -7795,6 +7820,212 @@ function setDiagnosticsMethodFolderView(opened) {
       });
     } catch (error) {
       ["consultationsFolder","developmentFolder","preventionFolder"].forEach(id=>setStatus(id,"Не удалось загрузить список доступных классов."));
+    }
+  }
+
+
+  // Консультации: учёт факта проведения и закрытая психологическая документация.
+  function consultationElement(tag, className, textValue) {
+    const element=document.createElement(tag);
+    if(className) element.className=className;
+    if(textValue!==undefined) element.textContent=String(textValue);
+    return element;
+  }
+  function consultationField(labelText, control, wide=false) {
+    const label=consultationElement("label","consultation-field"+(wide?" consultation-field--wide":""));
+    label.append(consultationElement("span","",labelText),control);
+    return label;
+  }
+  function consultationInput(type, name, placeholder="") {
+    const input=document.createElement("input");input.type=type;input.name=name;
+    if(placeholder)input.placeholder=placeholder;
+    if(type==="file"){input.accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";}
+    return input;
+  }
+  function consultationSelect(name, options) {
+    const select=document.createElement("select");select.name=name;
+    options.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;select.append(option);});
+    return select;
+  }
+  function consultationButton(label, handler, secondary=false) {
+    const button=document.createElement("button");button.type="button";button.className=secondary?"secondary-btn":"primary-btn";button.textContent=label;
+    button.addEventListener("click",handler);return button;
+  }
+  function consultationDateLabel(value) {
+    if(!value)return "Дата не указана";
+    const date=new Date(String(value).replace(" ","T"));
+    return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+  async function consultationPost(formData) {
+    const response=await fetch("api/consultations.php",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":psyspaceCsrfToken},body:formData});
+    let data={};try{data=await response.json();}catch(e){throw new Error("invalid_json_response");}
+    if(!response.ok||!data.ok)throw new Error(data.error||"request_failed");
+    return data;
+  }
+  async function loadConsultationsWorkspace(classId,className,folder) {
+    const workspace=consultationElement("div","consultation-workspace");
+    const accessNote=consultationElement("div","consultation-private-note",
+      isClassTeacher()
+        ?"Вы можете отправить заявку на консультацию и видеть только дату, участника и специалиста по проведённым консультациям. Запросы, результаты и протоколы доступны только психологам и администратору."
+        :"Закрытая документация консультаций. Полные записи, запросы, результаты и протоколы доступны только психологам и администратору.");
+    workspace.append(accessNote);
+    const mainPanel=consultationElement("section","consultation-panel");
+    const listPanel=consultationElement("section","consultation-panel");
+    workspace.append(mainPanel,listPanel);folder.append(workspace);
+    const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
+    let data;
+    try{
+      data=await apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId));
+    }catch(error){
+      mainPanel.append(consultationElement("p","data-status","Не удалось загрузить журнал консультаций. Проверьте, выполнена ли миграция базы данных."));
+      return;
+    }
+    const providers=data.providers||[];
+    const studentsData=await apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)).catch(()=>({students:[]}));
+    const students=studentsData.students||[];
+    const studentOptions=[{value:"",label:"Выберите учащегося"},...students.map(s=>({value:String(s.id),label:s.display_name}))];
+    const providerOptions=[{value:"",label:"Выберите психолога"},...providers.map(p=>({value:String(p.id),label:p.full_name+(p.role==="admin"?" · администратор":" · психолог")}))];
+    const currentProvider=providers.find(p=>Number(p.id)===Number(psyspaceCurrentUser?.id));
+
+    function subjectControls(form, prefix) {
+      const type=consultationSelect("subject_type",[
+        {value:"student",label:"Учащийся"},{value:"teacher",label:"Классный руководитель (я)"},{value:"parent",label:"Родитель учащегося"}
+      ]);
+      const student=consultationSelect("student_id",studentOptions);
+      const parentName=consultationInput("text","subject_name","ФИО родителя");
+      const teacherName=consultationInput("text","subject_name",psyspaceCurrentUser?.full_name||"ФИО сотрудника");
+      const studentField=consultationField("Учащийся",student);
+      const parentField=consultationField("ФИО родителя",parentName);
+      const teacherField=consultationField("ФИО классного руководителя",teacherName);
+      parentField.hidden=true;teacherField.hidden=true;
+      type.addEventListener("change",()=>{
+        const selected=type.value;
+        studentField.hidden=selected==="teacher";
+        parentField.hidden=selected!=="parent";
+        teacherField.hidden=selected!=="teacher";
+        if(selected==="teacher")teacherName.value=psyspaceCurrentUser?.full_name||"";
+      });
+      form.append(consultationField("Кого записываем",type),studentField,parentField,teacherField);
+      return {type,student,parentName,teacherName};
+    }
+
+    if(staff){
+      mainPanel.append(consultationElement("h4","","Зарегистрировать проведённую консультацию"));
+      const form=document.createElement("form");form.className="consultation-form-grid";
+      const requestId=consultationInput("hidden","id");
+      const subject=subjectControls(form,"staff");
+      const date=consultationInput("datetime-local","consultation_date");
+      const provider=consultationSelect("provider_id",providerOptions);
+      if(currentProvider)provider.value=String(currentProvider.id);
+      const requestText=document.createElement("textarea");requestText.name="request_text";requestText.required=true;requestText.placeholder="С каким запросом обратились";
+      const resultText=document.createElement("textarea");resultText.name="result_text";resultText.required=true;resultText.placeholder="Итог консультации, принятые решения, рекомендации";
+      const protocol=consultationInput("file","protocol");
+      form.append(consultationField("Дата и время консультации",date),consultationField("Психолог, проводивший консультацию",provider),
+        consultationField("Запрос",requestText,true),consultationField("Результат консультации",resultText,true),
+        consultationField("Скан протокола беседы (PDF, JPG или PNG, до 20 МБ)",protocol,true));
+      const actions=consultationElement("div","consultation-form-actions");
+      const save=consultationButton("Сохранить консультацию",async()=>{
+        if(!form.reportValidity())return;
+        const fd=new FormData(form);fd.append("action","complete");fd.append("class_id",String(classId));
+        save.disabled=true;save.textContent="Сохраняем…";
+        try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}
+        catch(error){window.alert("Не удалось сохранить консультацию: "+error.message);}
+        finally{save.disabled=false;save.textContent="Сохранить консультацию";}
+      });
+      const reset=consultationButton("Очистить форму",()=>{form.reset();requestId.value="";if(currentProvider)provider.value=String(currentProvider.id);},true);
+      actions.append(save,reset);form.append(requestId,actions);mainPanel.append(form);
+      mainPanel.append(consultationElement("p","consultation-private-note","Скан хранится в закрытой папке сервера. Ссылка на протокол выдаётся только после повторной проверки прав психолога или администратора."));
+      const requests=(data.consultations||[]).filter(row=>["pending","scheduled"].includes(row.status));
+      if(requests.length){
+        mainPanel.append(consultationElement("h4","","Заявки классных руководителей"));
+        const requestList=consultationElement("div","consultation-record-list");
+        requests.forEach(row=>{
+          const card=consultationElement("article","consultation-record");
+          const head=consultationElement("div","consultation-record-head");
+          head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status",row.status==="pending"?"Ожидает подтверждения":"Назначена"));
+          card.append(head,consultationElement("div","consultation-record-meta","Желаемое время: "+consultationDateLabel(row.desired_datetime)+" · Заявитель: "+(row.requester_name||"—")+" · Специалист: "+(row.provider_name||"не назначен")));
+          if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Комментарий: "+row.request_text));
+          const buttons=consultationElement("div","consultation-record-actions");
+          if(row.status==="pending"){
+            buttons.append(consultationButton("Подтвердить запись",async()=>{
+              const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));fd.append("provider_id",String(row.provider_id||currentProvider?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
+              try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert("Не удалось подтвердить запись: "+error.message);}
+            },true));
+          }
+          buttons.append(consultationButton("Оформить проведённой",()=>{
+            requestId.value=String(row.id);subject.type.value=row.subject_type||"student";subject.type.dispatchEvent(new Event("change"));
+            if(row.student_id)subject.student.value=String(row.student_id);
+            if(row.subject_type==="parent")subject.parentName.value=row.subject_name||"";
+            if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
+            if(row.provider_id)provider.value=String(row.provider_id);
+            if(row.desired_datetime)date.value=String(row.desired_datetime).replace(" ","T").slice(0,16);
+            requestText.value=row.request_text||"";resultText.focus();
+            form.scrollIntoView({behavior:"smooth",block:"center"});
+          },true));
+          requestList.append(card);
+        });
+        mainPanel.append(requestList);
+      }
+
+      listPanel.append(consultationElement("h4","","Журнал консультаций класса "+className));
+      const records=(data.consultations||[]).filter(row=>row.status==="completed");
+      if(!records.length)listPanel.append(consultationElement("p","data-status","Проведённые консультации пока не зарегистрированы."));
+      const recordList=consultationElement("div","consultation-record-list");
+      records.forEach(row=>{
+        const card=consultationElement("article","consultation-record");
+        const head=consultationElement("div","consultation-record-head");
+        head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Проведена"));
+        card.append(head,consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Психолог: "+(row.provider_name||"не указан")));
+        if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Запрос: "+row.request_text));
+        if(row.result_text)card.append(consultationElement("div","consultation-record-detail","Результат: "+row.result_text));
+        if(row.protocol_path){
+          const link=consultationElement("a","","Открыть скан протокола беседы");link.href="api/consultation-protocol.php?id="+encodeURIComponent(row.id);link.target="_blank";link.rel="noopener";
+          card.append(link);
+        }
+        recordList.append(card);
+      });
+      listPanel.append(recordList);
+    }else{
+      mainPanel.append(consultationElement("h4","","Записаться на консультацию"));
+      const form=document.createElement("form");form.className="consultation-form-grid";
+      const subject=subjectControls(form,"teacher");
+      const date=consultationInput("datetime-local","desired_datetime");date.required=true;
+      const provider=consultationSelect("provider_id",providerOptions);provider.required=true;
+      const note=document.createElement("textarea");note.name="request_text";note.placeholder="Краткий комментарий к заявке (необязательно)";
+      form.append(consultationField("Желаемая дата и время",date),consultationField("К кому записаться",provider),consultationField("Комментарий к заявке",note,true));
+      const actions=consultationElement("div","consultation-form-actions");
+      const submit=consultationButton("Отправить заявку",async()=>{
+        if(!form.reportValidity())return;
+        const fd=new FormData(form);fd.append("action","request");fd.append("class_id",String(classId));
+        submit.disabled=true;submit.textContent="Отправляем…";
+        try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);window.alert("Заявка отправлена психологу.");}
+        catch(error){window.alert("Не удалось отправить заявку: "+error.message);}
+        finally{submit.disabled=false;submit.textContent="Отправить заявку";}
+      });
+      actions.append(submit);form.append(actions);mainPanel.append(form);
+      listPanel.append(consultationElement("h4","","Проведённые консультации класса"));
+      const records=data.consultations||[];
+      if(!records.length)listPanel.append(consultationElement("p","data-status","Проведённых консультаций пока нет."));
+      const recordList=consultationElement("div","consultation-record-list");
+      records.forEach(row=>{
+        const card=consultationElement("article","consultation-record");
+        card.append(consultationElement("div","consultation-record-head",""));
+        card.lastChild.append(consultationElement("strong","",row.participant_label||"Участник"));
+        card.append(consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Психолог: "+(row.provider_name||"не указан")));
+        recordList.append(card);
+      });
+      listPanel.append(recordList);
+      if((data.own_requests||[]).length){
+        listPanel.append(consultationElement("h4","","Мои заявки"));
+        const ownList=consultationElement("div","consultation-record-list");
+        data.own_requests.forEach(row=>{
+          const card=consultationElement("article","consultation-record");
+          card.append(consultationElement("strong","",row.participant_label||"Участник"));
+          card.append(consultationElement("div","consultation-record-meta",(row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
+          ownList.append(card);
+        });
+        listPanel.append(ownList);
+      }
     }
   }
 
