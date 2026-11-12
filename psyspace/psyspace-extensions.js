@@ -207,6 +207,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     style.id = "psyspace-notifications-style";
     style.textContent = [
       ".ps-notice-root{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 10px 0 0;z-index:10020}",
+      ".ps-notice-root.is-floating{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;margin:0;z-index:10050}",
       ".ps-notice-bell{position:relative;width:40px;height:40px;border:1px solid #e1e9e4;border-radius:13px;background:#fff;color:#315c45;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}",
       ".ps-notice-bell:hover{background:#f0f7f2;border-color:#b9d6c3;transform:translateY(-1px)}",
       ".ps-notice-bell svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
@@ -233,82 +234,210 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-empty>span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#edf6ef;color:#398254;font-size:20px}",
       ".ps-notice-empty strong{font-size:14px;color:#294536}",
       ".ps-notice-empty small{font-size:12px;line-height:1.45;color:#829087}",
-      "@media(max-width:600px){.ps-notice-panel{top:62px;right:10px;width:calc(100vw - 20px);max-height:75vh}.ps-notice-root{margin-right:7px}.ps-notice-bell{width:38px;height:38px}}"
+      "@media(max-width:600px){.ps-notice-panel{top:calc(env(safe-area-inset-top,0px) + 58px);right:10px;width:calc(100vw - 20px);max-height:75vh}.ps-notice-root{margin-right:7px}.ps-notice-bell{width:38px;height:38px}.ps-notice-root.is-floating{margin:0;right:12px}}"
     ].join("");
     document.head.appendChild(style);
   }
 
+  function isVisible(element) {
+    if (!element || !element.isConnected) return false;
+    var style;
+    try {
+      style = window.getComputedStyle(element);
+    } catch (error) {
+      return false;
+    }
+    return style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      Number(style.opacity || 1) !== 0 &&
+      element.getClientRects().length > 0;
+  }
+
   function findSearch() {
-    return document.querySelector('header input[type="search"], header input[placeholder*="Поиск"], header input[aria-label*="Поиск"], .app-header input[type="search"], .topbar input[type="search"], input[type="search"], input[placeholder*="Поиск"], input[aria-label*="Поиск"]');
+    var selectors = [
+      'header input[type="search"]',
+      'header input[placeholder*="Поиск"]',
+      'header input[aria-label*="Поиск"]',
+      '.app-header input[type="search"]',
+      '.app-header input[placeholder*="Поиск"]',
+      '.topbar input[type="search"]',
+      '.topbar input[placeholder*="Поиск"]',
+      '[role="banner"] input[type="search"]',
+      'input[type="search"]',
+      'input[placeholder*="Поиск"]',
+      'input[aria-label*="Поиск"]'
+    ];
+    var candidates = [];
+    selectors.forEach(function (selector) {
+      document.querySelectorAll(selector).forEach(function (element) {
+        if (candidates.indexOf(element) === -1) candidates.push(element);
+      });
+    });
+    return candidates.find(isVisible) || null;
+  }
+
+  function findHeaderHost() {
+    var selectors = [
+      "header .header-actions",
+      "header .topbar-actions",
+      ".app-header .header-actions",
+      ".app-header .topbar-actions",
+      ".topbar .header-actions",
+      ".topbar .topbar-actions",
+      "header",
+      '[role="banner"]',
+      ".app-header",
+      ".topbar",
+      ".main-header",
+      ".navbar",
+      ".top-nav"
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      var candidates = document.querySelectorAll(selectors[i]);
+      for (var j = 0; j < candidates.length; j++) {
+        if (isVisible(candidates[j])) return candidates[j];
+      }
+    }
+    return null;
   }
 
   function mount() {
-    if (root || !document.body) return !!root;
+    if (!document.body) return false;
+
     installStyles();
+
     var search = findSearch();
-    var anchor = search ? (search.closest(".header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search) : null;
-    var host = anchor && anchor.parentElement;
-    if (!host) {
-      host = document.querySelector("header .header-actions,header .topbar-actions,header,.app-header,.topbar");
-    }
-    if (!host) return false;
+    var anchor = search
+      ? (search.closest(".header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search)
+      : null;
+    var host = findHeaderHost();
+    var destination = anchor && anchor.parentElement
+      ? anchor.parentElement
+      : host;
 
-    root = document.createElement("span");
-    root.className = "ps-notice-root";
-    root.innerHTML = '<button type="button" class="ps-notice-bell" aria-label="Уведомления" aria-expanded="false" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="ps-notice-badge" hidden>0</span></button>';
-    var button = root.querySelector("button");
-    badge = root.querySelector(".ps-notice-badge");
-    button.addEventListener("click", togglePanel);
+    if (!destination) {
+      if (!root) {
+        root = document.createElement("span");
+        root.className = "ps-notice-root is-floating";
+        root.innerHTML = '<button type="button" class="ps-notice-bell" aria-label="Уведомления" aria-expanded="false" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="ps-notice-badge" hidden>0</span></button>';
+        badge = root.querySelector(".ps-notice-badge");
+        root.querySelector("button").addEventListener("click", togglePanel);
 
-    panel = document.createElement("section");
-    panel.className = "ps-notice-panel";
-    panel.hidden = true;
-    panel.setAttribute("aria-label", "Уведомления");
-    panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
-    list = panel.querySelector(".ps-notice-list");
-    panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
-    panel.addEventListener("click", function (event) {
-      var item = event.target.closest("[data-notice-id]");
-      if (!item) return;
-      var id = item.getAttribute("data-notice-id");
-      var page = item.getAttribute("data-target-page");
-      markRead(id).catch(function (error) {
-        console.error("[PsySpace notifications]", error);
-      }).finally(function () {
-        closePanel();
-        openTarget(page);
+        panel = document.createElement("section");
+        panel.className = "ps-notice-panel";
+        panel.hidden = true;
+        panel.setAttribute("aria-label", "Уведомления");
+        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
+        list = panel.querySelector(".ps-notice-list");
+        panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
+        panel.addEventListener("click", function (event) {
+          var item = event.target.closest("[data-notice-id]");
+          if (!item) return;
+          var id = item.getAttribute("data-notice-id");
+          var page = item.getAttribute("data-target-page");
+          markRead(id).catch(function (error) {
+            console.error("[PsySpace notifications]", error);
+          }).finally(function () {
+            closePanel();
+            openTarget(page);
+            load();
+          });
+        });
+
+        document.body.appendChild(root);
+        document.body.appendChild(panel);
+
+        document.addEventListener("click", function (event) {
+          if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape" && opened) closePanel();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) load();
+        });
+
         load();
-      });
-    });
-
-    if (anchor && anchor.parentElement) {
-      anchor.parentElement.insertBefore(root, anchor);
-    } else {
-      host.insertBefore(root, host.firstChild);
+        refreshTimer = window.setInterval(load, 45000);
+      }
+      root.classList.add("is-floating");
+      root.style.display = "inline-flex";
+      root.style.visibility = "visible";
+      if (root.parentElement !== document.body) document.body.appendChild(root);
+      if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
+      return true;
     }
-    document.body.appendChild(panel);
 
-    document.addEventListener("click", function (event) {
-      if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && opened) closePanel();
-    });
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) load();
-    });
-    load();
-    refreshTimer = window.setInterval(load, 45000);
+    if (!root) {
+      root = document.createElement("span");
+      root.className = "ps-notice-root";
+      root.innerHTML = '<button type="button" class="ps-notice-bell" aria-label="Уведомления" aria-expanded="false" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="ps-notice-badge" hidden>0</span></button>';
+      badge = root.querySelector(".ps-notice-badge");
+      root.querySelector("button").addEventListener("click", togglePanel);
+
+      panel = document.createElement("section");
+      panel.className = "ps-notice-panel";
+      panel.hidden = true;
+      panel.setAttribute("aria-label", "Уведомления");
+      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
+      list = panel.querySelector(".ps-notice-list");
+      panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
+      panel.addEventListener("click", function (event) {
+        var item = event.target.closest("[data-notice-id]");
+        if (!item) return;
+        var id = item.getAttribute("data-notice-id");
+        var page = item.getAttribute("data-target-page");
+        markRead(id).catch(function (error) {
+          console.error("[PsySpace notifications]", error);
+        }).finally(function () {
+          closePanel();
+          openTarget(page);
+          load();
+        });
+      });
+
+      document.body.appendChild(panel);
+      document.addEventListener("click", function (event) {
+        if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && opened) closePanel();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) load();
+      });
+      load();
+      refreshTimer = window.setInterval(load, 45000);
+    }
+
+    root.classList.remove("is-floating");
+    root.style.display = "inline-flex";
+    root.style.visibility = "visible";
+
+    if (anchor && anchor.parentElement === destination) {
+      if (root.parentElement !== destination || root.nextElementSibling !== anchor) {
+        destination.insertBefore(root, anchor);
+      }
+    } else if (root.parentElement !== destination) {
+      destination.insertBefore(root, destination.firstChild);
+    }
+
+    if (panel.parentElement !== document.body) document.body.appendChild(panel);
     return true;
   }
 
-  if (!mount()) {
-    var observer = new MutationObserver(function () {
-      if (mount()) observer.disconnect();
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-    window.setTimeout(function () {
-      if (!root) mount();
-    }, 2500);
-  }
+  mount();
+
+  // Шапка PsySpace может перестраиваться после загрузки и при смене мобильной ориентации.
+  // Повторно размещаем колокольчик рядом с видимым поиском, не создавая дубликаты.
+  var mountObserver = new MutationObserver(function () {
+    mount();
+  });
+  mountObserver.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("resize", mount);
+  window.addEventListener("orientationchange", function () {
+    window.setTimeout(mount, 100);
+  });
+  window.setTimeout(mount, 500);
+  window.setTimeout(mount, 1800);
 });
