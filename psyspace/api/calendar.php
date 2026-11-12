@@ -62,18 +62,9 @@ try {
         $eventStmt->execute(['start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id']]);
         $events = $eventStmt->fetchAll();
 
-        // Разделяем две даты, чтобы MySQL мог использовать индексы вместо
-        // полного просмотра таблицы из-за COALESCE() в условии WHERE.
-        $where = "c.status IN ('pending','scheduled','completed')
-                  AND (
-                    (c.consultation_date IS NOT NULL
-                     AND c.consultation_date >= :consultation_start
-                     AND c.consultation_date < :consultation_end)
-                    OR
-                    (c.consultation_date IS NULL
-                     AND c.desired_datetime >= :desired_start
-                     AND c.desired_datetime < :desired_end)
-                  )";
+        // Две независимые выборки через UNION ALL: каждая использует свой индекс даты.
+        // Это надёжнее для первого открытия календаря, чем OR по двум разным столбцам.
+        $roleFilter = '';
         $params = [
             'consultation_start' => $start,
             'consultation_end' => $to,
@@ -81,10 +72,10 @@ try {
             'desired_end' => $to
         ];
         if ($role === 'psychologist') {
-            $where .= ' AND c.provider_id = :provider_id';
+            $roleFilter = ' AND c.provider_id = :provider_id';
             $params['provider_id'] = (int)$user['id'];
         } elseif ($role === 'class_teacher') {
-            $where .= ' AND c.requester_id = :requester_id';
+            $roleFilter = ' AND c.requester_id = :requester_id';
             $params['requester_id'] = (int)$user['id'];
         }
         $consultationStmt = $pdo->prepare(
@@ -92,11 +83,27 @@ try {
                     c.desired_datetime, c.consultation_date, c.provider_id, c.requester_id,
                     p.full_name AS provider_name, cl.name AS class_name,
                     s.display_name AS student_name
-             FROM consultations c
+             FROM (
+                 SELECT id, class_id, subject_type, subject_name, status,
+                        desired_datetime, consultation_date, provider_id, requester_id, student_id
+                 FROM consultations
+                 WHERE status IN ('pending','scheduled','completed')
+                   AND consultation_date IS NOT NULL
+                   AND consultation_date >= :consultation_start
+                   AND consultation_date < :consultation_end
+                 UNION ALL
+                 SELECT id, class_id, subject_type, subject_name, status,
+                        desired_datetime, consultation_date, provider_id, requester_id, student_id
+                 FROM consultations
+                 WHERE status IN ('pending','scheduled','completed')
+                   AND consultation_date IS NULL
+                   AND desired_datetime >= :desired_start
+                   AND desired_datetime < :desired_end
+             ) c
              LEFT JOIN users p ON p.id = c.provider_id
              LEFT JOIN classes cl ON cl.id = c.class_id
              LEFT JOIN students s ON s.id = c.student_id
-             WHERE $where
+             WHERE 1=1 $roleFilter
              ORDER BY COALESCE(c.consultation_date, c.desired_datetime), c.id"
         );
         $consultationStmt->execute($params);
@@ -111,21 +118,27 @@ try {
         }
         unset($item);
 
-        // Daily limit is shared by all psychologists; only aggregate counts are exposed.
+        // Подсчёт занятости также разделён по индексируемым датам.
         $countStmt = $pdo->prepare(
-            "SELECT DATE(COALESCE(consultation_date, desired_datetime)) AS day_key, COUNT(*) AS total
-             FROM consultations
-             WHERE status IN ('pending','scheduled','completed')
-               AND (
-                 (consultation_date IS NOT NULL
-                  AND consultation_date >= :count_consultation_start
-                  AND consultation_date < :count_consultation_end)
-                 OR
-                 (consultation_date IS NULL
-                  AND desired_datetime >= :count_desired_start
-                  AND desired_datetime < :count_desired_end)
-               )
-             GROUP BY DATE(COALESCE(consultation_date, desired_datetime))"
+            "SELECT day_key, SUM(total) AS total
+             FROM (
+                 SELECT DATE(consultation_date) AS day_key, COUNT(*) AS total
+                 FROM consultations
+                 WHERE status IN ('pending','scheduled','completed')
+                   AND consultation_date IS NOT NULL
+                   AND consultation_date >= :count_consultation_start
+                   AND consultation_date < :count_consultation_end
+                 GROUP BY DATE(consultation_date)
+                 UNION ALL
+                 SELECT DATE(desired_datetime) AS day_key, COUNT(*) AS total
+                 FROM consultations
+                 WHERE status IN ('pending','scheduled','completed')
+                   AND consultation_date IS NULL
+                   AND desired_datetime >= :count_desired_start
+                   AND desired_datetime < :count_desired_end
+                 GROUP BY DATE(desired_datetime)
+             ) calendar_counts
+             GROUP BY day_key"
         );
         $countStmt->execute([
             'count_consultation_start' => $start,
