@@ -6077,9 +6077,15 @@
     const list = byId("homeUpcomingList");
     if (!value || !label || !list || !psyspaceAuthReady) return;
     const requestId = ++homeUpcomingRequestSequence;
+    const makeMessage = (tag, className, message) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      node.textContent = message;
+      return node;
+    };
     value.textContent = "…";
     label.textContent = "Загружаем доступные записи…";
-    list.replaceChildren(consultationElement("p", "data-status", "Загружаем записи календаря…"));
+    list.replaceChildren(makeMessage("p", "data-status", "Загружаем записи календаря…"));
     try {
       const data = await apiRequest("api/calendar.php?upcoming=1");
       if (requestId !== homeUpcomingRequestSequence) return;
@@ -6088,7 +6094,7 @@
       label.textContent = "Записей, доступных вам на ближайшие 90 дней";
       list.replaceChildren();
       if (!events.length) {
-        list.append(consultationElement("div", "home-upcoming-empty", "На ближайшие 90 дней доступных записей нет."));
+        list.append(makeMessage("div", "home-upcoming-empty", "На ближайшие 90 дней доступных записей нет."));
         return;
       }
       const formatDate = event => {
@@ -6114,13 +6120,13 @@
         list.append(item);
       });
       if (events.length > 6) {
-        list.append(consultationElement("p", "panel-intro", "И ещё " + (events.length - 6).toLocaleString("ru-RU") + " записей. Откройте календарь, чтобы посмотреть полный список."));
+        list.append(makeMessage("p", "panel-intro", "И ещё " + (events.length - 6).toLocaleString("ru-RU") + " записей. Откройте календарь, чтобы посмотреть полный список."));
       }
     } catch (error) {
       if (requestId !== homeUpcomingRequestSequence) return;
       value.textContent = "—";
       label.textContent = "Не удалось получить количество";
-      list.replaceChildren(consultationElement("p", "data-status", "Не удалось загрузить доступные записи календаря. Попробуйте обновить главную страницу."));
+      list.replaceChildren(makeMessage("p", "data-status", "Не удалось загрузить доступные записи календаря. Попробуйте обновить главную страницу."));
       console.warn("Не удалось загрузить запланированные мероприятия:", error);
     }
   }
