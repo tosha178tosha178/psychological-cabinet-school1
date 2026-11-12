@@ -6,7 +6,7 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
-    if (!in_array((string)($user['role'] ?? ''), ['admin','psychologist'], true)) {
+    if ((string)($user['role'] ?? '') !== 'psychologist') {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
