@@ -6139,16 +6139,20 @@
       table.className = "data-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
-      ["ФИО учащегося","Дата рождения","Пол",...(hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin" ? ["Действия"] : [])].forEach(label => {
+      ["№","ФИО учащегося","Дата рождения","Пол",...(hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin" ? ["Действия"] : [])].forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         headRow.append(th);
       });
       thead.append(headRow);
       const tbody = document.createElement("tbody");
-      students.forEach(student => {
+      students.forEach((student, index) => {
         const row = document.createElement("tr");
         row.dataset.studentId = String(student.id);
+        const numberCell = document.createElement("td");
+        numberCell.textContent = String(index + 1);
+        numberCell.className = "student-row-number";
+        row.append(numberCell);
         const nameCell=document.createElement("td");const studentName=document.createElement("span");studentName.className="student-name-with-gender";studentName.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"—")));nameCell.append(studentName);row.append(nameCell);
         makeCell(row,student.birth_date);
         makeCell(row,student.gender);
