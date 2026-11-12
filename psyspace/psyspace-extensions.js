@@ -312,6 +312,20 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
     box.style.setProperty("display", "none", "important");
 
+    // Не даём кликам и касаниям внутри поискового окна всплывать к обработчикам шапки.
+    if (!box.dataset.psSearchInsideBound) {
+      box.dataset.psSearchInsideBound = "1";
+      box.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+      box.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+      box.addEventListener("touchstart", function (event) {
+        event.stopPropagation();
+      }, { passive: true });
+    }
+
     function positionSearch() {
       if (!topbar.classList.contains("ps-search-open")) return;
       var profile = document.getElementById("profileMenuWrap");
@@ -365,9 +379,13 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         if (opening) {
           var input = document.getElementById("globalSearchInput") || box.querySelector("input");
           if (input) {
-            window.requestAnimationFrame(function () {
+            // На iOS Safari отложенный focus через requestAnimationFrame
+            // часто не вызывает экранную клавиатуру. Фокусируем сразу в жесте.
+            try {
               input.focus({ preventScroll: true });
-            });
+            } catch (focusError) {
+              input.focus();
+            }
           }
         }
       });
@@ -387,8 +405,13 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         var currentTopbar = currentBox && currentBox.closest(".topbar");
         if (!currentTopbar || !currentTopbar.classList.contains("ps-search-open")) return;
         var path = typeof event.composedPath === "function" ? event.composedPath() : [];
-        if ((currentBox && (currentBox.contains(event.target) || path.indexOf(currentBox) !== -1)) ||
-            (currentToggle && (currentToggle.contains(event.target) || path.indexOf(currentToggle) !== -1))) return;
+        var target = event.target;
+        var clickedInsideSearch = !!(target && (
+          (currentBox && (currentBox.contains(target) || path.indexOf(currentBox) !== -1)) ||
+          (target.closest && target.closest("#globalSearchBox")) ||
+          (currentToggle && (currentToggle.contains(target) || path.indexOf(currentToggle) !== -1))
+        ));
+        if (clickedInsideSearch) return;
         currentTopbar.classList.remove("ps-search-open");
         currentBox.style.setProperty("display", "none", "important");
         ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
