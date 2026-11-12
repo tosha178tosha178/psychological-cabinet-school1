@@ -306,7 +306,7 @@ function finishStudentForm(){
  if(ravenTimerInterval){clearInterval(ravenTimerInterval);ravenTimerInterval=null;}
  const pageTitle=document.getElementById('pageTitle');if(pageTitle)pageTitle.textContent='Фронтальное тестирование завершено';
  area.hidden=true;pinArea.hidden=true;
- intro.textContent='Фронтальное тестирование завершено!';
+ intro.hidden=false;intro.textContent='Фронтальное тестирование завершено!';
  setStatus('Все подключённые методики пройдены. Ответы сохранены. Эту страницу можно закрыть.','success');
  if(heartbeatTimer)clearInterval(heartbeatTimer);
 }
@@ -321,12 +321,12 @@ async function enterTest(data){
 }
 function showIdentityForm(){
  pinArea.hidden=true;identityArea.hidden=false;area.hidden=true;methodInstruction.hidden=true;methodTestContent.hidden=true;
- intro.textContent='Введи фамилию и секретное слово, чтобы вернуться к своему тестированию.';
+ intro.hidden=false;intro.textContent='Введи фамилию и секретное слово, чтобы вернуться к своему тестированию.';
  surnameInput.focus();
 }
 function showPinForm(){
  identityArea.hidden=true;pinArea.hidden=false;area.hidden=true;methodInstruction.hidden=true;methodTestContent.hidden=true;
- intro.textContent='Первый вход в тестирование.';
+ intro.hidden=false;intro.textContent='Первый вход в тестирование.';
  pinInput.focus();
 }
 let answerSheetSaveTimer=null;
@@ -438,7 +438,7 @@ function showCurrentMethodInstruction(){
  const method=currentMethod();if(!method){finishStudentForm();return;}
  setCurrentMethodContext(method);
  methodInstruction.hidden=false;methodTestContent.hidden=true;
- methodInstructionTitle.textContent='Инструкция: '+method.title;
+ methodInstructionTitle.textContent='Инструкция к методике';
  const definition=method.definition||{},questions=methodQuestions(method),key=String(method.method_key||'');
  methodInstructionMeta.textContent=['Класс '+frontClassName,definition.age,questions.length?(key.startsWith('raven_spm_')?'12 заданий':questions.length+' вопросов'):null].filter(Boolean).join(' · ');
  methodInstructionText.textContent=currentMethodInstruction(method);
@@ -455,25 +455,19 @@ async function beginCurrentMethod(){
 }
 function setCurrentMethodContext(method){
  const pageTitle=document.getElementById('pageTitle');if(pageTitle)pageTitle.textContent=method?.title||'Фронтальное тестирование';
- const definition=method?.definition||{},key=method?.method_key||'',questions=methodQuestions(method),privacy=document.querySelector('.privacy-note span:last-child');
- const age=definition.age?definition.age+' · ':'';
+ intro.hidden=true;intro.textContent='';
+ const key=method?.method_key||'',privacy=document.querySelector('.privacy-note span:last-child');
  if(key.startsWith('raven_spm_')){
-  intro.textContent='Класс '+frontClassName+' · '+(definition.description||'')+' · '+questions.length+' заданий';
   if(privacy)privacy.textContent='Работай самостоятельно и не используй подсказки. Для каждого изображения выбери только один вариант ответа. Ответы сохраняются автоматически.';
  }else if(key==='intellectual_lability'){
-  intro.textContent='Класс '+frontClassName+' · '+age+'электронный бланк ответов';
   if(privacy)privacy.textContent='Заполняй бланк по указанию педагога-психолога. Каждый квадрат предназначен для отдельного задания. Ответы сохраняются автоматически.';
  }else if(key==='mipt_khvan_zaitseva'){
-  intro.textContent='Класс '+frontClassName+' · '+age+'30 ситуаций. '+(definition.description||'');
   if(privacy)privacy.textContent='Выбирай один ответ для каждой ситуации. Здесь нет правильных или неправильных вариантов. Отвечай самостоятельно и быстро; твои ответы конфиденциальны и доступны специалистам школы.';
  }else if(key==='spielberger_andreeva_learning_motivation'){
-  intro.textContent='Класс '+frontClassName+' · '+age+'40 утверждений. '+(definition.description||'');
   if(privacy)privacy.textContent='Для каждого утверждения выбери один вариант ответа в соответствии с инструкцией. Здесь нет правильных или неправильных ответов.';
  }else if(key==='sociometry'){
-  intro.textContent='Класс '+frontClassName+' · Социометрия';
   if(privacy)privacy.textContent='Отвечай самостоятельно. Можно выбрать до трёх одноклассников или вариант «Ни с кем» / «Никого».';
  }else{
-  intro.textContent='Класс '+frontClassName+' · '+age+questions.length+' вопросов';
   if(privacy)privacy.textContent='Отвечай самостоятельно. Здесь нет правильных или неправильных ответов. Твои ответы используются для анализа и обсуждения с психологом.';
  }
 }
