@@ -6358,7 +6358,21 @@
       byId("studentSupportAddForm").reset();
       openStudentSupportClass(classItem,"student-support");
     }catch(error){
-      alert(error.status===403?"Нет разрешения на добавление сопровождения для этого ученика.":"Не удалось сохранить сопровождение. Проверьте данные и попробуйте ещё раз.");
+      const code=String(error?.message||"unknown_error");
+      const status=Number(error?.status||0);
+      const messages={
+        forbidden:"У учётной записи нет необходимых прав или отсутствует доступ к выбранному ученику.",
+        csrf_failed:"Сеанс защиты формы устарел. Обновите страницу и повторите сохранение.",
+        invalid_input:"Проверьте обязательные поля и длину текста запроса.",
+        invalid_profile:"Не удалось проверить значения первичного психологического портрета.",
+        missing_support_details:"Не заполнены обязательные сведения о запросе или периоде сопровождения.",
+        invalid_date:"Некорректная дата начала или окончания сопровождения.",
+        invalid_date_range:"Дата окончания сопровождения раньше даты начала.",
+        invalid_student:"Не удалось определить выбранного ученика.",
+        server_error:"Сервер не смог записать данные. Возможна проблема со структурой таблицы или базой данных."
+      };
+      const detail=messages[code]||"Не удалось сохранить сопровождение.";
+      alert(detail+"\\n\\nДиагностический код: "+code+(status?" (HTTP "+status+")":"")+". Если ошибка повторится, сообщите этот код администратору PsySpace.");
     }finally{
       submit.disabled=false;submit.textContent="Сохранить и начать сопровождение";
     }
