@@ -5982,6 +5982,18 @@
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g, "_");
 
+      // Запускаем независимые расширения сразу после подтверждения сессии.
+      // Ошибка каталога методик или восстановления маршрута не должна скрывать уведомления.
+      window.PsySpaceExtensions?.start({
+        byId,
+        apiRequest,
+        hasPermission,
+        showPage,
+        getCurrentUser: () => psyspaceCurrentUser,
+        getAccess: () => psyspaceAccess,
+        loadCalendar: window.loadPsyspaceCalendar
+      });
+
       // Права запрашиваем только после проверки сессии. Ошибка этого запроса
       // больше не маскируется под завершение авторизации.
       startupStage = "загрузка прав доступа";
@@ -6026,15 +6038,6 @@
         if (typeof window.loadPsyspaceCalendar === "function") window.loadPsyspaceCalendar();
       }
 
-      window.PsySpaceExtensions?.start({
-        byId,
-        apiRequest,
-        hasPermission,
-        showPage,
-        getCurrentUser: () => psyspaceCurrentUser,
-        getAccess: () => psyspaceAccess,
-        loadCalendar: window.loadPsyspaceCalendar
-      });
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
       if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
     } catch (error) {
