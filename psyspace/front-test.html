@@ -596,13 +596,14 @@ function hasCurrentAnswer(){
  return method.method_key==='sociometry'?(Array.isArray(value)&&value.length>=1&&value.length<=3)||!!currentAnswers(method)._none?.[question.id]:isValidMethodAnswer(method,question,value);
 }
 function persistAnswerStatus(questionId,successText='Ответ сохранён.'){
+ const savedMethod=currentMethod(),savedMethodIndex=methodIndex;
  persistProgress().then(()=>{
   const current=methodQuestions(currentMethod())[currentStep];
-  if(current?.id!==questionId)return;
+  if(currentMethod()!==savedMethod||methodIndex!==savedMethodIndex||current?.id!==questionId)return;
   if(hasCurrentAnswer())setStatus(successText,'success');else setStatus('');
  }).catch(()=>{
   const current=methodQuestions(currentMethod())[currentStep];
-  if(current?.id===questionId)setStatus('Не удалось сохранить ответ. Проверь соединение.','error');
+  if(currentMethod()===savedMethod&&methodIndex===savedMethodIndex&&current?.id===questionId)setStatus('Не удалось сохранить ответ. Проверь соединение.','error');
  });
 }
 function updateNavigation(){next.disabled=!hasCurrentAnswer()||submitting;back.disabled=submitting;}
