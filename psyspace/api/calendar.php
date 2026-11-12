@@ -75,6 +75,17 @@ try {
         $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
     }
 
+    // Отдельно храним ручное завершение. Автоматическое завершение определяется
+    // по календарной дате и не требует фонового cron-задания.
+    $completedAtColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'completed_at'")->fetch(PDO::FETCH_ASSOC);
+    if (!$completedAtColumn) {
+        $pdo->exec("ALTER TABLE calendar_events ADD COLUMN completed_at DATETIME NULL DEFAULT NULL");
+    }
+    $completedByColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'completed_by'")->fetch(PDO::FETCH_ASSOC);
+    if (!$completedByColumn) {
+        $pdo->exec("ALTER TABLE calendar_events ADD COLUMN completed_by BIGINT UNSIGNED NULL DEFAULT NULL");
+    }
+
     if ($method === 'GET') {
         $upcomingOnly = (string)($_GET['upcoming'] ?? '') === '1';
         if ($upcomingOnly) {
@@ -96,6 +107,9 @@ try {
 
         $eventStmt = $pdo->prepare(
             "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
+                    e.completed_at, e.completed_by,
+                    CASE WHEN e.completed_at IS NOT NULL OR DATE(COALESCE(e.end_at, e.start_at)) < CURDATE()
+                         THEN 1 ELSE 0 END AS is_completed,
                     u.full_name AS owner_name,
                     GROUP_CONCAT(ec.class_id ORDER BY ec.class_id SEPARATOR ',') AS visibility_class_ids,
                     GROUP_CONCAT(DISTINCT cl.name ORDER BY cl.name SEPARATOR ',') AS visibility_class_names
@@ -127,6 +141,10 @@ try {
         ]);
         $events = $eventStmt->fetchAll();
         foreach ($events as &$event) {
+            $event['can_complete'] = in_array($role, ['admin', 'psychologist'], true)
+                || (int)$event['owner_id'] === (int)$user['id']
+                || psyspace_user_has_permission($pdo, $user, 'calendar.complete');
+            $event['is_completed'] = (int)($event['is_completed'] ?? 0);
             $rawIds = trim((string)($event['visibility_class_ids'] ?? ''));
             $event['class_ids'] = $rawIds === '' ? [] : array_map('intval', explode(',', $rawIds));
             $rawNames = trim((string)($event['visibility_class_names'] ?? ''));
@@ -235,6 +253,44 @@ try {
     $input = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
     $action = (string)($input['action'] ?? '');
+
+    if ($action === 'complete') {
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) psyspace_json(['ok' => false, 'error' => 'invalid_event'], 400);
+
+        $check = $pdo->prepare(
+            'SELECT id, owner_id, visibility, completed_at, start_at, end_at
+             FROM calendar_events WHERE id = :id LIMIT 1'
+        );
+        $check->execute(['id' => (int)$id]);
+        $existing = $check->fetch();
+        if (!$existing) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+
+        $isStaff = in_array($role, ['admin', 'psychologist'], true);
+        $isOwner = (int)$existing['owner_id'] === (int)$user['id'];
+        $hasPermission = psyspace_user_has_permission($pdo, $user, 'calendar.complete');
+        if (!$isStaff && !$isOwner && (!$hasPermission || !calendar_event_access($pdo, $user, $existing))) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+
+        $plannedDay = substr((string)($existing['end_at'] ?: $existing['start_at']), 0, 10);
+        if ($existing['completed_at'] !== null || $plannedDay < date('Y-m-d')) {
+            psyspace_json(['ok' => false, 'error' => 'event_already_completed'], 409);
+        }
+
+        $stmt = $pdo->prepare(
+            'UPDATE calendar_events
+             SET completed_at = NOW(), completed_by = :completed_by
+             WHERE id = :id AND completed_at IS NULL'
+        );
+        $stmt->execute(['completed_by' => (int)$user['id'], 'id' => (int)$id]);
+        if ($stmt->rowCount() < 1) {
+            psyspace_json(['ok' => false, 'error' => 'event_already_completed'], 409);
+        }
+        psyspace_audit($pdo, $user, 'calendar.event_complete', 'calendar_event', (int)$id);
+        psyspace_json(['ok' => true, 'id' => (int)$id, 'completed' => true]);
+    }
+
     if ($action === 'create' || $action === 'update') {
         $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
         if ($action === 'update' && (!$id || $id < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_event'], 400);
