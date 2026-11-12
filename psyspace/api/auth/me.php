@@ -8,6 +8,17 @@ psyspace_require_method('GET');
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+
+    // Сохраняем CSRF-токен и сразу освобождаем блокировку PHP-сессии.
+    // Дальнейшие SQL-запросы профиля и меню не должны задерживать параллельные API.
+    if (empty($_SESSION['psyspace_csrf'])) {
+        $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
+    }
+    $csrfToken = (string)$_SESSION['psyspace_csrf'];
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
     $sidebarPages = null;
     try {
         require_once __DIR__ . '/../permissions.php';
@@ -29,10 +40,6 @@ try {
         error_log('[PsySpace] Profile fields are not available yet: ' . $profileError->getMessage());
     }
 
-    if (empty($_SESSION['psyspace_csrf'])) {
-        $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
-    }
-
     psyspace_json([
         'ok' => true,
         'user' => [
@@ -44,7 +51,7 @@ try {
             'role' => (string)$user['role'],
             'sidebar_pages' => $sidebarPages,
         ],
-        'csrf_token' => $_SESSION['psyspace_csrf'],
+        'csrf_token' => $csrfToken,
     ]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Session API failure: ' . $e->getMessage());
