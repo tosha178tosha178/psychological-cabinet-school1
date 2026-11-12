@@ -11921,10 +11921,14 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
       card.append(consultationElement("strong","",event.title),consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
       if(event.details)card.append(consultationElement("p","",event.details));
-      const actions=consultationElement("div","psy-calendar-item-actions");
-      actions.append(consultationButton("Изменить",()=>openPsyspaceCalendarEditor(event)));
-      actions.append(consultationButton("Удалить",async()=>{if(!confirm("Удалить запись «"+event.title+"»?"))return;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});await loadPsyspaceCalendar();}catch(error){alert("Не удалось удалить запись: "+error.message);}},true));
-      card.append(actions);target.append(card);
+      const canManageEvent=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
+      if(canManageEvent){
+        const actions=consultationElement("div","psy-calendar-item-actions");
+        actions.append(consultationButton("Изменить",()=>openPsyspaceCalendarEditor(event)));
+        actions.append(consultationButton("Удалить",async()=>{if(!confirm("Удалить запись «"+event.title+"»?"))return;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});await loadPsyspaceCalendar();}catch(error){alert("Не удалось удалить запись: "+error.message);}},true));
+        card.append(actions);
+      }
+      target.append(card);
     });
     consultations.forEach(item=>{
       const dateValue=item.consultation_date||item.desired_datetime,status=item.status==="pending"?"Ожидает подтверждения":item.status==="scheduled"?"Назначена":item.status==="completed"?"Проведена":"Отменена";
