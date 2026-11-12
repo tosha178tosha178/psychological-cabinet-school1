@@ -260,6 +260,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function findSearch() {
     var selectors = [
+      '#globalSearchBox input[type="search"]',
+      '.top-actions .global-search input[type="search"]',
       'header input[type="search"]',
       'header input[placeholder*="Поиск"]',
       'header input[aria-label*="Поиск"]',
@@ -337,7 +339,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
     var search = findSearch();
     var anchor = search
-      ? (search.closest(".header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search)
+      ? (search.closest("#globalSearchBox,.global-search,.header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search)
       : null;
     var host = findHeaderHost();
     var destination = anchor && anchor.parentElement
@@ -448,8 +450,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     root.style.visibility = "visible";
 
     if (anchor && anchor.parentElement === destination) {
-      if (root.parentElement !== destination || root.nextElementSibling !== anchor) {
-        destination.insertBefore(root, anchor);
+      // Колокольчик располагается сразу ПОСЛЕ блока глобального поиска:
+      // на мобильном это место между поиском и кнопкой профиля.
+      if (root.parentElement !== destination || anchor.nextElementSibling !== root) {
+        destination.insertBefore(root, anchor.nextSibling);
       }
     } else if (root.parentElement !== destination) {
       destination.insertBefore(root, destination.firstChild);
