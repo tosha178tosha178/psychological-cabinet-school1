@@ -3782,14 +3782,31 @@
 
 /* Закрытый журнал консультаций */
 .consultation-workspace{display:grid;gap:18px;margin-top:18px;min-width:0}
-.consultation-panel{padding:18px;border:1px solid #dfe9e2;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(32,70,44,.045);min-width:0}
+.consultation-panel{padding:20px;border:1px solid #dfe9e2;border-radius:18px;background:#fff;box-shadow:0 7px 24px rgba(32,70,44,.055);min-width:0}
 .consultation-panel h4{margin:0 0 12px;color:#294b37;font-size:16px}
-.consultation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.consultation-field{display:grid;gap:6px;min-width:0;color:#5f7065;font-size:12px;font-weight:700}
-.consultation-field input,.consultation-field select,.consultation-field textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce6de;border-radius:10px;background:#fbfdfb;color:#26392e;font:inherit;font-weight:500}
-.consultation-field textarea{min-height:86px;resize:vertical;line-height:1.5}
+.consultation-staff-panel{overflow:hidden;position:relative;border-color:#d8e8dc;background:linear-gradient(145deg,#ffffff 0%,#fbfefb 65%,#f4faf5 100%)}
+.consultation-form-heading{display:flex;align-items:center;gap:15px;margin:-2px 0 20px;padding:2px 0 17px;border-bottom:1px solid #e8f0e9}
+.consultation-form-heading-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:17px;background:linear-gradient(145deg,#e1f2e5,#cce8d2);color:#28613d;font-size:25px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+.consultation-form-heading-copy{min-width:0}
+.consultation-form-heading-copy small{display:block;margin-bottom:4px;color:#579069;font-size:10px;font-weight:800;letter-spacing:1.15px;text-transform:uppercase}
+.consultation-form-heading-copy h4{margin:0;color:#234b32;font-size:20px;line-height:1.25}
+.consultation-form-heading-copy p{margin:5px 0 0;color:#78877c;font-size:12px;line-height:1.5}
+.consultation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.consultation-field{display:grid;align-content:start;gap:8px;min-width:0;color:#52685a;font-size:12px;font-weight:750}
+.consultation-field>span{display:flex;align-items:center;gap:7px}
+.consultation-field>span:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#72a982;box-shadow:0 0 0 3px #edf6ef}
+.consultation-field input,.consultation-field select,.consultation-field textarea{width:100%;min-width:0;min-height:46px;padding:12px 14px;border:1px solid #dce8de;border-radius:12px;outline:none;background:rgba(255,255,255,.92);color:#26392e;font:inherit;font-size:13px;font-weight:500;box-shadow:0 2px 5px rgba(34,73,44,.025);transition:border-color .18s,box-shadow .18s,background .18s}
+.consultation-field input:hover,.consultation-field select:hover,.consultation-field textarea:hover{border-color:#b9d5c0}
+.consultation-field input:focus,.consultation-field select:focus,.consultation-field textarea:focus{border-color:#69a77a;background:#fff;box-shadow:0 0 0 4px rgba(89,157,107,.13)}
+.consultation-field textarea{min-height:116px;resize:vertical;line-height:1.65}
 .consultation-field--wide{grid-column:1/-1}
-.consultation-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.consultation-field--request_text textarea{min-height:92px}
+.consultation-field--result_text textarea{min-height:138px}
+.consultation-field--protocol input{padding:10px;background:#f7fbf7;border-style:dashed}
+.consultation-field input[type=file]::file-selector-button{margin-right:12px;padding:8px 11px;border:0;border-radius:8px;background:#e8f3ea;color:#356b45;font:inherit;font-weight:750;cursor:pointer}
+.consultation-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px;padding-top:17px;border-top:1px solid #e8f0e9}
+.consultation-staff-panel .consultation-form-actions .primary-btn{min-height:46px;padding:12px 22px;border-radius:12px;box-shadow:0 5px 14px rgba(47,112,67,.18);font-weight:750}
+.consultation-staff-panel .consultation-form-actions .secondary-btn{min-height:44px;border-radius:12px}
 .consultation-record-list{display:grid;gap:10px;margin-top:12px}
 .consultation-record{padding:14px;border:1px solid #e2ebe4;border-radius:12px;background:#fbfdfb;min-width:0}
 .consultation-record-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:7px}
@@ -3799,7 +3816,7 @@
 .consultation-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .consultation-private-note{padding:11px 13px;border-radius:10px;background:#f2f7f3;color:#607367;font-size:12px;line-height:1.55}
 .consultation-status{display:inline-flex;padding:4px 8px;border-radius:999px;background:#edf5ef;color:#39704d;font-size:11px;font-weight:800}
-@media(max-width:620px){.consultation-form-grid{grid-template-columns:1fr}.consultation-field--wide{grid-column:auto}.consultation-panel{padding:14px}}
+@media(max-width:620px){.consultation-form-grid{grid-template-columns:1fr;gap:13px}.consultation-field--wide{grid-column:auto}.consultation-panel{padding:15px}.consultation-form-heading{gap:11px;margin-bottom:16px}.consultation-form-heading-icon{flex-basis:44px;width:44px;height:44px;border-radius:14px;font-size:21px}.consultation-form-heading-copy h4{font-size:17px}.consultation-field textarea{min-height:100px}.consultation-form-actions{display:grid;grid-template-columns:1fr}.consultation-form-actions button{width:100%}}
 </style>
 </head>
 <body class="auth-pending">
@@ -7921,8 +7938,15 @@ function setDiagnosticsMethodFolderView(opened) {
     }
 
     if(staff){
-      mainPanel.append(consultationElement("h4","","Зарегистрировать проведённую консультацию"));
-      const form=document.createElement("form");form.className="consultation-form-grid";
+      mainPanel.classList.add("consultation-staff-panel");
+      const heading=consultationElement("div","consultation-form-heading");
+      heading.append(consultationElement("div","consultation-form-heading-icon","✚"));
+      const headingCopy=consultationElement("div","consultation-form-heading-copy");
+      headingCopy.append(consultationElement("small","","Журнал психологической службы"));
+      headingCopy.append(consultationElement("h4","","Регистрация консультации"));
+      headingCopy.append(consultationElement("p","","Заполните сведения о встрече, зафиксируйте результат и при необходимости приложите скан протокола."));
+      heading.append(headingCopy);mainPanel.append(heading);
+      const form=document.createElement("form");form.className="consultation-form-grid consultation-staff-form";
       const requestId=consultationInput("hidden","id");
       const subject=subjectControls(form,"staff");
       const date=consultationInput("datetime-local","consultation_date");
@@ -7932,8 +7956,8 @@ function setDiagnosticsMethodFolderView(opened) {
       const resultText=document.createElement("textarea");resultText.name="result_text";resultText.required=true;resultText.placeholder="Итог консультации, принятые решения, рекомендации";
       const protocol=consultationInput("file","protocol");
       form.append(consultationField("Дата и время консультации",date),consultationField("Психолог, проводивший консультацию",provider),
-        consultationField("Запрос",requestText,true),consultationField("Результат консультации",resultText,true),
-        consultationField("Скан протокола беседы (PDF, JPG или PNG, до 20 МБ)",protocol,true));
+        consultationField("Запрос, с которым обратились",requestText,true),consultationField("Результат, решения и рекомендации",resultText,true),
+        consultationField("Скан протокола беседы · PDF, JPG или PNG · до 20 МБ",protocol,true));
       const actions=consultationElement("div","consultation-form-actions");
       const save=consultationButton("Сохранить консультацию",async()=>{
         if(!form.reportValidity())return;
