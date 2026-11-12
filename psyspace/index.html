@@ -7864,6 +7864,8 @@ function setDiagnosticsMethodFolderView(opened) {
   }
   async function loadConsultationsWorkspace(classId,className,folder) {
     folder.querySelectorAll(":scope > .consultation-workspace").forEach(node=>node.remove());
+    const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
+    const teacherRole=psyspaceCurrentUser?.role==="class_teacher";
     const workspace=consultationElement("div","consultation-workspace");
     const accessNote=consultationElement("div","consultation-private-note",
       teacherRole
@@ -7873,8 +7875,6 @@ function setDiagnosticsMethodFolderView(opened) {
     const mainPanel=consultationElement("section","consultation-panel");
     const listPanel=consultationElement("section","consultation-panel");
     workspace.append(mainPanel,listPanel);folder.append(workspace);
-    const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
-    const teacherRole=psyspaceCurrentUser?.role==="class_teacher";
     if(!staff&&!teacherRole){mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
     let data;
     try{
