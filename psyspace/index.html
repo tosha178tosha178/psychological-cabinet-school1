@@ -7943,7 +7943,7 @@ function setDiagnosticsMethodFolderView(opened) {
         catch(error){window.alert("Не удалось сохранить консультацию: "+error.message);}
         finally{save.disabled=false;save.textContent="Сохранить консультацию";}
       });
-      const reset=consultationButton("Очистить форму",()=>{form.reset();requestId.value="";if(currentProvider)provider.value=String(currentProvider.id);},true);
+      const reset=consultationButton("Очистить форму",()=>{form.reset();requestId.value="";subject.type.dispatchEvent(new Event("change"));if(currentProvider)provider.value=String(currentProvider.id);},true);
       actions.append(save,reset);form.append(requestId,actions);mainPanel.append(form);
       mainPanel.append(consultationElement("p","consultation-private-note","Скан хранится в закрытой папке сервера. Ссылка на протокол выдаётся только после повторной проверки прав психолога или администратора."));
       const requests=(data.consultations||[]).filter(row=>["pending","scheduled"].includes(row.status));
