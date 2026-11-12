@@ -7863,6 +7863,7 @@ function setDiagnosticsMethodFolderView(opened) {
     return data;
   }
   async function loadConsultationsWorkspace(classId,className,folder) {
+    folder.querySelectorAll(":scope > .consultation-workspace").forEach(node=>node.remove());
     const workspace=consultationElement("div","consultation-workspace");
     const accessNote=consultationElement("div","consultation-private-note",
       isClassTeacher()
@@ -7898,11 +7899,19 @@ function setDiagnosticsMethodFolderView(opened) {
       const parentField=consultationField("ФИО родителя",parentName);
       const teacherField=consultationField("ФИО классного руководителя",teacherName);
       parentField.hidden=true;teacherField.hidden=true;
+      parentName.disabled=true;teacherName.disabled=true;
+      student.required=true;
       type.addEventListener("change",()=>{
         const selected=type.value;
         studentField.hidden=selected==="teacher";
         parentField.hidden=selected!=="parent";
         teacherField.hidden=selected!=="teacher";
+        student.disabled=selected==="teacher";
+        student.required=selected!=="teacher";
+        parentName.disabled=selected!=="parent";
+        parentName.required=selected==="parent";
+        teacherName.disabled=selected!=="teacher";
+        teacherName.required=selected==="teacher";
         if(selected==="teacher")teacherName.value=psyspaceCurrentUser?.full_name||"";
       });
       form.append(consultationField("Кого записываем",type),studentField,parentField,teacherField);
