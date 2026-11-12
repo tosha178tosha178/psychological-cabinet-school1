@@ -3859,7 +3859,7 @@
 
         <div class="section-head"><div><h2>Рабочая панель</h2><p>Основные показатели будут заполняться по мере подключения модулей.</p></div><span class="muted-tag">Пока без данных</span></div>
         <div class="stats">
-          <div class="stat"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">🤝</span></div><div class="stat-value">—</div><div class="stat-foot">Подключим после настройки защищённой базы</div></div>
+          <div class="stat" id="homeSupportCountCard"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">🤝</span></div><div class="stat-value" id="homeSupportCountValue">—</div><div class="stat-foot" id="homeSupportCountLabel">Загружаем количество…</div></div>
           <div class="stat"><div class="stat-top"><span>Запланировано мероприятий</span><span class="stat-icon">▦</span></div><div class="stat-value">—</div><div class="stat-foot">Календарь будет доступен в кабинете</div></div>
           <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
@@ -5839,6 +5839,22 @@
     }
   }
 
+  async function loadHomeSupportCount() {
+    const value = byId("homeSupportCountValue");
+    const label = byId("homeSupportCountLabel");
+    if (!value || !label) return;
+    try {
+      const data = await apiRequest("api/student-support-count.php");
+      value.textContent = Number(data.total || 0).toLocaleString("ru-RU");
+      label.textContent = data.scope === "school"
+        ? "Всего учащихся с активным сопровождением"
+        : "В доступных вам классах";
+    } catch (error) {
+      value.textContent = "—";
+      label.textContent = "Количество временно недоступно";
+      console.warn("Не удалось загрузить количество учащихся на сопровождении:", error);
+    }
+  }
   let selectedClassLevel = null;
   const classLevelDefinitions = {
     primary:{title:"Начальная школа",description:"1–4 классы",countId:"primaryClassCount",min:1,max:4},
@@ -5990,6 +6006,7 @@
       const data = await apiRequest("api/classes-list.php");
       psyspaceClasses = data.classes || [];
       loadSchoolStudentsCount();
+      loadHomeSupportCount();
       const grid = byId("classesGrid");
       const teacherGrid = byId("teacherClassesGrid");
       grid.replaceChildren();
