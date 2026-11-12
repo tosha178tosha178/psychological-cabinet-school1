@@ -76,13 +76,23 @@ try {
     }
 
     if ($method === 'GET') {
-        $month = (string)($_GET['month'] ?? date('Y-m'));
-        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
-            psyspace_json(['ok' => false, 'error' => 'invalid_month'], 400);
+        $upcomingOnly = (string)($_GET['upcoming'] ?? '') === '1';
+        if ($upcomingOnly) {
+            // Главная показывает ближайшие 90 дней. Список формируется той же серверной
+            // выборкой прав, что и календарь, поэтому скрытые записи не попадают в счётчик.
+            $from = new DateTimeImmutable('today');
+            $start = $from->format('Y-m-d H:i:s');
+            $to = $from->modify('+90 days')->format('Y-m-d H:i:s');
+            $month = $from->format('Y-m');
+        } else {
+            $month = (string)($_GET['month'] ?? date('Y-m'));
+            if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_month'], 400);
+            }
+            $start = $month . '-01 00:00:00';
+            $from = new DateTimeImmutable($start);
+            $to = $from->modify('+1 month')->format('Y-m-d H:i:s');
         }
-        $start = $month . '-01 00:00:00';
-        $from = new DateTimeImmutable($start);
-        $to = $from->modify('+1 month')->format('Y-m-d H:i:s');
 
         $eventStmt = $pdo->prepare(
             "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
@@ -216,7 +226,8 @@ try {
         psyspace_json([
             'ok' => true, 'month' => $month, 'events' => $events,
             'consultations' => $consultations, 'availability' => $availability,
-            'classes' => $classes, 'role' => $role
+            'classes' => $classes, 'role' => $role,
+            'scope' => $upcomingOnly ? 'upcoming_90_days' : 'month'
         ]);
     }
 
