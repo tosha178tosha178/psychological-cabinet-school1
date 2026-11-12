@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/notifications-lib.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET', 'POST'], true)) {
@@ -354,6 +355,7 @@ try {
                 $classInsert = $pdo->prepare('INSERT INTO calendar_event_classes (event_id, class_id) VALUES (:event_id, :class_id)');
                 foreach ($classIds as $classId) $classInsert->execute(['event_id' => $eventId, 'class_id' => $classId]);
             }
+            psyspace_notify_calendar_event($pdo, $user, $eventId, $visibility, $classIds, $title, $startAt);
             psyspace_audit($pdo, $user, 'calendar.event_create', 'calendar_event', $eventId);
             psyspace_json(['ok' => true, 'id' => $eventId], 201);
         }
