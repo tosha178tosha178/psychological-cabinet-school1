@@ -8009,6 +8009,7 @@ function setDiagnosticsMethodFolderView(opened) {
             },true));
           }
           buttons.append(consultationButton("Оформить проведённой",()=>{
+            registration.details.open=true;
             requestId.value=String(row.id);subject.type.value=row.subject_type||"student";subject.type.dispatchEvent(new Event("change"));
             if(row.student_id)subject.student.value=String(row.student_id);
             if(row.subject_type==="parent")subject.parentName.value=row.subject_name||"";
