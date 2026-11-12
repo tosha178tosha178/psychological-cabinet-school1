@@ -8200,6 +8200,58 @@ function setDiagnosticsMethodFolderView(opened) {
 
     if(staff){
       mainPanel.classList.add("consultation-staff-panel");
+
+      const planning=consultationDisclosure("Запланировать консультацию","📅","Новая встреча · статус «Назначена»");
+      mainPanel.append(planning.details);
+      const planningForm=document.createElement("form");
+      planningForm.className="consultation-form-grid consultation-staff-form";
+      const planningSubject=subjectControls(planningForm,"planning");
+      const planningDate=consultationInput("datetime-local","desired_datetime");
+      planningDate.required=true;
+      const nowLocal=new Date();
+      const localDateTime=new Date(nowLocal.getTime()-nowLocal.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      planningDate.min=localDateTime;
+      const planningProvider=consultationSelect("provider_id",providerOptions);
+      if(currentProvider)planningProvider.value=String(currentProvider.id);
+      const planningRequest=document.createElement("textarea");
+      planningRequest.name="request_text";
+      planningRequest.required=true;
+      planningRequest.placeholder="Кратко укажите тему или запрос, с которым планируется консультация";
+      planningForm.append(
+        consultationField("Участник консультации",planningSubject.type),
+        consultationField("Дата и время",planningDate),
+        consultationField("Психолог",planningProvider),
+        consultationField("Тема / запрос",planningRequest,true)
+      );
+      const planningActions=consultationElement("div","consultation-form-actions");
+      const planningSave=consultationButton("Сохранить запланированную консультацию",async()=>{
+        if(!planningForm.reportValidity())return;
+        const fd=new FormData(planningForm);
+        fd.append("action","create_schedule");
+        fd.append("class_id",String(classId));
+        planningSave.disabled=true;
+        planningSave.textContent="Сохраняем…";
+        try{
+          await consultationPost(fd);
+          await loadConsultationsWorkspace(classId,className,folder);
+          window.alert("Консультация запланирована и добавлена в календарь.");
+        }catch(error){
+          window.alert(error.message==="day_full"?"На выбранную дату уже запланировано две консультации. Выберите другой день.":"Не удалось запланировать консультацию: "+error.message);
+        }finally{
+          planningSave.disabled=false;
+          planningSave.textContent="Сохранить запланированную консультацию";
+        }
+      });
+      const planningReset=consultationButton("Очистить форму",()=>{
+        planningForm.reset();
+        planningSubject.type.dispatchEvent(new Event("change"));
+        if(currentProvider)planningProvider.value=String(currentProvider.id);
+      },true);
+      planningActions.append(planningSave,planningReset);
+      planningForm.append(planningActions);
+      planning.body.append(planningForm);
+      planning.body.append(consultationElement("p","consultation-private-note","Запись сразу получает статус «Назначена». После фактического проведения её можно будет оформить отдельно в блоке регистрации консультации."));
+
       const registration=consultationDisclosure("Регистрация консультации","✚","Журнал психологической службы");
       mainPanel.append(registration.details);
       const form=document.createElement("form");form.className="consultation-form-grid consultation-staff-form";
