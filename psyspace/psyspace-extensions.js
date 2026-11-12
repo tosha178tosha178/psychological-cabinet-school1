@@ -217,7 +217,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       "#globalSearchBox.ps-search-overlay{display:none!important}",
       ".topbar.ps-search-open #globalSearchBox.ps-search-overlay{display:flex!important;position:absolute!important;left:0!important;right:auto!important;top:50%!important;transform:translateY(-50%);width:min(380px,calc(100vw - 100px))!important;max-width:calc(100vw - 100px)!important;z-index:10060!important;margin:0!important;padding:7px!important;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 10px 34px rgba(24,54,37,.2)}",
       ".topbar.ps-search-open #globalSearchBox.ps-search-overlay input{width:100%!important;min-width:0!important}",
-      ".ps-notice-root{margin:0 8px!important;order:0}",
+      ".ps-notice-root{margin:0 8px!important}",
       "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:min(330px,calc(100vw - 88px))!important;max-width:calc(100vw - 88px)!important;left:0!important}.ps-notice-root{margin:0 6px!important}}"
       ".ps-notice-search-shrink{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:100%!important}",
       ".ps-notice-search-shrink input,.ps-notice-search-shrink input[type=search]{min-width:0!important;width:100%!important;max-width:100%!important}",
@@ -510,6 +510,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     root.style.visibility = "visible";
 
     if (homeIcon && homeIcon.parentElement === destination) {
+      // Сохраняем flex-позицию кнопки «Психология», вставляя уведомления непосредственно перед ней.
+      root.style.order = window.getComputedStyle(homeIcon).order;
       // Визуальный порядок: поиск → уведомления → «Психология» → аватар.
       if (root.parentElement !== destination || root.nextElementSibling !== homeIcon) {
         destination.insertBefore(root, homeIcon);
