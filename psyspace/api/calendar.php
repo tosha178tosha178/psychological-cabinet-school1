@@ -53,6 +53,7 @@ try {
     if (!in_array($role, ['admin', 'psychologist', 'class_teacher'], true)) {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
+    if ($method === 'GET' && session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
     // Таблица связей обеспечивает адресацию записи выбранным классам без изменения основной таблицы.
     $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
@@ -65,12 +66,16 @@ try {
     // Старые установки могли создать visibility как ENUM('private','shared').
     // Расширяем именно тип поля, чтобы новые режимы сохранялись без ручной миграции.
     $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
-    if ($visibilityColumn && stripos((string)($visibilityColumn['Type'] ?? ''), 'enum(') === 0) {
+    $visibilityType = strtolower((string)($visibilityColumn['Type'] ?? ''));
+    preg_match('/varchar\\((\\d+)\\)/', $visibilityType, $visibilityLength);
+    if ($visibilityColumn && (
+        stripos($visibilityType, 'enum(') === 0
+        || (isset($visibilityLength[1]) && (int)$visibilityLength[1] < 24)
+    )) {
         $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
     }
 
     if ($method === 'GET') {
-        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $month = (string)($_GET['month'] ?? date('Y-m'));
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             psyspace_json(['ok' => false, 'error' => 'invalid_month'], 400);
@@ -82,10 +87,12 @@ try {
         $eventStmt = $pdo->prepare(
             "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
                     u.full_name AS owner_name,
-                    GROUP_CONCAT(ec.class_id ORDER BY ec.class_id SEPARATOR ',') AS visibility_class_ids
+                    GROUP_CONCAT(ec.class_id ORDER BY ec.class_id SEPARATOR ',') AS visibility_class_ids,
+                    GROUP_CONCAT(DISTINCT cl.name ORDER BY cl.name SEPARATOR ',') AS visibility_class_names
              FROM calendar_events e
              INNER JOIN users u ON u.id = e.owner_id
              LEFT JOIN calendar_event_classes ec ON ec.event_id = e.id
+             LEFT JOIN classes cl ON cl.id = ec.class_id AND cl.is_active = 1
              WHERE e.start_at >= :start_at AND e.start_at < :end_at
                AND (
                     e.owner_id = :owner_id
@@ -95,7 +102,7 @@ try {
                         :is_staff_classes = 1 OR EXISTS (
                             SELECT 1 FROM calendar_event_classes ec2
                             INNER JOIN user_class_access uca ON uca.class_id = ec2.class_id
-                            INNER JOIN classes cl ON cl.id = ec2.class_id AND cl.is_active = 1
+                            INNER JOIN classes cl2 ON cl2.id = ec2.class_id AND cl2.is_active = 1
                             WHERE ec2.event_id = e.id AND uca.user_id = :class_user_id
                         )
                     ))
@@ -112,7 +119,9 @@ try {
         foreach ($events as &$event) {
             $rawIds = trim((string)($event['visibility_class_ids'] ?? ''));
             $event['class_ids'] = $rawIds === '' ? [] : array_map('intval', explode(',', $rawIds));
-            unset($event['visibility_class_ids']);
+            $rawNames = trim((string)($event['visibility_class_names'] ?? ''));
+            $event['class_names'] = $rawNames === '' ? [] : explode(',', $rawNames);
+            unset($event['visibility_class_ids'], $event['visibility_class_names']);
         }
         unset($event);
         $classes = [];
