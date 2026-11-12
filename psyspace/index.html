@@ -5982,8 +5982,6 @@
       psyspaceCurrentUser = data.user;
       psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g, "_");
 
-      // Запускаем независимые расширения сразу после подтверждения сессии.
-      // Ошибка каталога методик или восстановления маршрута не должна скрывать уведомления.
       window.PsySpaceExtensions?.start({
         byId,
         apiRequest,
