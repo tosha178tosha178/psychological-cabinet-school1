@@ -72,3 +72,242 @@
 
   window.PsySpaceExtensions = extensions;
 })(window, document);
+
+
+/* Личные уведомления о новых мероприятиях и консультациях. */
+window.PsySpaceExtensions.register("notifications", function (app) {
+  "use strict";
+
+  var API = "/psyspace/api/notifications.php";
+  var root = null;
+  var panel = null;
+  var badge = null;
+  var list = null;
+  var count = 0;
+  var opened = false;
+  var loading = false;
+  var refreshTimer = null;
+
+  function request(method, payload) {
+    var options = { method: method, credentials: "same-origin" };
+    if (payload) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(payload);
+    }
+    if (app && typeof app.apiRequest === "function") {
+      return Promise.resolve(app.apiRequest(API, options)).then(function (result) {
+        return result && result.data ? result.data : result;
+      });
+    }
+    return fetch(API, options).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok || !data.ok) throw new Error(data.error || "notification_request_failed");
+        return data;
+      });
+    });
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+  function formatDate(value) {
+    if (!value) return "";
+    var date = new Date(String(value).replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("ru-RU", {
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    }).format(date);
+  }
+
+  function updateBadge(value) {
+    count = Math.max(0, Number(value) || 0);
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.hidden = count < 1;
+    root.setAttribute("aria-label", count ? "Уведомления, непросмотренных: " + count : "Уведомления");
+  }
+
+  function closePanel() {
+    opened = false;
+    panel.hidden = true;
+    root.setAttribute("aria-expanded", "false");
+  }
+
+  function openTarget(page) {
+    var target = page === "consultations" ? "consultations" : "calendar";
+    if (app && typeof app.showPage === "function") {
+      app.showPage(target);
+    } else {
+      window.location.href = "/psyspace/index.html#" + target;
+    }
+  }
+
+  function render(items) {
+    if (!items.length) {
+      list.innerHTML = '<div class="ps-notice-empty"><span>✓</span><strong>Новых уведомлений нет</strong><small>Здесь будут появляться новые мероприятия и консультации</small></div>';
+      return;
+    }
+    list.innerHTML = items.map(function (item) {
+      var unread = !item.is_read;
+      return '<button type="button" class="ps-notice-item' + (unread ? ' is-unread' : '') + '" data-notice-id="' + Number(item.id) + '" data-target-page="' + escapeHtml(item.target_page) + '">' +
+        '<span class="ps-notice-dot" aria-hidden="true"></span>' +
+        '<span class="ps-notice-copy"><strong>' + escapeHtml(item.title) + '</strong>' +
+        '<span>' + escapeHtml(item.message) + '</span><small>' + escapeHtml(formatDate(item.created_at)) + '</small></span>' +
+        '<span class="ps-notice-chevron" aria-hidden="true">›</span></button>';
+    }).join("");
+  }
+
+  function load() {
+    if (loading) return Promise.resolve();
+    loading = true;
+    return request("GET").then(function (data) {
+      if (!data || !data.ok) throw new Error("invalid_notifications_response");
+      updateBadge(data.unread_count);
+      render(Array.isArray(data.notifications) ? data.notifications : []);
+    }).catch(function (error) {
+      console.error("[PsySpace notifications]", error);
+    }).finally(function () {
+      loading = false;
+    });
+  }
+
+  function markRead(id) {
+    return request("POST", { action: "mark_read", id: Number(id) }).then(function (data) {
+      if (data && data.ok) updateBadge(data.unread_count);
+    });
+  }
+
+  function markAllRead() {
+    var button = panel.querySelector(".ps-notice-read-all");
+    if (button) button.disabled = true;
+    request("POST", { action: "mark_all_read" }).then(function (data) {
+      if (data && data.ok) updateBadge(data.unread_count);
+      return load();
+    }).catch(function (error) {
+      console.error("[PsySpace notifications]", error);
+    }).finally(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
+  function togglePanel() {
+    opened = !opened;
+    panel.hidden = !opened;
+    root.setAttribute("aria-expanded", opened ? "true" : "false");
+    if (opened) load();
+  }
+
+  function installStyles() {
+    if (document.getElementById("psyspace-notifications-style")) return;
+    var style = document.createElement("style");
+    style.id = "psyspace-notifications-style";
+    style.textContent = [
+      ".ps-notice-root{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 10px 0 0;z-index:10020}",
+      ".ps-notice-bell{position:relative;width:40px;height:40px;border:1px solid #e1e9e4;border-radius:13px;background:#fff;color:#315c45;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}",
+      ".ps-notice-bell:hover{background:#f0f7f2;border-color:#b9d6c3;transform:translateY(-1px)}",
+      ".ps-notice-bell svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+      ".ps-notice-badge{position:absolute;right:-6px;top:-6px;min-width:19px;height:19px;padding:0 5px;border:2px solid #fff;border-radius:20px;background:#e53935;color:#fff;font:700 10px/15px system-ui,sans-serif;text-align:center;box-sizing:border-box}",
+      ".ps-notice-badge[hidden]{display:none}",
+      ".ps-notice-panel{position:fixed;z-index:10030;top:68px;right:18px;width:min(410px,calc(100vw - 24px));max-height:min(72vh,620px);display:flex;flex-direction:column;background:#fff;border:1px solid #e2eae5;border-radius:18px;box-shadow:0 16px 48px rgba(25,55,38,.18);overflow:hidden;color:#20352a}",
+      ".ps-notice-panel[hidden]{display:none}",
+      ".ps-notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid #edf1ee}",
+      ".ps-notice-head strong{font-size:16px;font-weight:750}",
+      ".ps-notice-read-all{border:0;background:transparent;color:#387451;font:600 12px system-ui,sans-serif;cursor:pointer;padding:6px}",
+      ".ps-notice-read-all:disabled{opacity:.45;cursor:default}",
+      ".ps-notice-list{overflow:auto;overscroll-behavior:contain}",
+      ".ps-notice-item{width:100%;display:flex;align-items:flex-start;gap:11px;padding:14px 16px;border:0;border-bottom:1px solid #f0f3f1;background:#fff;text-align:left;color:inherit;cursor:pointer}",
+      ".ps-notice-item:hover{background:#f7faf8}",
+      ".ps-notice-item.is-unread{background:#f2f8f4}",
+      ".ps-notice-dot{width:8px;height:8px;flex:0 0 8px;margin-top:6px;border-radius:50%;background:transparent}",
+      ".ps-notice-item.is-unread .ps-notice-dot{background:#df3d3d;box-shadow:0 0 0 3px rgba(223,61,61,.10)}",
+      ".ps-notice-copy{min-width:0;display:flex;flex-direction:column;gap:5px}",
+      ".ps-notice-copy strong{font-size:13px;line-height:1.35;font-weight:750}",
+      ".ps-notice-copy>span{font-size:12px;line-height:1.45;color:#52645a;overflow-wrap:anywhere}",
+      ".ps-notice-copy small{font-size:11px;color:#87958c}",
+      ".ps-notice-chevron{margin-left:auto;color:#91a198;font-size:24px;line-height:20px}",
+      ".ps-notice-empty{padding:36px 20px;display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center;color:#52645a}",
+      ".ps-notice-empty>span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#edf6ef;color:#398254;font-size:20px}",
+      ".ps-notice-empty strong{font-size:14px;color:#294536}",
+      ".ps-notice-empty small{font-size:12px;line-height:1.45;color:#829087}",
+      "@media(max-width:600px){.ps-notice-panel{top:62px;right:10px;width:calc(100vw - 20px);max-height:75vh}.ps-notice-root{margin-right:7px}.ps-notice-bell{width:38px;height:38px}}"
+    ].join("");
+    document.head.appendChild(style);
+  }
+
+  function findSearch() {
+    return document.querySelector('header input[type="search"], header input[placeholder*="Поиск"], header input[aria-label*="Поиск"], .app-header input[type="search"], .topbar input[type="search"], input[type="search"], input[placeholder*="Поиск"], input[aria-label*="Поиск"]');
+  }
+
+  function mount() {
+    if (root || !document.body) return !!root;
+    installStyles();
+    var search = findSearch();
+    var anchor = search ? (search.closest(".header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search) : null;
+    var host = anchor && anchor.parentElement;
+    if (!host) {
+      host = document.querySelector("header .header-actions,header .topbar-actions,header,.app-header,.topbar");
+    }
+    if (!host) return false;
+
+    root = document.createElement("span");
+    root.className = "ps-notice-root";
+    root.innerHTML = '<button type="button" class="ps-notice-bell" aria-label="Уведомления" aria-expanded="false" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="ps-notice-badge" hidden>0</span></button>';
+    var button = root.querySelector("button");
+    badge = root.querySelector(".ps-notice-badge");
+    button.addEventListener("click", togglePanel);
+
+    panel = document.createElement("section");
+    panel.className = "ps-notice-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-label", "Уведомления");
+    panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
+    list = panel.querySelector(".ps-notice-list");
+    panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
+    panel.addEventListener("click", function (event) {
+      var item = event.target.closest("[data-notice-id]");
+      if (!item) return;
+      var id = item.getAttribute("data-notice-id");
+      var page = item.getAttribute("data-target-page");
+      markRead(id).catch(function (error) {
+        console.error("[PsySpace notifications]", error);
+      }).finally(function () {
+        closePanel();
+        openTarget(page);
+        load();
+      });
+    });
+
+    if (anchor && anchor.parentElement) {
+      anchor.parentElement.insertBefore(root, anchor);
+    } else {
+      host.insertBefore(root, host.firstChild);
+    }
+    document.body.appendChild(panel);
+
+    document.addEventListener("click", function (event) {
+      if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && opened) closePanel();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) load();
+    });
+    load();
+    refreshTimer = window.setInterval(load, 45000);
+    return true;
+  }
+
+  if (!mount()) {
+    var observer = new MutationObserver(function () {
+      if (mount()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.setTimeout(function () {
+      if (!root) mount();
+    }, 2500);
+  }
+});
