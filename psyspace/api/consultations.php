@@ -80,6 +80,31 @@ try {
 
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+        // Сводный счётчик главной страницы: сотрудникам службы доступен
+        // общий итог, классному руководителю — только по доступным классам.
+        if ((string)($_GET['summary'] ?? '') === '1') {
+            if ($staff) {
+                $countStmt = $pdo->query("SELECT COUNT(*) FROM consultations WHERE status = 'completed'");
+                $total = (int)$countStmt->fetchColumn();
+                psyspace_json(['ok' => true, 'total' => $total, 'scope' => 'school']);
+            }
+            consultation_require_teacher($user);
+            $countStmt = $pdo->prepare(
+                "SELECT COUNT(*)
+                 FROM consultations c
+                 INNER JOIN user_class_access uca ON uca.class_id = c.class_id
+                 WHERE uca.user_id = :user_id
+                   AND c.status = 'completed'
+                   AND (c.subject_type <> 'teacher' OR c.requester_id = :requester_id)"
+            );
+            $countStmt->execute([
+                'user_id' => (int)$user['id'],
+                'requester_id' => (int)$user['id']
+            ]);
+            psyspace_json(['ok' => true, 'total' => (int)$countStmt->fetchColumn(), 'scope' => 'classes']);
+        }
+
         $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$classId || $classId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
         if (!$staff) {
