@@ -218,7 +218,7 @@ try {
              FROM (
                  SELECT DATE(consultation_date) AS day_key, COUNT(*) AS total
                  FROM consultations
-                 WHERE status IN ('pending','scheduled','completed')
+                 WHERE status IN ('pending','scheduled')
                    AND consultation_date IS NOT NULL
                    AND consultation_date >= :count_consultation_start
                    AND consultation_date < :count_consultation_end
@@ -226,7 +226,7 @@ try {
                  UNION ALL
                  SELECT DATE(desired_datetime) AS day_key, COUNT(*) AS total
                  FROM consultations
-                 WHERE status IN ('pending','scheduled','completed')
+                 WHERE status IN ('pending','scheduled')
                    AND consultation_date IS NULL
                    AND desired_datetime >= :count_desired_start
                    AND desired_datetime < :count_desired_end
