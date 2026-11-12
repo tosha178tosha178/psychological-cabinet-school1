@@ -8303,7 +8303,8 @@ function setDiagnosticsMethodFolderView(opened) {
             if(row.student_id)subject.student.value=String(row.student_id);
             if(row.subject_type==="parent")subject.parentName.value=row.subject_name||"";
             if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
-            if(row.provider_id)provider.value=String(row.provider_id);
+            if(psyspaceCurrentUser?.role==="psychologist"&&currentProvider)provider.value=String(currentProvider.id);
+            else if(row.provider_id)provider.value=String(row.provider_id);
             if(row.desired_datetime)date.value=String(row.desired_datetime).replace(" ","T").slice(0,16);
             requestText.value=row.request_text||"";resultText.focus();
             form.scrollIntoView({behavior:"smooth",block:"center"});
@@ -12099,6 +12100,18 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       card.append(consultationElement("strong","",item.participant_label||"Консультация"),consultationElement("small","",calendarDateTimeLabel(dateValue)+" · "+status+" · "+(item.provider_name||"Психолог не назначен")+(item.class_name?" · "+item.class_name:"")));
       if(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&["pending","scheduled"].includes(item.status)){
         const actions=consultationElement("div","psy-calendar-item-actions");
+        actions.append(consultationButton("Оформить проведённой",async()=>{
+          if(!item.class_id){alert("Не удалось определить класс этой консультации.");return;}
+          try{
+            await loadWorkClassFolders();
+            const classSelect=byId("consultationsClass");
+            if(!classSelect)throw new Error("consultations_class_unavailable");
+            classSelect.value=String(item.class_id);
+            showPage("consultations");
+          }catch(error){
+            alert("Не удалось открыть оформление консультации: "+error.message);
+          }
+        }));
         actions.append(consultationButton("Перенести",async()=>{
           const current=String(item.desired_datetime||item.consultation_date||"").replace(" ","T").slice(0,16),next=prompt("Новая дата и время (ГГГГ-ММ-ДД ЧЧ:ММ):",current);if(!next)return;
           const fd=new FormData();fd.append("action","move");fd.append("id",String(item.id));fd.append("desired_datetime",next.replace(" ","T"));
