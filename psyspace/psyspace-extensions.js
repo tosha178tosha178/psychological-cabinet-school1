@@ -87,6 +87,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   var opened = false;
   var loading = false;
   var refreshTimer = null;
+  var searchToggle = null;
 
   function request(method, payload) {
     var options = { method: method, credentials: "same-origin" };
@@ -209,6 +210,15 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-root{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 10px 0 0;z-index:10020}",
       ".ps-notice-root,.ps-notice-root *{box-sizing:border-box}",
       ".ps-notice-root{flex-shrink:0}",
+      ".ps-search-toggle{width:40px;height:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e1e9e4;border-radius:13px;background:#fff;color:#315c45;cursor:pointer;z-index:10021}",
+      ".ps-search-toggle:hover{background:#f0f7f2;border-color:#b9d6c3}",
+      ".ps-search-toggle svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+      ".top-actions{position:relative}",
+      "#globalSearchBox.ps-search-overlay{display:none!important}",
+      ".topbar.ps-search-open #globalSearchBox.ps-search-overlay{display:flex!important;position:absolute!important;left:0!important;right:auto!important;top:50%!important;transform:translateY(-50%);width:min(380px,calc(100vw - 100px))!important;max-width:calc(100vw - 100px)!important;z-index:10060!important;margin:0!important;padding:7px!important;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 10px 34px rgba(24,54,37,.2)}",
+      ".topbar.ps-search-open #globalSearchBox.ps-search-overlay input{width:100%!important;min-width:0!important}",
+      ".ps-notice-root{margin:0 8px!important;order:0}",
+      "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:min(330px,calc(100vw - 88px))!important;max-width:calc(100vw - 88px)!important;left:0!important}.ps-notice-root{margin:0 6px!important}}"
       ".ps-notice-search-shrink{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:100%!important}",
       ".ps-notice-search-shrink input,.ps-notice-search-shrink input[type=search]{min-width:0!important;width:100%!important;max-width:100%!important}",
       ".ps-notice-search-parent{min-width:0!important}",
@@ -259,9 +269,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   }
 
   function findSearch() {
+    var exact = document.querySelector("#globalSearchInput") ||
+      document.querySelector('#globalSearchBox input[type="search"]');
+    if (exact) return exact;
     var selectors = [
-      '#globalSearchBox input[type="search"]',
-      '.top-actions .global-search input[type="search"]',
       'header input[type="search"]',
       'header input[placeholder*="Поиск"]',
       'header input[aria-label*="Поиск"]',
@@ -281,6 +292,55 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       });
     });
     return candidates.find(isVisible) || null;
+  }
+
+  function setupCompactSearch() {
+    var box = document.getElementById("globalSearchBox");
+    var topbar = box && box.closest(".topbar");
+    var actions = box && box.parentElement;
+    if (!box || !actions) return;
+    box.classList.add("ps-search-overlay");
+    if (!searchToggle) {
+      searchToggle = document.createElement("button");
+      searchToggle.type = "button";
+      searchToggle.className = "ps-search-toggle";
+      searchToggle.setAttribute("aria-label", "Открыть поиск");
+      searchToggle.setAttribute("aria-expanded", "false");
+      searchToggle.title = "Поиск";
+      searchToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>';
+      searchToggle.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!topbar) return;
+        var opening = !topbar.classList.contains("ps-search-open");
+        topbar.classList.toggle("ps-search-open", opening);
+        searchToggle.setAttribute("aria-expanded", opening ? "true" : "false");
+        searchToggle.setAttribute("aria-label", opening ? "Поиск открыт" : "Открыть поиск");
+        if (opening) {
+          window.setTimeout(function () {
+            var input = document.getElementById("globalSearchInput") || box.querySelector("input");
+            if (input) input.focus();
+          }, 30);
+        }
+      });
+    }
+    if (searchToggle.parentElement !== actions) actions.insertBefore(searchToggle, box);
+    if (topbar && !topbar.dataset.psSearchOutsideBound) {
+      topbar.dataset.psSearchOutsideBound = "1";
+      document.addEventListener("click", function (event) {
+        if (!topbar.classList.contains("ps-search-open")) return;
+        if (box.contains(event.target) || searchToggle.contains(event.target)) return;
+        topbar.classList.remove("ps-search-open");
+        searchToggle.setAttribute("aria-expanded", "false");
+        searchToggle.setAttribute("aria-label", "Открыть поиск");
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape" || !topbar.classList.contains("ps-search-open")) return;
+        topbar.classList.remove("ps-search-open");
+        searchToggle.setAttribute("aria-expanded", "false");
+        searchToggle.setAttribute("aria-label", "Открыть поиск");
+      });
+    }
   }
 
   function makeSearchShrinkable(anchor, search) {
@@ -336,19 +396,19 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     if (!document.body) return false;
 
     installStyles();
+    setupCompactSearch();
 
     var search = findSearch();
     var anchor = search
       ? (search.closest("#globalSearchBox,.global-search,.header-search,.search-box,.search-wrap,.search-container,.topbar-search") || search)
       : null;
     var host = findHeaderHost();
-    var destination = anchor && anchor.parentElement
-      ? anchor.parentElement
-      : host;
-
-    // Поиск занимает оставшееся место в строке; колокольчик не сжимается.
-    // Это позволяет шапке адаптироваться даже на узких экранах телефона.
-    if (anchor) makeSearchShrinkable(anchor, search);
+    var homeIcon = document.querySelector(".topbar-home");
+    // Иконка уведомлений — отдельный сосед кнопки «Психология»,
+    // а не элемент между поиском и аватаром внутри .top-actions.
+    var destination = homeIcon && homeIcon.parentElement
+      ? homeIcon.parentElement
+      : (anchor && anchor.parentElement ? anchor.parentElement : host);
 
     if (!destination) {
       if (!root) {
@@ -449,9 +509,12 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     root.style.display = "inline-flex";
     root.style.visibility = "visible";
 
-    if (anchor && anchor.parentElement === destination) {
-      // Колокольчик располагается сразу ПОСЛЕ блока глобального поиска:
-      // на мобильном это место между поиском и кнопкой профиля.
+    if (homeIcon && homeIcon.parentElement === destination) {
+      // Визуальный порядок: поиск → уведомления → «Психология» → аватар.
+      if (root.parentElement !== destination || root.nextElementSibling !== homeIcon) {
+        destination.insertBefore(root, homeIcon);
+      }
+    } else if (anchor && anchor.parentElement === destination) {
       if (root.parentElement !== destination || anchor.nextElementSibling !== root) {
         destination.insertBefore(root, anchor.nextSibling);
       }
