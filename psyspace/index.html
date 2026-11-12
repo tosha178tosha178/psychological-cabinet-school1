@@ -7914,7 +7914,7 @@ function setDiagnosticsMethodFolderView(opened) {
         parentName.required=selected==="parent";
         teacherName.disabled=selected!=="teacher";
         teacherName.required=selected==="teacher";
-        if(selected==="teacher")teacherName.value=psyspaceCurrentUser?.full_name||"";
+        if(selected==="teacher")teacherName.value=["admin","psychologist"].includes(psyspaceCurrentUser?.role)?"":(psyspaceCurrentUser?.full_name||"");
       });
       form.append(consultationField("Кого записываем",type),studentField,parentField,teacherField);
       return {type,student,parentName,teacherName};
