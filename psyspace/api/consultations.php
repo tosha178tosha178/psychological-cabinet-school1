@@ -372,7 +372,9 @@ if ($action === 'complete') {
         if (!in_array($subjectType, ['student','teacher','parent'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_subject'], 400);
         psyspace_require_class_access($pdo, $user, (int)$classId);
 
-        if (($user['role'] ?? '') === 'psychologist' && (int)$providerId !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        // Любой психолог может завершить любую консультацию; в записи
+        // фиксируется специалист, который фактически оформил результат.
+        if (($user['role'] ?? '') === 'psychologist') $providerId = (int)$user['id'];
         if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
 
         $studentId = null;
@@ -423,7 +425,8 @@ if ($action === 'complete') {
                 $check->execute(['id' => (int)$id, 'class_id' => (int)$classId]);
                 $existingRequest = $check->fetch();
                 if (!$existingRequest) psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
-                if (($user['role'] ?? '') === 'psychologist' && (int)$existingRequest['provider_id'] !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+                // Не ограничиваем оформление только изначально назначенным психологом:
+                // консультацию может завершить любой психолог службы.
                 $dayLock = consultation_acquire_day_lock($pdo, $date);
                 if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
                 $capacityFull = false;
