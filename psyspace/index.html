@@ -3964,7 +3964,7 @@
         <div class="stats">
           <div class="stat" id="homeSupportCountCard"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">🤝</span></div><div class="stat-value" id="homeSupportCountValue">—</div><div class="stat-foot" id="homeSupportCountLabel">Загружаем количество…</div></div>
           <div class="stat" id="homeUpcomingCountCard"><div class="stat-top"><span>Запланировано мероприятий</span><span class="stat-icon">▦</span></div><div class="stat-value" id="homeUpcomingCountValue">—</div><div class="stat-foot" id="homeUpcomingCountLabel">Загружаем доступные записи…</div></div>
-          <div class="stat"><div class="stat-top"><span>Консультации</span><span class="stat-icon">☏</span></div><div class="stat-value">—</div><div class="stat-foot">Учёт обращений и проведённой работы</div></div>
+          <div class="stat" id="homeConsultationCountCard"><div class="stat-top"><span>Проведено консультаций</span><span class="stat-icon">☏</span></div><div class="stat-value" id="homeConsultationCountValue">—</div><div class="stat-foot" id="homeConsultationCountLabel">Загружаем количество…</div></div>
           <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
         </div>
         <section class="panel home-upcoming-panel" aria-labelledby="homeUpcomingTitle">
@@ -5263,7 +5263,7 @@
     if (name === "student-archive") loadStudentArchiveCatalog();
     if (name === "settings") { closeSettingsSection(false); loadAdminPanel(); }
     if (name === "audit") loadAudit("auditPageList");
-    if (name === "home" && psyspaceAuthReady) loadHomeUpcomingEvents();
+    if (name === "home" && psyspaceAuthReady) { loadHomeUpcomingEvents(); loadHomeConsultationCount(); }
     if (name === "calendar" && psyspaceAuthReady) loadPsyspaceCalendar();
     if (name === "class-catalog") loadStudents();
     if (name === "diagnostics") {
@@ -5995,6 +5995,7 @@
       await restorePsyspaceRoute();
       psyspaceAuthReady = true;
       loadHomeUpcomingEvents();
+      loadHomeConsultationCount();
       renderExtraMethodCategories();
       document.body.classList.remove("auth-pending");
 
@@ -6080,6 +6081,25 @@
       console.warn("Не удалось загрузить количество учащихся на сопровождении:", error);
     }
   }
+  async function loadHomeConsultationCount() {
+    const value = byId("homeConsultationCountValue");
+    const label = byId("homeConsultationCountLabel");
+    if (!value || !label || !psyspaceAuthReady) return;
+    value.textContent = "…";
+    label.textContent = "Загружаем количество…";
+    try {
+      const data = await apiRequest("api/consultations.php?summary=1");
+      value.textContent = Number(data.total || 0).toLocaleString("ru-RU");
+      label.textContent = data.scope === "school"
+        ? "Завершённых консультаций в психологической службе"
+        : "Завершённых консультаций в доступных классах";
+    } catch (error) {
+      value.textContent = "—";
+      label.textContent = "Количество временно недоступно";
+      console.warn("Не удалось загрузить количество проведённых консультаций:", error);
+    }
+  }
+  window.loadHomeConsultationCount = loadHomeConsultationCount;
   let homeUpcomingRequestSequence = 0;
   async function loadHomeUpcomingEvents() {
     const value = byId("homeUpcomingCountValue");
@@ -8283,7 +8303,16 @@ function setDiagnosticsMethodFolderView(opened) {
         if(!form.reportValidity())return;
         const fd=new FormData(form);fd.append("action","complete");fd.append("class_id",String(classId));
         save.disabled=true;save.textContent="Сохраняем…";
-        try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}
+        try{
+          await consultationPost(fd);
+          if(registration.details.dataset.calendarStandalone==="1"){
+            registration.details.remove();
+            await loadPsyspaceCalendar();
+            await loadHomeConsultationCount();
+          }else{
+            await loadConsultationsWorkspace(classId,className,folder);
+          }
+        }
         catch(error){window.alert("Не удалось сохранить консультацию: "+error.message);}
         finally{save.disabled=false;save.textContent="Сохранить консультацию";}
       });
@@ -8293,6 +8322,10 @@ function setDiagnosticsMethodFolderView(opened) {
       const modalCopy=consultationElement("div","consultation-modal-heading-copy");
       modalCopy.append(consultationElement("small","","Оформление консультации"),consultationElement("strong","","Регистрация проведённой консультации"),consultationElement("span","","Заполните результат, рекомендации и при необходимости приложите скан протокола беседы."));
       const modalClose=consultationButton("×",()=>{
+        if(registration.details.dataset.calendarStandalone==="1"){
+          registration.details.remove();
+          return;
+        }
         registration.details.classList.remove("consultation-registration-modal");
         registration.details.open=false;
         modalHeader.hidden=true;
@@ -12035,6 +12068,33 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
  loadCatalog().catch(()=>{});
 
 
+  window.openPsyspaceCalendarConsultationCompletion = async function(item) {
+    if (!item || !Number(item.id) || !Number(item.class_id)) {
+      throw new Error("Не удалось определить консультацию или её класс.");
+    }
+    const temporaryFolder = document.createElement("div");
+    temporaryFolder.className = "psy-calendar-consultation-modal-host";
+    document.body.append(temporaryFolder);
+    window.psyspaceCalendarCompletionTarget = Number(item.id);
+    try {
+      await loadConsultationsWorkspace(
+        Number(item.class_id),
+        item.class_name || "Выбранный класс",
+        temporaryFolder
+      );
+      const modal = temporaryFolder.querySelector(".consultation-registration-modal");
+      if (!modal) throw new Error("Не удалось подготовить форму оформления консультации.");
+      modal.dataset.calendarStandalone = "1";
+      document.body.append(modal);
+      temporaryFolder.remove();
+      return true;
+    } catch (error) {
+      window.psyspaceCalendarCompletionTarget = null;
+      temporaryFolder.remove();
+      throw error;
+    }
+  };
+
   let psyspaceCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   let psyspaceCalendarSelectedDay=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0");
   let psyspaceCalendarPayload=null;
@@ -12141,16 +12201,10 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       if(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&["pending","scheduled"].includes(item.status)){
         const actions=consultationElement("div","psy-calendar-item-actions");
         actions.append(consultationButton("Оформить проведённой",async()=>{
-          if(!item.class_id){alert("Не удалось определить класс этой консультации.");return;}
           try{
-            await loadWorkClassFolders();
-            const classSelect=byId("consultationsClass");
-            if(!classSelect)throw new Error("consultations_class_unavailable");
-            classSelect.value=String(item.class_id);
-            window.psyspaceCalendarCompletionTarget=Number(item.id);
-            showPage("consultations");
+            await window.openPsyspaceCalendarConsultationCompletion(item);
           }catch(error){
-            alert("Не удалось открыть оформление консультации: "+error.message);
+            alert("Не удалось открыть форму оформления консультации: "+error.message);
           }
         }));
         actions.append(consultationButton("Перенести",async()=>{
