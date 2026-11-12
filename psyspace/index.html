@@ -5861,7 +5861,7 @@
     finally{save.disabled=false;}
   });
 
-  function showPsyspaceStartupFailure(error) {
+  function showPsyspaceStartupFailure(error, stage) {
     console.error("[PsySpace] Ошибка первоначальной загрузки кабинета:", error);
     document.body.classList.add("auth-pending");
 
@@ -5876,7 +5876,12 @@
     if (spinner) spinner.hidden = true;
     if (kicker) kicker.textContent = "ВРЕМЕННАЯ ОШИБКА";
     if (title) title.textContent = "Не удалось открыть кабинет";
-    if (school) school.textContent = "Сеанс не сброшен. Проверьте соединение и повторите загрузку.";
+    const detail = [
+      "Этап: " + (stage || "не определён"),
+      "Ошибка: " + String(error?.message || error || "unknown_error"),
+      error?.status ? "HTTP: " + error.status : ""
+    ].filter(Boolean).join(" · ");
+    if (school) school.textContent = "Сеанс не сброшен. " + detail;
 
     let retry = screen.querySelector("#psyspaceStartupRetry");
     if (!retry) {
@@ -5893,6 +5898,7 @@
   }
 
   async function initializePsyspaceAuth() {
+    let startupStage = "проверка сессии";
     try {
       // Сначала отдельно проверяем именно авторизацию. Только подтверждённый
       // ответ о недействительной сессии должен отправлять пользователя на вход.
@@ -5913,6 +5919,7 @@
         return;
       }
 
+      startupStage = "проверка ответа авторизации";
       if (!response.ok || !data?.ok || !data.user) {
         throw new Error("session_check_failed");
       }
@@ -5923,6 +5930,7 @@
 
       // Права запрашиваем только после проверки сессии. Ошибка этого запроса
       // больше не маскируется под завершение авторизации.
+      startupStage = "загрузка прав доступа";
       const accessResponse = await fetch("api/my-access.php", {
         method: "GET",
         credentials: "same-origin",
@@ -5940,13 +5948,16 @@
         class_ids: access.class_ids || []
       };
 
+      startupStage = "загрузка каталога методик";
       await loadMethodCatalog();
+      startupStage = "подготовка профиля и интерфейса";
       renderPsyspaceProfile();
       applyAccessUI();
       renderBreadcrumb([{ label: "Рабочее пространство", page: "home" }, { label: "Главная" }]);
 
       // Восстанавливаем нужный раздел без запуска его запросов посреди
       // первоначальной проверки сессии и загрузки разрешений.
+      startupStage = "восстановление последней открытой страницы";
       await restorePsyspaceRoute();
       psyspaceAuthReady = true;
       renderExtraMethodCategories();
@@ -5954,6 +5965,7 @@
 
       // Если после обновления пользователь находился в календаре, загружаем
       // его только теперь: проверка сессии и восстановление маршрута завершены.
+      startupStage = "загрузка календаря";
       if (readPsyspaceRoute()?.page === "calendar") {
         loadPsyspaceCalendar();
       }
@@ -5972,7 +5984,7 @@
     } catch (error) {
       // Ошибка API или инициализации не означает, что пользователь разлогинен.
       // Оставляем его на текущей странице с понятной возможностью повторить загрузку.
-      showPsyspaceStartupFailure(error);
+      showPsyspaceStartupFailure(error, startupStage);
     }
   }
 
