@@ -82,8 +82,10 @@ try {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$classId || $classId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
-        if (!$staff) consultation_require_teacher($user);
-        psyspace_require_class_access($pdo, $user, (int)$classId);
+        if (!$staff) {
+            consultation_require_teacher($user);
+            psyspace_require_class_access($pdo, $user, (int)$classId);
+        }
 
         $providersStmt = $pdo->query(
             "SELECT id, full_name, role FROM users
@@ -370,7 +372,10 @@ if ($action === 'complete') {
         $subjectType = (string)($input['subject_type'] ?? '');
         if (!$classId || $classId < 1 || !$providerId || $providerId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_record'], 400);
         if (!in_array($subjectType, ['student','teacher','parent'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_subject'], 400);
-        psyspace_require_class_access($pdo, $user, (int)$classId);
+        // Психологи могут завершать консультации в любом классе.
+        if (($user['role'] ?? '') !== 'psychologist') {
+            psyspace_require_class_access($pdo, $user, (int)$classId);
+        }
 
         // Любой психолог может завершить любую консультацию; в записи
         // фиксируется специалист, который фактически оформил результат.
