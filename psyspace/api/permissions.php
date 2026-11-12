@@ -38,6 +38,7 @@ function psyspace_permission_codes(): array
         'audit.view',
         'diagnostics.view',
         'diagnostics.manage',
+        'calendar.complete',
     ];
 }
 
