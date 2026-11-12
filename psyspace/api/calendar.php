@@ -25,11 +25,25 @@ function calendar_parse_datetime($value, bool $required = true): ?string {
     if (!$date) psyspace_json(['ok' => false, 'error' => 'invalid_datetime'], 400);
     return $date->format('Y-m-d H:i:s');
 }
-function calendar_event_access(array $user, array $event): bool {
-    if (($event['visibility'] ?? '') === 'shared') {
-        return in_array(calendar_role($user), ['admin', 'psychologist'], true);
+function calendar_event_access(PDO $pdo, array $user, array $event): bool {
+    $role = calendar_role($user);
+    $visibility = (string)($event['visibility'] ?? 'private');
+    if (in_array($role, ['admin', 'psychologist'], true) && $visibility !== 'private') return true;
+    if ($visibility === 'shared') return true;
+    if ($visibility === 'psychologists') return in_array($role, ['admin', 'psychologist'], true);
+    if ($visibility === 'classes') {
+        if (in_array($role, ['admin', 'psychologist'], true)) return true;
+        if ($role !== 'class_teacher') return false;
+        $stmt = $pdo->prepare(
+            'SELECT 1 FROM calendar_event_classes ec
+             INNER JOIN user_class_access uca ON uca.class_id = ec.class_id
+             INNER JOIN classes cl ON cl.id = ec.class_id AND cl.is_active = 1
+             WHERE ec.event_id = :event_id AND uca.user_id = :user_id LIMIT 1'
+        );
+        $stmt->execute(['event_id' => (int)$event['id'], 'user_id' => (int)$user['id']]);
+        return (bool)$stmt->fetchColumn();
     }
-    return (int)($event['owner_id'] ?? 0) === (int)$user['id'];
+    return $visibility === 'private' && (int)($event['owner_id'] ?? 0) === (int)$user['id'];
 }
 
 try {
@@ -39,6 +53,14 @@ try {
     if (!in_array($role, ['admin', 'psychologist', 'class_teacher'], true)) {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
+
+    // Таблица связей обеспечивает адресацию записи выбранным классам без изменения основной таблицы.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
+        event_id BIGINT UNSIGNED NOT NULL,
+        class_id BIGINT UNSIGNED NOT NULL,
+        PRIMARY KEY (event_id, class_id),
+        KEY idx_calendar_event_classes_class (class_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
@@ -52,15 +74,44 @@ try {
 
         $eventStmt = $pdo->prepare(
             "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
-                    u.full_name AS owner_name
+                    u.full_name AS owner_name,
+                    GROUP_CONCAT(ec.class_id ORDER BY ec.class_id SEPARATOR ',') AS visibility_class_ids
              FROM calendar_events e
              INNER JOIN users u ON u.id = e.owner_id
+             LEFT JOIN calendar_event_classes ec ON ec.event_id = e.id
              WHERE e.start_at >= :start_at AND e.start_at < :end_at
-               AND (e.visibility = 'shared' OR e.owner_id = :owner_id)
+               AND (
+                    e.owner_id = :owner_id
+                    OR e.visibility = 'shared'
+                    OR (e.visibility = 'psychologists' AND :is_staff = 1)
+                    OR (e.visibility = 'classes' AND (
+                        :is_staff_classes = 1 OR EXISTS (
+                            SELECT 1 FROM calendar_event_classes ec2
+                            INNER JOIN user_class_access uca ON uca.class_id = ec2.class_id
+                            INNER JOIN classes cl ON cl.id = ec2.class_id AND cl.is_active = 1
+                            WHERE ec2.event_id = e.id AND uca.user_id = :class_user_id
+                        )
+                    ))
+               )
+             GROUP BY e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day, u.full_name
              ORDER BY e.start_at, e.id"
         );
-        $eventStmt->execute(['start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id']]);
+        $isStaff = in_array($role, ['admin', 'psychologist'], true) ? 1 : 0;
+        $eventStmt->execute([
+            'start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id'],
+            'is_staff' => $isStaff, 'is_staff_classes' => $isStaff, 'class_user_id' => (int)$user['id']
+        ]);
         $events = $eventStmt->fetchAll();
+        foreach ($events as &$event) {
+            $rawIds = trim((string)($event['visibility_class_ids'] ?? ''));
+            $event['class_ids'] = $rawIds === '' ? [] : array_map('intval', explode(',', $rawIds));
+            unset($event['visibility_class_ids']);
+        }
+        unset($event);
+        $classes = [];
+        if (in_array($role, ['admin', 'psychologist'], true)) {
+            $classes = $pdo->query("SELECT id, name FROM classes WHERE is_active = 1 ORDER BY name")->fetchAll();
+        }
 
         // Две независимые выборки через UNION ALL: каждая использует свой индекс даты.
         // Это надёжнее для первого открытия календаря, чем OR по двум разным столбцам.
@@ -71,10 +122,7 @@ try {
             'desired_start' => $start,
             'desired_end' => $to
         ];
-        if ($role === 'psychologist') {
-            $roleFilter = ' AND c.provider_id = :provider_id';
-            $params['provider_id'] = (int)$user['id'];
-        } elseif ($role === 'class_teacher') {
+        if ($role === 'class_teacher') {
             $roleFilter = ' AND c.requester_id = :requester_id';
             $params['requester_id'] = (int)$user['id'];
         }
@@ -152,7 +200,7 @@ try {
         psyspace_json([
             'ok' => true, 'month' => $month, 'events' => $events,
             'consultations' => $consultations, 'availability' => $availability,
-            'role' => $role
+            'classes' => $classes, 'role' => $role
         ]);
     }
 
@@ -164,9 +212,30 @@ try {
         $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
         if ($action === 'update' && (!$id || $id < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_event'], 400);
         $visibility = (string)($input['visibility'] ?? 'private');
-        if (!in_array($visibility, ['private', 'shared'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_visibility'], 400);
-        if ($visibility === 'shared' && !in_array($role, ['admin', 'psychologist'], true)) {
+        if (!in_array($visibility, ['private', 'shared', 'psychologists', 'classes'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_visibility'], 400);
+        }
+        $isStaff = in_array($role, ['admin', 'psychologist'], true);
+        if ($visibility !== 'private' && !$isStaff) {
             psyspace_json(['ok' => false, 'error' => 'shared_event_forbidden'], 403);
+        }
+        $classIds = $input['class_ids'] ?? [];
+        if (!is_array($classIds)) psyspace_json(['ok' => false, 'error' => 'invalid_classes'], 400);
+        $classIds = array_values(array_unique(array_filter(array_map(
+            static fn($value) => filter_var($value, FILTER_VALIDATE_INT),
+            $classIds
+        ), static fn($value) => $value !== false && $value !== null && $value > 0)));
+        if ($visibility === 'classes' && count($classIds) === 0) {
+            psyspace_json(['ok' => false, 'error' => 'classes_required'], 400);
+        }
+        if ($visibility !== 'classes') $classIds = [];
+        if ($classIds) {
+            $placeholders = implode(',', array_fill(0, count($classIds), '?'));
+            $classCheck = $pdo->prepare("SELECT COUNT(*) FROM classes WHERE is_active = 1 AND id IN ($placeholders)");
+            $classCheck->execute($classIds);
+            if ((int)$classCheck->fetchColumn() !== count($classIds)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_classes'], 400);
+            }
         }
         $title = trim((string)($input['title'] ?? ''));
         $details = trim((string)($input['details'] ?? ''));
@@ -189,6 +258,10 @@ try {
                 'end_at' => $endAt, 'all_day' => $allDay
             ]);
             $eventId = (int)$pdo->lastInsertId();
+            if ($classIds) {
+                $classInsert = $pdo->prepare('INSERT INTO calendar_event_classes (event_id, class_id) VALUES (:event_id, :class_id)');
+                foreach ($classIds as $classId) $classInsert->execute(['event_id' => $eventId, 'class_id' => $classId]);
+            }
             psyspace_audit($pdo, $user, 'calendar.event_create', 'calendar_event', $eventId);
             psyspace_json(['ok' => true, 'id' => $eventId], 201);
         }
@@ -196,10 +269,8 @@ try {
         $check = $pdo->prepare('SELECT id, owner_id, visibility FROM calendar_events WHERE id = :id LIMIT 1');
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
-        if (!$existing || !calendar_event_access($user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
-        if ($existing['visibility'] === 'shared' && !in_array($role, ['admin', 'psychologist'], true)) {
-            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
-        }
+        if (!$existing || !calendar_event_access($pdo, $user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        if ($visibility !== 'private' && !$isStaff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         $stmt = $pdo->prepare(
             'UPDATE calendar_events SET visibility = :visibility, title = :title, details = :details,
              start_at = :start_at, end_at = :end_at, all_day = :all_day WHERE id = :id'
@@ -208,6 +279,11 @@ try {
             'visibility' => $visibility, 'title' => $title, 'details' => $details !== '' ? $details : null,
             'start_at' => $startAt, 'end_at' => $endAt, 'all_day' => $allDay, 'id' => (int)$id
         ]);
+        $pdo->prepare('DELETE FROM calendar_event_classes WHERE event_id = :event_id')->execute(['event_id' => (int)$id]);
+        if ($classIds) {
+            $classInsert = $pdo->prepare('INSERT INTO calendar_event_classes (event_id, class_id) VALUES (:event_id, :class_id)');
+            foreach ($classIds as $classId) $classInsert->execute(['event_id' => (int)$id, 'class_id' => $classId]);
+        }
         psyspace_audit($pdo, $user, 'calendar.event_update', 'calendar_event', (int)$id);
         psyspace_json(['ok' => true, 'id' => (int)$id]);
     }
@@ -218,7 +294,8 @@ try {
         $check = $pdo->prepare('SELECT id, owner_id, visibility FROM calendar_events WHERE id = :id LIMIT 1');
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
-        if (!$existing || !calendar_event_access($user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        if (!$existing || !calendar_event_access($pdo, $user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        $pdo->prepare('DELETE FROM calendar_event_classes WHERE event_id = :event_id')->execute(['event_id' => (int)$id]);
         $stmt = $pdo->prepare('DELETE FROM calendar_events WHERE id = :id');
         $stmt->execute(['id' => (int)$id]);
         psyspace_audit($pdo, $user, 'calendar.event_delete', 'calendar_event', (int)$id);
