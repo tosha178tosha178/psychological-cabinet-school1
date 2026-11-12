@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/notifications-lib.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET', 'POST'], true)) {
@@ -246,6 +247,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        psyspace_notify_consultation_request($pdo, $user, $newId, $desired);
         psyspace_audit($pdo, $user, 'consultations.request', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
     }
@@ -310,6 +312,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        psyspace_notify_consultation_class($pdo, $user, (int)$classId, $newId, $desired);
         psyspace_audit($pdo, $user, 'consultations.create_schedule', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
     }
@@ -451,7 +454,7 @@ if ($action === 'complete') {
 
         try {
             if ($id && $id > 0) {
-                $check = $pdo->prepare("SELECT id, provider_id FROM consultations WHERE id = :id AND class_id = :class_id AND status IN ('pending','scheduled') LIMIT 1");
+                $check = $pdo->prepare("SELECT id, provider_id, requester_id FROM consultations WHERE id = :id AND class_id = :class_id AND status IN ('pending','scheduled') LIMIT 1");
                 $check->execute(['id' => (int)$id, 'class_id' => (int)$classId]);
                 $existingRequest = $check->fetch();
                 if (!$existingRequest) psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
@@ -491,6 +494,14 @@ if ($action === 'complete') {
                     psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
                 }
                 $recordId = (int)$id;
+                if ((int)($existingRequest['requester_id'] ?? 0) > 0) {
+                    psyspace_notify_user(
+                        $pdo, $user, (int)$existingRequest['requester_id'],
+                        'Консультация завершена',
+                        'Психолог оформил результаты консультации по вашей заявке.',
+                        'consultations', $recordId
+                    );
+                }
             } else {
                 $dayLock = consultation_acquire_day_lock($pdo, $date);
                 if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
@@ -526,6 +537,9 @@ if ($action === 'complete') {
                     if ($protocolPath) @unlink(dirname(__DIR__) . '/private/consultation-protocols/' . $protocolPath);
                     psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
                 }
+            }
+            if (!$id || (int)$id < 1) {
+                psyspace_notify_consultation_class($pdo, $user, (int)$classId, $recordId, $date);
             }
             psyspace_audit($pdo, $user, 'consultations.complete', 'consultation', $recordId);
             psyspace_json(['ok' => true, 'id' => $recordId]);
