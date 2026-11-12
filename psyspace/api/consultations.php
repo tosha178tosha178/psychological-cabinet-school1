@@ -18,6 +18,15 @@ function consultation_require_teacher(array $user): void {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
 }
+function consultation_provider_is_allowed(PDO $pdo, int $providerId): bool {
+    $stmt = $pdo->prepare(
+        "SELECT id FROM users WHERE id = :id AND is_active = 1
+         AND (role = 'psychologist' OR (role = 'admin' AND REPLACE(REPLACE(full_name, 'ё', 'е'), 'Ё', 'Е') LIKE '%Квачев%'))
+         LIMIT 1"
+    );
+    $stmt->execute(['id' => $providerId]);
+    return (bool)$stmt->fetchColumn();
+}
 function consultation_datetime(?string $value): ?string {
     if ($value === null || trim($value) === '') return null;
     $value = trim($value);
@@ -47,7 +56,8 @@ try {
 
         $providersStmt = $pdo->query(
             "SELECT id, full_name, role FROM users
-             WHERE is_active = 1 AND role IN ('admin','psychologist')
+             WHERE is_active = 1
+               AND (role = 'psychologist' OR (role = 'admin' AND REPLACE(REPLACE(full_name, 'ё', 'е'), 'Ё', 'Е') LIKE '%Квачев%'))
              ORDER BY CASE WHEN role = 'psychologist' THEN 0 ELSE 1 END, full_name"
         );
         $providers = $providersStmt->fetchAll();
@@ -140,9 +150,7 @@ try {
 
         $providerId = filter_var($input['provider_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$providerId || $providerId < 1) psyspace_json(['ok' => false, 'error' => 'provider_required'], 400);
-        $providerCheck = $pdo->prepare("SELECT id FROM users WHERE id = :id AND is_active = 1 AND role IN ('admin','psychologist') LIMIT 1");
-        $providerCheck->execute(['id' => (int)$providerId]);
-        if (!$providerCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
+        if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
 
         $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
         if (!$desired) psyspace_json(['ok' => false, 'error' => 'date_required'], 400);
