@@ -96,6 +96,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     }
     if (app && typeof app.apiRequest === "function") {
       return Promise.resolve(app.apiRequest(API, options)).then(function (result) {
+        if (result && typeof result.json === "function") return result.json();
         return result && result.data ? result.data : result;
       });
     }
