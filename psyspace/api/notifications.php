@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST');
+    psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+}
+if ($method === 'POST') psyspace_check_same_origin();
+
+try {
+    $pdo = psyspace_db();
+    $user = psyspace_require_auth($pdo);
+    $userId = (int)$user['id'];
+
+    if ($method === 'GET') {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+        $countStmt = $pdo->prepare(
+            'SELECT COUNT(*)
+             FROM psyspace_notification_recipients nr
+             INNER JOIN psyspace_notifications n ON n.id = nr.notification_id
+             WHERE nr.user_id = :user_id AND nr.read_at IS NULL'
+        );
+        $countStmt->execute(['user_id' => $userId]);
+        $unread = (int)$countStmt->fetchColumn();
+
+        $listStmt = $pdo->prepare(
+            'SELECT n.id, n.event_type, n.title, n.message, n.target_page,
+                    n.related_id, n.created_at, nr.read_at
+             FROM psyspace_notification_recipients nr
+             INNER JOIN psyspace_notifications n ON n.id = nr.notification_id
+             WHERE nr.user_id = :user_id
+             ORDER BY n.created_at DESC, n.id DESC
+             LIMIT 100'
+        );
+        $listStmt->execute(['user_id' => $userId]);
+        $items = $listStmt->fetchAll();
+        foreach ($items as &$item) {
+            $item['id'] = (int)$item['id'];
+            $item['related_id'] = $item['related_id'] === null ? null : (int)$item['related_id'];
+            $item['is_read'] = $item['read_at'] !== null;
+            unset($item['read_at']);
+        }
+        unset($item);
+        psyspace_json(['ok' => true, 'unread_count' => $unread, 'notifications' => $items]);
+    }
+
+    psyspace_require_csrf_header();
+    $input = json_decode((string)file_get_contents('php://input'), true);
+    if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
+    $action = (string)($input['action'] ?? '');
+
+    if ($action === 'mark_read') {
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) psyspace_json(['ok' => false, 'error' => 'invalid_notification'], 400);
+        $stmt = $pdo->prepare(
+            'UPDATE psyspace_notification_recipients
+             SET read_at = COALESCE(read_at, NOW())
+             WHERE notification_id = :notification_id AND user_id = :user_id'
+        );
+        $stmt->execute(['notification_id' => (int)$id, 'user_id' => $userId]);
+    } elseif ($action === 'mark_all_read') {
+        $stmt = $pdo->prepare(
+            'UPDATE psyspace_notification_recipients
+             SET read_at = NOW()
+             WHERE user_id = :user_id AND read_at IS NULL'
+        );
+        $stmt->execute(['user_id' => $userId]);
+    } else {
+        psyspace_json(['ok' => false, 'error' => 'unknown_action'], 400);
+    }
+
+    $countStmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM psyspace_notification_recipients
+         WHERE user_id = :user_id AND read_at IS NULL'
+    );
+    $countStmt->execute(['user_id' => $userId]);
+    psyspace_json(['ok' => true, 'unread_count' => (int)$countStmt->fetchColumn()]);
+} catch (Throwable $e) {
+    error_log('[PsySpace] Notifications API failure: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
