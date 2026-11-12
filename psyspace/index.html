@@ -4653,6 +4653,8 @@
   const breadcrumbParents={"security":"home","class-list":"students","class-workspace":"class-list","class-catalog":"class-workspace","student-cards":"class-workspace","student-support":"students","student-support-add":"student-support","student-support-class":"student-support","student-archive":"class-workspace"};
   let psyspaceSupportReturnPage="student-support";
   let psyspaceRouteKey="psyspace_route";
+  // Не запускаем тяжёлые запросы раздела во время восстановления маршрута.
+  let psyspaceAuthReady=false;
   function savePsyspaceRoute(patch={}){
     try{
       const previous=JSON.parse(sessionStorage.getItem(psyspaceRouteKey)||"{}");
@@ -5228,7 +5230,7 @@
     if (name === "student-archive") loadStudentArchiveCatalog();
     if (name === "settings") { closeSettingsSection(false); loadAdminPanel(); }
     if (name === "audit") loadAudit("auditPageList");
-    if (name === "calendar") loadPsyspaceCalendar();
+    if (name === "calendar" && psyspaceAuthReady) loadPsyspaceCalendar();
     if (name === "class-catalog") loadStudents();
     if (name === "diagnostics") {
       closeDiagnosticsCatalog();
@@ -5859,30 +5861,103 @@
     finally{save.disabled=false;}
   });
 
+  function showPsyspaceStartupFailure(error) {
+    console.error("[PsySpace] Ошибка первоначальной загрузки кабинета:", error);
+    document.body.classList.add("auth-pending");
+
+    const screen = document.querySelector(".auth-loading-screen");
+    if (!screen) return;
+
+    const spinner = screen.querySelector(".auth-loading-spinner");
+    const kicker = screen.querySelector(".auth-loading-kicker");
+    const title = screen.querySelector(".auth-loading-title");
+    const school = screen.querySelector(".auth-loading-school");
+
+    if (spinner) spinner.hidden = true;
+    if (kicker) kicker.textContent = "ВРЕМЕННАЯ ОШИБКА";
+    if (title) title.textContent = "Не удалось открыть кабинет";
+    if (school) school.textContent = "Сеанс не сброшен. Проверьте соединение и повторите загрузку.";
+
+    let retry = screen.querySelector("#psyspaceStartupRetry");
+    if (!retry) {
+      retry = document.createElement("button");
+      retry.id = "psyspaceStartupRetry";
+      retry.type = "button";
+      retry.className = "primary-btn";
+      retry.textContent = "Повторить загрузку";
+      retry.style.marginTop = "8px";
+      retry.style.padding = "12px 22px";
+      retry.addEventListener("click", () => window.location.reload());
+      screen.append(retry);
+    }
+  }
+
   async function initializePsyspaceAuth() {
     try {
-      const [response,accessResponse] = await Promise.all([
-        fetch("api/auth/me.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}}),
-        fetch("api/my-access.php",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}})
-      ]);
-      const data = await response.json();
-      if (!response.ok || !data.ok || !data.user) {
+      // Сначала отдельно проверяем именно авторизацию. Только подтверждённый
+      // ответ о недействительной сессии должен отправлять пользователя на вход.
+      const response = await fetch("api/auth/me.php", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      const data = await response.json().catch(() => null);
+
+      if (
+        response.status === 401 ||
+        data?.error === "unauthorized" ||
+        data?.error === "account_unavailable"
+      ) {
         window.location.replace("login.html?reason=session");
         return;
       }
+
+      if (!response.ok || !data?.ok || !data.user) {
+        throw new Error("session_check_failed");
+      }
+
       psyspaceCsrfToken = data.csrf_token || "";
       psyspaceCurrentUser = data.user;
-      psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g,"_");
-      const access = await accessResponse.json();
-      if(!accessResponse.ok || !access.ok) throw new Error("access_load_failed");
-      psyspaceAccess = {role:access.role || "",permissions:access.permissions || [],class_ids:access.class_ids || []};
+      psyspaceRouteKey = "psyspace_route_" + String(data.user.id || data.user.login || "user").replace(/[^a-zA-Z0-9_-]/g, "_");
+
+      // Права запрашиваем только после проверки сессии. Ошибка этого запроса
+      // больше не маскируется под завершение авторизации.
+      const accessResponse = await fetch("api/my-access.php", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      const access = await accessResponse.json().catch(() => null);
+      if (!accessResponse.ok || !access?.ok) {
+        throw new Error("access_load_failed");
+      }
+
+      psyspaceAccess = {
+        role: access.role || "",
+        permissions: access.permissions || [],
+        class_ids: access.class_ids || []
+      };
+
       await loadMethodCatalog();
       renderPsyspaceProfile();
       applyAccessUI();
-      renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Главная"}]);
+      renderBreadcrumb([{ label: "Рабочее пространство", page: "home" }, { label: "Главная" }]);
+
+      // Восстанавливаем нужный раздел без запуска его запросов посреди
+      // первоначальной проверки сессии и загрузки разрешений.
       await restorePsyspaceRoute();
+      psyspaceAuthReady = true;
       renderExtraMethodCategories();
       document.body.classList.remove("auth-pending");
+
+      // Если после обновления пользователь находился в календаре, загружаем
+      // его только теперь: проверка сессии и восстановление маршрута завершены.
+      if (readPsyspaceRoute()?.page === "calendar") {
+        loadPsyspaceCalendar();
+      }
+
       window.PsySpaceExtensions?.start({
         byId,
         apiRequest,
@@ -5895,7 +5970,9 @@
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
       if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
     } catch (error) {
-      window.location.replace("login.html?reason=connection");
+      // Ошибка API или инициализации не означает, что пользователь разлогинен.
+      // Оставляем его на текущей странице с понятной возможностью повторить загрузку.
+      showPsyspaceStartupFailure(error);
     }
   }
 
