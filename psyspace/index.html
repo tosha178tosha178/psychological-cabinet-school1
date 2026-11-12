@@ -3855,7 +3855,7 @@
     .psy-calendar-day.is-today{border-color:#3a9660;box-shadow:inset 0 0 0 1px #3a9660}.psy-calendar-day.is-selected{background:#eaf5ed;border-color:#39895a}.psy-calendar-day.is-full .psy-calendar-day-number:after{content:"";display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;background:#c65c58}
     .psy-calendar-day-number{font-size:13px;font-weight:800}.psy-calendar-day-count{font-size:10px;color:var(--muted);line-height:1.3}.psy-calendar-day-dots{display:flex;gap:4px;flex-wrap:wrap}.psy-calendar-day-dots i{width:6px;height:6px;border-radius:50%;background:#5d9b71}.psy-calendar-day-dots i.private{background:#8b82c8}.psy-calendar-day-dots i.consult{background:#d69a42}
     .psy-calendar-day-panel{border:1px solid var(--line);border-radius:15px;background:#fbfdfb;padding:15px;min-height:245px}.psy-calendar-day-heading span{font-size:9px;letter-spacing:.12em;font-weight:800;color:#73917d}.psy-calendar-day-heading h3{margin:5px 0 13px;font-size:17px;text-transform:capitalize}
-    .psy-calendar-day-items{display:grid;gap:9px}.psy-calendar-item{border:1px solid var(--line);border-left:3px solid #5d9b71;border-radius:10px;padding:10px 11px;background:#fff}.psy-calendar-item.is-private{border-left-color:#8b82c8}.psy-calendar-item.is-consult{border-left-color:#d69a42}
+    .psy-calendar-day-items{display:grid;gap:9px}.psy-calendar-item{border:1px solid var(--line);border-left:3px solid #5d9b71;border-radius:10px;padding:10px 11px;background:#fff}.psy-calendar-item.is-private{border-left-color:#8b82c8}.psy-calendar-item.is-consult{border-left-color:#d69a42}.psy-calendar-item.is-completed{border-left-color:#91a49a;background:#f5f8f6;opacity:.86}
     .psy-calendar-item strong{display:block;font-size:12px;line-height:1.4}.psy-calendar-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.45}.psy-calendar-item p{margin:7px 0 0;color:#53665a;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
     .psy-calendar-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.psy-calendar-item-actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font-size:10px;color:var(--ink)}
     .psy-calendar-editor{margin-top:18px;border:1px solid #cfe3d3;border-radius:15px;background:#f8fcf8;padding:17px}.psy-calendar-editor h4{margin:0 0 13px;font-size:15px}
@@ -7097,6 +7097,7 @@
     "imports.run":"Импорт учащихся",
     "diagnostics.view":"Просмотр результатов психодиагностики",
     "diagnostics.manage":"Управление психодиагностикой",
+    "calendar.complete":"Завершение мероприятий календаря",
     "audit.view":"Просмотр журнала действий"
   };
 
@@ -12061,17 +12062,33 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     const consultations=(psyspaceCalendarPayload?.consultations||[]).filter(x=>calendarDateKey(x.consultation_date||x.desired_datetime)===psyspaceCalendarSelectedDay);
     if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
     events.forEach(event=>{
-      const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":""));
+      const isCompleted=Number(event.is_completed)===1;
+      const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":""));
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
       const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
       const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
-      card.append(consultationElement("strong","",event.title),consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
+      card.append(consultationElement("strong","",event.title),consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")+(isCompleted?" · Завершено":"")));
       if(event.details)card.append(consultationElement("p","",event.details));
       const canManageEvent=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
-      if(canManageEvent){
+      const canCompleteEvent=Number(event.can_complete)===1&&!isCompleted;
+      if(canManageEvent||canCompleteEvent){
         const actions=consultationElement("div","psy-calendar-item-actions");
-        actions.append(consultationButton("Изменить",()=>openPsyspaceCalendarEditor(event)));
-        actions.append(consultationButton("Удалить",async()=>{if(!confirm("Удалить запись «"+event.title+"»?"))return;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});await loadPsyspaceCalendar();}catch(error){alert("Не удалось удалить запись: "+error.message);}},true));
+        if(canCompleteEvent){
+          actions.append(consultationButton("Завершить мероприятие",async()=>{
+            if(!confirm("Отметить мероприятие «"+event.title+"» как завершённое?"))return;
+            try{
+              await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"complete",id:Number(event.id)})});
+              await loadPsyspaceCalendar();
+            }catch(error){
+              alert(error.message==="event_already_completed"?"Это мероприятие уже завершено.":"Не удалось завершить мероприятие: "+error.message);
+              await loadPsyspaceCalendar();
+            }
+          }));
+        }
+        if(canManageEvent){
+          actions.append(consultationButton("Изменить",()=>openPsyspaceCalendarEditor(event)));
+          actions.append(consultationButton("Удалить",async()=>{if(!confirm("Удалить запись «"+event.title+"»?"))return;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});await loadPsyspaceCalendar();}catch(error){alert("Не удалось удалить запись: "+error.message);}},true));
+        }
         card.append(actions);
       }
       target.append(card);
