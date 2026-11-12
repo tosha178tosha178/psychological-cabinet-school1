@@ -28,7 +28,7 @@ function calendar_parse_datetime($value, bool $required = true): ?string {
 function calendar_event_access(PDO $pdo, array $user, array $event): bool {
     $role = calendar_role($user);
     $visibility = (string)($event['visibility'] ?? 'private');
-    if (in_array($role, ['admin', 'psychologist'], true) && $visibility !== 'private') return true;
+    if (in_array($role, ['admin', 'psychologist'], true)) return true;
     if ($visibility === 'shared') return true;
     if ($visibility === 'psychologists') return in_array($role, ['admin', 'psychologist'], true);
     if ($visibility === 'classes') {
@@ -120,6 +120,7 @@ try {
              WHERE e.start_at >= :start_at AND e.start_at < :end_at
                AND (
                     e.owner_id = :owner_id
+                    OR :is_staff_all = 1
                     OR e.visibility = 'shared'
                     OR (e.visibility = 'psychologists' AND :is_staff = 1)
                     OR (e.visibility = 'classes' AND (
@@ -137,7 +138,8 @@ try {
         $isStaff = in_array($role, ['admin', 'psychologist'], true) ? 1 : 0;
         $eventStmt->execute([
             'start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id'],
-            'is_staff' => $isStaff, 'is_staff_classes' => $isStaff, 'class_user_id' => (int)$user['id']
+            'is_staff' => $isStaff, 'is_staff_classes' => $isStaff,
+            'is_staff_all' => $isStaff, 'class_user_id' => (int)$user['id']
         ]);
         $events = $eventStmt->fetchAll();
         foreach ($events as &$event) {
