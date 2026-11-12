@@ -7866,7 +7866,7 @@ function setDiagnosticsMethodFolderView(opened) {
     folder.querySelectorAll(":scope > .consultation-workspace").forEach(node=>node.remove());
     const workspace=consultationElement("div","consultation-workspace");
     const accessNote=consultationElement("div","consultation-private-note",
-      isClassTeacher()
+      teacherRole
         ?"Вы можете отправить заявку на консультацию и видеть только дату, участника и специалиста по проведённым консультациям. Запросы, результаты и протоколы доступны только психологам и администратору."
         :"Закрытая документация консультаций. Полные записи, запросы, результаты и протоколы доступны только психологам и администратору.");
     workspace.append(accessNote);
@@ -7874,6 +7874,8 @@ function setDiagnosticsMethodFolderView(opened) {
     const listPanel=consultationElement("section","consultation-panel");
     workspace.append(mainPanel,listPanel);folder.append(workspace);
     const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
+    const teacherRole=psyspaceCurrentUser?.role==="class_teacher";
+    if(!staff&&!teacherRole){mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
     let data;
     try{
       data=await apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId));
@@ -7885,7 +7887,7 @@ function setDiagnosticsMethodFolderView(opened) {
     const studentsData=await apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)).catch(()=>({students:[]}));
     const students=studentsData.students||[];
     const studentOptions=[{value:"",label:"Выберите учащегося"},...students.map(s=>({value:String(s.id),label:s.display_name}))];
-    const providerOptions=[{value:"",label:"Выберите психолога"},...providers.map(p=>({value:String(p.id),label:p.full_name+(p.role==="admin"?" · администратор":" · психолог")}))];
+    const providerOptions=[{value:"",label:"Выберите психолога"},...providers.map(p=>({value:String(p.id),label:p.full_name+" · психолог"}))];
     const currentProvider=providers.find(p=>Number(p.id)===Number(psyspaceCurrentUser?.id));
 
     function subjectControls(form, prefix) {
