@@ -62,10 +62,24 @@ try {
         $eventStmt->execute(['start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id']]);
         $events = $eventStmt->fetchAll();
 
-        $where = "COALESCE(c.consultation_date, c.desired_datetime) >= :start_at
-                  AND COALESCE(c.consultation_date, c.desired_datetime) < :end_at
-                  AND c.status IN ('pending','scheduled','completed')";
-        $params = ['start_at' => $start, 'end_at' => $to];
+        // Разделяем две даты, чтобы MySQL мог использовать индексы вместо
+        // полного просмотра таблицы из-за COALESCE() в условии WHERE.
+        $where = "c.status IN ('pending','scheduled','completed')
+                  AND (
+                    (c.consultation_date IS NOT NULL
+                     AND c.consultation_date >= :consultation_start
+                     AND c.consultation_date < :consultation_end)
+                    OR
+                    (c.consultation_date IS NULL
+                     AND c.desired_datetime >= :desired_start
+                     AND c.desired_datetime < :desired_end)
+                  )";
+        $params = [
+            'consultation_start' => $start,
+            'consultation_end' => $to,
+            'desired_start' => $start,
+            'desired_end' => $to
+        ];
         if ($role === 'psychologist') {
             $where .= ' AND c.provider_id = :provider_id';
             $params['provider_id'] = (int)$user['id'];
@@ -102,11 +116,23 @@ try {
             "SELECT DATE(COALESCE(consultation_date, desired_datetime)) AS day_key, COUNT(*) AS total
              FROM consultations
              WHERE status IN ('pending','scheduled','completed')
-               AND COALESCE(consultation_date, desired_datetime) >= :start_at
-               AND COALESCE(consultation_date, desired_datetime) < :end_at
+               AND (
+                 (consultation_date IS NOT NULL
+                  AND consultation_date >= :count_consultation_start
+                  AND consultation_date < :count_consultation_end)
+                 OR
+                 (consultation_date IS NULL
+                  AND desired_datetime >= :count_desired_start
+                  AND desired_datetime < :count_desired_end)
+               )
              GROUP BY DATE(COALESCE(consultation_date, desired_datetime))"
         );
-        $countStmt->execute(['start_at' => $start, 'end_at' => $to]);
+        $countStmt->execute([
+            'count_consultation_start' => $start,
+            'count_consultation_end' => $to,
+            'count_desired_start' => $start,
+            'count_desired_end' => $to
+        ]);
         $availability = [];
         foreach ($countStmt->fetchAll() as $row) $availability[$row['day_key']] = (int)$row['total'];
 
