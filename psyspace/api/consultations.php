@@ -176,9 +176,7 @@ try {
         $providerId = filter_var($input['provider_id'] ?? null, FILTER_VALIDATE_INT);
         $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
         if (!$id || !$providerId || !$desired) psyspace_json(['ok' => false, 'error' => 'invalid_schedule'], 400);
-        $providerCheck = $pdo->prepare("SELECT id FROM users WHERE id = :id AND is_active = 1 AND role IN ('admin','psychologist') LIMIT 1");
-        $providerCheck->execute(['id' => (int)$providerId]);
-        if (!$providerCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
+        if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
         $stmt = $pdo->prepare("UPDATE consultations SET status = 'scheduled', provider_id = :provider_id, desired_datetime = :desired WHERE id = :id AND status = 'pending'");
         $stmt->execute(['provider_id' => (int)$providerId, 'desired' => $desired, 'id' => (int)$id]);
         if (!$stmt->rowCount()) psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
@@ -196,9 +194,7 @@ try {
         if (!in_array($subjectType, ['student','teacher','parent'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_subject'], 400);
         psyspace_require_class_access($pdo, $user, (int)$classId);
 
-        $providerCheck = $pdo->prepare("SELECT id FROM users WHERE id = :id AND is_active = 1 AND role IN ('admin','psychologist') LIMIT 1");
-        $providerCheck->execute(['id' => (int)$providerId]);
-        if (!$providerCheck->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
+        if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
 
         $studentId = null;
         $subjectName = null;
