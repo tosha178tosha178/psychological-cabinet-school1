@@ -1,0 +1,193 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (!in_array($method, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST');
+    psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+}
+if ($method === 'POST') psyspace_check_same_origin();
+
+function calendar_role(array $user): string {
+    return (string)($user['role'] ?? '');
+}
+function calendar_parse_datetime($value, bool $required = true): ?string {
+    if (!is_string($value) || trim($value) === '') {
+        if ($required) psyspace_json(['ok' => false, 'error' => 'date_required'], 400);
+        return null;
+    }
+    $raw = trim($value);
+    $date = DateTime::createFromFormat('Y-m-d\TH:i', $raw)
+        ?: DateTime::createFromFormat('Y-m-d H:i:s', $raw)
+        ?: DateTime::createFromFormat('Y-m-d H:i', $raw);
+    if (!$date) psyspace_json(['ok' => false, 'error' => 'invalid_datetime'], 400);
+    return $date->format('Y-m-d H:i:s');
+}
+function calendar_event_access(array $user, array $event): bool {
+    if (($event['visibility'] ?? '') === 'shared') {
+        return in_array(calendar_role($user), ['admin', 'psychologist'], true);
+    }
+    return (int)($event['owner_id'] ?? 0) === (int)$user['id'];
+}
+
+try {
+    $pdo = psyspace_db();
+    $user = psyspace_require_auth($pdo);
+    $role = calendar_role($user);
+    if (!in_array($role, ['admin', 'psychologist', 'class_teacher'], true)) {
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
+
+    if ($method === 'GET') {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $month = (string)($_GET['month'] ?? date('Y-m'));
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_month'], 400);
+        }
+        $start = $month . '-01 00:00:00';
+        $from = new DateTimeImmutable($start);
+        $to = $from->modify('+1 month')->format('Y-m-d H:i:s');
+
+        $eventStmt = $pdo->prepare(
+            "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
+                    u.full_name AS owner_name
+             FROM calendar_events e
+             INNER JOIN users u ON u.id = e.owner_id
+             WHERE e.start_at >= :start_at AND e.start_at < :end_at
+               AND (e.visibility = 'shared' OR e.owner_id = :owner_id)
+             ORDER BY e.start_at, e.id"
+        );
+        $eventStmt->execute(['start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id']]);
+        $events = $eventStmt->fetchAll();
+
+        $where = "COALESCE(c.consultation_date, c.desired_datetime) >= :start_at
+                  AND COALESCE(c.consultation_date, c.desired_datetime) < :end_at
+                  AND c.status IN ('pending','scheduled','completed')";
+        $params = ['start_at' => $start, 'end_at' => $to];
+        if ($role === 'psychologist') {
+            $where .= ' AND c.provider_id = :provider_id';
+            $params['provider_id'] = (int)$user['id'];
+        } elseif ($role === 'class_teacher') {
+            $where .= ' AND c.requester_id = :requester_id';
+            $params['requester_id'] = (int)$user['id'];
+        }
+        $consultationStmt = $pdo->prepare(
+            "SELECT c.id, c.class_id, c.subject_type, c.subject_name, c.status,
+                    c.desired_datetime, c.consultation_date, c.provider_id, c.requester_id,
+                    p.full_name AS provider_name, cl.name AS class_name,
+                    s.display_name AS student_name
+             FROM consultations c
+             LEFT JOIN users p ON p.id = c.provider_id
+             LEFT JOIN classes cl ON cl.id = c.class_id
+             LEFT JOIN students s ON s.id = c.student_id
+             WHERE $where
+             ORDER BY COALESCE(c.consultation_date, c.desired_datetime), c.id"
+        );
+        $consultationStmt->execute($params);
+        $consultations = $consultationStmt->fetchAll();
+        foreach ($consultations as &$item) {
+            if ($item['subject_type'] === 'student') $item['participant_label'] = $item['student_name'] ?: 'Учащийся';
+            elseif ($item['subject_type'] === 'parent') $item['participant_label'] = 'Родитель учащегося ' . ($item['student_name'] ?: '');
+            else $item['participant_label'] = $item['subject_name'] ?: 'Классный руководитель';
+            if ($role === 'class_teacher') {
+                unset($item['subject_name'], $item['student_name'], $item['requester_id']);
+            }
+        }
+        unset($item);
+
+        // Daily limit is shared by all psychologists; only aggregate counts are exposed.
+        $countStmt = $pdo->prepare(
+            "SELECT DATE(COALESCE(desired_datetime, consultation_date)) AS day_key, COUNT(*) AS total
+             FROM consultations
+             WHERE status IN ('pending','scheduled')
+               AND COALESCE(desired_datetime, consultation_date) >= :start_at
+               AND COALESCE(desired_datetime, consultation_date) < :end_at
+             GROUP BY DATE(COALESCE(desired_datetime, consultation_date))"
+        );
+        $countStmt->execute(['start_at' => $start, 'end_at' => $to]);
+        $availability = [];
+        foreach ($countStmt->fetchAll() as $row) $availability[$row['day_key']] = (int)$row['total'];
+
+        psyspace_json([
+            'ok' => true, 'month' => $month, 'events' => $events,
+            'consultations' => $consultations, 'availability' => $availability,
+            'role' => $role
+        ]);
+    }
+
+    psyspace_require_csrf_header();
+    $input = json_decode((string)file_get_contents('php://input'), true);
+    if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
+    $action = (string)($input['action'] ?? '');
+    if ($action === 'create' || $action === 'update') {
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($action === 'update' && (!$id || $id < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_event'], 400);
+        $visibility = (string)($input['visibility'] ?? 'private');
+        if (!in_array($visibility, ['private', 'shared'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_visibility'], 400);
+        if ($visibility === 'shared' && !in_array($role, ['admin', 'psychologist'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'shared_event_forbidden'], 403);
+        }
+        $title = trim((string)($input['title'] ?? ''));
+        $details = trim((string)($input['details'] ?? ''));
+        if ($title === '' || psyspace_text_length($title) > 190 || psyspace_text_length($details) > 4000) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_event_text'], 400);
+        }
+        $startAt = calendar_parse_datetime($input['start_at'] ?? null);
+        $endAt = calendar_parse_datetime($input['end_at'] ?? null, false);
+        if ($endAt !== null && $endAt <= $startAt) psyspace_json(['ok' => false, 'error' => 'invalid_event_range'], 400);
+        $allDay = !empty($input['all_day']) ? 1 : 0;
+
+        if ($action === 'create') {
+            $stmt = $pdo->prepare(
+                'INSERT INTO calendar_events (owner_id, visibility, title, details, start_at, end_at, all_day)
+                 VALUES (:owner_id, :visibility, :title, :details, :start_at, :end_at, :all_day)'
+            );
+            $stmt->execute([
+                'owner_id' => (int)$user['id'], 'visibility' => $visibility, 'title' => $title,
+                'details' => $details !== '' ? $details : null, 'start_at' => $startAt,
+                'end_at' => $endAt, 'all_day' => $allDay
+            ]);
+            $eventId = (int)$pdo->lastInsertId();
+            psyspace_audit($pdo, $user, 'calendar.event_create', 'calendar_event', $eventId);
+            psyspace_json(['ok' => true, 'id' => $eventId], 201);
+        }
+
+        $check = $pdo->prepare('SELECT id, owner_id, visibility FROM calendar_events WHERE id = :id LIMIT 1');
+        $check->execute(['id' => (int)$id]);
+        $existing = $check->fetch();
+        if (!$existing || !calendar_event_access($user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        if ($existing['visibility'] === 'shared' && !in_array($role, ['admin', 'psychologist'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $stmt = $pdo->prepare(
+            'UPDATE calendar_events SET visibility = :visibility, title = :title, details = :details,
+             start_at = :start_at, end_at = :end_at, all_day = :all_day WHERE id = :id'
+        );
+        $stmt->execute([
+            'visibility' => $visibility, 'title' => $title, 'details' => $details !== '' ? $details : null,
+            'start_at' => $startAt, 'end_at' => $endAt, 'all_day' => $allDay, 'id' => (int)$id
+        ]);
+        psyspace_audit($pdo, $user, 'calendar.event_update', 'calendar_event', (int)$id);
+        psyspace_json(['ok' => true, 'id' => (int)$id]);
+    }
+
+    if ($action === 'delete') {
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) psyspace_json(['ok' => false, 'error' => 'invalid_event'], 400);
+        $check = $pdo->prepare('SELECT id, owner_id, visibility FROM calendar_events WHERE id = :id LIMIT 1');
+        $check->execute(['id' => (int)$id]);
+        $existing = $check->fetch();
+        if (!$existing || !calendar_event_access($user, $existing)) psyspace_json(['ok' => false, 'error' => 'event_not_found'], 404);
+        $stmt = $pdo->prepare('DELETE FROM calendar_events WHERE id = :id');
+        $stmt->execute(['id' => (int)$id]);
+        psyspace_audit($pdo, $user, 'calendar.event_delete', 'calendar_event', (int)$id);
+        psyspace_json(['ok' => true]);
+    }
+
+    psyspace_json(['ok' => false, 'error' => 'unknown_action'], 400);
+} catch (Throwable $e) {
+    error_log('[PsySpace] Calendar API failure: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
