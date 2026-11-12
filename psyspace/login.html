@@ -61,13 +61,50 @@
       showError("Сеанс завершён или требуется повторный вход.");
     }
 
-    fetch("api/auth/me.php", { credentials: "same-origin", cache: "no-store" })
-      .then(async response => {
-        if (!response.ok) return;
-        const data = await response.json();
-        if (data.ok) window.location.replace("index.html");
-      })
-      .catch(() => {});
+    // Не возвращаем пользователя в кабинет только по факту активной
+    // сессии: кабинет также требует успешно загруженные права доступа.
+    // Иначе при ошибке my-access.php возникает бесконечный редирект:
+    // кабинет -> вход -> кабинет -> вход.
+    (async () => {
+      try {
+        const [sessionResponse, accessResponse] = await Promise.all([
+          fetch("api/auth/me.php", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+          }),
+          fetch("api/my-access.php", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+          })
+        ]);
+
+        const sessionData = await sessionResponse.json();
+        const accessData = await accessResponse.json().catch(() => null);
+
+        if (
+          sessionResponse.ok &&
+          sessionData.ok &&
+          sessionData.user &&
+          accessResponse.ok &&
+          accessData &&
+          accessData.ok
+        ) {
+          window.location.replace("index.html");
+          return;
+        }
+
+        if (sessionResponse.ok && sessionData.ok && sessionData.user) {
+          showError("Сеанс действителен, но не удалось загрузить права доступа. Обновите страницу через минуту или обратитесь к администратору.");
+        }
+      } catch (error) {
+        // При недоступности API оставляем форму входа на экране,
+        // не запускаем автоматические переходы между страницами.
+      }
+    })();
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
