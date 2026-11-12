@@ -19,9 +19,5 @@ CREATE TABLE IF NOT EXISTS consultations (
     KEY idx_consultations_class_status_date (class_id, status, consultation_date),
     KEY idx_consultations_requester (requester_id, status),
     KEY idx_consultations_provider (provider_id, status),
-    KEY idx_consultations_student (student_id, status),
-    CONSTRAINT fk_consultations_class FOREIGN KEY (class_id) REFERENCES classes(id),
-    CONSTRAINT fk_consultations_student FOREIGN KEY (student_id) REFERENCES students(id),
-    CONSTRAINT fk_consultations_requester FOREIGN KEY (requester_id) REFERENCES users(id),
-    CONSTRAINT fk_consultations_provider FOREIGN KEY (provider_id) REFERENCES users(id)
+    KEY idx_consultations_student (student_id, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
