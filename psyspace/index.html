@@ -3834,6 +3834,24 @@
 .consultation-staff-panel .consultation-form-actions .primary-btn{min-height:46px;padding:12px 22px;border-radius:12px;box-shadow:0 5px 14px rgba(47,112,67,.18);font-weight:750}
 .consultation-staff-panel .consultation-form-actions .secondary-btn{min-height:44px;border-radius:12px}
 .consultation-record-list{display:grid;gap:10px;margin-top:12px}
+.consultation-journal{margin-top:18px;border:1px solid #dce9df;border-radius:16px;background:#fff;overflow:hidden}
+.consultation-journal>.consultation-disclosure-summary{display:flex;align-items:center;gap:13px;padding:16px 18px;cursor:pointer;list-style:none;background:linear-gradient(120deg,#f4faf5,#fff)}
+.consultation-journal>.consultation-disclosure-summary::-webkit-details-marker{display:none}
+.consultation-journal[open]>.consultation-disclosure-summary{border-bottom:1px solid #e5eee7}
+.consultation-journal>.consultation-disclosure-body{padding:14px 16px 17px}
+.consultation-record-card{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
+.consultation-record-card:hover{border-color:#9bc9a7;box-shadow:0 7px 20px rgba(36,100,55,.09);transform:translateY(-1px)}
+.consultation-record-card:focus-visible{outline:3px solid rgba(74,145,91,.28);outline-offset:2px}
+.consultation-record-open-hint{margin-top:9px;color:#438257;font-size:11px;font-weight:750}
+.consultation-record-modal-section{margin:16px 0;padding:14px 16px;border:1px solid #e4eee6;border-radius:13px;background:#fbfdfb}
+.consultation-record-modal-section h4{margin:0 0 8px;color:#315d3e;font-size:13px}
+.consultation-record-modal-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-bottom:16px}
+.consultation-record-modal-meta span{padding:10px 12px;border-radius:10px;background:#f2f7f3;color:#536b59;font-size:12px}
+.consultation-record-protocol{display:inline-flex;margin-top:10px;padding:12px 15px;border-radius:10px;background:#e9f4ec;color:#28613a;font-weight:750;text-decoration:none}
+.consultation-record-protocol:hover{background:#dcefe1}
+.consultation-record-modal .consultation-modal-close{cursor:pointer}
+@media(max-width:620px){.consultation-journal>.consultation-disclosure-summary{padding:14px}.consultation-journal>.consultation-disclosure-body{padding:11px}.consultation-record-modal-meta{grid-template-columns:1fr}}
+
 .consultation-record{padding:14px;border:1px solid #e2ebe4;border-radius:12px;background:#fbfdfb;min-width:0}
 .consultation-record-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:7px}
 .consultation-record-head strong{color:#294b37}
@@ -8167,6 +8185,73 @@ function setDiagnosticsMethodFolderView(opened) {
     const date=new Date(String(value).replace(" ","T"));
     return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
   }
+  function renderCompletedConsultationJournal(listPanel, records, staff, className) {
+    const journal=consultationDisclosure("Журнал проведённых консультаций","📚","История консультационной работы · "+className);
+    journal.details.classList.add("consultation-journal");
+    const rows=(records||[]).filter(row=>row.status==="completed");
+    const recordList=consultationElement("div","consultation-record-list");
+    if(!rows.length) recordList.append(consultationElement("p","data-status","Проведённых консультаций пока нет."));
+    rows.forEach(row=>{
+      const card=consultationElement("button","consultation-record consultation-record-card");
+      card.type="button";
+      card.setAttribute("aria-label","Открыть сведения о консультации: "+(row.participant_label||"Участник"));
+      const head=consultationElement("div","consultation-record-head");
+      head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Проведена"));
+      card.append(head);
+      card.append(consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Специалист: "+(row.provider_name||"не указан")));
+      if(row.subject_type==="student"||row.subject_type==="parent") card.append(consultationElement("div","consultation-record-meta","Класс: "+className));
+      card.append(consultationElement("div","consultation-record-open-hint", "Нажмите, чтобы открыть карточку консультации →"));
+      card.addEventListener("click",()=>openConsultationRecord(row,staff,className));
+      recordList.append(card);
+    });
+    journal.body.append(recordList);
+    listPanel.append(journal.details);
+  }
+
+  function openConsultationRecord(row, staff, className) {
+    const modal=consultationElement("div","consultation-disclosure consultation-registration-modal consultation-record-modal");
+    modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+    const body=consultationElement("div","consultation-disclosure-body");
+    const heading=consultationElement("div","consultation-modal-heading");
+    const copy=consultationElement("div","consultation-modal-heading-copy");
+    copy.append(consultationElement("small","","Журнал консультаций · "+className));
+    copy.append(consultationElement("strong","",row.participant_label||"Консультация"));
+    copy.append(consultationElement("span","",consultationDateLabel(row.consultation_date)+" · "+(row.provider_name||"Специалист не указан")));
+    const close=consultationButton("×",()=>modal.remove(),true);close.classList.add("consultation-modal-close");close.setAttribute("aria-label","Закрыть окно");
+    heading.append(copy,close);body.append(heading);
+    const addDetail=(label,value)=>{
+      const section=consultationElement("section","consultation-record-modal-section");
+      section.append(consultationElement("h4","",label));
+      section.append(consultationElement("div","consultation-record-detail",value||"Не заполнено"));
+      body.append(section);
+    };
+    const meta=consultationElement("div","consultation-record-modal-meta");
+    meta.append(consultationElement("span","","Статус: Проведена"));
+    meta.append(consultationElement("span","","Класс: "+className));
+    meta.append(consultationElement("span","","Участник: "+(row.participant_label||"не указан")));
+    meta.append(consultationElement("span","","Дата: "+consultationDateLabel(row.consultation_date)));
+    meta.append(consultationElement("span","","Специалист: "+(row.provider_name||"не указан")));
+    body.append(meta);
+    if(staff){
+      addDetail("Обращение / запрос",row.request_text);
+      addDetail("Итоги консультации",row.result_text);
+      if(row.protocol_path){
+        const protocol=consultationElement("a","consultation-record-protocol","Открыть скан протокола беседы");
+        protocol.href="api/consultation-protocol.php?id="+encodeURIComponent(row.id);
+        protocol.target="_blank";protocol.rel="noopener";body.append(protocol);
+      }else{
+        body.append(consultationElement("p","consultation-private-note","Скан протокола к этой консультации не прикреплён."));
+      }
+    }else{
+      body.append(consultationElement("p","consultation-private-note","Подробные записи беседы, результаты, рекомендации и протокол относятся к закрытой документации. Полный просмотр доступен психологам и администратору."));
+    }
+    modal.append(body);
+    modal.addEventListener("click",event=>{if(event.target===modal)modal.remove();});
+    const onKey=event=>{if(event.key==="Escape"){modal.remove();document.removeEventListener("keydown",onKey);}};
+    document.addEventListener("keydown",onKey);
+    document.body.append(modal);close.focus();
+  }
+
   async function consultationPost(formData) {
     const response=await fetch("api/consultations.php",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":psyspaceCsrfToken},body:formData});
     let data={};try{data=await response.json();}catch(e){throw new Error("invalid_json_response");}
@@ -8389,24 +8474,7 @@ function setDiagnosticsMethodFolderView(opened) {
         mainPanel.append(requestList);
       }
 
-      listPanel.append(consultationElement("h4","","Журнал консультаций класса "+className));
-      const records=(data.consultations||[]).filter(row=>row.status==="completed");
-      if(!records.length)listPanel.append(consultationElement("p","data-status","Проведённые консультации пока не зарегистрированы."));
-      const recordList=consultationElement("div","consultation-record-list");
-      records.forEach(row=>{
-        const card=consultationElement("article","consultation-record");
-        const head=consultationElement("div","consultation-record-head");
-        head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Проведена"));
-        card.append(head,consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Психолог: "+(row.provider_name||"не указан")));
-        if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Запрос: "+row.request_text));
-        if(row.result_text)card.append(consultationElement("div","consultation-record-detail","Результат: "+row.result_text));
-        if(row.protocol_path){
-          const link=consultationElement("a","","Открыть скан протокола беседы");link.href="api/consultation-protocol.php?id="+encodeURIComponent(row.id);link.target="_blank";link.rel="noopener";
-          card.append(link);
-        }
-        recordList.append(card);
-      });
-      listPanel.append(recordList);
+      renderCompletedConsultationJournal(listPanel,(data.consultations||[]).filter(row=>row.status==="completed"),true,className);
     }else{
       const booking=consultationDisclosure("Запись на консультацию","📅","Заявка психологу");
       mainPanel.append(booking.details);
@@ -8465,18 +8533,7 @@ function setDiagnosticsMethodFolderView(opened) {
         finally{submit.disabled=false;submit.textContent="Отправить заявку";}
       });
       actions.append(submit);form.append(actions);booking.body.append(form);
-      listPanel.append(consultationElement("h4","","Проведённые консультации класса"));
-      const records=data.consultations||[];
-      if(!records.length)listPanel.append(consultationElement("p","data-status","Проведённых консультаций пока нет."));
-      const recordList=consultationElement("div","consultation-record-list");
-      records.forEach(row=>{
-        const card=consultationElement("article","consultation-record");
-        card.append(consultationElement("div","consultation-record-head",""));
-        card.lastChild.append(consultationElement("strong","",row.participant_label||"Участник"));
-        card.append(consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Психолог: "+(row.provider_name||"не указан")));
-        recordList.append(card);
-      });
-      listPanel.append(recordList);
+      renderCompletedConsultationJournal(listPanel,data.consultations||[],false,className);
       if((data.own_requests||[]).length){
         listPanel.append(consultationElement("h4","","Мои заявки"));
         const ownList=consultationElement("div","consultation-record-list");
