@@ -6090,37 +6090,49 @@
       const data = await apiRequest("api/calendar.php?upcoming=1");
       if (requestId !== homeUpcomingRequestSequence) return;
       const events = Array.isArray(data.events) ? data.events : [];
-      value.textContent = events.length.toLocaleString("ru-RU");
-      label.textContent = "Записей, доступных вам на ближайшие 90 дней";
+      const consultations = (Array.isArray(data.consultations) ? data.consultations : [])
+        .filter(item => ["pending", "scheduled"].includes(item.status));
+      const feed = [
+        ...events.map(item => ({kind:"event", date:item.start_at, data:item})),
+        ...consultations.map(item => ({kind:"consultation", date:item.consultation_date || item.desired_datetime, data:item}))
+      ].sort((a,b) => String(a.date || "").localeCompare(String(b.date || "")));
+      value.textContent = feed.length.toLocaleString("ru-RU");
+      label.textContent = "Доступных записей и консультаций на ближайшие 90 дней";
       list.replaceChildren();
-      if (!events.length) {
+      if (!feed.length) {
         list.append(makeMessage("div", "home-upcoming-empty", "На ближайшие 90 дней доступных записей нет."));
         return;
       }
-      const formatDate = event => {
-        const raw = String(event.start_at || "");
+      const formatDate = (rawValue, allDay=false) => {
+        const raw = String(rawValue || "");
         const datePart = raw.slice(0, 10);
         const date = new Date(datePart + "T12:00:00");
         const dateLabel = Number.isNaN(date.getTime()) ? datePart : date.toLocaleDateString("ru-RU", {weekday:"short", day:"numeric", month:"short"});
-        if (Number(event.all_day)) return dateLabel + " · весь день";
+        if (allDay) return dateLabel + " · весь день";
         const timePart = raw.slice(11, 16);
         return dateLabel + (timePart ? " · " + timePart : "");
       };
-      events.slice(0, 6).forEach(event => {
+      feed.slice(0, 6).forEach(entry => {
         const item = document.createElement("article");
         item.className = "home-upcoming-item";
         const main = document.createElement("div");
         main.className = "home-upcoming-item-main";
         const title = document.createElement("strong");
-        title.textContent = event.title || "Запись календаря";
         const meta = document.createElement("small");
-        meta.textContent = formatDate(event) + (event.owner_name ? " · " + event.owner_name : "");
+        if (entry.kind === "event") {
+          title.textContent = entry.data.title || "Запись календаря";
+          meta.textContent = formatDate(entry.data.start_at, Number(entry.data.all_day) === 1) + (entry.data.owner_name ? " · " + entry.data.owner_name : "");
+        } else {
+          const status = entry.data.status === "pending" ? "Ожидает подтверждения" : "Назначена";
+          title.textContent = "Консультация: " + (entry.data.participant_label || "участник");
+          meta.textContent = formatDate(entry.date) + " · " + status + (entry.data.provider_name ? " · " + entry.data.provider_name : "") + (entry.data.class_name ? " · " + entry.data.class_name : "");
+        }
         main.append(title, meta);
         item.append(main);
         list.append(item);
       });
-      if (events.length > 6) {
-        list.append(makeMessage("p", "panel-intro", "И ещё " + (events.length - 6).toLocaleString("ru-RU") + " записей. Откройте календарь, чтобы посмотреть полный список."));
+      if (feed.length > 6) {
+        list.append(makeMessage("p", "panel-intro", "И ещё " + (feed.length - 6).toLocaleString("ru-RU") + " записей. Откройте календарь, чтобы посмотреть полный список."));
       }
     } catch (error) {
       if (requestId !== homeUpcomingRequestSequence) return;
