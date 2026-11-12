@@ -8280,7 +8280,7 @@ function setDiagnosticsMethodFolderView(opened) {
       registration.body.append(consultationElement("p","consultation-private-note","Скан хранится в закрытой папке сервера. Ссылка на протокол выдаётся только после повторной проверки прав психолога или администратора."));
       const requests=(data.consultations||[]).filter(row=>["pending","scheduled"].includes(row.status));
       if(requests.length){
-        mainPanel.append(consultationElement("h4","","Заявки классных руководителей"));
+        mainPanel.append(consultationElement("h4","","Запланированные консультации и заявки"));
         const requestList=consultationElement("div","consultation-record-list");
         requests.forEach(row=>{
           const card=consultationElement("article","consultation-record");
