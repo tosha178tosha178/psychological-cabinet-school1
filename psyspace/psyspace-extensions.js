@@ -215,10 +215,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-search-toggle svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
       ".top-actions{position:relative}",
       "#globalSearchBox.ps-search-overlay{display:none!important}",
-      ".topbar.ps-search-open #globalSearchBox.ps-search-overlay{display:flex!important;position:absolute!important;left:0!important;right:auto!important;top:50%!important;transform:translateY(-50%);width:min(380px,calc(100vw - 100px))!important;max-width:calc(100vw - 100px)!important;z-index:10060!important;margin:0!important;padding:7px!important;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 10px 34px rgba(24,54,37,.2)}",
+      ".topbar.ps-search-open #globalSearchBox.ps-search-overlay{display:flex!important;position:fixed!important;left:12px;right:auto;top:50%;transform:translateY(-50%);width:min(460px,calc(100vw - 24px));max-width:none!important;z-index:10060!important;margin:0!important;padding:8px!important;background:#fff;border:1px solid #dce8df;border-radius:15px;box-shadow:0 10px 34px rgba(24,54,37,.2)}",
       ".topbar.ps-search-open #globalSearchBox.ps-search-overlay input{width:100%!important;min-width:0!important}",
       ".ps-notice-root{margin:0 8px!important}",
-      "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:min(330px,calc(100vw - 88px))!important;max-width:calc(100vw - 88px)!important;left:0!important}.ps-notice-root{margin:0 6px!important}}",
+      "@media(max-width:600px){.ps-search-toggle{width:38px;height:38px;flex-basis:38px}.topbar.ps-search-open #globalSearchBox.ps-search-overlay{width:auto!important}.ps-notice-root{margin:0 6px!important}}",
       ".ps-notice-search-shrink{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:100%!important}",
       ".ps-notice-search-shrink input,.ps-notice-search-shrink input[type=search]{min-width:0!important;width:100%!important;max-width:100%!important}",
       ".ps-notice-search-parent{min-width:0!important}",
@@ -298,27 +298,51 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     var box = document.getElementById("globalSearchBox");
     var topbar = box && box.closest(".topbar");
     var actions = box && box.parentElement;
-    if (!box || !actions) return;
+    if (!box || !actions || !topbar) return;
 
     box.classList.add("ps-search-overlay");
 
-    // Кнопка «Психология» изначально находится вне .top-actions.
-    // Перемещаем сам DOM-элемент (сохраняя его обработчики) в общий ряд,
-    // чтобы поиск, уведомления, главная и аватарка были соседями.
-    var homeIcon = document.querySelector(".topbar-home");
-    var profileWrap = document.getElementById("profileMenuWrap");
-    if (homeIcon && homeIcon.parentElement !== actions) {
-      actions.insertBefore(homeIcon, profileWrap || null);
+    // Кнопка «Психология» должна находиться рядом с кнопкой бокового меню,
+    // а не в ряду поиска и профиля.
+    var homeIcon = topbar.querySelector(".topbar-home") || document.querySelector(".topbar-home");
+    var menuButton = topbar.querySelector(".mobile-menu");
+    if (homeIcon && menuButton && homeIcon.previousElementSibling !== menuButton) {
+      menuButton.insertAdjacentElement("afterend", homeIcon);
     }
 
-    // Принудительно скрываем исходную поисковую форму даже при наличии
-    // inline-стилей display, которые CSS-правило не могло перекрыть.
     box.style.setProperty("display", "none", "important");
 
+    function positionSearch() {
+      if (!topbar.classList.contains("ps-search-open")) return;
+      var profile = document.getElementById("profileMenuWrap");
+      var profileRect = profile && profile.getBoundingClientRect();
+      var topbarRect = topbar.getBoundingClientRect();
+      var rightEdge = profileRect && profileRect.width > 0
+        ? profileRect.left - 10
+        : window.innerWidth - 14;
+      var maxWidth = Math.min(460, Math.max(220, window.innerWidth - 24));
+      var width = Math.min(maxWidth, Math.max(180, rightEdge - 12));
+      var left = Math.max(12, rightEdge - width);
+      box.style.setProperty("position", "fixed", "important");
+      box.style.setProperty("left", left + "px", "important");
+      box.style.setProperty("right", "auto", "important");
+      box.style.setProperty("top", (topbarRect.top + topbarRect.height / 2) + "px", "important");
+      box.style.setProperty("width", width + "px", "important");
+      box.style.setProperty("max-width", width + "px", "important");
+      box.style.setProperty("transform", "translateY(-50%)", "important");
+    }
+
     function setSearchOpen(open) {
-      if (!topbar) return;
       topbar.classList.toggle("ps-search-open", open);
-      box.style.setProperty("display", open ? "flex" : "none", "important");
+      if (open) {
+        box.style.setProperty("display", "flex", "important");
+        positionSearch();
+      } else {
+        box.style.setProperty("display", "none", "important");
+        ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
+          box.style.removeProperty(name);
+        });
+      }
       if (searchToggle) {
         searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
         searchToggle.setAttribute("aria-label", open ? "Поиск открыт" : "Открыть поиск");
@@ -336,13 +360,15 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       searchToggle.addEventListener("click", function (event) {
         event.preventDefault();
         event.stopPropagation();
-        var opening = !topbar || !topbar.classList.contains("ps-search-open");
+        var opening = !topbar.classList.contains("ps-search-open");
         setSearchOpen(opening);
         if (opening) {
-          window.setTimeout(function () {
-            var input = document.getElementById("globalSearchInput") || box.querySelector("input");
-            if (input) input.focus();
-          }, 30);
+          var input = document.getElementById("globalSearchInput") || box.querySelector("input");
+          if (input) {
+            window.requestAnimationFrame(function () {
+              input.focus({ preventScroll: true });
+            });
+          }
         }
       });
     }
@@ -351,16 +377,55 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       actions.insertBefore(searchToggle, box);
     }
 
-    if (topbar && !topbar.dataset.psSearchOutsideBound) {
-      topbar.dataset.psSearchOutsideBound = "1";
+    // Обработчик один на документ, но каждый раз проверяет актуальные DOM-узлы.
+    // Нажатия внутри формы поиска (включая input) никогда не закрывают окно.
+    if (!document.documentElement.dataset.psSearchOutsideBound) {
+      document.documentElement.dataset.psSearchOutsideBound = "1";
       document.addEventListener("click", function (event) {
-        if (!topbar.classList.contains("ps-search-open")) return;
-        if (box.contains(event.target) || searchToggle.contains(event.target)) return;
-        setSearchOpen(false);
+        var currentBox = document.getElementById("globalSearchBox");
+        var currentToggle = document.querySelector(".ps-search-toggle");
+        var currentTopbar = currentBox && currentBox.closest(".topbar");
+        if (!currentTopbar || !currentTopbar.classList.contains("ps-search-open")) return;
+        var path = typeof event.composedPath === "function" ? event.composedPath() : [];
+        if ((currentBox && (currentBox.contains(event.target) || path.indexOf(currentBox) !== -1)) ||
+            (currentToggle && (currentToggle.contains(event.target) || path.indexOf(currentToggle) !== -1))) return;
+        currentTopbar.classList.remove("ps-search-open");
+        currentBox.style.setProperty("display", "none", "important");
+        ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
+          currentBox.style.removeProperty(name);
+        });
+        if (currentToggle) {
+          currentToggle.setAttribute("aria-expanded", "false");
+          currentToggle.setAttribute("aria-label", "Открыть поиск");
+        }
       });
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && topbar.classList.contains("ps-search-open")) {
-          setSearchOpen(false);
+        if (event.key !== "Escape") return;
+        var currentBox = document.getElementById("globalSearchBox");
+        var currentTopbar = currentBox && currentBox.closest(".topbar");
+        if (!currentTopbar || !currentTopbar.classList.contains("ps-search-open")) return;
+        currentTopbar.classList.remove("ps-search-open");
+        currentBox.style.setProperty("display", "none", "important");
+        ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
+          currentBox.style.removeProperty(name);
+        });
+        var currentToggle = document.querySelector(".ps-search-toggle");
+        if (currentToggle) currentToggle.setAttribute("aria-expanded", "false");
+      });
+      window.addEventListener("resize", function () {
+        var currentBox = document.getElementById("globalSearchBox");
+        var currentTopbar = currentBox && currentBox.closest(".topbar");
+        if (currentTopbar && currentTopbar.classList.contains("ps-search-open")) {
+          // Переоценка размеров после поворота телефона/изменения ширины окна.
+          var profile = document.getElementById("profileMenuWrap");
+          var profileRect = profile && profile.getBoundingClientRect();
+          var barRect = currentTopbar.getBoundingClientRect();
+          var rightEdge = profileRect && profileRect.width > 0 ? profileRect.left - 10 : window.innerWidth - 14;
+          var width = Math.min(460, Math.max(180, rightEdge - 12));
+          currentBox.style.setProperty("left", Math.max(12, rightEdge - width) + "px", "important");
+          currentBox.style.setProperty("width", width + "px", "important");
+          currentBox.style.setProperty("max-width", width + "px", "important");
+          currentBox.style.setProperty("top", (barRect.top + barRect.height / 2) + "px", "important");
         }
       });
     }
