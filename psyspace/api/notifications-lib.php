@@ -22,29 +22,35 @@ function psyspace_notification_store(
     )));
     if (!$recipientIds) return null;
 
-    $stmt = $pdo->prepare(
-        'INSERT INTO psyspace_notifications
-         (event_type, title, message, target_page, related_id, created_by)
-         VALUES (:event_type, :title, :message, :target_page, :related_id, :created_by)'
-    );
-    $stmt->execute([
-        'event_type' => $eventType,
-        'title' => $title,
-        'message' => $message,
-        'target_page' => $targetPage,
-        'related_id' => $relatedId,
-        'created_by' => $creatorId
-    ]);
-    $notificationId = (int)$pdo->lastInsertId();
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO psyspace_notifications
+             (event_type, title, message, target_page, related_id, created_by)
+             VALUES (:event_type, :title, :message, :target_page, :related_id, :created_by)'
+        );
+        $stmt->execute([
+            'event_type' => $eventType,
+            'title' => $title,
+            'message' => $message,
+            'target_page' => $targetPage,
+            'related_id' => $relatedId,
+            'created_by' => $creatorId
+        ]);
+        $notificationId = (int)$pdo->lastInsertId();
 
-    $recipientStmt = $pdo->prepare(
-        'INSERT IGNORE INTO psyspace_notification_recipients (notification_id, user_id)
-         VALUES (:notification_id, :user_id)'
-    );
-    foreach ($recipientIds as $userId) {
-        $recipientStmt->execute(['notification_id' => $notificationId, 'user_id' => $userId]);
+        $recipientStmt = $pdo->prepare(
+            'INSERT IGNORE INTO psyspace_notification_recipients (notification_id, user_id)
+             VALUES (:notification_id, :user_id)'
+        );
+        foreach ($recipientIds as $userId) {
+            $recipientStmt->execute(['notification_id' => $notificationId, 'user_id' => $userId]);
+        }
+        return $notificationId;
+    } catch (Throwable $e) {
+        // Сбой уведомлений не должен отменять создание мероприятия/консультации.
+        error_log('[PsySpace] Could not store notification: ' . $e->getMessage());
+        return null;
     }
-    return $notificationId;
 }
 
 function psyspace_notification_staff_ids(PDO $pdo): array {
