@@ -8212,6 +8212,7 @@ function setDiagnosticsMethodFolderView(opened) {
       const localDateTime=new Date(nowLocal.getTime()-nowLocal.getTimezoneOffset()*60000).toISOString().slice(0,16);
       planningDate.min=localDateTime;
       const planningProvider=consultationSelect("provider_id",providerOptions);
+      planningProvider.required=true;
       if(currentProvider)planningProvider.value=String(currentProvider.id);
       const planningRequest=document.createElement("textarea");
       planningRequest.name="request_text";
