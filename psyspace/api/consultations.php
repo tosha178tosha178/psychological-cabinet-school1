@@ -223,6 +223,70 @@ try {
         psyspace_json(['ok' => true, 'id' => $newId], 201);
     }
 
+    if ($action === 'create_schedule') {
+        if (!$staff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
+        $providerId = filter_var($input['provider_id'] ?? null, FILTER_VALIDATE_INT);
+        $subjectType = (string)($input['subject_type'] ?? '');
+        if (!$classId || $classId < 1 || !$providerId || $providerId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_record'], 400);
+        if (!in_array($subjectType, ['student','teacher','parent'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_subject'], 400);
+        psyspace_require_class_access($pdo, $user, (int)$classId);
+        if (($user['role'] ?? '') === 'psychologist' && (int)$providerId !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
+
+        $studentId = null;
+        $subjectName = null;
+        if ($subjectType === 'student' || $subjectType === 'parent') {
+            $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
+            if (!$studentId || psyspace_student_current_class_id($pdo, (int)$studentId) !== (int)$classId) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
+        }
+        if ($subjectType === 'parent') {
+            $subjectName = trim((string)($input['subject_name'] ?? ''));
+            if ($subjectName === '' || psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_name'], 400);
+        }
+        if ($subjectType === 'teacher') {
+            $subjectName = trim((string)($input['subject_name'] ?? ''));
+            if ($subjectName === '' || psyspace_text_length($subjectName) > 190) $subjectName = (string)$user['full_name'];
+        }
+        $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
+        if (!$desired) psyspace_json(['ok' => false, 'error' => 'date_required'], 400);
+        $requestText = trim((string)($input['request_text'] ?? ''));
+        if ($requestText === '' || psyspace_text_length($requestText) > 12000) psyspace_json(['ok' => false, 'error' => 'request_required'], 400);
+
+        $dayLock = consultation_acquire_day_lock($pdo, $desired);
+        if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
+        $capacityFull = false;
+        try {
+            $pdo->beginTransaction();
+            if (consultation_day_count($pdo, $desired) >= 2) {
+                $capacityFull = true;
+                $pdo->rollBack();
+            } else {
+                $stmt = $pdo->prepare(
+                    "INSERT INTO consultations (class_id, subject_type, student_id, subject_name, requester_id,
+                     provider_id, status, desired_datetime, request_text)
+                     VALUES (:class_id, :subject_type, :student_id, :subject_name, :requester_id,
+                     :provider_id, 'scheduled', :desired_datetime, :request_text)"
+                );
+                $stmt->execute([
+                    'class_id' => (int)$classId, 'subject_type' => $subjectType, 'student_id' => $studentId,
+                    'subject_name' => $subjectName, 'requester_id' => (int)$user['id'],
+                    'provider_id' => (int)$providerId, 'desired_datetime' => $desired, 'request_text' => $requestText,
+                ]);
+                $newId = (int)$pdo->lastInsertId();
+                $pdo->commit();
+            }
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        } finally {
+            consultation_release_day_lock($pdo, $dayLock);
+        }
+        if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        psyspace_audit($pdo, $user, 'consultations.create_schedule', 'consultation', $newId);
+        psyspace_json(['ok' => true, 'id' => $newId], 201);
+    }
+
     if ($action === 'schedule') {
         if (!$staff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
