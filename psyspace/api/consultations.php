@@ -240,6 +240,7 @@ try {
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
+        $scheduleConflict = false;
         try {
             $pdo->beginTransaction();
             if (consultation_day_count($pdo, $desired, (int)$id) >= 2) {
@@ -248,11 +249,9 @@ try {
             } else {
                 $stmt = $pdo->prepare("UPDATE consultations SET status = 'scheduled', provider_id = :provider_id, desired_datetime = :desired WHERE id = :id AND status = 'pending'");
                 $stmt->execute(['provider_id' => (int)$providerId, 'desired' => $desired, 'id' => (int)$id]);
-                if (!$stmt->rowCount()) {
-                    $pdo->rollBack();
-                    psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
-                }
-                $pdo->commit();
+                $scheduleConflict = !$stmt->rowCount();
+                if ($scheduleConflict) $pdo->rollBack();
+                else $pdo->commit();
             }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -261,6 +260,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        if ($scheduleConflict) psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
         psyspace_audit($pdo, $user, 'consultations.schedule', 'consultation', (int)$id);
         psyspace_json(['ok' => true]);
     }
