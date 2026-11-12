@@ -207,6 +207,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     style.id = "psyspace-notifications-style";
     style.textContent = [
       ".ps-notice-root{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0 10px 0 0;z-index:10020}",
+      ".ps-notice-root,.ps-notice-root *{box-sizing:border-box}",
+      ".ps-notice-root{flex-shrink:0}",
+      ".ps-notice-search-shrink{flex:1 1 0%!important;min-width:0!important;width:auto!important;max-width:100%!important}",
+      ".ps-notice-search-shrink input,.ps-notice-search-shrink input[type=search]{min-width:0!important;width:100%!important;max-width:100%!important}",
+      ".ps-notice-search-parent{min-width:0!important}",
       ".ps-notice-root.is-floating{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;margin:0;z-index:10050}",
       ".ps-notice-bell{position:relative;width:40px;height:40px;border:1px solid #e1e9e4;border-radius:13px;background:#fff;color:#315c45;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}",
       ".ps-notice-bell:hover{background:#f0f7f2;border-color:#b9d6c3;transform:translateY(-1px)}",
@@ -276,6 +281,30 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     return candidates.find(isVisible) || null;
   }
 
+  function makeSearchShrinkable(anchor, search) {
+    if (!anchor) return;
+    anchor.classList.add("ps-notice-search-shrink");
+    anchor.style.flex = "1 1 0%";
+    anchor.style.minWidth = "0";
+    anchor.style.width = "auto";
+    anchor.style.maxWidth = "100%";
+
+    if (search) {
+      search.style.minWidth = "0";
+      search.style.width = "100%";
+      search.style.maxWidth = "100%";
+      var inner = search.parentElement;
+      if (inner && inner !== anchor && inner !== document.body) {
+        inner.style.minWidth = "0";
+      }
+    }
+
+    if (anchor.parentElement && anchor.parentElement !== document.body) {
+      anchor.parentElement.classList.add("ps-notice-search-parent");
+      anchor.parentElement.style.minWidth = "0";
+    }
+  }
+
   function findHeaderHost() {
     var selectors = [
       "header .header-actions",
@@ -314,6 +343,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     var destination = anchor && anchor.parentElement
       ? anchor.parentElement
       : host;
+
+    // Поиск занимает оставшееся место в строке; колокольчик не сжимается.
+    // Это позволяет шапке адаптироваться даже на узких экранах телефона.
+    if (anchor) makeSearchShrinkable(anchor, search);
 
     if (!destination) {
       if (!root) {
