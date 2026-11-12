@@ -11948,6 +11948,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     const date=document.createElement("input");date.type="date";date.required=true;date.value=event?calendarDateKey(event.start_at):psyspaceCalendarSelectedDay;
     const start=document.createElement("input");start.type="time";start.value=event?calendarDateTimeLabel(event.start_at):"09:00";
     const end=document.createElement("input");end.type="time";end.value=event?.end_at?calendarDateTimeLabel(event.end_at):"";
+    const field=(label,control,wide=false)=>{const wrap=document.createElement("label");if(wide)wrap.className="wide";wrap.append(document.createTextNode(label),control);return wrap;};
     const visibility=document.createElement("select");
     visibility.add(new Option("Личная запись — только автору","private"));
     if(staff){
@@ -11969,11 +11970,11 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       classPicker.append(consultationElement("p","psy-calendar-class-hint","Список активных классов не загружен. Обновите календарь и попробуйте снова."));
     }
     const classField=field("Классные руководители каких классов получат доступ",classPicker,true);
-    classField.hidden=visibility.value!=="classes";
-    visibility.addEventListener("change",()=>{classField.hidden=visibility.value!=="classes";});
+    const updateClassField=()=>{classField.style.display=visibility.value==="classes"?"grid":"none";};
+    updateClassField();
+    visibility.addEventListener("change",updateClassField);
     const details=document.createElement("textarea");details.maxLength=4000;details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
     const allDay=document.createElement("input");allDay.type="checkbox";allDay.checked=!!Number(event?.all_day||0);
-    const field=(label,control,wide=false)=>{const wrap=document.createElement("label");if(wide)wrap.className="wide";wrap.append(document.createTextNode(label),control);return wrap;};
     form.append(id,field("Название записи",title,true),field("Дата",date),field("Начало",start),field("Окончание (необязательно)",end),field("Видимость",visibility),classField,field("Описание",details,true));
     const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";allDayLabel.append(allDay,document.createTextNode("На весь день"));form.append(allDayLabel);
     const heading=consultationElement("h4","",event?"Редактировать запись":"Новая запись в календаре"),actions=consultationElement("div","psy-calendar-editor-actions");
