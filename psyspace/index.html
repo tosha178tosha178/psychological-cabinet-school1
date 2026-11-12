@@ -11750,11 +11750,38 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   function calendarDateTimeLabel(value){if(!value)return "Время не указано";const d=new Date(String(value).replace(" ","T"));return Number.isNaN(d.getTime())?String(value):d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});}
   function calendarFullDateLabel(value){const d=new Date(value+"T12:00:00");return Number.isNaN(d.getTime())?value:d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
   function monthKeyForDay(month,day){return month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");}
+  let psyspaceCalendarLoadSequence=0;
   async function loadPsyspaceCalendar(){
-    const grid=byId("psyCalendarGrid");if(!grid)return;grid.replaceChildren(consultationElement("p","data-status","Загружаем календарь…"));
+    const grid=byId("psyCalendarGrid");if(!grid)return;
+    const requestId=++psyspaceCalendarLoadSequence;
     const monthKey=psyspaceCalendarMonth.getFullYear()+"-"+String(psyspaceCalendarMonth.getMonth()+1).padStart(2,"0");
-    try{psyspaceCalendarPayload=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey));renderPsyspaceCalendar();}
-    catch(error){grid.replaceChildren(consultationElement("p","data-status","Не удалось загрузить календарь. Проверьте миграцию 20261112_calendar_events.sql и файл api/calendar.php."));byId("psyCalendarStatus").textContent="Ошибка загрузки: "+error.message;}
+    byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    grid.replaceChildren(consultationElement("p","data-status","Загружаем календарь…"));
+    byId("psyCalendarStatus").textContent="Загружаем записи календаря…";
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const payload=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey),{signal:controller.signal});
+        clearTimeout(timeout);
+        if(requestId!==psyspaceCalendarLoadSequence)return;
+        psyspaceCalendarPayload=payload;
+        renderPsyspaceCalendar();
+        return;
+      }catch(error){
+        clearTimeout(timeout);
+        if(requestId!==psyspaceCalendarLoadSequence)return;
+        if(attempt===0){
+          byId("psyCalendarStatus").textContent="Сервер отвечает дольше обычного. Повторяем загрузку календаря…";
+          await new Promise(resolve=>setTimeout(resolve,700));
+          continue;
+        }
+        const reason=error?.name==="AbortError"?"сервер не ответил за 12 секунд":(error?.message||"неизвестная ошибка");
+        grid.replaceChildren(consultationElement("p","data-status","Не удалось загрузить календарь. "+reason+". Попробуйте нажать «Сегодня» или повторить вход позже."));
+        byId("psyCalendarStatus").textContent="Ошибка загрузки календаря: "+reason+".";
+        return;
+      }
+    }
   }
   function renderPsyspaceCalendar(){
     if(!psyspaceCalendarPayload)return;const grid=byId("psyCalendarGrid");grid.replaceChildren();
