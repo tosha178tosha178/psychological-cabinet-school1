@@ -11917,7 +11917,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     events.forEach(event=>{
       const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":""));
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
-      const classNames=(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
+      const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
       const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
       card.append(consultationElement("strong","",event.title),consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
       if(event.details)card.append(consultationElement("p","",event.details));
