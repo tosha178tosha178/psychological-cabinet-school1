@@ -8297,7 +8297,7 @@ function setDiagnosticsMethodFolderView(opened) {
               try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert("Не удалось подтвердить запись: "+error.message);}
             },true));
           }
-          buttons.append(consultationButton("Оформить проведённой",()=>{
+          const finishButton=consultationButton("Оформить проведённой",()=>{
             registration.details.open=true;
             requestId.value=String(row.id);subject.type.value=row.subject_type||"student";subject.type.dispatchEvent(new Event("change"));
             if(row.student_id)subject.student.value=String(row.student_id);
@@ -8308,7 +8308,12 @@ function setDiagnosticsMethodFolderView(opened) {
             if(row.desired_datetime)date.value=String(row.desired_datetime).replace(" ","T").slice(0,16);
             requestText.value=row.request_text||"";resultText.focus();
             form.scrollIntoView({behavior:"smooth",block:"center"});
-          },true));
+          },true);
+          buttons.append(finishButton);
+          if(Number(window.psyspaceCalendarCompletionTarget)===Number(row.id)){
+            window.psyspaceCalendarCompletionTarget=null;
+            finishButton.click();
+          }
           requestList.append(card);
         });
         mainPanel.append(requestList);
@@ -12107,6 +12112,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
             const classSelect=byId("consultationsClass");
             if(!classSelect)throw new Error("consultations_class_unavailable");
             classSelect.value=String(item.class_id);
+            window.psyspaceCalendarCompletionTarget=Number(item.id);
             showPage("consultations");
           }catch(error){
             alert("Не удалось открыть оформление консультации: "+error.message);
