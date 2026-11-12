@@ -236,20 +236,20 @@ try {
 
         try {
             if ($id && $id > 0) {
-                $check = $pdo->prepare("SELECT id FROM consultations WHERE id = :id AND status IN ('pending','scheduled') LIMIT 1");
-                $check->execute(['id' => (int)$id]);
+                $check = $pdo->prepare("SELECT id FROM consultations WHERE id = :id AND class_id = :class_id AND status IN ('pending','scheduled') LIMIT 1");
+                $check->execute(['id' => (int)$id, 'class_id' => (int)$classId]);
                 if (!$check->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
                 $stmt = $pdo->prepare(
                     "UPDATE consultations SET subject_type = :subject_type, student_id = :student_id,
                      subject_name = :subject_name, provider_id = :provider_id, status = 'completed',
                      consultation_date = :consultation_date, request_text = :request_text,
                      result_text = :result_text, protocol_path = COALESCE(:protocol_path, protocol_path)
-                     WHERE id = :id"
+                     WHERE id = :id AND class_id = :class_id"
                 );
                 $stmt->execute([
                     'subject_type'=>$subjectType,'student_id'=>$studentId,'subject_name'=>$subjectName,
                     'provider_id'=>(int)$providerId,'consultation_date'=>$date,'request_text'=>$requestText,
-                    'result_text'=>$resultText,'protocol_path'=>$protocolPath,'id'=>(int)$id
+                    'result_text'=>$resultText,'protocol_path'=>$protocolPath,'id'=>(int)$id,'class_id'=>(int)$classId
                 ]);
                 $recordId = (int)$id;
             } else {
