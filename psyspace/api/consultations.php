@@ -55,8 +55,8 @@ function consultation_release_day_lock(PDO $pdo, ?string $lockName): void {
 }
 function consultation_day_count(PDO $pdo, string $datetime, ?int $excludeId = null): int {
     $sql = "SELECT COUNT(*) FROM consultations
-            WHERE status IN ('pending','scheduled')
-              AND DATE(COALESCE(desired_datetime, consultation_date)) = :day";
+            WHERE status IN ('pending','scheduled','completed')
+              AND DATE(COALESCE(consultation_date, desired_datetime)) = :day";
     $params = ['day' => substr($datetime, 0, 10)];
     if ($excludeId !== null) {
         $sql .= ' AND id <> :exclude_id';
@@ -667,36 +667,80 @@ try {
 
         try {
             if ($id && $id > 0) {
-                $check = $pdo->prepare("SELECT id FROM consultations WHERE id = :id AND class_id = :class_id AND status IN ('pending','scheduled') LIMIT 1");
+                $check = $pdo->prepare("SELECT id, provider_id FROM consultations WHERE id = :id AND class_id = :class_id AND status IN ('pending','scheduled') LIMIT 1");
                 $check->execute(['id' => (int)$id, 'class_id' => (int)$classId]);
-                if (!$check->fetchColumn()) psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
-                $stmt = $pdo->prepare(
-                    "UPDATE consultations SET subject_type = :subject_type, student_id = :student_id,
-                     subject_name = :subject_name, provider_id = :provider_id, status = 'completed',
-                     consultation_date = :consultation_date, request_text = :request_text,
-                     result_text = :result_text, protocol_path = COALESCE(:protocol_path, protocol_path)
-                     WHERE id = :id AND class_id = :class_id"
-                );
-                $stmt->execute([
-                    'subject_type'=>$subjectType,'student_id'=>$studentId,'subject_name'=>$subjectName,
-                    'provider_id'=>(int)$providerId,'consultation_date'=>$date,'request_text'=>$requestText,
-                    'result_text'=>$resultText,'protocol_path'=>$protocolPath,'id'=>(int)$id,'class_id'=>(int)$classId
-                ]);
+                $existingRequest = $check->fetch();
+                if (!$existingRequest) psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
+                if (($user['role'] ?? '') === 'psychologist' && (int)$existingRequest['provider_id'] !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+                $dayLock = consultation_acquire_day_lock($pdo, $date);
+                if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
+                $capacityFull = false;
+                try {
+                    $pdo->beginTransaction();
+                    if (consultation_day_count($pdo, $date, (int)$id) >= 2) {
+                        $capacityFull = true;
+                        $pdo->rollBack();
+                    } else {
+                        $stmt = $pdo->prepare(
+                            "UPDATE consultations SET subject_type = :subject_type, student_id = :student_id,
+                             subject_name = :subject_name, provider_id = :provider_id, status = 'completed',
+                             consultation_date = :consultation_date, request_text = :request_text,
+                             result_text = :result_text, protocol_path = COALESCE(:protocol_path, protocol_path)
+                             WHERE id = :id AND class_id = :class_id"
+                        );
+                        $stmt->execute([
+                            'subject_type'=>$subjectType,'student_id'=>$studentId,'subject_name'=>$subjectName,
+                            'provider_id'=>(int)$providerId,'consultation_date'=>$date,'request_text'=>$requestText,
+                            'result_text'=>$resultText,'protocol_path'=>$protocolPath,'id'=>(int)$id,'class_id'=>(int)$classId
+                        ]);
+                        $pdo->commit();
+                    }
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    throw $e;
+                } finally {
+                    consultation_release_day_lock($pdo, $dayLock);
+                }
+                if ($capacityFull) {
+                    if ($protocolPath) @unlink(dirname(__DIR__) . '/private/consultation-protocols/' . $protocolPath);
+                    psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+                }
                 $recordId = (int)$id;
             } else {
-                $stmt = $pdo->prepare(
-                    "INSERT INTO consultations (class_id, subject_type, student_id, subject_name, requester_id,
-                     provider_id, status, consultation_date, request_text, result_text, protocol_path)
-                     VALUES (:class_id, :subject_type, :student_id, :subject_name, :requester_id,
-                     :provider_id, 'completed', :consultation_date, :request_text, :result_text, :protocol_path)"
-                );
-                $stmt->execute([
-                    'class_id'=>(int)$classId,'subject_type'=>$subjectType,'student_id'=>$studentId,
-                    'subject_name'=>$subjectName,'requester_id'=>(int)$user['id'],'provider_id'=>(int)$providerId,
-                    'consultation_date'=>$date,'request_text'=>$requestText,'result_text'=>$resultText,
-                    'protocol_path'=>$protocolPath
-                ]);
-                $recordId = (int)$pdo->lastInsertId();
+                $dayLock = consultation_acquire_day_lock($pdo, $date);
+                if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
+                $capacityFull = false;
+                try {
+                    $pdo->beginTransaction();
+                    if (consultation_day_count($pdo, $date) >= 2) {
+                        $capacityFull = true;
+                        $pdo->rollBack();
+                    } else {
+                        $stmt = $pdo->prepare(
+                            "INSERT INTO consultations (class_id, subject_type, student_id, subject_name, requester_id,
+                             provider_id, status, consultation_date, request_text, result_text, protocol_path)
+                             VALUES (:class_id, :subject_type, :student_id, :subject_name, :requester_id,
+                             :provider_id, 'completed', :consultation_date, :request_text, :result_text, :protocol_path)"
+                        );
+                        $stmt->execute([
+                            'class_id'=>(int)$classId,'subject_type'=>$subjectType,'student_id'=>$studentId,
+                            'subject_name'=>$subjectName,'requester_id'=>(int)$user['id'],'provider_id'=>(int)$providerId,
+                            'consultation_date'=>$date,'request_text'=>$requestText,'result_text'=>$resultText,
+                            'protocol_path'=>$protocolPath
+                        ]);
+                        $recordId = (int)$pdo->lastInsertId();
+                        $pdo->commit();
+                    }
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    throw $e;
+                } finally {
+                    consultation_release_day_lock($pdo, $dayLock);
+                }
+                if ($capacityFull) {
+                    if ($protocolPath) @unlink(dirname(__DIR__) . '/private/consultation-protocols/' . $protocolPath);
+                    psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+                }
             }
             psyspace_audit($pdo, $user, 'consultations.complete', 'consultation', $recordId);
             psyspace_json(['ok' => true, 'id' => $recordId]);
