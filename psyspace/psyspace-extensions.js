@@ -853,7 +853,7 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
   connectButton.type = "button";
   connectButton.className = "dropdown-item ps-profile-switch-action";
   connectButton.innerHTML = '<span aria-hidden="true">⇄</span> Подключить психолога';
-  connectButton.hidden = user.role !== "class_teacher" || isConnected;
+  connectButton.hidden = !["admin", "class_teacher"].includes(user.role) || isConnected;
 
   var disconnectButton = document.createElement("button");
   disconnectButton.type = "button";
@@ -910,7 +910,7 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
   overlay.innerHTML = '<section class="ps-profile-switch-dialog" role="dialog" aria-modal="true" aria-labelledby="psProfileSwitchTitle">' +
     '<div class="ps-profile-switch-mark" aria-hidden="true">⇄</div>' +
     '<h2 id="psProfileSwitchTitle">Подключить психолога</h2>' +
-    '<p>Введите данные учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия классного руководителя сохранится.</p>' +
+    '<p>Введите данные учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия сохранится, и вы сможете вернуться в свой аккаунт.</p>' +
     '<form class="ps-profile-switch-form">' +
     '<div class="ps-profile-switch-field"><label for="psProfileSwitchLogin">Логин психолога</label><input id="psProfileSwitchLogin" name="login" type="text" autocomplete="username" maxlength="190" required></div>' +
     '<div class="ps-profile-switch-field"><label for="psProfileSwitchPassword">Пароль психолога</label><input id="psProfileSwitchPassword" name="password" type="password" autocomplete="current-password" maxlength="4096" required></div>' +
@@ -969,7 +969,7 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
       status.textContent = error && error.message === "invalid_credentials"
         ? "Не удалось подключиться. Проверьте логин и пароль активной учётной записи психолога."
         : error && error.message === "forbidden"
-          ? "Подключение доступно только из аккаунта классного руководителя."
+          ? "Подключение доступно только из исходного аккаунта администратора или классного руководителя."
           : "Не удалось подключить психолога. Проверьте соединение и повторите попытку.";
       submit.disabled = false;
     }
@@ -993,7 +993,7 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
         window.location.replace("login.html?reason=session");
         return;
       }
-      window.alert("Не удалось отключить психолога и вернуться в аккаунт классного руководителя. Повторите попытку.");
+      window.alert("Не удалось отключить психолога и вернуться в исходный аккаунт. Повторите попытку.");
     }
   });
 });
