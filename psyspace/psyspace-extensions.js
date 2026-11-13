@@ -220,8 +220,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   }
 
   function render(items) {
+    var clearButton = panel && panel.querySelector(".ps-notice-clear");
+    if (clearButton) clearButton.disabled = items.length === 0;
     if (!items.length) {
-      list.innerHTML = '<div class="ps-notice-empty"><span>✓</span><strong>Новых уведомлений нет</strong><small>Здесь будут появляться новые мероприятия и консультации</small></div>';
+      list.innerHTML = '<div class="ps-notice-empty"><span>✓</span><strong>Уведомлений пока нет</strong><small>Здесь будут появляться новые мероприятия и консультации</small></div>';
       return;
     }
     list.innerHTML = items.map(function (item) {
@@ -301,6 +303,27 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     });
   }
 
+  function clearAllNotifications() {
+    var button = panel.querySelector(".ps-notice-clear");
+    if (!button || button.disabled) return;
+    if (!window.confirm("Очистить все уведомления? Это действие нельзя отменить.")) return;
+    button.disabled = true;
+    request("POST", { action: "clear_all" }).then(function (data) {
+      if (!data || !data.ok || data.notifications_cleared !== true) {
+        throw new Error((data && data.error) || "clear_notifications_failed");
+      }
+      if (errorBox) errorBox.hidden = true;
+      updateBadge(data.unread_count);
+      render([]);
+      return request("GET").then(applyData);
+    }).catch(function (error) {
+      showRequestError(error);
+      return request("GET").then(applyData).catch(function () {});
+    }).finally(function () {
+      if (button) button.disabled = !list.querySelector(".ps-notice-item");
+    });
+  }
+
   function togglePanel() {
     opened = !opened;
     panel.hidden = !opened;
@@ -338,8 +361,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-panel[hidden]{display:none}",
       ".ps-notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid #edf1ee}",
       ".ps-notice-head strong{font-size:16px;font-weight:750}",
-      ".ps-notice-read-all{border:0;background:transparent;color:#387451;font:600 12px system-ui,sans-serif;cursor:pointer;padding:6px}",
-      ".ps-notice-read-all:disabled{opacity:.45;cursor:default}",
+      ".ps-notice-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}",
+      ".ps-notice-read-all,.ps-notice-clear{border:0;background:transparent;font:600 12px system-ui,sans-serif;cursor:pointer;padding:6px}",
+      ".ps-notice-read-all{color:#387451}",
+      ".ps-notice-clear{color:#a34a43}",
+      ".ps-notice-read-all:disabled,.ps-notice-clear:disabled{opacity:.4;cursor:default}",
       ".ps-notice-error{padding:10px 14px;background:#fff1ef;color:#96372f;border-bottom:1px solid #f2d5d1;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}",
       ".ps-notice-error[hidden]{display:none}",
       ".ps-notice-list{overflow:auto;overscroll-behavior:contain}",
@@ -640,10 +666,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         panel.className = "ps-notice-panel";
         panel.hidden = true;
         panel.setAttribute("aria-label", "Уведомления");
-        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
         errorBox = panel.querySelector(".ps-notice-error");
         list = panel.querySelector(".ps-notice-list");
         panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
+        panel.querySelector(".ps-notice-clear").addEventListener("click", clearAllNotifications);
         panel.addEventListener("click", handleNotificationClick);
 
         document.body.appendChild(root);
@@ -681,10 +708,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       panel.className = "ps-notice-panel";
       panel.hidden = true;
       panel.setAttribute("aria-label", "Уведомления");
-      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
       errorBox = panel.querySelector(".ps-notice-error");
         list = panel.querySelector(".ps-notice-list");
       panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
+        panel.querySelector(".ps-notice-clear").addEventListener("click", clearAllNotifications);
       panel.addEventListener("click", handleNotificationClick);
 
       document.body.appendChild(panel);
