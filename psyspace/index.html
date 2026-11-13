@@ -1670,6 +1670,34 @@
   
     /* Психологический кабинет МБОУ СОШ 1 home dashboard refinement: clear hierarchy and quick navigation */
     .home-upcoming-panel{margin-top:18px;padding:20px}
+    .home-upcoming-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .home-upcoming-toggle{display:inline-flex;align-items:center;gap:7px}
+    .home-upcoming-toggle-icon{display:inline-block;font-size:16px;line-height:1;transition:transform .2s}
+    .home-upcoming-toggle[aria-expanded="true"] .home-upcoming-toggle-icon{transform:rotate(180deg)}
+    .home-mini-calendar{min-width:0;padding:20px}
+    .home-mini-calendar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .home-mini-calendar-head h3{margin:0}.home-mini-calendar-head .panel-intro{margin:5px 0 0}
+    .home-mini-calendar-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+    .home-mini-calendar-toolbar strong{flex:1;text-align:center;text-transform:capitalize;font-size:13px;color:var(--ink)}
+    .home-mini-calendar-toolbar button{min-height:34px;padding:6px 10px}
+    .home-mini-calendar-weekdays,.home-mini-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+    .home-mini-calendar-weekdays{margin-bottom:5px}.home-mini-calendar-weekdays span{text-align:center;padding:5px 0;color:var(--muted);font-size:10px;font-weight:800}
+    .home-mini-calendar-day{position:relative;min-width:0;min-height:43px;padding:5px 2px;border:1px solid transparent;border-radius:9px;background:#f8faf8;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;cursor:pointer}
+    .home-mini-calendar-day:hover{border-color:#9bc4a5;background:#f0f8f1}.home-mini-calendar-day.is-today{border-color:#4c9a65;font-weight:800}
+    .home-mini-calendar-day.is-selected{background:#e4f2e7;border-color:#39895a;box-shadow:inset 0 0 0 1px #39895a}
+    .home-mini-calendar-day-number{font-size:11px;line-height:1.2}.home-mini-calendar-day-dots{display:flex;align-items:center;justify-content:center;gap:3px;min-height:5px}
+    .home-mini-calendar-day-dots i{width:5px;height:5px;border-radius:50%;background:#5d9b71}
+    .home-mini-calendar-day-dots i.private{background:#8b82c8}.home-mini-calendar-day-dots i.consult{background:#d69a42}.home-mini-calendar-day-dots i.completed{background:#4f9565}
+    .home-mini-calendar-day.is-outside{visibility:hidden;pointer-events:none}
+    .home-mini-calendar-agenda{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+    .home-mini-calendar-agenda-title{margin-bottom:8px;font-size:12px;font-weight:800;color:#42694e;text-transform:capitalize}
+    .home-mini-calendar-agenda-list{display:grid;gap:7px}
+    .home-mini-calendar-agenda-item{padding:9px 10px;border:1px solid var(--line);border-left:3px solid #5d9b71;border-radius:9px;background:#fbfdfb;min-width:0}
+    .home-mini-calendar-agenda-item.is-private{border-left-color:#8b82c8}.home-mini-calendar-agenda-item.is-consult{border-left-color:#d69a42}
+    .home-mini-calendar-agenda-item strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+    .home-mini-calendar-agenda-item small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
+    .home-mini-calendar-agenda-empty{padding:10px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:11px;text-align:center}
+    @media(max-width:640px){.home-upcoming-head{align-items:stretch;flex-direction:column}.home-upcoming-actions{width:100%}.home-upcoming-actions button{flex:1}.home-upcoming-item{align-items:flex-start;flex-direction:column}.home-mini-calendar{padding:15px}.home-mini-calendar-head{flex-direction:column}.home-mini-calendar-head>button{align-self:flex-start}.home-mini-calendar-toolbar{gap:5px}.home-mini-calendar-toolbar button{padding:5px 8px;min-height:32px}.home-mini-calendar-day{min-height:39px}}
     .home-upcoming-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
     .home-upcoming-head h3{margin:0}
     .home-upcoming-head .panel-intro{margin:5px 0 0}
@@ -3990,12 +4018,21 @@
         <section class="panel home-upcoming-panel" aria-labelledby="homeUpcomingTitle">
           <div class="home-upcoming-head">
             <div><h3 id="homeUpcomingTitle">Запланированные мероприятия</h3><p class="panel-intro">Ближайшие записи из календаря, доступные вашей учётной записи.</p></div>
-            <button class="secondary-btn" type="button" data-page="calendar">Открыть календарь</button>
+            <div class="home-upcoming-actions">
+              <button class="secondary-btn home-upcoming-toggle" type="button" id="homeUpcomingToggle" aria-expanded="false" aria-controls="homeUpcomingContent"><span class="home-upcoming-toggle-icon" aria-hidden="true">⌄</span><span>Показать</span></button>
+              <button class="secondary-btn" type="button" data-page="calendar">Открыть календарь</button>
+            </div>
           </div>
-          <div id="homeUpcomingList" class="home-upcoming-list" aria-live="polite"><p class="data-status">Загружаем записи календаря…</p></div>
+          <div id="homeUpcomingContent" hidden><div id="homeUpcomingList" class="home-upcoming-list" aria-live="polite"><p class="data-status">Загружаем записи календаря…</p></div></div>
         </section>
         <div class="bottom-grid">
-          <div class="panel"><h3>Ближайшие задачи</h3><p class="panel-intro">После запуска планировщика здесь появятся ваши рабочие задачи.</p><div class="empty-state"><div class="empty-icon">☼</div><strong>Пока нет добавленных задач</strong><span>Создадим планировщик и календарь на следующем этапе.</span></div></div>
+          <section class="panel home-mini-calendar" aria-labelledby="homeMiniCalendarTitle">
+            <div class="home-mini-calendar-head"><div><h3 id="homeMiniCalendarTitle">Календарь</h3><p class="panel-intro">Ваши мероприятия и консультации</p></div><button class="secondary-btn" type="button" data-page="calendar">Весь календарь ↗</button></div>
+            <div class="home-mini-calendar-toolbar"><button class="secondary-btn" type="button" id="homeMiniCalendarPrev" aria-label="Предыдущий месяц">‹</button><strong id="homeMiniCalendarMonth">Загрузка…</strong><button class="secondary-btn" type="button" id="homeMiniCalendarNext" aria-label="Следующий месяц">›</button><button class="secondary-btn" type="button" id="homeMiniCalendarToday">Сегодня</button></div>
+            <div class="home-mini-calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+            <div class="home-mini-calendar-grid" id="homeMiniCalendarGrid" aria-label="Дни месяца"><p class="data-status">Загружаем календарь…</p></div>
+            <div class="home-mini-calendar-agenda"><div class="home-mini-calendar-agenda-title" id="homeMiniCalendarSelectedTitle">Выберите дату</div><div id="homeMiniCalendarDayItems" aria-live="polite"><p class="data-status">Выберите день, чтобы посмотреть записи.</p></div></div>
+          </section>
           <button class="class-card security-folder-card" type="button" data-page="security"><span class="class-card-icon">🛡️</span><strong>Защита информации</strong><span>Правила безопасной работы с учётной записью, персональными данными учащихся и материалами кабинета.</span><span class="class-card-arrow">↗</span></button>
         </div>
       </section>
@@ -5283,7 +5320,7 @@
     if (name === "student-archive") loadStudentArchiveCatalog();
     if (name === "settings") { closeSettingsSection(false); loadAdminPanel(); }
     if (name === "audit") loadAudit("auditPageList");
-    if (name === "home" && psyspaceAuthReady) { loadHomeUpcomingEvents(); loadHomeConsultationCount(); }
+    if (name === "home" && psyspaceAuthReady) { initHomeCalendarControls(); loadHomeUpcomingEvents(); loadHomeMiniCalendar(); loadHomeConsultationCount(); }
     if (name === "calendar" && psyspaceAuthReady) loadPsyspaceCalendar();
     if (name === "class-catalog") loadStudents();
     if (name === "diagnostics") {
@@ -6121,6 +6158,54 @@
   }
   window.loadHomeConsultationCount = loadHomeConsultationCount;
   let homeUpcomingRequestSequence = 0;
+  let homeMiniCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  let homeMiniCalendarSelectedDay=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0");
+  let homeMiniCalendarPayload=null,homeMiniCalendarRequestSequence=0;
+  function homeMiniDateKey(value){return value?String(value).replace("T"," ").slice(0,10):"";}
+  function homeMiniDateLabel(value){const d=new Date(String(value||"")+"T12:00:00");return Number.isNaN(d.getTime())?String(value||""):d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});}
+  function renderHomeMiniCalendar(){
+    const grid=byId("homeMiniCalendarGrid"),label=byId("homeMiniCalendarMonth");if(!grid||!label||!homeMiniCalendarPayload)return;
+    grid.replaceChildren();label.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    const first=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth(),1),offset=(first.getDay()+6)%7,days=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,0).getDate();
+    const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),events=homeMiniCalendarPayload.events||[],consultations=homeMiniCalendarPayload.consultations||[];
+    for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="home-mini-calendar-day is-outside";grid.append(blank);}
+    for(let day=1;day<=days;day++){
+      const key=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0"),dayEvents=events.filter(x=>homeMiniDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===key);
+      const button=document.createElement("button");button.type="button";button.className="home-mini-calendar-day";if(key===today)button.classList.add("is-today");if(key===homeMiniCalendarSelectedDay)button.classList.add("is-selected");
+      button.setAttribute("aria-label",homeMiniDateLabel(key)+", записей: "+(dayEvents.length+dayConsultations.length));
+      const number=document.createElement("span");number.className="home-mini-calendar-day-number";number.textContent=String(day);
+      const dots=document.createElement("span");dots.className="home-mini-calendar-day-dots";
+      dayEvents.slice(0,3).forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
+      dayConsultations.slice(0,3).forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
+      button.append(number,dots);button.addEventListener("click",()=>{homeMiniCalendarSelectedDay=key;renderHomeMiniCalendar();});grid.append(button);
+    }
+    renderHomeMiniCalendarAgenda();
+  }
+  function renderHomeMiniCalendarAgenda(){
+    const target=byId("homeMiniCalendarDayItems"),title=byId("homeMiniCalendarSelectedTitle");if(!target||!title)return;
+    title.textContent=homeMiniDateLabel(homeMiniCalendarSelectedDay);target.replaceChildren();
+    const events=(homeMiniCalendarPayload?.events||[]).filter(x=>homeMiniDateKey(x.start_at)===homeMiniCalendarSelectedDay),consultations=(homeMiniCalendarPayload?.consultations||[]).filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===homeMiniCalendarSelectedDay);
+    if(!events.length&&!consultations.length){const empty=document.createElement("div");empty.className="home-mini-calendar-agenda-empty";empty.textContent="На выбранную дату записей нет.";target.append(empty);return;}
+    const list=document.createElement("div");list.className="home-mini-calendar-agenda-list";
+    const add=(name,meta,kind)=>{const card=document.createElement("article");card.className="home-mini-calendar-agenda-item"+(kind==="private"?" is-private":kind==="consult"?" is-consult":"");const strong=document.createElement("strong"),small=document.createElement("small");strong.textContent=name;small.textContent=meta;card.append(strong,small);list.append(card);};
+    events.forEach(event=>{const raw=String(event.start_at||""),time=Number(event.all_day)===1?"весь день":raw.slice(11,16)||"время не указано";add(event.title||"Запись календаря",time+(event.owner_name?" · "+event.owner_name:"")+(Number(event.is_completed)===1?" · Завершено":""),event.visibility==="private"?"private":"event");});
+    consultations.forEach(item=>{const raw=String(item.consultation_date||item.desired_datetime||"");add("Консультация: "+(item.participant_label||"участник"),raw.slice(11,16)+(item.status==="pending"?" · Ожидает подтверждения":item.status==="completed"?" · Завершена":" · Назначена")+(item.provider_name?" · "+item.provider_name:""),"consult");});
+    target.append(list);
+  }
+  async function loadHomeMiniCalendar(){
+    const grid=byId("homeMiniCalendarGrid");if(!grid||!psyspaceAuthReady)return;const requestId=++homeMiniCalendarRequestSequence,month=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0");
+    byId("homeMiniCalendarMonth").textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});grid.replaceChildren();const loading=document.createElement("p");loading.className="data-status";loading.textContent="Загружаем календарь…";grid.append(loading);
+    try{const payload=await apiRequest("api/calendar.php?month="+encodeURIComponent(month));if(requestId!==homeMiniCalendarRequestSequence)return;homeMiniCalendarPayload=payload;const today=new Date(),todayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");if(homeMiniCalendarSelectedDay.slice(0,7)!==month)homeMiniCalendarSelectedDay=todayKey.slice(0,7)===month?todayKey:month+"-01";renderHomeMiniCalendar();}
+    catch(error){if(requestId!==homeMiniCalendarRequestSequence)return;grid.replaceChildren();const message=document.createElement("p");message.className="data-status";message.textContent="Не удалось загрузить мини-календарь. Откройте полный календарь для повторной загрузки.";grid.append(message);console.warn("Не удалось загрузить мини-календарь на главной:",error);}
+  }
+  function initHomeCalendarControls(){
+    const toggle=byId("homeUpcomingToggle"),content=byId("homeUpcomingContent");
+    if(toggle&&content&&!toggle.dataset.bound){toggle.dataset.bound="1";toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")==="true";toggle.setAttribute("aria-expanded",String(!expanded));content.hidden=expanded;const label=toggle.querySelector("span:last-child");if(label)label.textContent=expanded?"Показать":"Скрыть";});}
+    const bind=(id,fn)=>{const button=byId(id);if(button&&!button.dataset.bound){button.dataset.bound="1";button.addEventListener("click",fn);}};
+    bind("homeMiniCalendarPrev",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()-1,1);loadHomeMiniCalendar();});
+    bind("homeMiniCalendarNext",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,1);loadHomeMiniCalendar();});
+    bind("homeMiniCalendarToday",()=>{const now=new Date();homeMiniCalendarMonth=new Date(now.getFullYear(),now.getMonth(),1);homeMiniCalendarSelectedDay=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");loadHomeMiniCalendar();});
+  }
   async function loadHomeUpcomingEvents() {
     const value = byId("homeUpcomingCountValue");
     const label = byId("homeUpcomingCountLabel");
