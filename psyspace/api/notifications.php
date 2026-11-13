@@ -106,6 +106,13 @@ try {
              WHERE user_id = :user_id AND read_at IS NULL'
         );
         $stmt->execute(['user_id' => $userId]);
+    } elseif ($action === 'clear_all') {
+        // Удаляем только персональные связи пользователя с уведомлениями.
+        // Сами уведомления и связанные события других пользователей не затрагиваются.
+        $stmt = $pdo->prepare(
+            'DELETE FROM psyspace_notification_recipients WHERE user_id = :user_id'
+        );
+        $stmt->execute(['user_id' => $userId]);
     } else {
         psyspace_json(['ok' => false, 'error' => 'unknown_action'], 400);
     }
@@ -118,6 +125,8 @@ try {
     $response = ['ok' => true, 'unread_count' => (int)$countStmt->fetchColumn()];
     if ($action === 'mark_read') {
         $response['notification_read'] = true;
+    } elseif ($action === 'clear_all') {
+        $response['notifications_cleared'] = true;
     }
     psyspace_json($response);
 } catch (Throwable $e) {
