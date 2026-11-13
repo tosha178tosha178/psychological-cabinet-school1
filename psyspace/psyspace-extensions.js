@@ -185,7 +185,30 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function markRead(id) {
     return request("POST", { action: "mark_read", id: Number(id) }).then(function (data) {
-      if (data && data.ok) updateBadge(data.unread_count);
+      if (!data || !data.ok) throw new Error("mark_read_failed");
+      updateBadge(data.unread_count);
+      return data;
+    });
+  }
+
+  function handleNotificationClick(event) {
+    var item = event.target.closest("[data-notice-id]");
+    if (!item || item.disabled) return;
+    var id = item.getAttribute("data-notice-id");
+    var page = item.getAttribute("data-target-page");
+    var targetDate = item.getAttribute("data-target-date");
+    var relatedId = item.getAttribute("data-related-id");
+    item.disabled = true;
+    markRead(id).then(function () {
+      item.classList.remove("is-unread");
+      closePanel();
+      openTarget(page, targetDate, relatedId);
+      // Reconcile with the server after navigation; a successful read must remain read.
+      return load();
+    }).catch(function (error) {
+      console.error("[PsySpace notifications] Не удалось отметить уведомление прочитанным:", error);
+      item.disabled = false;
+      load();
     });
   }
 
@@ -544,25 +567,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
         list = panel.querySelector(".ps-notice-list");
         panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
-        panel.addEventListener("click", function (event) {
-          var item = event.target.closest("[data-notice-id]");
-          if (!item) return;
-          var id = item.getAttribute("data-notice-id");
-          var page = item.getAttribute("data-target-page");
-          var targetDate = item.getAttribute("data-target-date");
-          var relatedId = item.getAttribute("data-related-id");
-          item.disabled = true;
-          markRead(id).then(function (data) {
-            item.classList.remove("is-unread");
-            updateBadge(data && data.ok ? data.unread_count : Math.max(0, count - 1));
-          }).catch(function (error) {
-            console.error("[PsySpace notifications]", error);
-          }).finally(function () {
-            closePanel();
-            openTarget(page, targetDate, relatedId);
-            load();
-          });
-        });
+        panel.addEventListener("click", handleNotificationClick);
 
         document.body.appendChild(root);
         document.body.appendChild(panel);
@@ -602,19 +607,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
       list = panel.querySelector(".ps-notice-list");
       panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
-      panel.addEventListener("click", function (event) {
-        var item = event.target.closest("[data-notice-id]");
-        if (!item) return;
-        var id = item.getAttribute("data-notice-id");
-        var page = item.getAttribute("data-target-page");
-        markRead(id).catch(function (error) {
-          console.error("[PsySpace notifications]", error);
-        }).finally(function () {
-          closePanel();
-          openTarget(page);
-          load();
-        });
-      });
+      panel.addEventListener("click", handleNotificationClick);
 
       document.body.appendChild(panel);
       document.addEventListener("click", function (event) {
