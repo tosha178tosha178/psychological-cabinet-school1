@@ -11202,9 +11202,18 @@ async function openTestingRequestPanel(){
    byId("testingRequestStatus").classList.add("is-error");
   }
  }
- const options=[["sociometry","Социометрия"],...psyspaceExtraMethodGroups.flatMap(group=>group.items.map(item=>[String(item[0]),String(item[1])]))];
- const seen=new Set();methodSelect.replaceChildren(new Option("Выберите методику",""));
- options.forEach(([key,title])=>{if(seen.has(key)||!psyspaceMethodIsVisible(key))return;seen.add(key);methodSelect.append(new Option(title,key));});
+ methodSelect.replaceChildren(new Option("Загружаем каталог методик…",""));
+ try{
+  const catalog=await apiRequest("api/testing-request.php");
+  const methods=Array.isArray(catalog.methods)?catalog.methods:[];
+  methodSelect.replaceChildren(new Option("Выберите методику",""));
+  methods.forEach(item=>methodSelect.append(new Option(String(item.title||"Методика"),String(item.key||""))));
+  if(!methods.length)methodSelect.replaceChildren(new Option("Нет доступных методик",""));
+ }catch(error){
+  methodSelect.replaceChildren(new Option("Не удалось загрузить методики",""));
+  byId("testingRequestStatus").textContent="Не удалось загрузить каталог методик. Обновите страницу и попробуйте снова.";
+  byId("testingRequestStatus").classList.add("is-error");
+ }
  const dateField=byId("testingRequestDate");
  if(!dateField.value){const d=new Date();d.setDate(d.getDate()+1);dateField.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
  const today=new Date();dateField.min=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
