@@ -12805,6 +12805,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       const dateValue=item.consultation_date||item.desired_datetime,status=item.status==="pending"?"Ожидает подтверждения":item.status==="scheduled"?"Назначена":item.status==="completed"?"Проведена":"Отменена";
       const isConsultationCompleted=item.status==="completed";
       const card=consultationElement("article","psy-calendar-item is-consult"+(isConsultationCompleted?" is-completed":""));
+      card.dataset.consultationId=String(item.id);
       card.append(consultationElement("strong","",item.participant_label||"Консультация"),consultationElement("small","",calendarDateTimeLabel(dateValue)+" · "+status+" · "+(item.provider_name||"Психолог не назначен")+(item.class_name?" · "+item.class_name:"")));
       if(isConsultationCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Консультация проведена"));
       if(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&["pending","scheduled"].includes(item.status)){
@@ -12836,7 +12837,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     psyspaceCalendarSelectedDay=date;
     await loadPsyspaceCalendar();
     renderPsyspaceCalendar();
-    const target=eventId?document.querySelector('.psy-calendar-item[data-event-id="'+String(Number(eventId))+'"]'):null;
+    const target=eventId?document.querySelector('.psy-calendar-item[data-event-id="'+String(Number(eventId))+'"],.psy-calendar-item[data-consultation-id="'+String(Number(eventId))+'"]'):null;
     if(target){
       target.style.outline="2px solid #3b8b5b";
       target.style.boxShadow="0 0 0 4px rgba(59,139,91,.13)";
