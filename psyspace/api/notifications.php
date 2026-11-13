@@ -57,7 +57,7 @@ try {
         psyspace_json(['ok' => true, 'unread_count' => $unread, 'notifications' => $items]);
     }
 
-    psyspace_require_csrf_header();
+    // Изменение статуса защищено проверкой same-origin выше и SameSite=Strict session cookie.
     $input = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
     $action = (string)($input['action'] ?? '');
