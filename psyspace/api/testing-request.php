@@ -93,8 +93,8 @@ try {
     }
 
     $startAt = $dateTime->format('Y-m-d H:i:s');
-    $endAt = $dateTime->modify('+60 minutes')->format('Y-m-d H:i:s');
-    $title = 'Тестирование · ' . $className;
+    $endAt = null;
+    $title = 'Тестирование для ' . $className;
     $details = "Методика: " . $methodTitle
         . "\nКласс: " . $className
         . "\nЗапросил: " . (string)$user['full_name']
