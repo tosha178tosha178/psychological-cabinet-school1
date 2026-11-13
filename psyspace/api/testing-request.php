@@ -72,9 +72,9 @@ try {
     $endAt = $dateTime->modify('+60 minutes')->format('Y-m-d H:i:s');
     $title = 'Тестирование · ' . $className;
     $details = "Методика: " . $methodTitle
-        . "\\nКласс: " . $className
-        . "\\nЗапросил: " . (string)$user['full_name']
-        . "\\nСтатус: запрос ожидает организации психологом.";
+        . "\nКласс: " . $className
+        . "\nЗапросил: " . (string)$user['full_name']
+        . "\nСтатус: запрос ожидает организации психологом.";
 
     $stmt = $pdo->prepare(
         "INSERT INTO calendar_events (owner_id, visibility, title, details, start_at, end_at, all_day)
