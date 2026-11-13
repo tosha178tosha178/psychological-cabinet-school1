@@ -7,8 +7,12 @@ require_once __DIR__ . '/method-definitions.php';
 require_once __DIR__ . '/method-catalog.php';
 require_once __DIR__ . '/notifications-lib.php';
 
-psyspace_require_method('POST');
-psyspace_check_same_origin();
+$httpMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($httpMethod, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST');
+    psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
+}
+if ($httpMethod === 'POST') psyspace_check_same_origin();
 
 try {
     $pdo = psyspace_db();
@@ -18,6 +22,24 @@ try {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
     psyspace_require_permission($pdo, $user, 'diagnostics.view');
+    if ($httpMethod === 'GET') {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $methods = [['key' => 'sociometry', 'title' => 'Социометрия']];
+        foreach (psyspace_method_definitions() as $key => $definition) {
+            if (psyspace_method_catalog_is_visible($pdo, (string)$key)) {
+                $methods[] = ['key' => (string)$key, 'title' => (string)$definition['title']];
+            }
+        }
+        $customStmt = $pdo->query("SELECT method_key, title FROM custom_method_definitions WHERE is_visible = 1 ORDER BY title");
+        foreach ($customStmt->fetchAll(PDO::FETCH_ASSOC) as $custom) {
+            if (psyspace_method_catalog_is_visible($pdo, (string)$custom['method_key'])) {
+                $methods[] = ['key' => (string)$custom['method_key'], 'title' => (string)$custom['title']];
+            }
+        }
+        $unique = [];
+        foreach ($methods as $item) $unique[$item['key']] = $item;
+        psyspace_json(['ok' => true, 'methods' => array_values($unique)]);
+    }
     psyspace_require_csrf_header();
 
     $input = psyspace_read_json();
