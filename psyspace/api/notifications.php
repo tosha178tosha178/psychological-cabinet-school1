@@ -82,6 +82,23 @@ try {
              WHERE notification_id = :notification_id AND user_id = :user_id'
         );
         $stmt->execute(['notification_id' => (int)$id, 'user_id' => $userId]);
+
+        // Не считаем запрос успешным только потому, что SQL выполнился:
+        // проверяем, что уведомление действительно принадлежит пользователю и прочитано.
+        $verifyStmt = $pdo->prepare(
+            'SELECT read_at
+             FROM psyspace_notification_recipients
+             WHERE notification_id = :notification_id AND user_id = :user_id
+             LIMIT 1'
+        );
+        $verifyStmt->execute(['notification_id' => (int)$id, 'user_id' => $userId]);
+        $readAt = $verifyStmt->fetchColumn();
+        if ($readAt === false) {
+            psyspace_json(['ok' => false, 'error' => 'notification_not_found'], 404);
+        }
+        if ($readAt === null) {
+            psyspace_json(['ok' => false, 'error' => 'notification_not_marked_read'], 500);
+        }
     } elseif ($action === 'mark_all_read') {
         $stmt = $pdo->prepare(
             'UPDATE psyspace_notification_recipients
