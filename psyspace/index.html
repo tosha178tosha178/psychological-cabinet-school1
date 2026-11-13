@@ -1669,7 +1669,10 @@
 
   
     /* Психологический кабинет МБОУ СОШ 1 home dashboard refinement: clear hierarchy and quick navigation */
-    .home-upcoming-panel{margin-top:18px;padding:20px}
+    .home-upcoming-panel{margin-top:16px;margin-bottom:16px;padding:20px}
+    #page-home .home-active-testing{margin:0 0 16px}
+    #page-home .home-bottom-stack{margin-top:0;gap:16px}
+    #page-home .home-bottom-stack>.security-folder-card{margin:0}
     .home-upcoming-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .home-upcoming-toggle{display:inline-flex;align-items:center;gap:7px}
     .home-upcoming-toggle-icon{display:inline-block;font-size:16px;line-height:1;transition:transform .2s}
@@ -6326,6 +6329,7 @@
       // Инициализируем виджеты здесь гарантированно после проверки сессии.
       initHomeCalendarControls();
       loadHomeUpcomingEvents();
+      loadHomeActiveTestings();
       loadHomeMiniCalendar();
       loadHomeConsultationCount();
       renderExtraMethodCategories();
