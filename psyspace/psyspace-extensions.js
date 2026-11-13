@@ -887,6 +887,21 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
     ".ps-profile-switch-submit{border:1px solid #236d48;background:linear-gradient(135deg,#2e8959,#1d6544);color:#fff;box-shadow:0 5px 14px rgba(35,112,69,.2)}",
     ".ps-profile-switch-submit:disabled{opacity:.6;cursor:wait}"
   ].join("\n");
+
+  style.textContent += `
+    #openFrontTestCreate{position:relative;isolation:isolate;overflow:hidden;min-height:166px;padding:21px 22px;border:1px solid #286b4b;background:radial-gradient(circle at 90% 8%,rgba(145,213,165,.22),transparent 31%),linear-gradient(132deg,#173d30 0%,#205b40 54%,#28764d 100%);box-shadow:0 12px 28px rgba(24,79,49,.17),inset 0 1px 0 rgba(255,255,255,.13);transition:transform .2s,border-color .2s,box-shadow .2s,filter .2s}
+    #openFrontTestCreate:before{content:"";position:absolute;z-index:-1;width:230px;height:230px;right:-72px;bottom:-155px;border:1px solid rgba(221,255,229,.17);border-radius:50%;box-shadow:0 0 0 22px rgba(221,255,229,.045),0 0 0 48px rgba(221,255,229,.035),0 0 0 76px rgba(221,255,229,.025);pointer-events:none}
+    #openFrontTestCreate:after{content:"ЕДИНЫЙ ЗАПУСК";position:absolute;top:18px;right:58px;padding:6px 9px;border:1px solid rgba(218,249,225,.24);border-radius:999px;background:rgba(230,255,237,.09);color:#d9f4df;font-size:8px;font-weight:850;letter-spacing:1.15px}
+    #openFrontTestCreate:hover{border-color:#7dc697;transform:translateY(-3px);filter:saturate(1.08);box-shadow:0 18px 36px rgba(24,79,49,.23),inset 0 1px 0 rgba(255,255,255,.17)}
+    #openFrontTestCreate:focus-visible{outline:3px solid #a9e2b8;outline-offset:3px}
+    #openFrontTestCreate .class-card-icon{width:45px;height:45px;border:1px solid rgba(225,255,231,.2);border-radius:14px;background:linear-gradient(145deg,rgba(233,255,238,.2),rgba(233,255,238,.08));color:#e8ffed;font-size:21px;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 5px 13px rgba(8,34,21,.13)}
+    #openFrontTestCreate .class-card-icon svg{width:24px;height:24px}
+    #openFrontTestCreate strong{position:relative;z-index:1;max-width:calc(100% - 24px);color:#fff;font-size:clamp(17px,2vw,21px);font-weight:850;letter-spacing:-.3px;line-height:1.25}
+    #openFrontTestCreate>span:nth-of-type(2){position:relative;z-index:1;max-width:470px;color:#d7eee0;font-size:11px;line-height:1.55}
+    #openFrontTestCreate .class-card-arrow{top:16px;right:17px;display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(228,255,234,.22);border-radius:10px;background:rgba(235,255,240,.1);color:#f1fff3;font-size:18px}
+    #openFrontTestCreate:hover .class-card-arrow{border-color:rgba(235,255,240,.5);background:rgba(235,255,240,.2);color:#fff}
+    @media(max-width:600px){#openFrontTestCreate{min-height:154px;padding:18px}#openFrontTestCreate:after{top:16px;right:54px;font-size:7px;letter-spacing:.8px}#openFrontTestCreate strong{max-width:100%;font-size:17px}#openFrontTestCreate>span:nth-of-type(2){max-width:100%;font-size:10px}}
+  `;
   document.head.appendChild(style);
 
   var overlay = document.createElement("div");
