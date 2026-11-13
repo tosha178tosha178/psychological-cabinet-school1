@@ -7605,20 +7605,34 @@
     byId("sociometryFolder").hidden=true;
     setDiagnosticsFolderView(false);
   }
-  async function refreshDiagnosticsAggregateCounts(classId){
+  function refreshDiagnosticsAggregateCounts(classId){
     const activeCount=byId("diagnosticsActiveCount"),completedCount=byId("diagnosticsCompletedCount");
     if(!activeCount||!completedCount)return;
-    activeCount.textContent="Загружаем…";completedCount.textContent="Загружаем…";
+    const requestId=refreshDiagnosticsAggregateCounts._requestId=(refreshDiagnosticsAggregateCounts._requestId||0)+1;
+    activeCount.textContent="Считаем…";completedCount.textContent="Считаем…";
     const files=["front-test-admin.php","sociometry-admin.php","method-test-admin.php"];
-    const results=await Promise.allSettled(files.map(file=>apiRequest("api/"+file+"?class_id="+encodeURIComponent(classId))));
-    if(String(byId("sociometryClass")?.value||"")!==String(classId))return;
-    if(results.every(result=>result.status!=="fulfilled")){activeCount.textContent="Нет данных";completedCount.textContent="Нет данных";return;}
-    const sessions=results.flatMap(result=>result.status==="fulfilled"?(result.value.sessions||[]):[]);
-    const active=sessions.filter(item=>item.status==="open").length;
-    const completed=sessions.filter(item=>item.status!=="open").length;
-    const testWord=count=>count%10===1&&count%100!==11?"тестирование":count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?"тестирования":"тестирований";
-    activeCount.textContent=active+" "+testWord(active);
-    completedCount.textContent=completed+" "+testWord(completed);
+    const sourceSessions=new Map();let settled=0,successful=0;
+    const isCurrent=()=>requestId===refreshDiagnosticsAggregateCounts._requestId&&String(byId("sociometryClass")?.value||"")===String(classId);
+    const renderCounts=()=>{
+      if(!isCurrent())return;
+      if(!successful&&settled===files.length){activeCount.textContent="Нет данных";completedCount.textContent="Нет данных";return;}
+      const sessions=Array.from(sourceSessions.values()).flat();
+      const active=sessions.filter(item=>item.status==="open").length;
+      const completed=sessions.filter(item=>item.status!=="open").length;
+      const testWord=count=>count%10===1&&count%100!==11?"тестирование":count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?"тестирования":"тестирований";
+      activeCount.textContent=active+" "+testWord(active);
+      completedCount.textContent=completed+" "+testWord(completed);
+    };
+    files.forEach(file=>{
+      apiRequest("api/"+file+"?class_id="+encodeURIComponent(classId)).then(data=>{
+        if(!isCurrent())return;
+        sourceSessions.set(file,Array.isArray(data.sessions)?data.sessions:[]);
+        successful++;settled++;renderCounts();
+      }).catch(()=>{
+        if(!isCurrent())return;
+        settled++;renderCounts();
+      });
+    });
   }
   function setDiagnosticsFolderView(opened) {
     // При любом переходе на уровень выбора классов или папки класса
