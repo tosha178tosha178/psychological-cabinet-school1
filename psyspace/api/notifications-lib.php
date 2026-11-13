@@ -154,7 +154,7 @@ function psyspace_notify_consultation_class(
         $pdo, $creator, $eventType,
         'Новая консультация в календаре',
         'Класс: ' . $className . ' · ' . $date,
-        'consultations', $consultationId, $recipients
+        'calendar', $consultationId, $recipients
     );
 }
 
