@@ -15,6 +15,9 @@ try {
         $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
     }
     $csrfToken = (string)$_SESSION['psyspace_csrf'];
+    $actingAsTeacherId = (int)($_SESSION['psyspace_original_user_id'] ?? 0);
+    $actingAsPsychologistId = (int)($_SESSION['psyspace_acting_as_user_id'] ?? 0);
+    if ($actingAsPsychologistId !== (int)$user['id']) $actingAsTeacherId = 0;
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_write_close();
     }
@@ -30,6 +33,21 @@ try {
         // До применения миграции или для старых учётных записей оставляем стандартное меню.
         error_log('[PsySpace] Sidebar menu is not available yet: ' . $menuError->getMessage());
     }
+    $actingAs = null;
+    if ($actingAsTeacherId > 0) {
+        $teacherStmt = $pdo->prepare("SELECT id, login, full_name, role FROM users WHERE id = :id AND role = 'class_teacher' AND is_active = 1 LIMIT 1");
+        $teacherStmt->execute(['id' => $actingAsTeacherId]);
+        $teacher = $teacherStmt->fetch();
+        if ($teacher) {
+            $actingAs = [
+                'id' => (int)$teacher['id'],
+                'login' => (string)$teacher['login'],
+                'full_name' => (string)$teacher['full_name'],
+                'role' => (string)$teacher['role'],
+            ];
+        }
+    }
+
     $profile = [];
     try {
         $profileStmt = $pdo->prepare('SELECT bio, avatar_path FROM users WHERE id = :id LIMIT 1');
@@ -50,6 +68,7 @@ try {
             'avatar_url' => !empty($profile['avatar_path']) ? (string)$profile['avatar_path'] : null,
             'role' => (string)$user['role'],
             'sidebar_pages' => $sidebarPages,
+            'acting_as' => $actingAs,
         ],
         'csrf_token' => $csrfToken,
     ]);
