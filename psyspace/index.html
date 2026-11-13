@@ -12425,11 +12425,8 @@ async function openExtraMethodResult(classId,item){
 }
 byId("backFromMethodTestResult").addEventListener("click",async()=>{if(await returnToDiagnosticsAggregateFromDetail())return;byId("methodTestResultDetail").hidden=true;psyspaceSetDetailBackbarHidden("methodTestResultDetail",false);byId("methodTestSessions").hidden=false;psyspaceSetFolderBackLabel("backFromMethodTestFolder","← Назад к категории");psyspaceResultsSaveRoute();scrollToPageTop();});
 byId("backFromMethodTestResults").addEventListener("click",()=>{
- if(psyspaceFrontTestMethodReturnContext){
-  psyspaceFrontTestMethodReturnContext=null;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=true;byId("methodTestResultDetail").hidden=true;
-  byId("frontTestFolder").hidden=false;byId("frontTestDetail").hidden=false;byId("frontTestSessions").hidden=true;
-  psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Все тестирования");scrollToPageTop();return;
- }
+ // Сначала проходим вложенные папки результатов. Контекст фронтального
+ // тестирования используется следующим шагом — из карточки методики к карточке комплекса.
  if(psyspaceExtraMethodResultsHistory.length){
   const previous=psyspaceExtraMethodResultsHistory.pop();
   const target=byId("methodTestResultsContent");
