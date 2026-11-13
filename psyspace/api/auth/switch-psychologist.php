@@ -15,8 +15,8 @@ try {
     $action = (string)($input['action'] ?? '');
 
     if ($action === 'connect') {
-        // Подключение разрешено только из собственной активной сессии классного руководителя.
-        if (($currentUser['role'] ?? '') !== 'class_teacher'
+        // Подключение разрешено из собственной активной сессии администратора или классного руководителя.
+        if (!in_array(($currentUser['role'] ?? ''), ['admin', 'class_teacher'], true)
             || !empty($_SESSION['psyspace_original_user_id'])
             || !empty($_SESSION['psyspace_acting_as_user_id'])
         ) {
@@ -78,7 +78,7 @@ try {
         $teacherStmt = $pdo->prepare(
             "SELECT id, login, full_name, role
              FROM users
-             WHERE id = :id AND role = 'class_teacher' AND is_active = 1
+             WHERE id = :id AND role IN ('admin', 'class_teacher') AND is_active = 1
              LIMIT 1"
         );
         $teacherStmt->execute(['id' => $originalTeacherId]);
@@ -97,7 +97,7 @@ try {
 
         psyspace_json([
             'ok' => true,
-            'mode' => 'class_teacher',
+            'mode' => (string)$teacher['role'],
             'user' => [
                 'id' => (int)$teacher['id'],
                 'login' => (string)$teacher['login'],
