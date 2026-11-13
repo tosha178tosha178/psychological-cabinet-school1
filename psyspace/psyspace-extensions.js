@@ -90,20 +90,27 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   var searchToggle = null;
 
   function request(method, payload) {
-    var options = { method: method, credentials: "same-origin" };
+    var options = {
+      method: method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" }
+    };
     if (payload) {
-      options.headers = { "Content-Type": "application/json" };
+      options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(payload);
     }
-    if (app && typeof app.apiRequest === "function") {
-      return Promise.resolve(app.apiRequest(API, options)).then(function (result) {
-        if (result && typeof result.json === "function") return result.json();
-        return result && result.data ? result.data : result;
-      });
-    }
-    return fetch(API, options).then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok || !data.ok) throw new Error(data.error || "notification_request_failed");
+    return fetch(API + (method === "GET" ? "?_=" + Date.now() : ""), options).then(function (response) {
+      return response.text().then(function (body) {
+        var data;
+        try {
+          data = JSON.parse(body);
+        } catch (error) {
+          throw new Error("notifications_invalid_json_http_" + response.status);
+        }
+        if (!response.ok || !data || data.ok !== true) {
+          throw new Error((data && data.error) || ("notifications_http_" + response.status));
+        }
         return data;
       });
     });
@@ -140,16 +147,37 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function openTarget(page, targetDate, relatedId) {
     var target = page === "consultations" ? "consultations" : "calendar";
-    if (app && typeof app.showPage === "function") {
-      app.showPage(target);
-      if (target === "calendar" && targetDate && typeof window.openPsyspaceCalendarNotification === "function") {
-        window.openPsyspaceCalendarNotification(targetDate, relatedId).catch(function (error) {
-          console.error("[PsySpace notifications] Не удалось открыть дату мероприятия:", error);
-        });
-      }
-    } else {
-      window.location.href = "/psyspace/index.html#" + target;
+    if (!app || typeof app.showPage !== "function") {
+      window.location.href = "/psyspace/index.html#" + target +
+        (target === "calendar" && targetDate ? "?date=" + encodeURIComponent(targetDate) : "");
+      return Promise.resolve();
     }
+
+    return Promise.resolve(app.showPage(target)).then(function () {
+      if (target !== "calendar" || !targetDate) return;
+      return new Promise(function (resolve) {
+        var attempts = 0;
+        function openExactDate() {
+          attempts += 1;
+          if (typeof window.openPsyspaceCalendarNotification === "function") {
+            Promise.resolve(window.openPsyspaceCalendarNotification(targetDate, relatedId))
+              .then(resolve)
+              .catch(function (error) {
+                console.error("[PsySpace notifications] Не удалось открыть дату мероприятия:", error);
+                resolve();
+              });
+            return;
+          }
+          if (attempts < 20) window.setTimeout(openExactDate, 100);
+          else {
+            console.error("[PsySpace notifications] Функция перехода к дате календаря не найдена.");
+            resolve();
+          }
+        }
+        // Экран календаря должен успеть отрисоваться после переключения раздела.
+        window.setTimeout(openExactDate, 80);
+      });
+    });
   }
 
   function render(items) {
@@ -202,9 +230,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     markRead(id).then(function () {
       item.classList.remove("is-unread");
       closePanel();
-      openTarget(page, targetDate, relatedId);
-      // Reconcile with the server after navigation; a successful read must remain read.
-      return load();
+      return openTarget(page, targetDate, relatedId).then(function () {
+        // Повторно читаем счётчик с сервера после завершения перехода.
+        return request("GET").then(applyData);
+      });
     }).catch(function (error) {
       console.error("[PsySpace notifications] Не удалось отметить уведомление прочитанным:", error);
       item.disabled = false;
@@ -218,7 +247,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     request("POST", { action: "mark_all_read" }).then(function (data) {
       if (!data || !data.ok) throw new Error("mark_all_read_failed");
       updateBadge(data.unread_count);
-      // Отдельный GET не зависит от фонового load(), который может быть занят.
+      // Сразу убираем красные точки локально, затем подтверждаем состояние сервером.
+      list.querySelectorAll(".ps-notice-item.is-unread").forEach(function (item) {
+        item.classList.remove("is-unread");
+      });
       return request("GET").then(applyData);
     }).catch(function (error) {
       console.error("[PsySpace notifications]", error);
