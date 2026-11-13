@@ -57,9 +57,20 @@ try {
         psyspace_json(['ok' => true, 'unread_count' => $unread, 'notifications' => $items]);
     }
 
-    psyspace_require_csrf_header();
+    // Для этого endpoint принимаем CSRF-токен и в заголовке, и в JSON-теле.
+    // Тело читаем один раз, чтобы одновременно проверить токен и получить действие.
     $input = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
+    $providedCsrf = $input['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $knownCsrf = $_SESSION['psyspace_csrf'] ?? '';
+    if (
+        !is_string($providedCsrf)
+        || !is_string($knownCsrf)
+        || $knownCsrf === ''
+        || !hash_equals($knownCsrf, $providedCsrf)
+    ) {
+        psyspace_json(['ok' => false, 'error' => 'csrf_failed'], 403);
+    }
     $action = (string)($input['action'] ?? '');
 
     if ($action === 'mark_read') {
