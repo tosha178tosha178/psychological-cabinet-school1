@@ -10061,6 +10061,9 @@ function setDiagnosticsMethodFolderView(opened) {
           const relativeY=(sociogramScroll.scrollTop+focalY)/oldHeight;
           svg.style.width=Math.max(1,rect.width*pending.zoom)+"px";
           svg.style.height="auto";
+          // Снимаем CSS-ограничение 78vh: иначе увеличенная схема
+          // визуально обрезается по высоте и верхние узлы недоступны прокрутке.
+          svg.style.maxHeight="none";
           svg.style.margin="0 auto";
           if(zoomFrame2)cancelAnimationFrame(zoomFrame2);
           zoomFrame2=requestAnimationFrame(()=>{
@@ -10180,6 +10183,7 @@ function setDiagnosticsMethodFolderView(opened) {
           // возникающее при одновременном изменении процентов и полос прокрутки.
           svg.style.width=Math.max(1,areaWidth*sociogramFitZoom)+"px";
           svg.style.height="auto";
+          svg.style.maxHeight="none";
           svg.style.margin="0 auto";
           sociogramScroll.scrollLeft=0;
           sociogramScroll.scrollTop=0;
