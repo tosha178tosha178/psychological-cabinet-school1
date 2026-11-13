@@ -81,8 +81,12 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   var API = "/psyspace/api/notifications.php";
   var root = null;
   var panel = null;
+  var allPanel = null;
   var badge = null;
   var list = null;
+  var allList = null;
+  var allErrorBox = null;
+  var notificationItems = [];
   var count = 0;
   var opened = false;
   var loading = false;
@@ -148,11 +152,13 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function showRequestError(error) {
     console.error("[PsySpace notifications]", error);
-    if (!errorBox) return;
     var detail = error && (error.code || error.message) ? (error.code || error.message) : "неизвестная ошибка";
     var status = error && error.status ? "HTTP " + error.status + " · " : "";
-    errorBox.textContent = "Не удалось сохранить статус уведомления: " + status + detail;
-    errorBox.hidden = false;
+    [errorBox, allErrorBox].forEach(function (box) {
+      if (!box) return;
+      box.textContent = "Не удалось сохранить статус уведомления: " + status + detail;
+      box.hidden = false;
+    });
   }
 
   function escapeHtml(value) {
@@ -219,14 +225,14 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     });
   }
 
-  function render(items) {
-    var clearButton = panel && panel.querySelector(".ps-notice-clear");
-    if (clearButton) clearButton.disabled = items.length === 0;
+  function render(items, targetList, limit) {
+    if (!targetList) return;
+    var visibleItems = Number.isInteger(limit) ? items.slice(0, limit) : items;
     if (!items.length) {
-      list.innerHTML = '<div class="ps-notice-empty"><span>✓</span><strong>Уведомлений пока нет</strong><small>Здесь будут появляться новые мероприятия и консультации</small></div>';
+      targetList.innerHTML = '<div class="ps-notice-empty"><span>✓</span><strong>Уведомлений пока нет</strong><small>Здесь будут появляться новые мероприятия и консультации</small></div>';
       return;
     }
-    list.innerHTML = items.map(function (item) {
+    targetList.innerHTML = visibleItems.map(function (item) {
       var unread = !item.is_read;
       return '<button type="button" class="ps-notice-item' + (unread ? ' is-unread' : '') + '" data-notice-id="' + Number(item.id) + '" data-target-page="' + escapeHtml(item.target_page) + '" data-target-date="' + escapeHtml(item.target_date || '') + '" data-related-id="' + Number(item.related_id || 0) + '">' +
         '<span class="ps-notice-dot" aria-hidden="true"></span>' +
@@ -239,7 +245,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   function applyData(data) {
     if (!data || !data.ok) throw new Error("invalid_notifications_response");
     updateBadge(data.unread_count);
-    render(Array.isArray(data.notifications) ? data.notifications : []);
+    notificationItems = Array.isArray(data.notifications) ? data.notifications : [];
+    render(notificationItems, list, 5);
+    render(notificationItems, allList, null);
+    var clearButton = panel && panel.querySelector(".ps-notice-clear");
+    if (clearButton) clearButton.disabled = notificationItems.length === 0;
   }
 
   function load() {
@@ -274,6 +284,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     markRead(id).then(function () {
       item.classList.remove("is-unread");
       closePanel();
+      closeAllNotifications();
       return openTarget(page, targetDate, relatedId).then(function () {
         // Повторно читаем счётчик с сервера после завершения перехода.
         return request("GET").then(applyData);
@@ -324,6 +335,20 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     });
   }
 
+  function openAllNotifications() {
+    closePanel();
+    if (!allPanel) return;
+    allPanel.hidden = false;
+    document.body.classList.add("ps-notice-view-open");
+    load();
+  }
+
+  function closeAllNotifications() {
+    if (!allPanel) return;
+    allPanel.hidden = true;
+    document.body.classList.remove("ps-notice-view-open");
+  }
+
   function togglePanel() {
     opened = !opened;
     panel.hidden = !opened;
@@ -361,10 +386,23 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-panel[hidden]{display:none}",
       ".ps-notice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid #edf1ee}",
       ".ps-notice-head strong{font-size:16px;font-weight:750}",
-      ".ps-notice-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}",
-      ".ps-notice-read-all,.ps-notice-clear{border:0;background:transparent;font:600 12px system-ui,sans-serif;cursor:pointer;padding:6px}",
+      ".ps-notice-head-actions{display:flex;align-items:flex-end;flex-direction:column;justify-content:center;gap:2px;flex:0 0 auto}",
+      ".ps-notice-read-all,.ps-notice-clear{border:0;background:transparent;font:600 12px system-ui,sans-serif;cursor:pointer;padding:5px 7px}",
       ".ps-notice-read-all{color:#387451}",
       ".ps-notice-clear{color:#a34a43}",
+      ".ps-notice-read-all:disabled,.ps-notice-clear:disabled{opacity:.4;cursor:default}",
+      ".ps-notice-footer{padding:11px 14px;border-top:1px solid #edf1ee;background:#fbfdfb}",
+      ".ps-notice-open-all{width:100%;padding:10px 12px;border:1px solid #d6e6da;border-radius:11px;background:#f2f8f3;color:#2f7048;font:650 13px system-ui,sans-serif;cursor:pointer}",
+      ".ps-notice-open-all:hover{background:#e8f3eb}",
+      ".ps-notice-all-view{position:fixed;inset:0;z-index:10080;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(14,29,20,.48);backdrop-filter:blur(3px)}",
+      ".ps-notice-all-view[hidden]{display:none}",
+      ".ps-notice-all-card{width:min(820px,100%);height:min(820px,88vh);display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #dfe9e2;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.24);color:#20352a}",
+      ".ps-notice-all-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #edf1ee}",
+      ".ps-notice-all-head strong{font-size:19px;font-weight:750}",
+      ".ps-notice-all-close{border:0;border-radius:10px;background:#f0f5f1;color:#365d43;padding:9px 13px;font:650 13px system-ui,sans-serif;cursor:pointer}",
+      ".ps-notice-all-list{flex:1;min-height:0}",
+      "body.ps-notice-view-open{overflow:hidden}",
+      "@media(max-width:600px){.ps-notice-all-view{padding:0}.ps-notice-all-card{width:100%;height:100%;max-height:none;border:0;border-radius:0}.ps-notice-all-head{padding:16px}.ps-notice-head{padding:14px 15px}.ps-notice-head strong{font-size:15px}}
       ".ps-notice-read-all:disabled,.ps-notice-clear:disabled{opacity:.4;cursor:default}",
       ".ps-notice-error{padding:10px 14px;background:#fff1ef;color:#96372f;border-bottom:1px solid #f2d5d1;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}",
       ".ps-notice-error[hidden]{display:none}",
@@ -666,21 +704,35 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         panel.className = "ps-notice-panel";
         panel.hidden = true;
         panel.setAttribute("aria-label", "Уведомления");
-        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div><div class="ps-notice-footer"><button type="button" class="ps-notice-open-all">Открыть все уведомления</button></div>';
         errorBox = panel.querySelector(".ps-notice-error");
         list = panel.querySelector(".ps-notice-list");
         panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
         panel.querySelector(".ps-notice-clear").addEventListener("click", clearAllNotifications);
+        panel.querySelector(".ps-notice-open-all").addEventListener("click", openAllNotifications);
         panel.addEventListener("click", handleNotificationClick);
 
         document.body.appendChild(root);
         document.body.appendChild(panel);
+        allPanel = document.createElement("div");
+        allPanel.className = "ps-notice-all-view";
+        allPanel.hidden = true;
+        allPanel.innerHTML = '<section class="ps-notice-all-card" role="dialog" aria-modal="true" aria-label="Все уведомления"><div class="ps-notice-all-head"><strong>Все уведомления</strong><button type="button" class="ps-notice-all-close">Закрыть</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list ps-notice-all-list"></div></section>';
+        allList = allPanel.querySelector(".ps-notice-all-list");
+        allErrorBox = allPanel.querySelector(".ps-notice-error");
+        allPanel.querySelector(".ps-notice-all-close").addEventListener("click", closeAllNotifications);
+        allPanel.addEventListener("click", function (event) {
+          if (event.target === allPanel) closeAllNotifications();
+          else handleNotificationClick(event);
+        });
+        document.body.appendChild(allPanel);
 
         document.addEventListener("click", function (event) {
           if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
         });
         document.addEventListener("keydown", function (event) {
           if (event.key === "Escape" && opened) closePanel();
+          if (event.key === "Escape" && allPanel && !allPanel.hidden) closeAllNotifications();
         });
         document.addEventListener("visibilitychange", function () {
           if (!document.hidden) load();
@@ -694,6 +746,18 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       root.style.visibility = "visible";
       if (root.parentElement !== document.body) document.body.appendChild(root);
       if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
+        allPanel = document.createElement("div");
+        allPanel.className = "ps-notice-all-view";
+        allPanel.hidden = true;
+        allPanel.innerHTML = '<section class="ps-notice-all-card" role="dialog" aria-modal="true" aria-label="Все уведомления"><div class="ps-notice-all-head"><strong>Все уведомления</strong><button type="button" class="ps-notice-all-close">Закрыть</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list ps-notice-all-list"></div></section>';
+        allList = allPanel.querySelector(".ps-notice-all-list");
+        allErrorBox = allPanel.querySelector(".ps-notice-error");
+        allPanel.querySelector(".ps-notice-all-close").addEventListener("click", closeAllNotifications);
+        allPanel.addEventListener("click", function (event) {
+          if (event.target === allPanel) closeAllNotifications();
+          else handleNotificationClick(event);
+        });
+        document.body.appendChild(allPanel);
       return true;
     }
 
@@ -708,11 +772,12 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       panel.className = "ps-notice-panel";
       panel.hidden = true;
       panel.setAttribute("aria-label", "Уведомления");
-      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><div class="ps-notice-head-actions"><button type="button" class="ps-notice-read-all">Прочитать все</button><button type="button" class="ps-notice-clear" disabled>Очистить</button></div></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div><div class="ps-notice-footer"><button type="button" class="ps-notice-open-all">Открыть все уведомления</button></div>';
       errorBox = panel.querySelector(".ps-notice-error");
         list = panel.querySelector(".ps-notice-list");
       panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
         panel.querySelector(".ps-notice-clear").addEventListener("click", clearAllNotifications);
+        panel.querySelector(".ps-notice-open-all").addEventListener("click", openAllNotifications);
       panel.addEventListener("click", handleNotificationClick);
 
       document.body.appendChild(panel);
@@ -721,6 +786,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       });
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && opened) closePanel();
+          if (event.key === "Escape" && allPanel && !allPanel.hidden) closeAllNotifications();
       });
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) load();
