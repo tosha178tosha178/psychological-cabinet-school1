@@ -93,7 +93,11 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     // Не передаём собственный headers: apiRequest сам собирает заголовки
     // и добавляет X-CSRF-TOKEN. Передача headers извне перекрывала токен.
     var options = { method: method };
-    if (payload) options.body = JSON.stringify(payload);
+    if (payload) {
+      var body = Object.assign({}, payload);
+      if (typeof app.getCsrfToken === "function") body.csrf_token = app.getCsrfToken();
+      options.body = JSON.stringify(body);
+    }
 
     if (app && typeof app.apiRequest === "function") {
       return Promise.resolve(app.apiRequest(API + (method === "GET" ? "?_=" + Date.now() : ""), options))
