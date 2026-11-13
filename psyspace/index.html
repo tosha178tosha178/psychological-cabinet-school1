@@ -12272,6 +12272,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     events.forEach(event=>{
       const isCompleted=Number(event.is_completed)===1;
       const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":""));
+      card.dataset.eventId=String(event.id);
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
       const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
       const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
@@ -12326,6 +12327,29 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     });
     byId("psyCalendarStatus").textContent="Записей на консультацию: "+Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)+" из 2. Лимит общий для всех психологов.";
   }
+  // Открытие календаря из уведомления: сразу выбираем месяц и конкретный день,
+  // затем прокручиваем к карточке мероприятия, если она ещё существует и доступна пользователю.
+  window.openPsyspaceCalendarNotification = async function(date, eventId){
+    if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+    const parts=date.split("-").map(Number);
+    const targetDate=new Date(parts[0],parts[1]-1,parts[2]);
+    if(targetDate.getFullYear()!==parts[0]||targetDate.getMonth()!==parts[1]-1||targetDate.getDate()!==parts[2])return;
+    psyspaceCalendarMonth=new Date(parts[0],parts[1]-1,1);
+    psyspaceCalendarSelectedDay=date;
+    await loadPsyspaceCalendar();
+    renderPsyspaceCalendar();
+    const target=eventId?document.querySelector('.psy-calendar-item[data-event-id="'+String(Number(eventId))+'"]'):null;
+    if(target){
+      target.style.outline="2px solid #3b8b5b";
+      target.style.boxShadow="0 0 0 4px rgba(59,139,91,.13)";
+      target.scrollIntoView({behavior:"smooth",block:"center"});
+      target.setAttribute("tabindex","-1");
+      target.focus({preventScroll:true});
+    }else{
+      byId("psyCalendarSelectedTitle")?.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  };
+
   function openPsyspaceCalendarEditor(event=null){
     const editor=byId("psyCalendarEditor");editor.hidden=false;editor.replaceChildren();const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
     const form=document.createElement("form");form.className="psy-calendar-editor-grid";
