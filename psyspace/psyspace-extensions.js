@@ -138,10 +138,15 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     root.setAttribute("aria-expanded", "false");
   }
 
-  function openTarget(page) {
+  function openTarget(page, targetDate, relatedId) {
     var target = page === "consultations" ? "consultations" : "calendar";
     if (app && typeof app.showPage === "function") {
       app.showPage(target);
+      if (target === "calendar" && targetDate && typeof window.openPsyspaceCalendarNotification === "function") {
+        window.openPsyspaceCalendarNotification(targetDate, relatedId).catch(function (error) {
+          console.error("[PsySpace notifications] Не удалось открыть дату мероприятия:", error);
+        });
+      }
     } else {
       window.location.href = "/psyspace/index.html#" + target;
     }
@@ -154,7 +159,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     }
     list.innerHTML = items.map(function (item) {
       var unread = !item.is_read;
-      return '<button type="button" class="ps-notice-item' + (unread ? ' is-unread' : '') + '" data-notice-id="' + Number(item.id) + '" data-target-page="' + escapeHtml(item.target_page) + '">' +
+      return '<button type="button" class="ps-notice-item' + (unread ? ' is-unread' : '') + '" data-notice-id="' + Number(item.id) + '" data-target-page="' + escapeHtml(item.target_page) + '" data-target-date="' + escapeHtml(item.target_date || '') + '" data-related-id="' + Number(item.related_id || 0) + '">' +
         '<span class="ps-notice-dot" aria-hidden="true"></span>' +
         '<span class="ps-notice-copy"><strong>' + escapeHtml(item.title) + '</strong>' +
         '<span>' + escapeHtml(item.message) + '</span><small>' + escapeHtml(formatDate(item.created_at)) + '</small></span>' +
@@ -162,14 +167,16 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     }).join("");
   }
 
+  function applyData(data) {
+    if (!data || !data.ok) throw new Error("invalid_notifications_response");
+    updateBadge(data.unread_count);
+    render(Array.isArray(data.notifications) ? data.notifications : []);
+  }
+
   function load() {
     if (loading) return Promise.resolve();
     loading = true;
-    return request("GET").then(function (data) {
-      if (!data || !data.ok) throw new Error("invalid_notifications_response");
-      updateBadge(data.unread_count);
-      render(Array.isArray(data.notifications) ? data.notifications : []);
-    }).catch(function (error) {
+    return request("GET").then(applyData).catch(function (error) {
       console.error("[PsySpace notifications]", error);
     }).finally(function () {
       loading = false;
@@ -186,8 +193,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     var button = panel.querySelector(".ps-notice-read-all");
     if (button) button.disabled = true;
     request("POST", { action: "mark_all_read" }).then(function (data) {
-      if (data && data.ok) updateBadge(data.unread_count);
-      return load();
+      if (!data || !data.ok) throw new Error("mark_all_read_failed");
+      updateBadge(data.unread_count);
+      // Отдельный GET не зависит от фонового load(), который может быть занят.
+      return request("GET").then(applyData);
     }).catch(function (error) {
       console.error("[PsySpace notifications]", error);
     }).finally(function () {
@@ -540,11 +549,17 @@ window.PsySpaceExtensions.register("notifications", function (app) {
           if (!item) return;
           var id = item.getAttribute("data-notice-id");
           var page = item.getAttribute("data-target-page");
-          markRead(id).catch(function (error) {
+          var targetDate = item.getAttribute("data-target-date");
+          var relatedId = item.getAttribute("data-related-id");
+          item.disabled = true;
+          markRead(id).then(function (data) {
+            item.classList.remove("is-unread");
+            updateBadge(data && data.ok ? data.unread_count : Math.max(0, count - 1));
+          }).catch(function (error) {
             console.error("[PsySpace notifications]", error);
           }).finally(function () {
             closePanel();
-            openTarget(page);
+            openTarget(page, targetDate, relatedId);
             load();
           });
         });
