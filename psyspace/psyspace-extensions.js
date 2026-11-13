@@ -907,13 +907,20 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
   var overlay = document.createElement("div");
   overlay.className = "ps-profile-switch-overlay";
   overlay.hidden = true;
+  var canConnectOwnAdmin = user.role === "class_teacher";
+  var credentialsDescription = canConnectOwnAdmin
+    ? "Введите данные своей активной учётной записи администратора. Также можно подключить отдельную учётную запись психолога. Исходный профиль классного руководителя сохранится — после работы вы сможете вернуться к нему."
+    : "Введите данные активной учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия сохранится, и вы сможете вернуться в свой аккаунт.";
+  var credentialsLabel = canConnectOwnAdmin ? "Логин администратора / психолога" : "Логин психолога";
+  var passwordLabel = canConnectOwnAdmin ? "Пароль администратора / психолога" : "Пароль психолога";
+
   overlay.innerHTML = '<section class="ps-profile-switch-dialog" role="dialog" aria-modal="true" aria-labelledby="psProfileSwitchTitle">' +
     '<div class="ps-profile-switch-mark" aria-hidden="true">⇄</div>' +
     '<h2 id="psProfileSwitchTitle">Подключить психолога</h2>' +
-    '<p>Введите данные учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия сохранится, и вы сможете вернуться в свой аккаунт.</p>' +
+    '<p>' + credentialsDescription + '</p>' +
     '<form class="ps-profile-switch-form">' +
-    '<div class="ps-profile-switch-field"><label for="psProfileSwitchLogin">Логин психолога</label><input id="psProfileSwitchLogin" name="login" type="text" autocomplete="username" maxlength="190" required></div>' +
-    '<div class="ps-profile-switch-field"><label for="psProfileSwitchPassword">Пароль психолога</label><input id="psProfileSwitchPassword" name="password" type="password" autocomplete="current-password" maxlength="4096" required></div>' +
+    '<div class="ps-profile-switch-field"><label for="psProfileSwitchLogin">' + credentialsLabel + '</label><input id="psProfileSwitchLogin" name="login" type="text" autocomplete="username" maxlength="190" required></div>' +
+    '<div class="ps-profile-switch-field"><label for="psProfileSwitchPassword">' + passwordLabel + '</label><input id="psProfileSwitchPassword" name="password" type="password" autocomplete="current-password" maxlength="4096" required></div>' +
     '<div class="ps-profile-switch-status" role="status" aria-live="polite"></div>' +
     '<div class="ps-profile-switch-footer"><button class="ps-profile-switch-cancel" type="button">Отмена</button><button class="ps-profile-switch-submit" type="submit">Подключиться</button></div>' +
     '</form></section>';
@@ -967,7 +974,9 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
     } catch (error) {
       status.style.color = "#a34a40";
       status.textContent = error && error.message === "invalid_credentials"
-        ? "Не удалось подключиться. Проверьте логин и пароль активной учётной записи психолога."
+        ? (canConnectOwnAdmin
+          ? "Не удалось подключиться. Проверьте логин и пароль активной учётной записи администратора или психолога."
+          : "Не удалось подключиться. Проверьте логин и пароль активной учётной записи психолога.")
         : error && error.message === "forbidden"
           ? "Подключение доступно только из исходного аккаунта администратора или классного руководителя."
           : "Не удалось подключить психолога. Проверьте соединение и повторите попытку.";
