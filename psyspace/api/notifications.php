@@ -41,8 +41,7 @@ try {
                ON n.event_type IN ('consultation_created', 'consultation_status_changed', 'consultation_request_created')
               AND c.id = n.related_id
              WHERE nr.user_id = :user_id
-             ORDER BY n.created_at DESC, n.id DESC
-             LIMIT 100"
+             ORDER BY n.created_at DESC, n.id DESC"
         );
         $listStmt->execute(['user_id' => $userId]);
         $items = $listStmt->fetchAll();
