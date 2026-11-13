@@ -56,6 +56,7 @@ jobs:
           test -f psyspace/api/auth/login.php
           test -f psyspace/api/auth/me.php
           test -f psyspace/api/auth/logout.php
+          test -f psyspace/api/auth/switch-psychologist.php
           test -f psyspace/api/permissions.php
           test -f psyspace/api/my-access.php
           test -f psyspace/api/classes-list.php
@@ -154,6 +155,10 @@ jobs:
           grep -Eq 'psyspace-extensions\.js\?v=[0-9]+' psyspace/index.html
           grep -Fq 'csrf_token' psyspace/psyspace-extensions.js
           grep -Fq '/psyspace/api/auth/me.php' psyspace/psyspace-extensions.js
+          grep -Fq 'id="profileSettingsAction"' psyspace/index.html
+          grep -Fq 'id="connectPsychologistAction"' psyspace/index.html
+          grep -Fq 'id="disconnectPsychologistAction"' psyspace/index.html
+          grep -Fq 'api/auth/switch-psychologist.php' psyspace/index.html
           node --check psyspace/psyspace-extensions.js
 
   deploy:
