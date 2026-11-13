@@ -112,6 +112,17 @@ function psyspace_notify_calendar_event(
     );
 }
 
+function psyspace_notify_testing_request(PDO $pdo, array $creator, int $eventId, string $className, string $methodTitle, string $startAt): void {
+    $date = date('d.m.Y H:i', strtotime($startAt));
+    psyspace_notification_store(
+        $pdo, $creator, 'testing_request_created',
+        'Новый запрос на тестирование',
+        'Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Дата и время: ' . $date,
+        'calendar', $eventId,
+        psyspace_notification_staff_ids($pdo)
+    );
+}
+
 function psyspace_notify_consultation_request(PDO $pdo, array $creator, int $consultationId, string $desiredAt): void {
     $date = date('d.m.Y H:i', strtotime($desiredAt));
     psyspace_notification_store(
