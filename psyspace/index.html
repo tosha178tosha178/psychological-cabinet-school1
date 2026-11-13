@@ -3930,6 +3930,97 @@
     @media(max-width:800px){.psy-calendar-layout{grid-template-columns:1fr}.psy-calendar-day-panel{min-height:0}}
     @media(max-width:560px){.psy-calendar-shell{padding:12px;border-radius:15px}.psy-calendar-toolbar{align-items:stretch}.psy-calendar-toolbar>.primary-btn{width:100%}.psy-calendar-month-controls{width:100%;justify-content:space-between}.psy-calendar-month-controls h3{min-width:0;flex:1;font-size:16px}.psy-calendar-weekdays,.psy-calendar-grid{gap:3px}.psy-calendar-day{min-height:62px;padding:6px 4px;border-radius:8px}.psy-calendar-day-number{font-size:11px}.psy-calendar-day-count{font-size:8px}.psy-calendar-day-dots{gap:2px}.psy-calendar-day-dots i{width:5px;height:5px}.psy-calendar-editor-grid{grid-template-columns:1fr}.psy-calendar-editor .wide{grid-column:auto}}
 
+
+    /* Карточка «Запланированные мероприятия» — единый аккуратный блок главной */
+    #page-home .home-upcoming-panel{
+      position:relative;overflow:hidden;
+      margin-top:20px;padding:0;
+      border:1px solid #dce9df;border-radius:18px;
+      background:linear-gradient(135deg,#ffffff 0%,#f7fbf7 100%);
+      box-shadow:0 8px 24px rgba(35,75,48,.065);
+    }
+    #page-home .home-upcoming-head{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:20px;margin:0;padding:20px 22px;
+    }
+    #page-home .home-upcoming-head>div:first-child{min-width:0}
+    #page-home .home-upcoming-head h3{
+      display:flex;align-items:center;gap:10px;
+      margin:0;color:#234b35;font-size:16px;font-weight:800;letter-spacing:-.2px;
+    }
+    #page-home .home-upcoming-head h3:before{
+      content:"▦";display:inline-flex;align-items:center;justify-content:center;
+      flex:0 0 36px;width:36px;height:36px;border-radius:11px;
+      color:#34744b;background:#e8f3e9;font-size:19px;
+    }
+    #page-home .home-upcoming-head .panel-intro{
+      margin:6px 0 0 46px;color:#748579;font-size:12px;line-height:1.5;
+    }
+    #page-home .home-upcoming-actions{
+      display:flex;align-items:center;justify-content:flex-end;
+      flex:0 0 auto;gap:9px;flex-wrap:wrap;
+    }
+    #page-home .home-upcoming-actions .secondary-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      min-height:39px;padding:9px 14px;border-radius:11px;
+      font-size:12px;font-weight:750;white-space:nowrap;
+      transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+    }
+    #page-home .home-upcoming-actions .secondary-btn:hover{
+      transform:translateY(-1px);box-shadow:0 4px 12px rgba(39,89,53,.09);
+    }
+    #page-home .home-upcoming-toggle{
+      color:#fff!important;border:1px solid #34764b!important;
+      background:#34764b!important;
+    }
+    #page-home .home-upcoming-toggle:hover{background:#28643e!important}
+    #page-home .home-upcoming-toggle-icon{
+      display:inline-flex;align-items:center;justify-content:center;
+      width:17px;height:17px;font-size:17px;line-height:1;
+      transition:transform .22s ease;
+    }
+    #page-home .home-upcoming-toggle[aria-expanded="true"] .home-upcoming-toggle-icon{
+      transform:rotate(180deg);
+    }
+    #page-home .home-upcoming-actions button[data-page="calendar"]{
+      color:#356747;border:1px solid #d5e5d8;background:#fff;
+    }
+    #page-home .home-upcoming-actions button[data-page="calendar"]:hover{
+      border-color:#9fc5a8;background:#f2f8f3;
+    }
+    #page-home #homeUpcomingContent{
+      padding:0 22px 20px;
+      animation:homeUpcomingReveal .2s ease-out;
+    }
+    #page-home #homeUpcomingContent[hidden]{display:none!important}
+    #page-home .home-upcoming-list{padding-top:15px;border-top:1px solid #e6eee7}
+    #page-home .home-upcoming-item{
+      padding:13px 15px;border:1px solid #e3ece5;border-radius:12px;
+      background:#fff;transition:border-color .18s,box-shadow .18s;
+    }
+    #page-home .home-upcoming-item:hover{
+      border-color:#c5ddca;box-shadow:0 4px 13px rgba(39,89,53,.055);
+    }
+    #page-home .home-upcoming-empty{
+      padding:17px;border:1px dashed #cbdccc;border-radius:12px;
+      background:#fbfdfb;color:#718174;
+    }
+    @keyframes homeUpcomingReveal{
+      from{opacity:0;transform:translateY(-5px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    @media(max-width:700px){
+      #page-home .home-upcoming-head{align-items:stretch;flex-direction:column;gap:15px;padding:17px}
+      #page-home .home-upcoming-head h3{font-size:15px}
+      #page-home .home-upcoming-head .panel-intro{margin-left:46px}
+      #page-home .home-upcoming-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+      #page-home .home-upcoming-actions .secondary-btn{width:100%;min-width:0;padding:9px 8px;font-size:11px}
+      #page-home #homeUpcomingContent{padding:0 17px 17px}
+    }
+    @media(max-width:380px){
+      #page-home .home-upcoming-actions{grid-template-columns:1fr}
+    }
+
 </style>
 </head>
 <body class="auth-pending">
