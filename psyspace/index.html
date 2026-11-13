@@ -73,9 +73,6 @@
     .dropdown-user span { color:var(--muted); font-size:11px; margin-top:4px; }
     .dropdown-item { width:100%; border:0; background:transparent; color:var(--ink); text-align:left; padding:10px 11px; border-radius:9px; display:flex; align-items:center; gap:10px; font-size:12px; }
     .dropdown-item:hover { background:var(--green-soft); }
-    .dropdown-item[hidden]{display:none!important}
-    .dropdown-psychologist-connect{color:#236b48;font-weight:750}
-    .dropdown-psychologist-connect span{color:#2c8a59}
     .dropdown-item span { width:17px; text-align:center; color:var(--green); }
     .dropdown-divider { height:1px; background:var(--line); margin:5px 2px; }
     .dropdown-logout { color:#a33e36; }
@@ -90,22 +87,6 @@
     .profile-bio{margin-top:16px;max-width:650px;white-space:pre-wrap;line-height:1.6;color:var(--muted);font-size:13px}
     .profile-edit-button{margin-top:18px;border:0;border-radius:11px;padding:11px 16px;background:var(--green);color:#fff;font-weight:700;font-size:13px}
     .profile-edit-overlay{position:fixed;inset:0;z-index:2000;background:rgba(11,31,22,.55);display:grid;place-items:center;padding:18px;overflow:auto}
-    .connect-psychologist-overlay{position:fixed;inset:0;z-index:2200;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 18% 10%,rgba(90,164,116,.2),transparent 36%),rgba(11,31,22,.66);backdrop-filter:blur(7px);overflow:auto}
-    .connect-psychologist-overlay[hidden]{display:none!important}
-    .connect-psychologist-dialog{width:min(460px,100%);padding:25px;border:1px solid #dcebe0;border-radius:22px;background:linear-gradient(160deg,#fff 0%,#f5faf6 100%);box-shadow:0 28px 90px rgba(7,30,19,.34)}
-    .connect-psychologist-mark{display:grid;place-items:center;width:48px;height:48px;margin-bottom:16px;border:1px solid #cce5d2;border-radius:15px;background:linear-gradient(145deg,#e7f6eb,#cfe9d6);color:#28764c;font-size:23px;box-shadow:0 6px 16px rgba(38,112,68,.12)}
-    .connect-psychologist-dialog h2{margin:0;color:#1f4933;font-size:21px;letter-spacing:-.35px}
-    .connect-psychologist-dialog>p{margin:7px 0 19px;color:#718078;font-size:12px;line-height:1.6}
-    .connect-psychologist-field{display:grid;gap:7px;margin:13px 0}
-    .connect-psychologist-field label{color:#3d5948;font-size:11px;font-weight:800}
-    .connect-psychologist-field input{width:100%;min-height:45px;padding:11px 13px;border:1px solid #d7e5da;border-radius:11px;background:#fff;color:#243a2d;font:inherit;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s}
-    .connect-psychologist-field input:focus{border-color:#65a77a;box-shadow:0 0 0 3px rgba(72,151,94,.13)}
-    .connect-psychologist-status{min-height:20px;margin:8px 0;color:#a34a40;font-size:11px;line-height:1.45}
-    .connect-psychologist-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
-    .connect-psychologist-footer button{min-height:42px;padding:10px 15px;border-radius:10px;font-size:12px;font-weight:750}
-    .connect-psychologist-cancel{border:1px solid #dce7de;background:#fff;color:#53675a}
-    .connect-psychologist-submit{border:1px solid #236d48;background:linear-gradient(135deg,#2e8959,#1d6544);color:#fff;box-shadow:0 5px 14px rgba(35,112,69,.2)}
-    .connect-psychologist-submit:disabled{opacity:.6;cursor:wait}
     .profile-edit-dialog{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 24px 70px #102b2440}
     .profile-edit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
     .profile-edit-head h2{font-size:19px;margin:0 0 5px}.profile-edit-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
@@ -4229,28 +4210,12 @@
             <div class="dropdown-user"><strong id="dropdownUserName">Профиль</strong><span id="dropdownUserLogin"></span></div>
             <button type="button" class="dropdown-item" data-page="profile"><span>♙</span> Профиль</button>
             <button type="button" class="dropdown-item" id="profileSettingsAction" data-page="settings" hidden><span>⚙</span> Настройки</button>
-            <button type="button" class="dropdown-item dropdown-psychologist-connect" id="connectPsychologistAction" hidden><span>⇄</span> Подключить психолога</button>
-            <button type="button" class="dropdown-item dropdown-psychologist-connect" id="disconnectPsychologistAction" hidden><span>↩</span> Отключить психолога</button>
             <div class="dropdown-divider"></div>
             <button type="button" class="dropdown-item dropdown-logout" id="logoutAction"><span>↪</span> Выйти</button>
           </div>
         </div>
       </div>
     </header>
-    <div class="connect-psychologist-overlay" id="connectPsychologistOverlay" hidden>
-      <section class="connect-psychologist-dialog" role="dialog" aria-modal="true" aria-labelledby="connectPsychologistTitle">
-        <div class="connect-psychologist-mark" aria-hidden="true">⇄</div>
-        <h2 id="connectPsychologistTitle">Подключить психолога</h2>
-        <p>Введите данные учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия классного руководителя сохранится.</p>
-        <form id="connectPsychologistForm">
-          <div class="connect-psychologist-field"><label for="connectPsychologistLogin">Логин психолога</label><input id="connectPsychologistLogin" name="login" type="text" autocomplete="username" maxlength="190" required></div>
-          <div class="connect-psychologist-field"><label for="connectPsychologistPassword">Пароль психолога</label><input id="connectPsychologistPassword" name="password" type="password" autocomplete="current-password" maxlength="4096" required></div>
-          <div class="connect-psychologist-status" id="connectPsychologistStatus" role="status" aria-live="polite"></div>
-          <div class="connect-psychologist-footer"><button class="connect-psychologist-cancel" id="connectPsychologistCancel" type="button">Отмена</button><button class="connect-psychologist-submit" id="connectPsychologistSubmit" type="submit">Подключиться</button></div>
-        </form>
-      </section>
-    </div>
-
     <div class="content">
       <section class="page-view active" id="page-home">
         <div class="welcome">
@@ -4947,7 +4912,7 @@
  </section>
 </div>
 <script src="intellectual-lability-processor.js?v=20261111-2"></script>
-<script src="psyspace-extensions.js?v=20261113-2"></script>
+<script src="psyspace-extensions.js?v=20261113-3"></script>
 <script>
   // Дополнительная защита от масштабирования жестами в iOS Safari.
   document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
@@ -6086,74 +6051,6 @@
   const profileDropdown = byId("profileDropdown");
   const profileMenuWrap = byId("profileMenuWrap");
   const logoutAction = byId("logoutAction");
-  const profileSettingsAction = byId("profileSettingsAction");
-  const connectPsychologistAction = byId("connectPsychologistAction");
-  const disconnectPsychologistAction = byId("disconnectPsychologistAction");
-  const connectPsychologistOverlay = byId("connectPsychologistOverlay");
-  const connectPsychologistForm = byId("connectPsychologistForm");
-  const connectPsychologistStatus = byId("connectPsychologistStatus");
-  const connectPsychologistSubmit = byId("connectPsychologistSubmit");
-
-  function closeConnectPsychologistDialog() {
-    connectPsychologistOverlay.hidden = true;
-    connectPsychologistForm.reset();
-    connectPsychologistStatus.textContent = "";
-  }
-  function openConnectPsychologistDialog() {
-    closeProfileMenu();
-    connectPsychologistStatus.textContent = "";
-    connectPsychologistOverlay.hidden = false;
-    window.setTimeout(() => byId("connectPsychologistLogin").focus(), 30);
-  }
-  connectPsychologistAction.addEventListener("click", openConnectPsychologistDialog);
-  byId("connectPsychologistCancel").addEventListener("click", closeConnectPsychologistDialog);
-  connectPsychologistOverlay.addEventListener("click", event => {
-    if (event.target === connectPsychologistOverlay) closeConnectPsychologistDialog();
-  });
-  connectPsychologistForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const login = byId("connectPsychologistLogin").value.trim();
-    const password = byId("connectPsychologistPassword").value;
-    if (!login || !password) return;
-    connectPsychologistSubmit.disabled = true;
-    connectPsychologistStatus.style.color = "#718078";
-    connectPsychologistStatus.textContent = "Проверяем учётную запись психолога…";
-    try {
-      await apiRequest("api/auth/switch-psychologist.php", {
-        method: "POST",
-        body: JSON.stringify({action:"connect",login,password})
-      });
-      connectPsychologistStatus.textContent = "Подключение выполнено. Открываем рабочее пространство…";
-      window.location.reload();
-    } catch (error) {
-      connectPsychologistStatus.style.color = "#a34a40";
-      connectPsychologistStatus.textContent = error.message === "invalid_credentials"
-        ? "Не удалось подключиться. Проверьте логин и пароль активной учётной записи психолога."
-        : error.message === "forbidden"
-          ? "Подключение доступно только из аккаунта классного руководителя."
-          : "Не удалось подключить психолога. Проверьте соединение и повторите попытку.";
-      connectPsychologistSubmit.disabled = false;
-    }
-  });
-  disconnectPsychologistAction.addEventListener("click", async () => {
-    closeProfileMenu();
-    disconnectPsychologistAction.disabled = true;
-    try {
-      await apiRequest("api/auth/switch-psychologist.php", {
-        method:"POST",
-        body:JSON.stringify({action:"disconnect"})
-      });
-      window.location.reload();
-    } catch (error) {
-      disconnectPsychologistAction.disabled = false;
-      if (error.message === "teacher_account_unavailable") {
-        window.location.replace("login.html?reason=session");
-        return;
-      }
-      alert("Не удалось отключить психолога и вернуться в аккаунт классного руководителя. Повторите попытку.");
-    }
-  });
-
   function closeProfileMenu() {
     profileDropdown.hidden = true;
     profileAction.setAttribute("aria-expanded","false");
@@ -6173,7 +6070,6 @@
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeProfileMenu();
-      if(!connectPsychologistOverlay.hidden)closeConnectPsychologistDialog();
       if(!byId("profileEditOverlay").hidden)closeProfileEditor();
       closeStudentDialog();
     }
@@ -6204,11 +6100,6 @@
       if (isTeacher && studentNav.lastChild) studentNav.lastChild.textContent = "Мой класс";
     }
     if (settingsNav) settingsNav.hidden = !psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin";
-    if (profileSettingsAction) profileSettingsAction.hidden = !isAdmin;
-    const isTemporarilyConnected = !!psyspaceCurrentUser?.acting_as;
-    if (connectPsychologistAction) connectPsychologistAction.hidden = psyspaceCurrentUser?.role !== "class_teacher" || isTemporarilyConnected;
-    if (disconnectPsychologistAction) disconnectPsychologistAction.hidden = !isTemporarilyConnected;
-    if (logoutAction) logoutAction.hidden = isTemporarilyConnected;
     const auditNav = document.querySelector('.nav button[data-page="audit"]');
     if (auditNav) auditNav.hidden = !hasPermission("audit.view");
     byId("openClassStudentCards").hidden = isTeacher || !(hasPermission("classes.view") && hasPermission("students.view"));
