@@ -11808,11 +11808,14 @@ async function loadExtraMethodResults(){
 }
 let psyspaceExtraMethodResultContext=null;
 let psyspaceExtraMethodResultsOpenFolder="";
+// Сохраняем предыдущие экраны результатов вместе с обработчиками элементов.
+let psyspaceExtraMethodResultsHistory=[];
 let psyspaceMethodResultsWatchController=null;
 let psyspaceMethodResultsWatchKey="";
 function openExtraMethodResultsScreen(classId,item,data){
  psyspaceExtraMethodResultContext={classId:Number(classId),item,data};
  psyspaceExtraMethodResultsOpenFolder="";
+ psyspaceExtraMethodResultsHistory=[];
  const backButton=byId("backFromMethodTestResults");
  if(backButton)backButton.textContent="← Карточка тестирования";
  const folder=byId("methodTestFolder"),screen=byId("methodTestResultsScreen");
@@ -11853,6 +11856,8 @@ function startMethodTestResultsChangeWatch(classId,item,knownCount){
      const fresh=await apiRequest("api/method-test-admin.php?class_id="+encodeURIComponent(classId)+"&session_id="+encodeURIComponent(item.id));
      const freshItem=Object.assign({},item,fresh.session||{});
      psyspaceExtraMethodResultContext={classId:Number(classId),item:freshItem,data:fresh};
+     // После обновления ответов перестраиваем историю из актуального экрана.
+     psyspaceExtraMethodResultsHistory=[];
      renderExtraMethodResultsLanding(classId,freshItem,fresh);
      if(fresh.session?.status==="open"){lastCount=Array.isArray(fresh.responses)?fresh.responses.length:lastCount;continue;}
      break;
@@ -11890,9 +11895,15 @@ function renderExtraMethodResultsLanding(classId,item,data){
   card.append(top,name,note,meta);card.addEventListener("click",handler);return card;
  };
  const openSection=(title,description,render)=>{
+  const previousContent=document.createDocumentFragment();
+  while(target.firstChild)previousContent.append(target.firstChild);
+  psyspaceExtraMethodResultsHistory.push({content:previousContent,folder:psyspaceExtraMethodResultsOpenFolder});
   psyspaceExtraMethodResultsOpenFolder=title;
   const backButton=byId("backFromMethodTestResults");
-  if(backButton)backButton.textContent="← Результаты тестирования";
+  if(backButton){
+   const previous=psyspaceExtraMethodResultsHistory[psyspaceExtraMethodResultsHistory.length-1];
+   backButton.textContent="← "+(previous.folder||"Результаты тестирования");
+  }
   target.replaceChildren();
   const page=document.createElement("section");page.className="sociometry-result-section-screen";
   const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
@@ -12419,15 +12430,21 @@ byId("backFromMethodTestResults").addEventListener("click",()=>{
   byId("frontTestFolder").hidden=false;byId("frontTestDetail").hidden=false;byId("frontTestSessions").hidden=true;
   psyspaceSetFolderBackLabel("backFromFrontTestFolder","← Все тестирования");scrollToPageTop();return;
  }
- if(psyspaceExtraMethodResultsOpenFolder){
-  const context=psyspaceExtraMethodResultContext;
-  psyspaceExtraMethodResultsOpenFolder="";
-  if(context?.data){
-   renderExtraMethodResultsLanding(context.classId,context.item,context.data);
-   requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));return;
+ if(psyspaceExtraMethodResultsHistory.length){
+  const previous=psyspaceExtraMethodResultsHistory.pop();
+  const target=byId("methodTestResultsContent");
+  target.replaceChildren();target.append(previous.content);
+  psyspaceExtraMethodResultsOpenFolder=previous.folder||"";
+  const backButton=byId("backFromMethodTestResults");
+  if(backButton){
+   const parent=psyspaceExtraMethodResultsHistory[psyspaceExtraMethodResultsHistory.length-1];
+   backButton.textContent="← "+(parent?(parent.folder||"Результаты тестирования"):"Карточка тестирования");
   }
+  requestAnimationFrame(()=>byId("methodTestResultsScreen").scrollIntoView({block:"start",behavior:"smooth"}));return;
  }
- const context=psyspaceExtraMethodResultContext;byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;
+ const context=psyspaceExtraMethodResultContext;
+ psyspaceExtraMethodResultsOpenFolder="";psyspaceExtraMethodResultsHistory=[];
+ byId("methodTestResultsScreen").hidden=true;byId("methodTestFolder").hidden=false;byId("methodTestResultDetail").hidden=false;
  if(context){renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics"},{label:"Результаты тестирований"},{label:psyspaceClasses.find(x=>Number(x.id)===context.classId)?.name||"Класс"},{label:"Другие методики"},{label:context.item?.title||"Карточка тестирования"}]);}
  scrollToPageTop();
 });
