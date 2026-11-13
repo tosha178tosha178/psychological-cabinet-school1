@@ -115,7 +115,11 @@ try {
          WHERE user_id = :user_id AND read_at IS NULL'
     );
     $countStmt->execute(['user_id' => $userId]);
-    psyspace_json(['ok' => true, 'unread_count' => (int)$countStmt->fetchColumn()]);
+    $response = ['ok' => true, 'unread_count' => (int)$countStmt->fetchColumn()];
+    if ($action === 'mark_read') {
+        $response['notification_read'] = true;
+    }
+    psyspace_json($response);
 } catch (Throwable $e) {
     error_log('[PsySpace] Notifications API failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
