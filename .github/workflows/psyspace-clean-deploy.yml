@@ -122,7 +122,7 @@ jobs:
             throw new Error('Could not locate the method-results back navigation handler');
           }
           const resultsBackHandler = appCode.slice(resultsBackStart, resultsBackEnd);
-          if (/if\\s*\\(\\s*psyspaceFrontTestMethodReturnContext/.test(resultsBackHandler)) {
+          if (resultsBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) {
             throw new Error('Method-results back navigation must not skip the method card');
           }
           const historyPop = resultsBackHandler.indexOf('psyspaceExtraMethodResultsHistory.pop()');
