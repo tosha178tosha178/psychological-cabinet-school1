@@ -6060,7 +6060,12 @@
       startupStage = "восстановление последней открытой страницы";
       await restorePsyspaceRoute();
       psyspaceAuthReady = true;
+      // Восстановление маршрута выполняется до готовности авторизации,
+      // поэтому главная могла открыться без привязки её интерактивных элементов.
+      // Инициализируем виджеты здесь гарантированно после проверки сессии.
+      initHomeCalendarControls();
       loadHomeUpcomingEvents();
+      loadHomeMiniCalendar();
       loadHomeConsultationCount();
       renderExtraMethodCategories();
       document.body.classList.remove("auth-pending");
@@ -6193,10 +6198,49 @@
     target.append(list);
   }
   async function loadHomeMiniCalendar(){
-    const grid=byId("homeMiniCalendarGrid");if(!grid||!psyspaceAuthReady)return;const requestId=++homeMiniCalendarRequestSequence,month=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0");
-    byId("homeMiniCalendarMonth").textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});grid.replaceChildren();const loading=document.createElement("p");loading.className="data-status";loading.textContent="Загружаем календарь…";grid.append(loading);
-    try{const payload=await apiRequest("api/calendar.php?month="+encodeURIComponent(month));if(requestId!==homeMiniCalendarRequestSequence)return;homeMiniCalendarPayload=payload;const today=new Date(),todayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");if(homeMiniCalendarSelectedDay.slice(0,7)!==month)homeMiniCalendarSelectedDay=todayKey.slice(0,7)===month?todayKey:month+"-01";renderHomeMiniCalendar();}
-    catch(error){if(requestId!==homeMiniCalendarRequestSequence)return;grid.replaceChildren();const message=document.createElement("p");message.className="data-status";message.textContent="Не удалось загрузить мини-календарь. Откройте полный календарь для повторной загрузки.";grid.append(message);console.warn("Не удалось загрузить мини-календарь на главной:",error);}
+    const grid=byId("homeMiniCalendarGrid"),monthLabel=byId("homeMiniCalendarMonth");
+    if(!grid||!monthLabel||!psyspaceAuthReady)return;
+    const requestId=++homeMiniCalendarRequestSequence;
+    const month=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0");
+    monthLabel.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    grid.replaceChildren();
+    const loading=document.createElement("p");
+    loading.className="data-status";
+    loading.textContent="Загружаем календарь…";
+    grid.append(loading);
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const payload=await apiRequest("api/calendar.php?month="+encodeURIComponent(month),{signal:controller.signal});
+        clearTimeout(timeout);
+        if(requestId!==homeMiniCalendarRequestSequence)return;
+        homeMiniCalendarPayload=payload;
+        const today=new Date();
+        const todayKey=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+        if(homeMiniCalendarSelectedDay.slice(0,7)!==month){
+          homeMiniCalendarSelectedDay=todayKey.slice(0,7)===month?todayKey:month+"-01";
+        }
+        renderHomeMiniCalendar();
+        return;
+      }catch(error){
+        clearTimeout(timeout);
+        if(requestId!==homeMiniCalendarRequestSequence)return;
+        if(attempt===0){
+          loading.textContent="Сервер отвечает дольше обычного. Повторяем загрузку…";
+          await new Promise(resolve=>setTimeout(resolve,500));
+          continue;
+        }
+        const reason=error?.name==="AbortError"?"сервер не ответил за 12 секунд":(error?.message||"неизвестная ошибка");
+        grid.replaceChildren();
+        const message=document.createElement("p");
+        message.className="data-status";
+        message.textContent="Не удалось загрузить мини-календарь: "+reason+". Нажмите «Сегодня» или выберите другой месяц, чтобы повторить загрузку.";
+        grid.append(message);
+        console.warn("Не удалось загрузить мини-календарь на главной:",error);
+        return;
+      }
+    }
   }
   function initHomeCalendarControls(){
     const toggle=byId("homeUpcomingToggle"),content=byId("homeUpcomingContent");
