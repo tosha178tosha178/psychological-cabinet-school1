@@ -402,7 +402,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-all-close{border:0;border-radius:10px;background:#f0f5f1;color:#365d43;padding:9px 13px;font:650 13px system-ui,sans-serif;cursor:pointer}",
       ".ps-notice-all-list{flex:1;min-height:0}",
       "body.ps-notice-view-open{overflow:hidden}",
-      "@media(max-width:600px){.ps-notice-all-view{padding:0}.ps-notice-all-card{width:100%;height:100%;max-height:none;border:0;border-radius:0}.ps-notice-all-head{padding:16px}.ps-notice-head{padding:14px 15px}.ps-notice-head strong{font-size:15px}}
+      "@media(max-width:600px){.ps-notice-all-view{padding:0}.ps-notice-all-card{width:100%;height:100%;max-height:none;border:0;border-radius:0}.ps-notice-all-head{padding:16px}.ps-notice-head{padding:14px 15px}.ps-notice-head strong{font-size:15px}}",
       ".ps-notice-read-all:disabled,.ps-notice-clear:disabled{opacity:.4;cursor:default}",
       ".ps-notice-error{padding:10px 14px;background:#fff1ef;color:#96372f;border-bottom:1px solid #f2d5d1;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}",
       ".ps-notice-error[hidden]{display:none}",
