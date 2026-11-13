@@ -1676,13 +1676,25 @@
     .home-upcoming-toggle[aria-expanded="true"] .home-upcoming-toggle-icon{transform:rotate(180deg)}
     .home-bottom-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
     .home-bottom-stack>.security-folder-card{margin:0}
-    .home-mini-calendar{min-width:0;padding:0;overflow:hidden}
-    .home-mini-calendar-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;cursor:pointer;list-style:none}
+    .home-mini-calendar{min-width:0;padding:0;overflow:hidden;border:1px solid #dce9df;background:linear-gradient(135deg,#fff 0%,#f7fbf7 58%,#eef7f0 100%);box-shadow:0 12px 30px rgba(31,82,51,.075)}
+    .home-mini-calendar-summary{position:relative;display:flex;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;list-style:none;isolation:isolate;transition:background .2s}
+    .home-mini-calendar-summary:before{content:"";position:absolute;z-index:-1;right:76px;top:-52px;width:180px;height:180px;border:1px solid rgba(53,130,82,.08);border-radius:50%;box-shadow:0 0 0 18px rgba(53,130,82,.035),0 0 0 38px rgba(53,130,82,.025);pointer-events:none}
+    .home-mini-calendar-summary:hover{background:rgba(232,245,235,.55)}
     .home-mini-calendar-summary::-webkit-details-marker{display:none}
-    .home-mini-calendar-summary-copy{display:grid;gap:5px;min-width:0}
-    .home-mini-calendar-summary-copy strong{font-size:16px;color:var(--ink)}
-    .home-mini-calendar-summary-copy small{font-size:12px;color:var(--muted)}
-    .home-mini-calendar-chevron{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#31845b,#1e6947);box-shadow:0 4px 11px rgba(35,105,70,.22);transition:transform .2s}
+    .home-mini-calendar-summary-icon{position:relative;width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#3d9663,#1d6845);box-shadow:0 8px 18px rgba(35,105,70,.23),inset 0 1px 0 rgba(255,255,255,.28)}
+    .home-mini-calendar-summary-icon svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .home-mini-calendar-summary-icon i{position:absolute;right:-3px;top:-3px;width:13px;height:13px;border:3px solid #f7fbf7;border-radius:50%;background:#e5b75d}
+    .home-mini-calendar-summary-copy{display:grid;gap:5px;min-width:0;flex:1}
+    .home-mini-calendar-summary-copy strong{font-size:17px;letter-spacing:-.02em;color:#1e3c2c}
+    .home-mini-calendar-summary-copy small{font-size:12px;color:#718078}
+    .home-mini-calendar-summary-stats{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:4px}
+    .home-mini-calendar-summary-stats>span{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid #e0ebe2;border-radius:999px;background:rgba(255,255,255,.78);font-size:10px;color:#607568;white-space:nowrap}
+    .home-mini-calendar-summary-stats b{font-size:11px;color:#286b46}
+    .home-mini-calendar-summary-stats .home-mini-calendar-summary-month{border-color:transparent;background:#e7f2e9;color:#376b4b;font-weight:750;text-transform:capitalize}
+    .home-mini-calendar-chevron{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid rgba(47,119,72,.12);border-radius:13px;background:linear-gradient(145deg,#31845b,#1e6947);box-shadow:0 5px 13px rgba(35,105,70,.2);transition:transform .25s,box-shadow .25s}
+    .home-mini-calendar[open] .home-mini-calendar-chevron{box-shadow:0 2px 7px rgba(35,105,70,.16)}
+    .home-mini-calendar-chevron:before{content:"";width:10px;height:10px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+    .home-mini-calendar[open] .home-mini-calendar-chevron:before{transform:translateY(3px) rotate(225deg)}
     .home-mini-calendar-chevron:before{content:"";width:10px;height:10px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
     .home-mini-calendar[open] .home-mini-calendar-chevron:before{transform:translateY(3px) rotate(225deg)}
     .home-mini-calendar-body{padding:0 20px 20px}
@@ -1708,7 +1720,7 @@
     .home-mini-calendar-agenda-item strong{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
     .home-mini-calendar-agenda-item small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
     .home-mini-calendar-agenda-empty{padding:10px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:11px;text-align:center}
-    @media(max-width:640px){.home-upcoming-head{align-items:stretch;flex-direction:column}.home-upcoming-actions{width:100%}.home-upcoming-actions button{flex:1}.home-upcoming-item{align-items:flex-start;flex-direction:column}.home-mini-calendar-body{padding:0 15px 15px}.home-mini-calendar-summary{padding:15px}.home-mini-calendar-toolbar{gap:5px}.home-mini-calendar-toolbar button{padding:5px 8px;min-height:32px}.home-mini-calendar-day{min-height:39px}}
+    @media(max-width:640px){.home-upcoming-head{align-items:stretch;flex-direction:column}.home-upcoming-actions{width:100%}.home-upcoming-actions button{flex:1}.home-upcoming-item{align-items:flex-start;flex-direction:column}.home-mini-calendar-body{padding:0 15px 15px}.home-mini-calendar-summary{gap:11px;padding:15px}.home-mini-calendar-summary-icon{width:48px;height:48px;flex-basis:48px;border-radius:15px}.home-mini-calendar-summary-icon svg{width:29px;height:29px}.home-mini-calendar-summary-copy strong{font-size:15px}.home-mini-calendar-summary-stats{gap:5px}.home-mini-calendar-summary-stats>span{padding:4px 7px;font-size:9px}.home-mini-calendar-chevron{width:33px;height:33px;flex-basis:33px}.home-mini-calendar-toolbar{gap:5px}.home-mini-calendar-toolbar button{padding:5px 8px;min-height:32px}.home-mini-calendar-day{min-height:39px}}
     .home-upcoming-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
     .home-upcoming-head h3{margin:0}
     .home-upcoming-head .panel-intro{margin:5px 0 0}
@@ -4141,7 +4153,8 @@
         <div class="home-bottom-stack">
           <details class="panel home-mini-calendar">
             <summary class="home-mini-calendar-summary">
-              <span class="home-mini-calendar-summary-copy"><strong id="homeMiniCalendarTitle">Календарь</strong><small>Ваши мероприятия и консультации</small></span>
+              <span class="home-mini-calendar-summary-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><rect x="7" y="10" width="34" height="31" rx="7"></rect><path d="M15 6v9M33 6v9M8 19h32"></path><path d="M16 26h5M27 26h5M16 33h5M27 33h5"></path></svg><i></i></span>
+              <span class="home-mini-calendar-summary-copy"><strong id="homeMiniCalendarTitle">Календарь мероприятий</strong><small id="homeMiniCalendarSubtitle">Ваш график, события и консультации</small><span class="home-mini-calendar-summary-stats"><span><b id="homeMiniCalendarEventCount">—</b> мероприятий</span><span><b id="homeMiniCalendarConsultCount">—</b> консультаций</span><span class="home-mini-calendar-summary-month" id="homeMiniCalendarSummaryMonth">Загрузка…</span></span></span>
               <span class="home-mini-calendar-chevron" aria-hidden="true"></span>
             </summary>
             <div class="home-mini-calendar-body">
@@ -6292,6 +6305,10 @@
     grid.replaceChildren();label.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
     const first=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth(),1),offset=(first.getDay()+6)%7,days=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,0).getDate();
     const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),events=homeMiniCalendarPayload.events||[],consultations=homeMiniCalendarPayload.consultations||[];
+    const eventCount=byId("homeMiniCalendarEventCount"),consultCount=byId("homeMiniCalendarConsultCount"),summaryMonth=byId("homeMiniCalendarSummaryMonth");
+    if(eventCount)eventCount.textContent=String(events.length);
+    if(consultCount)consultCount.textContent=String(consultations.length);
+    if(summaryMonth)summaryMonth.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
     for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="home-mini-calendar-day is-outside";grid.append(blank);}
     for(let day=1;day<=days;day++){
       const key=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0"),dayEvents=events.filter(x=>homeMiniDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===key);
