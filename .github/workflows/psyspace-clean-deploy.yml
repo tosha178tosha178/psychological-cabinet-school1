@@ -156,9 +156,10 @@ jobs:
           grep -Fq 'csrf_token' psyspace/psyspace-extensions.js
           grep -Fq '/psyspace/api/auth/me.php' psyspace/psyspace-extensions.js
           grep -Fq 'id="profileSettingsAction"' psyspace/index.html
-          grep -Fq 'id="connectPsychologistAction"' psyspace/index.html
-          grep -Fq 'id="disconnectPsychologistAction"' psyspace/index.html
-          grep -Fq 'api/auth/switch-psychologist.php' psyspace/index.html
+          grep -Fq 'register("profile-access"' psyspace/psyspace-extensions.js
+          grep -Fq 'ps-profile-switch-action' psyspace/psyspace-extensions.js
+          grep -Fq 'user.role !== "admin"' psyspace/psyspace-extensions.js
+          grep -Fq 'api/auth/switch-psychologist.php' psyspace/psyspace-extensions.js
           node --check psyspace/psyspace-extensions.js
 
   deploy:
