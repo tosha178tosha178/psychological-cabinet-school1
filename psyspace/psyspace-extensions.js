@@ -88,24 +88,71 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   var loading = false;
   var refreshTimer = null;
   var searchToggle = null;
+  var errorBox = null;
+
+  function parseApiResponse(response) {
+    return response.text().then(function (raw) {
+      var data;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch (error) {
+        var parseError = new Error("Ответ сервера не является JSON (HTTP " + response.status + ")");
+        parseError.status = response.status;
+        throw parseError;
+      }
+      if (!response.ok || !data || data.ok === false) {
+        var apiError = new Error((data && data.error) || ("HTTP " + response.status));
+        apiError.status = response.status;
+        apiError.code = data && data.error ? data.error : "";
+        throw apiError;
+      }
+      return data;
+    });
+  }
 
   function request(method, payload) {
-    // Не передаём собственный headers: apiRequest сам собирает заголовки
-    // и добавляет X-CSRF-TOKEN. Передача headers извне перекрывала токен.
-    var options = { method: method };
-    if (payload) {
-      var body = Object.assign({}, payload);
-      if (typeof app.getCsrfToken === "function") body.csrf_token = app.getCsrfToken();
-      options.body = JSON.stringify(body);
+    var fetchOptions = {
+      method: method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    };
+
+    if (method === "GET") {
+      return fetch(API + "?_=" + Date.now(), fetchOptions).then(parseApiResponse);
     }
 
-    if (app && typeof app.apiRequest === "function") {
-      return Promise.resolve(app.apiRequest(API + (method === "GET" ? "?_=" + Date.now() : ""), options))
-        .then(function (data) {
-          return data && data.data ? data.data : data;
-        });
-    }
-    return Promise.reject(new Error("notifications_api_client_unavailable"));
+    // Берём актуальный токен непосредственно из текущей PHP-сессии.
+    return fetch("/psyspace/api/auth/me.php?_=" + Date.now(), {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    }).then(parseApiResponse).then(function (sessionData) {
+      if (!sessionData.csrf_token) throw new Error("csrf_token_missing");
+      var token = String(sessionData.csrf_token);
+      var body = Object.assign({}, payload || {}, { csrf_token: token });
+      return fetch(API, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": token
+        },
+        body: JSON.stringify(body)
+      }).then(parseApiResponse);
+    });
+  }
+
+  function showRequestError(error) {
+    console.error("[PsySpace notifications]", error);
+    if (!errorBox) return;
+    var detail = error && (error.code || error.message) ? (error.code || error.message) : "неизвестная ошибка";
+    var status = error && error.status ? "HTTP " + error.status + " · " : "";
+    errorBox.textContent = "Не удалось сохранить статус уведомления: " + status + detail;
+    errorBox.hidden = false;
   }
 
   function escapeHtml(value) {
@@ -189,6 +236,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function applyData(data) {
     if (!data || !data.ok) throw new Error("invalid_notifications_response");
+    if (errorBox) errorBox.hidden = true;
     updateBadge(data.unread_count);
     render(Array.isArray(data.notifications) ? data.notifications : []);
   }
@@ -197,7 +245,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     if (loading) return Promise.resolve();
     loading = true;
     return request("GET").then(applyData).catch(function (error) {
-      console.error("[PsySpace notifications]", error);
+      showRequestError(error);
     }).finally(function () {
       loading = false;
     });
@@ -227,9 +275,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         return request("GET").then(applyData);
       });
     }).catch(function (error) {
-      console.error("[PsySpace notifications] Не удалось отметить уведомление прочитанным:", error);
+      showRequestError(error);
       item.disabled = false;
-      load();
     });
   }
 
@@ -245,7 +292,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       });
       return request("GET").then(applyData);
     }).catch(function (error) {
-      console.error("[PsySpace notifications]", error);
+      showRequestError(error);
     }).finally(function () {
       if (button) button.disabled = false;
     });
@@ -290,6 +337,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       ".ps-notice-head strong{font-size:16px;font-weight:750}",
       ".ps-notice-read-all{border:0;background:transparent;color:#387451;font:600 12px system-ui,sans-serif;cursor:pointer;padding:6px}",
       ".ps-notice-read-all:disabled{opacity:.45;cursor:default}",
+      ".ps-notice-error{padding:10px 14px;background:#fff1ef;color:#96372f;border-bottom:1px solid #f2d5d1;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}",
+      ".ps-notice-error[hidden]{display:none}",
       ".ps-notice-list{overflow:auto;overscroll-behavior:contain}",
       ".ps-notice-item{width:100%;display:flex;align-items:flex-start;gap:11px;padding:14px 16px;border:0;border-bottom:1px solid #f0f3f1;background:#fff;text-align:left;color:inherit;cursor:pointer}",
       ".ps-notice-item:hover{background:#f7faf8}",
@@ -588,7 +637,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
         panel.className = "ps-notice-panel";
         panel.hidden = true;
         panel.setAttribute("aria-label", "Уведомления");
-        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
+        panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+        errorBox = panel.querySelector(".ps-notice-error");
         list = panel.querySelector(".ps-notice-list");
         panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
         panel.addEventListener("click", handleNotificationClick);
@@ -628,8 +678,9 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       panel.className = "ps-notice-panel";
       panel.hidden = true;
       panel.setAttribute("aria-label", "Уведомления");
-      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-list"></div>';
-      list = panel.querySelector(".ps-notice-list");
+      panel.innerHTML = '<div class="ps-notice-head"><strong>Уведомления</strong><button type="button" class="ps-notice-read-all">Прочитать все</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list"></div>';
+      errorBox = panel.querySelector(".ps-notice-error");
+        list = panel.querySelector(".ps-notice-list");
       panel.querySelector(".ps-notice-read-all").addEventListener("click", markAllRead);
       panel.addEventListener("click", handleNotificationClick);
 
