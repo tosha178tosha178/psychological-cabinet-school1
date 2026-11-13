@@ -34,7 +34,7 @@ try {
              FROM psyspace_notification_recipients nr
              INNER JOIN psyspace_notifications n ON n.id = nr.notification_id
              LEFT JOIN calendar_events ce
-               ON n.event_type = 'calendar_event_created'
+               ON n.event_type IN ('calendar_event_created', 'testing_request_created')
               AND n.target_page = 'calendar'
               AND ce.id = n.related_id
              WHERE nr.user_id = :user_id
