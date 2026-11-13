@@ -40,9 +40,16 @@ try {
 
         // Не раскрываем, существует ли логин: неверные данные и неподходящая роль
         // возвращают один и тот же ответ.
+        // Классный руководитель может подключить как отдельную учётную запись психолога,
+        // так и администратора платформы (психолога, работающего под ролью admin).
+        // Администратор, в свою очередь, сохраняет прежний сценарий подключения психолога.
+        $allowedTargetRoles = ($currentUser['role'] ?? '') === 'class_teacher'
+            ? ['psychologist', 'admin']
+            : ['psychologist'];
+
         if (!$psychologist
             || (int)$psychologist['is_active'] !== 1
-            || ($psychologist['role'] ?? '') !== 'psychologist'
+            || !in_array(($psychologist['role'] ?? ''), $allowedTargetRoles, true)
             || !password_verify($password, (string)$psychologist['password_hash'])
         ) {
             psyspace_json(['ok' => false, 'error' => 'invalid_credentials'], 401);
