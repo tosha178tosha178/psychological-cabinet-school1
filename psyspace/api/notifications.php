@@ -30,13 +30,16 @@ try {
         $listStmt = $pdo->prepare(
             "SELECT n.id, n.event_type, n.title, n.message, n.target_page,
                     n.related_id, n.created_at, nr.read_at,
-                    DATE_FORMAT(ce.start_at, '%Y-%m-%d') AS target_date
+                    DATE_FORMAT(COALESCE(ce.start_at, c.consultation_date, c.desired_datetime), '%Y-%m-%d') AS target_date
              FROM psyspace_notification_recipients nr
              INNER JOIN psyspace_notifications n ON n.id = nr.notification_id
              LEFT JOIN calendar_events ce
                ON n.event_type IN ('calendar_event_created', 'testing_request_created')
               AND n.target_page = 'calendar'
               AND ce.id = n.related_id
+             LEFT JOIN consultations c
+               ON n.event_type IN ('consultation_created', 'consultation_status_changed', 'consultation_request_created')
+              AND c.id = n.related_id
              WHERE nr.user_id = :user_id
              ORDER BY n.created_at DESC, n.id DESC
              LIMIT 100"
