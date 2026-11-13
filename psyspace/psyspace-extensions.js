@@ -325,7 +325,9 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       }
       if (errorBox) errorBox.hidden = true;
       updateBadge(data.unread_count);
-      render([]);
+      notificationItems = [];
+      render([], list, 5);
+      render([], allList, null);
       return request("GET").then(applyData);
     }).catch(function (error) {
       showRequestError(error);
