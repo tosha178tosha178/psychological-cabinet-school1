@@ -3969,19 +3969,26 @@
     #page-home .home-upcoming-actions .secondary-btn:hover{
       transform:translateY(-1px);box-shadow:0 4px 12px rgba(39,89,53,.09);
     }
+    #page-home .home-upcoming-panel{cursor:pointer;transition:border-color .18s,box-shadow .18s}
+    #page-home .home-upcoming-panel:hover{border-color:#c8ddcc;box-shadow:0 5px 18px rgba(39,89,53,.07)}
+    #page-home .home-upcoming-head{cursor:pointer}
     #page-home .home-upcoming-toggle{
-      color:#fff!important;border:1px solid #34764b!important;
-      background:#34764b!important;
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;
+      width:36px;height:36px;min-height:36px;padding:0!important;
+      color:#34764b!important;border:1px solid #d5e5d8!important;
+      border-radius:50%!important;background:#f3f8f4!important;
+      cursor:pointer;transition:background .18s,border-color .18s,transform .18s;
     }
-    #page-home .home-upcoming-toggle:hover{background:#28643e!important}
+    #page-home .home-upcoming-toggle:hover{background:#e8f3ea!important;border-color:#a9cbb1!important}
     #page-home .home-upcoming-toggle-icon{
       display:inline-flex;align-items:center;justify-content:center;
-      width:17px;height:17px;font-size:17px;line-height:1;
+      width:17px;height:17px;font-size:20px;line-height:1;
       transition:transform .22s ease;
     }
     #page-home .home-upcoming-toggle[aria-expanded="true"] .home-upcoming-toggle-icon{
       transform:rotate(180deg);
     }
+    #page-home .home-upcoming-panel:focus-within{border-color:#a9cbb1}
     #page-home .home-upcoming-actions button[data-page="calendar"]{
       color:#356747;border:1px solid #d5e5d8;background:#fff;
     }
@@ -4110,7 +4117,7 @@
           <div class="home-upcoming-head">
             <div><h3 id="homeUpcomingTitle">Запланированные мероприятия</h3><p class="panel-intro">Ближайшие записи из календаря, доступные вашей учётной записи.</p></div>
             <div class="home-upcoming-actions">
-              <button class="secondary-btn home-upcoming-toggle" type="button" id="homeUpcomingToggle" aria-expanded="false" aria-controls="homeUpcomingContent"><span class="home-upcoming-toggle-icon" aria-hidden="true">⌄</span><span>Показать</span></button>
+              <button class="home-upcoming-toggle" type="button" id="homeUpcomingToggle" aria-label="Раскрыть запланированные мероприятия" aria-expanded="false" aria-controls="homeUpcomingContent"><span class="home-upcoming-toggle-icon" aria-hidden="true">⌄</span></button>
               <button class="secondary-btn" type="button" data-page="calendar">Открыть календарь</button>
             </div>
           </div>
@@ -6334,8 +6341,30 @@
     }
   }
   function initHomeCalendarControls(){
+    const panel=document.querySelector("#page-home .home-upcoming-panel");
     const toggle=byId("homeUpcomingToggle"),content=byId("homeUpcomingContent");
-    if(toggle&&content&&!toggle.dataset.bound){toggle.dataset.bound="1";toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")==="true";toggle.setAttribute("aria-expanded",String(!expanded));content.hidden=expanded;const label=toggle.querySelector("span:last-child");if(label)label.textContent=expanded?"Показать":"Скрыть";});}
+    const setUpcomingExpanded=expanded=>{
+      if(!toggle||!content)return;
+      toggle.setAttribute("aria-expanded",String(expanded));
+      toggle.setAttribute("aria-label",expanded?"Свернуть запланированные мероприятия":"Раскрыть запланированные мероприятия");
+      content.hidden=!expanded;
+    };
+    if(panel&&toggle&&content&&!panel.dataset.bound){
+      panel.dataset.bound="1";
+      toggle.addEventListener("click",event=>{
+        event.stopPropagation();
+        setUpcomingExpanded(toggle.getAttribute("aria-expanded")!=="true");
+      });
+      panel.addEventListener("click",event=>{
+        if(event.target.closest("button,a,input,select,textarea,[role='button']"))return;
+        setUpcomingExpanded(toggle.getAttribute("aria-expanded")!=="true");
+      });
+      panel.addEventListener("keydown",event=>{
+        if(event.target!==panel||!(event.key==="Enter"||event.key===" "))return;
+        event.preventDefault();
+        setUpcomingExpanded(toggle.getAttribute("aria-expanded")!=="true");
+      });
+    }
     const bind=(id,fn)=>{const button=byId(id);if(button&&!button.dataset.bound){button.dataset.bound="1";button.addEventListener("click",fn);}};
     bind("homeMiniCalendarPrev",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()-1,1);loadHomeMiniCalendar();});
     bind("homeMiniCalendarNext",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,1);loadHomeMiniCalendar();});
