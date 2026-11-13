@@ -236,7 +236,6 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function applyData(data) {
     if (!data || !data.ok) throw new Error("invalid_notifications_response");
-    if (errorBox) errorBox.hidden = true;
     updateBadge(data.unread_count);
     render(Array.isArray(data.notifications) ? data.notifications : []);
   }
@@ -253,7 +252,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
   function markRead(id) {
     return request("POST", { action: "mark_read", id: Number(id) }).then(function (data) {
-      if (!data || !data.ok) throw new Error("mark_read_failed");
+      if (!data || !data.ok || data.notification_read !== true) {
+        throw new Error((data && data.error) || "notification_read_not_confirmed");
+      }
+      if (errorBox) errorBox.hidden = true;
       updateBadge(data.unread_count);
       return data;
     });
@@ -284,7 +286,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     var button = panel.querySelector(".ps-notice-read-all");
     if (button) button.disabled = true;
     request("POST", { action: "mark_all_read" }).then(function (data) {
-      if (!data || !data.ok) throw new Error("mark_all_read_failed");
+      if (!data || !data.ok) throw new Error((data && data.error) || "mark_all_read_failed");
+      if (errorBox) errorBox.hidden = true;
       updateBadge(data.unread_count);
       // Сразу убираем красные точки локально, затем подтверждаем состояние сервером.
       list.querySelectorAll(".ps-notice-item.is-unread").forEach(function (item) {
