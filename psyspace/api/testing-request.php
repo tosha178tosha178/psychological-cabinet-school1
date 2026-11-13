@@ -24,7 +24,9 @@ try {
     psyspace_require_permission($pdo, $user, 'diagnostics.view');
     if ($httpMethod === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-        $methods = [['key' => 'sociometry', 'title' => 'Социометрия']];
+        $methods = psyspace_method_catalog_is_visible($pdo, 'sociometry')
+            ? [['key' => 'sociometry', 'title' => 'Социометрия']]
+            : [];
         foreach (psyspace_method_definitions() as $key => $definition) {
             if (psyspace_method_catalog_is_visible($pdo, (string)$key)) {
                 $methods[] = ['key' => (string)$key, 'title' => (string)$definition['title']];
