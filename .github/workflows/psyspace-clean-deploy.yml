@@ -116,6 +116,26 @@ jobs:
           const appCodeStart = appScriptStart + '<script>'.length;
           const appScriptEnd = html.indexOf('</script>', appCodeStart);
           const appCode = html.slice(appCodeStart, appScriptEnd === -1 ? html.length : appScriptEnd).trim();
+          const resultsBackStart = appCode.indexOf('byId("backFromMethodTestResults").addEventListener("click",()=>{');
+          const resultsBackEnd = appCode.indexOf('byId("backFromMethodCategory").addEventListener', resultsBackStart);
+          if (resultsBackStart === -1 || resultsBackEnd === -1) {
+            throw new Error('Could not locate the method-results back navigation handler');
+          }
+          const resultsBackHandler = appCode.slice(resultsBackStart, resultsBackEnd);
+          if (/if\\s*\\(\\s*psyspaceFrontTestMethodReturnContext/.test(resultsBackHandler)) {
+            throw new Error('Method-results back navigation must not skip the method card');
+          }
+          const historyPop = resultsBackHandler.indexOf('psyspaceExtraMethodResultsHistory.pop()');
+          const methodCardReturn = resultsBackHandler.indexOf('const context=psyspaceExtraMethodResultContext');
+          if (historyPop === -1 || methodCardReturn === -1 || historyPop > methodCardReturn) {
+            throw new Error('Method-results navigation must return through nested folders before the method card');
+          }
+          const methodCardBackStart = appCode.indexOf('byId("backFromMethodTestFolder").addEventListener("click",async()=>{');
+          const methodCardBackEnd = appCode.indexOf('byId("backFromMethodCategory").addEventListener', methodCardBackStart);
+          const methodCardBackHandler = appCode.slice(methodCardBackStart, methodCardBackEnd);
+          if (!methodCardBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) {
+            throw new Error('The method card must retain its one-step return to the front-test card');
+          }
           if (!appCode) throw new Error('Main inline application script is empty');
           fs.writeFileSync('/tmp/psyspace-inline.js', appCode);
           const studentHtml = fs.readFileSync('psyspace/sociometry.html', 'utf8');
