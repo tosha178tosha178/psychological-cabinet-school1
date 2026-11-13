@@ -100,20 +100,15 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(payload);
     }
-    return fetch(API + (method === "GET" ? "?_=" + Date.now() : ""), options).then(function (response) {
-      return response.text().then(function (body) {
-        var data;
-        try {
-          data = JSON.parse(body);
-        } catch (error) {
-          throw new Error("notifications_invalid_json_http_" + response.status);
-        }
-        if (!response.ok || !data || data.ok !== true) {
-          throw new Error((data && data.error) || ("notifications_http_" + response.status));
-        }
-        return data;
-      });
-    });
+    if (app && typeof app.apiRequest === "function") {
+      // Основной API-клиент добавляет действующий CSRF-токен и единообразно
+      // обрабатывает ошибки авторизации/сессии.
+      return Promise.resolve(app.apiRequest(API + (method === "GET" ? "?_=" + Date.now() : ""), options))
+        .then(function (data) {
+          return data && data.data ? data.data : data;
+        });
+    }
+    return Promise.reject(new Error("notifications_api_client_unavailable"));
   }
 
   function escapeHtml(value) {
