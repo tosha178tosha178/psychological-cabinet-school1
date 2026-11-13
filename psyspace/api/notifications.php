@@ -8,7 +8,7 @@ if (!in_array($method, ['GET', 'POST'], true)) {
     header('Allow: GET, POST');
     psyspace_json(['ok' => false, 'error' => 'method_not_allowed'], 405);
 }
-if ($method === 'POST') psyspace_check_same_origin();
+// Изменяющие запросы защищены CSRF-токеном из основной сессии.
 
 try {
     $pdo = psyspace_db();
@@ -57,7 +57,7 @@ try {
         psyspace_json(['ok' => true, 'unread_count' => $unread, 'notifications' => $items]);
     }
 
-    // Изменение статуса защищено проверкой same-origin выше и SameSite=Strict session cookie.
+    psyspace_require_csrf_header();
     $input = json_decode((string)file_get_contents('php://input'), true);
     if (!is_array($input)) psyspace_json(['ok' => false, 'error' => 'invalid_json'], 400);
     $action = (string)($input['action'] ?? '');
