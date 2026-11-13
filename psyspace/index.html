@@ -4069,6 +4069,25 @@
       #page-home .home-upcoming-actions{justify-content:flex-end}
     }
 
+
+    /* Запрос на проведение психодиагностики */
+    .testing-request-panel{margin:18px 0 24px;padding:22px;border:1px solid #dcebe0;border-radius:19px;background:linear-gradient(135deg,#fff 0%,#f5fbf6 100%);box-shadow:0 12px 30px rgba(31,91,53,.07)}
+    .testing-request-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}
+    .testing-request-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#e6f5e9,#cfead6);font-size:23px;box-shadow:inset 0 0 0 1px #d1e7d6}
+    .testing-request-heading h3{margin:1px 0 5px;color:#234b35;font-size:17px;font-weight:800}
+    .testing-request-heading p{margin:0;color:#718078;font-size:12px;line-height:1.55;max-width:680px}
+    .testing-request-close{margin-left:auto;min-width:34px;padding:5px 10px;font-size:20px;line-height:1}
+    .testing-request-form{gap:14px}
+    .testing-request-form .form-field{min-width:0}
+    .testing-request-form .field{width:100%;min-height:43px;border:1px solid #dce7de;border-radius:11px;background:#fff;padding:10px 12px;color:#294536;font:inherit;font-size:13px}
+    .testing-request-submit{align-self:end}
+    .testing-request-submit .primary-btn{min-height:43px;width:100%;white-space:normal}
+    .testing-request-status{min-height:18px;margin:12px 0 0;color:#54735d;font-size:12px;line-height:1.5}
+    .testing-request-status.is-error{color:#a23e38}
+    .psy-calendar-item.is-testing-request{border-color:#c9e4d0;background:linear-gradient(110deg,#f5fbf6,#fff)}
+    .psy-calendar-item.is-testing-request>strong{color:#236443}
+    .psy-calendar-testing-mark{display:inline-grid;place-items:center;width:25px;height:25px;margin-right:7px;border-radius:8px;background:#e2f2e6;font-size:14px;vertical-align:middle}
+    @media(max-width:600px){.testing-request-panel{padding:16px}.testing-request-heading{gap:10px}.testing-request-icon{width:40px;height:40px;flex-basis:40px}.testing-request-submit{grid-column:1/-1}}
 </style>
 </head>
 <body class="auth-pending">
@@ -4350,8 +4369,24 @@
         <div class="classes-grid direction-entry-grid" id="diagnosticsLanding">
           <button class="class-card create-testing-card" id="openDiagnosticsCatalog" type="button"><span class="class-card-icon">＋</span><strong>Создать тестирование</strong><span>Выберите методику и перейдите к подготовке нового тестирования</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" id="openFrontTestCreate" type="button"><span class="class-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><strong>Провести фронтальное тестирование</strong><span>Объединить несколько методик в один запуск с единым PIN-кодом</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card testing-request-launch" id="openTestingRequest" type="button"><span class="class-card-icon" aria-hidden="true">🧠</span><strong>Запросить тестирование</strong><span>Предложить психологам провести выбранную методику для вашего класса в удобное время</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" id="openDiagnosticsClassCatalog" type="button"><span class="class-card-icon">📊</span><strong>Результаты тестирований</strong><span>Открыть результаты проведённых тестирований по классам</span><span class="class-card-arrow">↗</span></button>
         </div>
+        <section class="panel testing-request-panel" id="testingRequestPanel" hidden>
+          <div class="testing-request-heading">
+            <span class="testing-request-icon" aria-hidden="true">🧠</span>
+            <div><h3>Запросить тестирование</h3><p>Выберите класс, методику и удобные дату и время. Психологи получат уведомление и увидят запрос в календаре.</p></div>
+            <button class="secondary-btn testing-request-close" id="closeTestingRequest" type="button" aria-label="Закрыть форму">×</button>
+          </div>
+          <form id="testingRequestForm" class="form-grid testing-request-form">
+            <div class="form-field"><label for="testingRequestClass">Класс</label><select id="testingRequestClass" class="field" required><option value="">Загрузка классов…</option></select></div>
+            <div class="form-field"><label for="testingRequestMethod">Методика</label><select id="testingRequestMethod" class="field" required><option value="">Выберите методику</option></select></div>
+            <div class="form-field"><label for="testingRequestDate">Дата</label><input id="testingRequestDate" class="field" type="date" required></div>
+            <div class="form-field"><label for="testingRequestTime">Время</label><input id="testingRequestTime" class="field" type="time" required value="10:00"></div>
+            <div class="form-field testing-request-submit"><button class="primary-btn" id="submitTestingRequest" type="submit"><span aria-hidden="true">↗</span> Отправить запрос психологам</button></div>
+          </form>
+          <p class="testing-request-status" id="testingRequestStatus" aria-live="polite"></p>
+        </section>
         <section class="diagnostics-methods-page" id="diagnosticsMethodsDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromDiagnosticsCatalog" type="button">← Психодиагностика</button></div>
           <div class="page-intro">
@@ -5479,6 +5514,29 @@
   }
 
   byId("openDiagnosticsCatalog").addEventListener("click", openDiagnosticsCatalog);
+  byId("openTestingRequest").addEventListener("click",openTestingRequestPanel);
+  byId("closeTestingRequest").addEventListener("click",closeTestingRequestPanel);
+  byId("testingRequestForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const classId=Number(byId("testingRequestClass").value),methodKey=byId("testingRequestMethod").value;
+    const date=byId("testingRequestDate").value,time=byId("testingRequestTime").value;
+    const status=byId("testingRequestStatus"),button=byId("submitTestingRequest");
+    status.classList.remove("is-error");
+    if(!classId||!methodKey||!date||!time){status.textContent="Заполните класс, методику, дату и время.";status.classList.add("is-error");return;}
+    if(!psyspaceMethodIsVisible(methodKey)){status.textContent="Эта методика сейчас недоступна в каталоге.";status.classList.add("is-error");return;}
+    button.disabled=true;status.textContent="Отправляем запрос психологам…";
+    try{
+      const result=await apiRequest("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:methodKey,start_at:date+"T"+time})});
+      status.textContent="Запрос отправлен психологам. Событие «Тестирование · "+result.class_name+"» добавлено в их календарь на "+result.date_label+".";
+      byId("testingRequestForm").reset();
+      byId("testingRequestTime").value="10:00";
+      const d=new Date();d.setDate(d.getDate()+1);byId("testingRequestDate").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    }catch(error){
+      const messages={forbidden:"У вашей учётной записи нет доступа к выбранному классу.",method_unavailable:"Выбранная методика скрыта или недоступна.",invalid_datetime:"Проверьте дату и время.",datetime_in_past:"Нельзя запросить тестирование на прошедшее время.",invalid_class:"Выбранный класс недоступен."};
+      status.textContent=messages[error.message]||"Не удалось отправить запрос. Попробуйте ещё раз.";
+      status.classList.add("is-error");
+    }finally{button.disabled=false;}
+  });
   byId("backFromDiagnosticsCatalog").addEventListener("click", closeDiagnosticsCatalog);
   byId("openDiagnosticsClassCatalog").addEventListener("click", openDiagnosticsClassCatalog);
   byId("backFromDiagnosticsClasses").addEventListener("click", closeDiagnosticsCatalog);
@@ -5936,6 +5994,10 @@
     if (diagnosticsNav) diagnosticsNav.hidden = !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"));
     const isTeacher = isClassTeacher();
     const isAdmin = psyspaceCurrentUser?.role === "admin";
+    const testingRequestLaunch=byId("openTestingRequest");
+    if(testingRequestLaunch)testingRequestLaunch.hidden=!(isTeacher||isAdmin);
+    const testingRequestPanel=byId("testingRequestPanel");
+    if(testingRequestPanel&&!isTeacher&&!isAdmin)testingRequestPanel.hidden=true;
     const canManageSociometry = hasPermission("diagnostics.manage");
     const sociometryCreateForm = byId("sociometryCreateForm");
     const clearDiagnosticsWork = byId("clearDiagnosticsWork");
@@ -11118,6 +11180,40 @@ function renderMethodCatalogAdminTools(){
   });
  }
 }
+let psyspaceTestingRequestClasses=[];
+async function openTestingRequestPanel(){
+ const panel=byId("testingRequestPanel"),classSelect=byId("testingRequestClass"),methodSelect=byId("testingRequestMethod");
+ if(!panel||!classSelect||!methodSelect)return;
+ panel.hidden=false;
+ byId("testingRequestStatus").textContent="";
+ byId("testingRequestStatus").classList.remove("is-error");
+ const launch=byId("openTestingRequest");if(launch)launch.setAttribute("aria-expanded","true");
+ if(!psyspaceTestingRequestClasses.length){
+  classSelect.replaceChildren(new Option("Загружаем классы…",""));
+  try{
+   const data=await apiRequest("api/classes-list.php");
+   psyspaceTestingRequestClasses=Array.isArray(data.classes)?data.classes:[];
+   classSelect.replaceChildren(new Option("Выберите класс",""));
+   psyspaceTestingRequestClasses.forEach(item=>classSelect.append(new Option(item.name,String(item.id))));
+   if(!psyspaceTestingRequestClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
+  }catch(error){
+   classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
+   byId("testingRequestStatus").textContent="Не удалось загрузить список классов. Проверьте доступ к классам и повторите попытку.";
+   byId("testingRequestStatus").classList.add("is-error");
+  }
+ }
+ const options=[["sociometry","Социометрия"],...psyspaceExtraMethodGroups.flatMap(group=>group.items.map(item=>[String(item[0]),String(item[1])]))];
+ const seen=new Set();methodSelect.replaceChildren(new Option("Выберите методику",""));
+ options.forEach(([key,title])=>{if(seen.has(key)||!psyspaceMethodIsVisible(key))return;seen.add(key);methodSelect.append(new Option(title,key));});
+ const dateField=byId("testingRequestDate");
+ if(!dateField.value){const d=new Date();d.setDate(d.getDate()+1);dateField.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+ dateField.min=new Date().toISOString().slice(0,10);
+ panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function closeTestingRequestPanel(){
+ const panel=byId("testingRequestPanel");if(panel)panel.hidden=true;
+ const launch=byId("openTestingRequest");if(launch)launch.setAttribute("aria-expanded","false");
+}
 async function loadMethodCatalog(){
  try{
   const setupPanel=byId("frontMethodSetup");
@@ -12544,12 +12640,15 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
     events.forEach(event=>{
       const isCompleted=Number(event.is_completed)===1;
-      const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":""));
+      const isTestingRequest=String(event.title||"").startsWith("Тестирование ·");
+      const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":"")+(isTestingRequest?" is-testing-request":""));
       card.dataset.eventId=String(event.id);
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
       const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
       const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
-      card.append(consultationElement("strong","",event.title),consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
+      const titleNode=consultationElement("strong","",event.title);
+      if(isTestingRequest)titleNode.prepend(consultationElement("span","psy-calendar-testing-mark","🧠"));
+      card.append(titleNode,consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
       if(isCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Завершено"));
       if(event.details)card.append(consultationElement("p","",event.details));
       const canManageEvent=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
