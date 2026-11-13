@@ -831,3 +831,155 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   window.setTimeout(mount, 500);
   window.setTimeout(mount, 1800);
 });
+
+/* Временное подключение психолога из профиля классного руководителя. */
+window.PsySpaceExtensions.register("profile-access", function (app) {
+  "use strict";
+
+  var user = typeof app.getCurrentUser === "function" ? app.getCurrentUser() : null;
+  var dropdown = document.getElementById("profileDropdown");
+  var settingsButton = document.getElementById("profileSettingsAction");
+  var logoutButton = document.getElementById("logoutAction");
+  if (!user || !dropdown || !logoutButton) return;
+
+  var divider = dropdown.querySelector(".dropdown-divider");
+  if (!divider) return;
+
+  var isConnected = !!user.acting_as;
+  if (settingsButton) settingsButton.hidden = user.role !== "admin";
+  logoutButton.hidden = isConnected;
+
+  var connectButton = document.createElement("button");
+  connectButton.type = "button";
+  connectButton.className = "dropdown-item ps-profile-switch-action";
+  connectButton.innerHTML = '<span aria-hidden="true">⇄</span> Подключить психолога';
+  connectButton.hidden = user.role !== "class_teacher" || isConnected;
+
+  var disconnectButton = document.createElement("button");
+  disconnectButton.type = "button";
+  disconnectButton.className = "dropdown-item ps-profile-switch-action";
+  disconnectButton.innerHTML = '<span aria-hidden="true">↩</span> Отключить психолога';
+  disconnectButton.hidden = !isConnected;
+
+  dropdown.insertBefore(connectButton, divider);
+  dropdown.insertBefore(disconnectButton, divider);
+
+  var style = document.createElement("style");
+  style.id = "psyspaceProfileSwitchStyles";
+  style.textContent = [
+    ".dropdown-item[hidden]{display:none!important}",
+    ".ps-profile-switch-action{color:#236b48;font-weight:750}",
+    ".ps-profile-switch-action span{width:17px;text-align:center;color:#2c8a59}",
+    ".ps-profile-switch-overlay{position:fixed;inset:0;z-index:2200;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 18% 10%,rgba(90,164,116,.2),transparent 36%),rgba(11,31,22,.66);backdrop-filter:blur(7px);overflow:auto}",
+    ".ps-profile-switch-overlay[hidden]{display:none!important}",
+    ".ps-profile-switch-dialog{width:min(460px,100%);padding:25px;border:1px solid #dcebe0;border-radius:22px;background:linear-gradient(160deg,#fff 0%,#f5faf6 100%);box-shadow:0 28px 90px rgba(7,30,19,.34)}",
+    ".ps-profile-switch-mark{display:grid;place-items:center;width:48px;height:48px;margin-bottom:16px;border:1px solid #cce5d2;border-radius:15px;background:linear-gradient(145deg,#e7f6eb,#cfe9d6);color:#28764c;font-size:23px;box-shadow:0 6px 16px rgba(38,112,68,.12)}",
+    ".ps-profile-switch-dialog h2{margin:0;color:#1f4933;font-size:21px;letter-spacing:-.35px}",
+    ".ps-profile-switch-dialog>p{margin:7px 0 19px;color:#718078;font-size:12px;line-height:1.6}",
+    ".ps-profile-switch-field{display:grid;gap:7px;margin:13px 0}",
+    ".ps-profile-switch-field label{color:#3d5948;font-size:11px;font-weight:800}",
+    ".ps-profile-switch-field input{width:100%;min-height:45px;padding:11px 13px;border:1px solid #d7e5da;border-radius:11px;background:#fff;color:#243a2d;font:inherit;font-size:13px;outline:none;transition:border-color .18s,box-shadow .18s}",
+    ".ps-profile-switch-field input:focus{border-color:#65a77a;box-shadow:0 0 0 3px rgba(72,151,94,.13)}",
+    ".ps-profile-switch-status{min-height:20px;margin:8px 0;color:#a34a40;font-size:11px;line-height:1.45}",
+    ".ps-profile-switch-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}",
+    ".ps-profile-switch-footer button{min-height:42px;padding:10px 15px;border-radius:10px;font-size:12px;font-weight:750}",
+    ".ps-profile-switch-cancel{border:1px solid #dce7de;background:#fff;color:#53675a}",
+    ".ps-profile-switch-submit{border:1px solid #236d48;background:linear-gradient(135deg,#2e8959,#1d6544);color:#fff;box-shadow:0 5px 14px rgba(35,112,69,.2)}",
+    ".ps-profile-switch-submit:disabled{opacity:.6;cursor:wait}"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  var overlay = document.createElement("div");
+  overlay.className = "ps-profile-switch-overlay";
+  overlay.hidden = true;
+  overlay.innerHTML = '<section class="ps-profile-switch-dialog" role="dialog" aria-modal="true" aria-labelledby="psProfileSwitchTitle">' +
+    '<div class="ps-profile-switch-mark" aria-hidden="true">⇄</div>' +
+    '<h2 id="psProfileSwitchTitle">Подключить психолога</h2>' +
+    '<p>Введите данные учётной записи психолога. После подключения вы временно перейдёте в его рабочее пространство. Исходная сессия классного руководителя сохранится.</p>' +
+    '<form class="ps-profile-switch-form">' +
+    '<div class="ps-profile-switch-field"><label for="psProfileSwitchLogin">Логин психолога</label><input id="psProfileSwitchLogin" name="login" type="text" autocomplete="username" maxlength="190" required></div>' +
+    '<div class="ps-profile-switch-field"><label for="psProfileSwitchPassword">Пароль психолога</label><input id="psProfileSwitchPassword" name="password" type="password" autocomplete="current-password" maxlength="4096" required></div>' +
+    '<div class="ps-profile-switch-status" role="status" aria-live="polite"></div>' +
+    '<div class="ps-profile-switch-footer"><button class="ps-profile-switch-cancel" type="button">Отмена</button><button class="ps-profile-switch-submit" type="submit">Подключиться</button></div>' +
+    '</form></section>';
+  document.body.appendChild(overlay);
+
+  var form = overlay.querySelector("form");
+  var status = overlay.querySelector(".ps-profile-switch-status");
+  var submit = overlay.querySelector(".ps-profile-switch-submit");
+  var loginInput = overlay.querySelector('[name="login"]');
+  var passwordInput = overlay.querySelector('[name="password"]');
+
+  function closeDialog() {
+    overlay.hidden = true;
+    form.reset();
+    status.textContent = "";
+  }
+  function openDialog() {
+    var menu = document.getElementById("profileDropdown");
+    var trigger = document.getElementById("profileAction");
+    if (menu) menu.hidden = true;
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    overlay.hidden = false;
+    window.setTimeout(function () { loginInput.focus(); }, 30);
+  }
+
+  connectButton.addEventListener("click", openDialog);
+  overlay.querySelector(".ps-profile-switch-cancel").addEventListener("click", closeDialog);
+  overlay.addEventListener("click", function (event) {
+    if (event.target === overlay) closeDialog();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !overlay.hidden) closeDialog();
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var login = loginInput.value.trim();
+    var password = passwordInput.value;
+    if (!login || !password) return;
+    submit.disabled = true;
+    status.style.color = "#718078";
+    status.textContent = "Проверяем учётную запись психолога…";
+    try {
+      await app.apiRequest("api/auth/switch-psychologist.php", {
+        method: "POST",
+        body: JSON.stringify({ action: "connect", login: login, password: password })
+      });
+      passwordInput.value = "";
+      status.textContent = "Подключение выполнено. Открываем рабочее пространство…";
+      window.location.reload();
+    } catch (error) {
+      status.style.color = "#a34a40";
+      status.textContent = error && error.message === "invalid_credentials"
+        ? "Не удалось подключиться. Проверьте логин и пароль активной учётной записи психолога."
+        : error && error.message === "forbidden"
+          ? "Подключение доступно только из аккаунта классного руководителя."
+          : "Не удалось подключить психолога. Проверьте соединение и повторите попытку.";
+      submit.disabled = false;
+    }
+  });
+
+  disconnectButton.addEventListener("click", async function () {
+    var menu = document.getElementById("profileDropdown");
+    var trigger = document.getElementById("profileAction");
+    if (menu) menu.hidden = true;
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    disconnectButton.disabled = true;
+    try {
+      await app.apiRequest("api/auth/switch-psychologist.php", {
+        method: "POST",
+        body: JSON.stringify({ action: "disconnect" })
+      });
+      window.location.reload();
+    } catch (error) {
+      disconnectButton.disabled = false;
+      if (error && error.message === "teacher_account_unavailable") {
+        window.location.replace("login.html?reason=session");
+        return;
+      }
+      window.alert("Не удалось отключить психолога и вернуться в аккаунт классного руководителя. Повторите попытку.");
+    }
+  });
+});
+
