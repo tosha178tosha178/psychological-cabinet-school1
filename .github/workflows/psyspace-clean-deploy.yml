@@ -130,6 +130,11 @@ jobs:
           node --check /tmp/psyspace-inline.js
           node --check /tmp/psyspace-sociometry.js
           node --check /tmp/psyspace-method-test.js
+          test -f psyspace/psyspace-extensions.js
+          grep -Fq 'psyspace-extensions.js?v=20261113-1' psyspace/index.html
+          grep -Fq 'csrf_token' psyspace/psyspace-extensions.js
+          grep -Fq '/psyspace/api/auth/me.php' psyspace/psyspace-extensions.js
+          node --check psyspace/psyspace-extensions.js
 
   deploy:
     name: Upload PsySpace to the website subfolder
