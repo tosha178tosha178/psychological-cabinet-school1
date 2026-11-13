@@ -90,19 +90,12 @@ window.PsySpaceExtensions.register("notifications", function (app) {
   var searchToggle = null;
 
   function request(method, payload) {
-    var options = {
-      method: method,
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" }
-    };
-    if (payload) {
-      options.headers["Content-Type"] = "application/json";
-      options.body = JSON.stringify(payload);
-    }
+    // Не передаём собственный headers: apiRequest сам собирает заголовки
+    // и добавляет X-CSRF-TOKEN. Передача headers извне перекрывала токен.
+    var options = { method: method };
+    if (payload) options.body = JSON.stringify(payload);
+
     if (app && typeof app.apiRequest === "function") {
-      // Основной API-клиент добавляет действующий CSRF-токен и единообразно
-      // обрабатывает ошибки авторизации/сессии.
       return Promise.resolve(app.apiRequest(API + (method === "GET" ? "?_=" + Date.now() : ""), options))
         .then(function (data) {
           return data && data.data ? data.data : data;
