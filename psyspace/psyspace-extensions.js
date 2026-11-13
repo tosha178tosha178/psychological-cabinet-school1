@@ -676,6 +676,22 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     return null;
   }
 
+  function ensureAllNotificationsPanel() {
+    if (allPanel && allPanel.isConnected) return;
+    allPanel = document.createElement("div");
+    allPanel.className = "ps-notice-all-view";
+    allPanel.hidden = true;
+    allPanel.innerHTML = '<section class="ps-notice-all-card" role="dialog" aria-modal="true" aria-label="Все уведомления"><div class="ps-notice-all-head"><strong>Все уведомления</strong><button type="button" class="ps-notice-all-close">Закрыть</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list ps-notice-all-list"></div></section>';
+    allList = allPanel.querySelector(".ps-notice-all-list");
+    allErrorBox = allPanel.querySelector(".ps-notice-error");
+    allPanel.querySelector(".ps-notice-all-close").addEventListener("click", closeAllNotifications);
+    allPanel.addEventListener("click", function (event) {
+      if (event.target === allPanel) closeAllNotifications();
+      else handleNotificationClick(event);
+    });
+    document.body.appendChild(allPanel);
+  }
+
   function mount() {
     if (!document.body) return false;
 
@@ -716,18 +732,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
         document.body.appendChild(root);
         document.body.appendChild(panel);
-        allPanel = document.createElement("div");
-        allPanel.className = "ps-notice-all-view";
-        allPanel.hidden = true;
-        allPanel.innerHTML = '<section class="ps-notice-all-card" role="dialog" aria-modal="true" aria-label="Все уведомления"><div class="ps-notice-all-head"><strong>Все уведомления</strong><button type="button" class="ps-notice-all-close">Закрыть</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list ps-notice-all-list"></div></section>';
-        allList = allPanel.querySelector(".ps-notice-all-list");
-        allErrorBox = allPanel.querySelector(".ps-notice-error");
-        allPanel.querySelector(".ps-notice-all-close").addEventListener("click", closeAllNotifications);
-        allPanel.addEventListener("click", function (event) {
-          if (event.target === allPanel) closeAllNotifications();
-          else handleNotificationClick(event);
-        });
-        document.body.appendChild(allPanel);
+        ensureAllNotificationsPanel();
 
         document.addEventListener("click", function (event) {
           if (opened && !panel.contains(event.target) && !root.contains(event.target)) closePanel();
@@ -748,18 +753,7 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       root.style.visibility = "visible";
       if (root.parentElement !== document.body) document.body.appendChild(root);
       if (panel && panel.parentElement !== document.body) document.body.appendChild(panel);
-        allPanel = document.createElement("div");
-        allPanel.className = "ps-notice-all-view";
-        allPanel.hidden = true;
-        allPanel.innerHTML = '<section class="ps-notice-all-card" role="dialog" aria-modal="true" aria-label="Все уведомления"><div class="ps-notice-all-head"><strong>Все уведомления</strong><button type="button" class="ps-notice-all-close">Закрыть</button></div><div class="ps-notice-error" role="alert" hidden></div><div class="ps-notice-list ps-notice-all-list"></div></section>';
-        allList = allPanel.querySelector(".ps-notice-all-list");
-        allErrorBox = allPanel.querySelector(".ps-notice-error");
-        allPanel.querySelector(".ps-notice-all-close").addEventListener("click", closeAllNotifications);
-        allPanel.addEventListener("click", function (event) {
-          if (event.target === allPanel) closeAllNotifications();
-          else handleNotificationClick(event);
-        });
-        document.body.appendChild(allPanel);
+      ensureAllNotificationsPanel();
       return true;
     }
 
@@ -817,6 +811,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     }
 
     if (panel.parentElement !== document.body) document.body.appendChild(panel);
+    // Окно полного списка создаётся для любого типа шапки и любой роли.
+    ensureAllNotificationsPanel();
     return true;
   }
 
