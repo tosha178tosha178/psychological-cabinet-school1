@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../_init.php';
+require_once __DIR__ . '/../permissions.php';
+
+psyspace_require_method('POST');
+psyspace_check_same_origin();
+
+try {
+    $pdo = psyspace_db();
+    $currentUser = psyspace_require_auth($pdo);
+    psyspace_require_csrf_header();
+    $input = psyspace_read_json();
+    $action = (string)($input['action'] ?? '');
+
+    if ($action === 'connect') {
+        // Подключение разрешено только из собственной активной сессии классного руководителя.
+        if (($currentUser['role'] ?? '') !== 'class_teacher'
+            || !empty($_SESSION['psyspace_original_user_id'])
+            || !empty($_SESSION['psyspace_acting_as_user_id'])
+        ) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+
+        $login = trim((string)($input['login'] ?? ''));
+        $password = (string)($input['password'] ?? '');
+        if ($login === '' || $password === '' || strlen($login) > 190 || strlen($password) > 4096) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_credentials'], 400);
+        }
+
+        $stmt = $pdo->prepare(
+            'SELECT id, login, password_hash, full_name, role, is_active
+             FROM users
+             WHERE login = :login
+             LIMIT 1'
+        );
+        $stmt->execute(['login' => $login]);
+        $psychologist = $stmt->fetch();
+
+        // Не раскрываем, существует ли логин: неверные данные и неподходящая роль
+        // возвращают один и тот же ответ.
+        if (!$psychologist
+            || (int)$psychologist['is_active'] !== 1
+            || ($psychologist['role'] ?? '') !== 'psychologist'
+            || !password_verify($password, (string)$psychologist['password_hash'])
+        ) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_credentials'], 401);
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['psyspace_original_user_id'] = (int)$currentUser['id'];
+        $_SESSION['psyspace_acting_as_user_id'] = (int)$psychologist['id'];
+        $_SESSION['psyspace_user_id'] = (int)$psychologist['id'];
+        $_SESSION['psyspace_last_activity'] = time();
+        $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
+
+        psyspace_json([
+            'ok' => true,
+            'mode' => 'psychologist',
+            'user' => [
+                'id' => (int)$psychologist['id'],
+                'login' => (string)$psychologist['login'],
+                'full_name' => (string)$psychologist['full_name'],
+                'role' => (string)$psychologist['role'],
+            ],
+            'csrf_token' => $_SESSION['psyspace_csrf'],
+        ]);
+    }
+
+    if ($action === 'disconnect') {
+        $originalTeacherId = (int)($_SESSION['psyspace_original_user_id'] ?? 0);
+        $actingPsychologistId = (int)($_SESSION['psyspace_acting_as_user_id'] ?? 0);
+        if ($originalTeacherId < 1 || $actingPsychologistId !== (int)$currentUser['id']) {
+            psyspace_json(['ok' => false, 'error' => 'no_active_psychologist'], 409);
+        }
+
+        $teacherStmt = $pdo->prepare(
+            "SELECT id, login, full_name, role
+             FROM users
+             WHERE id = :id AND role = 'class_teacher' AND is_active = 1
+             LIMIT 1"
+        );
+        $teacherStmt->execute(['id' => $originalTeacherId]);
+        $teacher = $teacherStmt->fetch();
+        if (!$teacher) {
+            $_SESSION = [];
+            session_destroy();
+            psyspace_json(['ok' => false, 'error' => 'teacher_account_unavailable'], 401);
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['psyspace_user_id'] = (int)$teacher['id'];
+        $_SESSION['psyspace_last_activity'] = time();
+        $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
+        unset($_SESSION['psyspace_original_user_id'], $_SESSION['psyspace_acting_as_user_id']);
+
+        psyspace_json([
+            'ok' => true,
+            'mode' => 'class_teacher',
+            'user' => [
+                'id' => (int)$teacher['id'],
+                'login' => (string)$teacher['login'],
+                'full_name' => (string)$teacher['full_name'],
+                'role' => (string)$teacher['role'],
+            ],
+            'csrf_token' => $_SESSION['psyspace_csrf'],
+        ]);
+    }
+
+    psyspace_json(['ok' => false, 'error' => 'invalid_action'], 400);
+} catch (Throwable $e) {
+    error_log('[PsySpace] Temporary psychologist connection failed: ' . $e->getMessage());
+    psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
+}
