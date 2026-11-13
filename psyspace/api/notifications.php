@@ -28,7 +28,7 @@ try {
         $unread = (int)$countStmt->fetchColumn();
 
         $listStmt = $pdo->prepare(
-            'SELECT n.id, n.event_type, n.title, n.message, n.target_page,
+            "SELECT n.id, n.event_type, n.title, n.message, n.target_page,
                     n.related_id, n.created_at, nr.read_at,
                     DATE_FORMAT(ce.start_at, '%Y-%m-%d') AS target_date
              FROM psyspace_notification_recipients nr
@@ -39,7 +39,7 @@ try {
               AND ce.id = n.related_id
              WHERE nr.user_id = :user_id
              ORDER BY n.created_at DESC, n.id DESC
-             LIMIT 100'
+             LIMIT 100"
         );
         $listStmt->execute(['user_id' => $userId]);
         $items = $listStmt->fetchAll();
