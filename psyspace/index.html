@@ -5527,7 +5527,7 @@
     button.disabled=true;status.textContent="Отправляем запрос психологам…";
     try{
       const result=await apiRequest("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:methodKey,start_at:date+"T"+time})});
-      status.textContent="Запрос отправлен психологам. Событие «Тестирование · "+result.class_name+"» добавлено в их календарь на "+result.date_label+".";
+      status.textContent="Запрос отправлен психологам. Событие «Тестирование для "+result.class_name+"» добавлено в их календарь на "+result.date_label+".";
       byId("testingRequestForm").reset();
       byId("testingRequestTime").value="10:00";
       const d=new Date();d.setDate(d.getDate()+1);byId("testingRequestDate").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -12649,7 +12649,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
     events.forEach(event=>{
       const isCompleted=Number(event.is_completed)===1;
-      const isTestingRequest=String(event.title||"").startsWith("Тестирование ·");
+      const isTestingRequest=String(event.title||"").startsWith("Тестирование для");
       const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":"")+(isTestingRequest?" is-testing-request":""));
       card.dataset.eventId=String(event.id);
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
