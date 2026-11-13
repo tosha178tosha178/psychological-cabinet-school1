@@ -10098,19 +10098,31 @@ function setDiagnosticsMethodFolderView(opened) {
           lastTouchX=touch.clientX;lastTouchY=touch.clientY;
         }
       },{passive:false});
-      let mousePanning=false,mouseX=0,mouseY=0;
+      let mousePanning=false,mousePanMoved=false,mousePointerId=null,mouseStartX=0,mouseStartY=0,mouseX=0,mouseY=0;
       sociogramScroll.addEventListener("pointerdown",event=>{
         if(event.pointerType!=="mouse"||event.button!==0)return;
-        mousePanning=true;mouseX=event.clientX;mouseY=event.clientY;
-        sociogramScroll.setPointerCapture(event.pointerId);
+        // Не захватываем указатель при обычном клике по SVG-ореолу:
+        // захват до начала перетаскивания перехватывает click и не даёт
+        // обработчику микрогруппы открыть окно описания на компьютере.
+        mousePanning=true;mousePanMoved=false;mousePointerId=event.pointerId;
+        mouseStartX=mouseX=event.clientX;mouseStartY=mouseY=event.clientY;
       });
       sociogramScroll.addEventListener("pointermove",event=>{
-        if(!mousePanning)return;
+        if(!mousePanning||event.pointerId!==mousePointerId)return;
+        if(!mousePanMoved){
+          if(Math.hypot(event.clientX-mouseStartX,event.clientY-mouseStartY)<5)return;
+          mousePanMoved=true;
+          sociogramScroll.setPointerCapture(event.pointerId);
+        }
+        event.preventDefault();
         sociogramScroll.scrollLeft-=event.clientX-mouseX;
         sociogramScroll.scrollTop-=event.clientY-mouseY;
         mouseX=event.clientX;mouseY=event.clientY;
       });
-      const stopMousePan=()=>{mousePanning=false;};
+      const stopMousePan=event=>{
+        if(event&&mousePointerId!==null&&event.pointerId!==mousePointerId)return;
+        mousePanning=false;mousePanMoved=false;mousePointerId=null;
+      };
       sociogramScroll.addEventListener("pointerup",stopMousePan);
       sociogramScroll.addEventListener("pointercancel",stopMousePan);
       sociogramDialog.append(sociogramModalContent);
