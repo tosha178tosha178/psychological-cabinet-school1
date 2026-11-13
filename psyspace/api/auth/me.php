@@ -17,7 +17,7 @@ try {
     $csrfToken = (string)$_SESSION['psyspace_csrf'];
     $actingAsOriginalUserId = (int)($_SESSION['psyspace_original_user_id'] ?? 0);
     $actingAsPsychologistId = (int)($_SESSION['psyspace_acting_as_user_id'] ?? 0);
-    if ($actingAsPsychologistId !== (int)$user['id']) $actingAsTeacherId = 0;
+    if ($actingAsPsychologistId !== (int)$user['id']) $actingAsOriginalUserId = 0;
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_write_close();
     }
@@ -34,9 +34,9 @@ try {
         error_log('[PsySpace] Sidebar menu is not available yet: ' . $menuError->getMessage());
     }
     $actingAs = null;
-    if ($actingAsTeacherId > 0) {
+    if ($actingAsOriginalUserId > 0) {
         $originalUserStmt = $pdo->prepare("SELECT id, login, full_name, role FROM users WHERE id = :id AND role IN ('admin', 'class_teacher') AND is_active = 1 LIMIT 1");
-        $originalUserStmt->execute(['id' => $actingAsTeacherId]);
+        $originalUserStmt->execute(['id' => $actingAsOriginalUserId]);
         $originalUser = $originalUserStmt->fetch();
         if ($originalUser) {
             $actingAs = [
