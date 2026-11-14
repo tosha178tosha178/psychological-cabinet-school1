@@ -4257,7 +4257,6 @@
       </section>
       <section class="page-view" id="page-class-list">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
-        <div class="page-intro"><h2>Списки учеников</h2><p>Выберите класс, чтобы открыть его списки учеников и доступные разделы.</p></div>
         <div class="notice" id="classAccessNotice">Загружаем назначенные классы…</div>
         <div class="classes-grid" id="classLevelFolders">
           <button class="class-card" type="button" data-class-level="primary"><span class="class-card-icon">🌱</span><strong>Начальная школа</strong><span id="primaryClassCount">1–4 классы</span><span class="class-card-arrow">↗</span></button>
@@ -4266,7 +4265,7 @@
         </div>
         <div id="classLevelContents" hidden>
           <div class="folder-backbar"><button class="secondary-btn" type="button" id="classLevelBack">← Все уровни обучения</button></div>
-          <div class="page-intro"><h2 id="classLevelTitle">Классы</h2><p id="classLevelDescription">Выберите класс.</p></div>
+          <div class="page-intro"><h2 id="classLevelTitle">Классы</h2></div>
           <div class="classes-grid" id="classesGrid"></div>
         </div>
       </section>
@@ -6375,7 +6374,6 @@
     byId("classLevelFolders").hidden=true;
     byId("classLevelContents").hidden=false;
     byId("classLevelTitle").textContent=definition.title;
-    byId("classLevelDescription").textContent=definition.description+" · выберите класс, чтобы открыть его рабочее пространство.";
     scrollToPageTop();
     const grid=byId("classesGrid");
     grid.replaceChildren();
@@ -6395,7 +6393,7 @@
       button.addEventListener("click",()=>openClassWorkspace(item));
       grid.append(button);
     });
-    setStatus("classAccessNotice","Показаны классы выбранной ступени обучения.");
+    setStatus("classAccessNotice","");
   }
 
   function showClassLevels(){
@@ -6403,7 +6401,7 @@
     byId("classLevelContents").hidden=true;
     byId("classLevelFolders").hidden=false;
     scrollToPageTop();
-    setStatus("classAccessNotice","Выберите ступень обучения.");
+    setStatus("classAccessNotice","");
   }
 
   document.querySelectorAll("[data-class-level]").forEach(button=>{
@@ -6429,7 +6427,7 @@
         setStatus("teacherClassAccessNotice","Администратор ещё не назначил вашей учётной записи доступ к классам.");
         return;
       }
-      setStatus("classAccessNotice","Выберите ступень обучения.");
+      setStatus("classAccessNotice","");
       setStatus("teacherClassAccessNotice","Выберите один из назначенных вам классов.");
       Object.entries(classLevelDefinitions).forEach(([level,definition])=>{
         const count=psyspaceClasses.filter(item=>getClassLevel(item)===level).length;
