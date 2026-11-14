@@ -569,47 +569,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       actions.insertBefore(searchToggle, box);
     }
 
-    // Обработчик один на документ, но каждый раз проверяет актуальные DOM-узлы.
-    // Нажатия внутри формы поиска (включая input) никогда не закрывают окно.
-    if (!document.documentElement.dataset.psSearchOutsideBound) {
-      document.documentElement.dataset.psSearchOutsideBound = "1";
-      document.addEventListener("click", function (event) {
-        var currentBox = document.getElementById("globalSearchBox");
-        var currentToggle = document.querySelector(".ps-search-toggle");
-        var currentTopbar = currentBox && currentBox.closest(".topbar");
-        if (!currentTopbar || !currentTopbar.classList.contains("ps-search-open")) return;
-        var path = typeof event.composedPath === "function" ? event.composedPath() : [];
-        var target = event.target;
-        var clickedInsideSearch = !!(target && (
-          (currentBox && (currentBox.contains(target) || path.indexOf(currentBox) !== -1)) ||
-          (target.closest && target.closest("#globalSearchBox")) ||
-          (currentToggle && (currentToggle.contains(target) || path.indexOf(currentToggle) !== -1))
-        ));
-        if (clickedInsideSearch) return;
-
-        currentTopbar.classList.remove("ps-search-open");
-        currentBox.style.setProperty("display", "none", "important");
-        ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
-          currentBox.style.removeProperty(name);
-        });
-        if (currentToggle) {
-          currentToggle.setAttribute("aria-expanded", "false");
-          currentToggle.setAttribute("aria-label", "Открыть поиск");
-        }
-      });
-      document.addEventListener("keydown", function (event) {
-        if (event.key !== "Escape") return;
-        var currentBox = document.getElementById("globalSearchBox");
-        var currentTopbar = currentBox && currentBox.closest(".topbar");
-        if (!currentTopbar || !currentTopbar.classList.contains("ps-search-open")) return;
-        currentTopbar.classList.remove("ps-search-open");
-        currentBox.style.setProperty("display", "none", "important");
-        ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
-          currentBox.style.removeProperty(name);
-        });
-        var currentToggle = document.querySelector(".ps-search-toggle");
-        if (currentToggle) currentToggle.setAttribute("aria-expanded", "false");
-      });
+    // Поиск не закрывается от нажатий вне поля и от клавиши Escape.
+    // Закрытие выполняется повторным нажатием на кнопку поиска.
       window.addEventListener("resize", function () {
         var currentBox = document.getElementById("globalSearchBox");
         var currentTopbar = currentBox && currentBox.closest(".topbar");
