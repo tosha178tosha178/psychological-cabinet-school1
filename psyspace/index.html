@@ -13174,27 +13174,29 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     document.body.style.overflow=overlay._previousOverflow||"";
     overlay.remove();
   }
-  function openPsyspaceCalendarEventCard(event){
+  function openPsyspaceCalendarEventCard(event, options={}){
     closePsyspaceCalendarEventCard();
-    const isCompleted=Number(event.is_completed)===1;
-    const canManage=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
-    const canComplete=Number(event.can_complete)===1&&!isCompleted;
+    const isConsultation=options.type==="consultation";
+    const isCompleted=isConsultation?event.status==="completed":Number(event.is_completed)===1;
+    const canManage=!isConsultation&&(Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private"));
+    const canComplete=!isConsultation&&Number(event.can_complete)===1&&!isCompleted;
     const visibilityLabels={private:"Личная запись",shared:"Для всех пользователей",psychologists:"Только для психологов",classes:"Для психологов и выбранных классов"};
     const overlay=document.createElement("div");
     overlay.className="psy-calendar-event-overlay";
-    overlay.innerHTML='<section class="psy-calendar-event-dialog" role="dialog" aria-modal="true" aria-labelledby="psyCalendarEventTitle"><div class="psy-calendar-event-top"><span class="psy-calendar-event-kicker">СОБЫТИЕ · КАЛЕНДАРЬ</span><button type="button" class="psy-calendar-event-close" aria-label="Закрыть окно">×</button></div><div class="psy-calendar-event-mark" aria-hidden="true">▦</div><h2 id="psyCalendarEventTitle"></h2><div class="psy-calendar-event-date"></div><div class="psy-calendar-event-badges"></div><div class="psy-calendar-event-details"></div><div class="psy-calendar-event-message" role="status" aria-live="polite"></div><div class="psy-calendar-event-actions"></div></section>';
+    overlay.innerHTML='<section class="psy-calendar-event-dialog" role="dialog" aria-modal="true" aria-labelledby="psyCalendarEventTitle"><div class="psy-calendar-event-top"><span class="psy-calendar-event-kicker">'+(isConsultation?'КОНСУЛЬТАЦИЯ · КАЛЕНДАРЬ':'СОБЫТИЕ · КАЛЕНДАРЬ')+'</span><button type="button" class="psy-calendar-event-close" aria-label="Закрыть окно">×</button></div><div class="psy-calendar-event-mark" aria-hidden="true">▦</div><h2 id="psyCalendarEventTitle"></h2><div class="psy-calendar-event-date"></div><div class="psy-calendar-event-badges"></div><div class="psy-calendar-event-details"></div><div class="psy-calendar-event-message" role="status" aria-live="polite"></div><div class="psy-calendar-event-actions"></div></section>';
     const dialog=overlay.querySelector(".psy-calendar-event-dialog");
     const title=overlay.querySelector("h2");
     title.textContent=event.title||"Мероприятие";
     const date=overlay.querySelector(".psy-calendar-event-date");
-    const dateKey=calendarDateKey(event.start_at);
-    const startTime=Number(event.all_day)===1?"Весь день":calendarDateTimeLabel(event.start_at);
-    const endTime=event.end_at?calendarDateTimeLabel(event.end_at):"";
-    date.textContent=calendarFullDateLabel(dateKey)+(Number(event.all_day)===1?" · Весь день":" · "+startTime+(endTime?" — "+endTime:""));
+    const dateValue=isConsultation?(event.consultation_date||event.desired_datetime):event.start_at;
+    const dateKey=calendarDateKey(dateValue);
+    const startTime=isConsultation?calendarDateTimeLabel(dateValue):(Number(event.all_day)===1?"Весь день":calendarDateTimeLabel(event.start_at));
+    const endTime=!isConsultation&&event.end_at?calendarDateTimeLabel(event.end_at):"";
+    date.textContent=calendarFullDateLabel(dateKey)+(isConsultation?" · "+startTime:(Number(event.all_day)===1?" · Весь день":" · "+startTime+(endTime?" — "+endTime:"")));
     const badges=overlay.querySelector(".psy-calendar-event-badges");
     const visibility=document.createElement("span");
     visibility.className="psy-calendar-event-badge";
-    visibility.textContent=visibilityLabels[event.visibility]||"Запись календаря";
+    visibility.textContent=isConsultation?"Индивидуальная консультация":(visibilityLabels[event.visibility]||"Запись календаря");
     badges.append(visibility);
     if(isCompleted){
       const completed=document.createElement("span");
@@ -13204,7 +13206,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     }else{
       const planned=document.createElement("span");
       planned.className="psy-calendar-event-badge is-planned";
-      planned.textContent="Запланировано";
+      planned.textContent=isConsultation?(event.status==="pending"?"Ожидает подтверждения":event.status==="scheduled"?"Назначена":event.status==="cancelled"?"Отменена":"Консультация"):"Запланировано";
       badges.append(planned);
     }
     const details=overlay.querySelector(".psy-calendar-event-details");
@@ -13219,7 +13221,11 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       row.append(caption,valueNode);
       details.append(row);
     };
-    addDetail("Организатор",event.owner_name||"Не указан");
+    if(isConsultation){
+      addDetail("Участник",event.participant_label||"Не указан");
+      addDetail("Психолог",event.provider_name||"Не назначен");
+      addDetail("Класс",event.class_name||"");
+    }else addDetail("Организатор",event.owner_name||"Не указан");
     const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
     if(event.visibility==="classes")addDetail("Классы",classNames.join(", ")||"Не указаны");
     if(event.details){
@@ -13377,7 +13383,6 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       card.setAttribute("role","button");
       card.setAttribute("aria-label","Открыть карточку мероприятия: "+String(event.title||"Запись календаря"));
       card.classList.add("is-clickable");
-      card.addEventListener("click",()=>openPsyspaceCalendarEventCard(event));
       card.addEventListener("keydown",e=>{
         if(e.target!==card)return;
         if(e.key==="Enter"||e.key===" "){e.preventDefault();openPsyspaceCalendarEventCard(event);}
@@ -13391,6 +13396,11 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       card.dataset.consultationId=String(item.id);
       card.append(consultationElement("strong","",item.participant_label||"Консультация"),consultationElement("small","",calendarDateTimeLabel(dateValue)+" · "+status+" · "+(item.provider_name||"Психолог не назначен")+(item.class_name?" · "+item.class_name:"")));
       if(isConsultationCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Консультация проведена"));
+      card.tabIndex=0;
+      card.setAttribute("role","button");
+      card.setAttribute("aria-label","Открыть карточку консультации: "+String(item.participant_label||"Консультация"));
+      card.classList.add("is-clickable");
+      card.addEventListener("keydown",e=>{if(e.target===card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPsyspaceCalendarEventCard(item,{type:"consultation"});}});
       if(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&["pending","scheduled"].includes(item.status)){
         const actions=consultationElement("div","psy-calendar-item-actions");
         actions.append(consultationButton("Оформить проведённой",async()=>{
@@ -13405,8 +13415,24 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
           const fd=new FormData();fd.append("action","move");fd.append("id",String(item.id));fd.append("desired_datetime",next.replace(" ","T"));
           try{await consultationPost(fd);await loadPsyspaceCalendar();}catch(error){alert(error.message==="day_full"?"На выбранный день уже записаны два человека. Выберите другую дату.":"Не удалось перенести консультацию: "+error.message);}
         },true));card.append(actions);
-      }target.append(card);
+      }
+      target.append(card);
     });
+    if(!target._psyCalendarCardClickBound){
+      target._psyCalendarCardClickBound=true;
+      target.addEventListener("click",e=>{
+        if(e.target.closest("button"))return;
+        const card=e.target.closest(".psy-calendar-item");
+        if(!card||!target.contains(card))return;
+        if(card.dataset.eventId){
+          const event=(psyspaceCalendarPayload?.events||[]).find(item=>String(item.id)===card.dataset.eventId);
+          if(event)openPsyspaceCalendarEventCard(event);
+        }else if(card.dataset.consultationId){
+          const item=(psyspaceCalendarPayload?.consultations||[]).find(item=>String(item.id)===card.dataset.consultationId);
+          if(item)openPsyspaceCalendarEventCard(item,{type:"consultation"});
+        }
+      });
+    }
     byId("psyCalendarStatus").textContent="Записей на консультацию: "+Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)+" из 2. Лимит общий для всех психологов.";
   }
   // Открытие календаря из уведомления: сразу выбираем месяц и конкретный день,
