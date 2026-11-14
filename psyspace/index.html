@@ -9379,12 +9379,76 @@ function setDiagnosticsMethodFolderView(opened) {
     heading.append(consultationElement("small","","ЗАПИСЬ НА ВСТРЕЧУ"),consultationElement("h2","","Запросить консультацию"));
     let onEscapeHandler=null;
     let dateOverlay=null;
+    let digitalPromptOverlay=null;
     const closeBooking=()=>{
       if(dateOverlay?.isConnected)dateOverlay.remove();
-      dateOverlay=null;overlay.remove();
+      if(digitalPromptOverlay?.isConnected)digitalPromptOverlay.remove();
+      dateOverlay=null;digitalPromptOverlay=null;overlay.remove();
       if(consultationsRootIntro)consultationsRootIntro.hidden=false;
       if(onEscapeHandler)document.removeEventListener("keydown",onEscapeHandler);
     };
+    function showDigitalPsychologistDialog(type, day){
+      if(!["student","parent"].includes(type))return;
+      if(digitalPromptOverlay?.isConnected)digitalPromptOverlay.remove();
+      const guideUrl="https://edu.tatar.ru/upload/storage/org901/files/%D0%9F%D0%B0%D0%BC%D1%8F%D1%82%D0%BA%D0%B0_%D0%B4%D0%BB%D1%8F_%D1%80%D0%BE%D0%B4%D0%B8%D1%82%D0%B5%D0%BB%D0%B5%D0%B9_%D0%BF%D0%BE_%D0%A6%D0%B8%D1%84%D1%80%D0%BE%D0%B2%D0%BE%D0%BC%D1%83_%D0%BF%D1%81%D0%B8%D1%85%D0%BE%D0%BB%D0%BE%D0%B3%D1%83.pdf";
+      const isParent=type==="parent";
+      const title=isParent?"Помощь для родителя":"Психологическая помощь для ученика";
+      const dayLabel=new Date(day+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+      const message=isParent
+        ?"Здравствуйте! На выбранную дату ("+dayLabel+") у школьных педагогов-психологов нет свободных мест. Можно воспользоваться федеральным сервисом «Цифровой психолог»: https://psy.edu.ru/client . Там родитель может подобрать доступного педагога-психолога и выбрать свободное время для консультации. Пошаговую памятку по регистрации и записи прикрепляем к сообщению."
+        :"Здравствуйте! На выбранную дату ("+dayLabel+") у школьных педагогов-психологов нет свободных мест. Ученик тоже может получить психологическую помощь через федеральный сервис «Цифровой психолог»: https://psy.edu.ru/client . Порядок входа и самостоятельной записи зависит от возраста и настроек учётной записи; при необходимости с регистрацией поможет родитель или законный представитель. Пошаговую памятку прикрепляем к сообщению.";
+      const styleId="digitalPsychologistShareStyles";
+      if(!document.getElementById(styleId)){
+        const style=document.createElement("style");style.id=styleId;
+        style.textContent=".digital-psychologist-overlay{position:fixed;inset:0;z-index:10030;background:rgba(10,25,23,.62);backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;}.digital-psychologist-dialog{width:min(540px,100%);max-height:min(82vh,760px);overflow:auto;background:linear-gradient(155deg,#fff 0%,#f4faf7 100%);border:1px solid #d7e9df;border-radius:24px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.25);color:#19352c;}.digital-psychologist-dialog h3{font-size:clamp(21px,4vw,27px);line-height:1.2;margin:8px 0 12px;}.digital-psychologist-kicker{font-size:11px;letter-spacing:.13em;font-weight:800;color:#32805c;text-transform:uppercase;}.digital-psychologist-copy{font-size:14px;line-height:1.65;color:#496158;margin:0 0 16px;}.digital-psychologist-link{display:inline-block;color:#176b49;font-weight:700;overflow-wrap:anywhere;margin:0 0 18px;}.digital-psychologist-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}.digital-psychologist-actions button{min-height:46px;border-radius:13px;padding:11px 17px;font-weight:750;}.digital-psychologist-share{background:#176b49;color:#fff;border:1px solid #176b49;flex:1;}.digital-psychologist-close{background:#edf3ef;color:#315448;border:1px solid #d8e5dc;}.consultation-booking-day.is-full{border-color:#e4b4a7;background:#fff4f0;color:#9b4937;}";
+        document.head.append(style);
+      }
+      digitalPromptOverlay=consultationElement("div","digital-psychologist-overlay");
+      digitalPromptOverlay.setAttribute("role","presentation");
+      const card=consultationElement("section","digital-psychologist-dialog");
+      card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");
+      card.setAttribute("aria-labelledby","digitalPsychologistTitle");
+      card.append(consultationElement("div","digital-psychologist-kicker","АЛЬТЕРНАТИВНЫЙ СПОСОБ ПОЛУЧИТЬ ПОМОЩЬ"));
+      const h=consultationElement("h3","","");h.id="digitalPsychologistTitle";h.textContent=title;card.append(h);
+      card.append(consultationElement("p","digital-psychologist-copy",isParent
+        ?"На выбранную дату у школьных психологов свободных мест нет. Если важно получить помощь именно сейчас, родитель может самостоятельно подобрать специалиста и доступное время в федеральном сервисе «Цифровой психолог». Сервис также предназначен для психологической поддержки обучающихся."
+        :"На выбранную дату у школьных психологов свободных мест нет. Обучающиеся также могут получать психологическую помощь через федеральный сервис «Цифровой психолог». Условия самостоятельной регистрации зависят от возраста и настроек учётной записи; младшему ученику может понадобиться помощь родителя или законного представителя."));
+      const link=consultationElement("a","digital-psychologist-link","Открыть сервис «Цифровой психолог»");
+      link.href="https://psy.edu.ru/client";link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+      card.append(consultationElement("p","digital-psychologist-copy","Кнопка ниже откроет системное меню «Поделиться». Выберите доступный мессенджер, затем родителя или ученика. Если браузер не разрешит приложить PDF-файл, в сообщение будет добавлена ссылка на памятку."));
+      const actions=consultationElement("div","digital-psychologist-actions");
+      const share=consultationButton(isParent?"Поделиться с родителем":"Поделиться инструкцией",async()=>{
+        const shareData={title:"Цифровой психолог — инструкция",text:message};
+        let file=null;
+        try{
+          const response=await fetch(guideUrl,{mode:"cors",credentials:"omit",cache:"force-cache"});
+          if(response.ok){
+            const blob=await response.blob();
+            if(blob.type==="application/pdf"||blob.size>0)file=new File([blob],"Pamyatka-Cifrovoy-psiholog.pdf",{type:"application/pdf"});
+          }
+        }catch(error){}
+        try{
+          if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+            await navigator.share({...shareData,files:[file]});
+          }else if(navigator.share){
+            await navigator.share({...shareData,url:guideUrl});
+          }else{
+            await navigator.clipboard.writeText(message+"\n\nПамятка: "+guideUrl);
+            window.open(guideUrl,"_blank","noopener");
+            window.alert("Текст сообщения скопирован. Памятка открыта отдельно — при необходимости прикрепите её в мессенджере.");
+          }
+        }catch(error){
+          if(error&&error.name!=="AbortError")window.alert("Не удалось открыть меню отправки. Скопируйте текст и откройте памятку по ссылке: "+guideUrl);
+        }
+      },true);
+      share.className="digital-psychologist-share";
+      const dismiss=consultationButton("Вернуться к календарю",()=>{digitalPromptOverlay.remove();digitalPromptOverlay=null;},true);
+      dismiss.className="digital-psychologist-close";
+      actions.append(share,dismiss);card.append(actions);
+      digitalPromptOverlay.append(card);
+      digitalPromptOverlay.addEventListener("click",event=>{if(event.target===digitalPromptOverlay){digitalPromptOverlay.remove();digitalPromptOverlay=null;}});
+      document.body.append(digitalPromptOverlay);share.focus();
+    }
     const close=consultationButton("×",closeBooking,true);
     close.className="consultation-booking-close";close.setAttribute("aria-label","Закрыть окно записи");
     header.append(heading,close);heading.querySelector("h2").id="consultationBookingTitle";
@@ -9566,7 +9630,8 @@ function setDiagnosticsMethodFolderView(opened) {
           },true);
           button.className="consultation-booking-day";
           button.dataset.date=key;
-          button.disabled=key<todayKey||count>=2;
+          button.disabled=key<todayKey;
+          if(count>=2)button.classList.add("is-full");
           if(key===selectedDateTime.slice(0,10))button.classList.add("is-selected");
           button.title=button.disabled?(count>=2?"Все места на этот день заняты":"Дата уже прошла"):"Проверить свободное время";
           days.append(button);
@@ -9574,23 +9639,39 @@ function setDiagnosticsMethodFolderView(opened) {
       }
       async function loadSlots(day){
         slotsPanel.replaceChildren();
-        slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Проверяем свободные интервалы…"));
+        slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Проверяем свободные интервалы у школьных психологов…"));
         try{
-          const params=new URLSearchParams({availability:"1",class_id:classSelect.value,provider_id:providerSelect.value,date:day});
-          const data=await apiRequest("api/consultations.php?"+params.toString());
-          slotsPanel.replaceChildren();
-          slotsPanel.append(consultationElement("strong","consultation-booking-slots-title",
-            new Date(day+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"})+" · свободное время"));
-          if(!(data.slots||[]).length){
-            slotsPanel.append(consultationElement("p","consultation-booking-no-slots","На эту дату свободного времени нет. Выберите другой день."));
+          if(Number(dayCounts[day]||0)>=2){
+            slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На эту дату достигнут дневной лимит консультаций."));
+            if(["student","parent"].includes(subjectType.value))showDigitalPsychologistDialog(subjectType.value,day);
             return;
           }
+          const checks=await Promise.all(providers.map(async provider=>{
+            const params=new URLSearchParams({availability:"1",class_id:classSelect.value,provider_id:String(provider.id),date:day});
+            const data=await apiRequest("api/consultations.php?"+params.toString());
+            return {provider,slots:Array.isArray(data.slots)?data.slots:[]};
+          }));
+          const available=checks.filter(item=>item.slots.length>0);
+          if(!available.length){
+            slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На выбранную дату у школьных психологов свободных интервалов нет."));
+            if(["student","parent"].includes(subjectType.value))showDigitalPsychologistDialog(subjectType.value,day);
+            return;
+          }
+          const selected=available.find(item=>Number(item.provider.id)===Number(providerSelect.value));
+          const chosen=selected||available[0];
+          slotsPanel.replaceChildren();
+          if(!selected){
+            providerSelect.value=String(chosen.provider.id);
+            slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","У выбранного психолога мест нет. Ниже показано свободное время у специалиста: "+chosen.provider.full_name+"."));
+          }
+          slotsPanel.append(consultationElement("strong","consultation-booking-slots-title",
+            new Date(day+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"})+" · свободное время"));
           const slotGrid=consultationElement("div","consultation-booking-slot-grid");
-          data.slots.forEach(time=>{
+          chosen.slots.forEach(time=>{
             const slot=consultationButton(time,()=>{
               selectedDateTime=day+"T"+time;
               dateButton.textContent=new Date(selectedDateTime).toLocaleString("ru-RU",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
-              dateHint.textContent="Выбран свободный интервал продолжительностью 30 минут";
+              dateHint.textContent="Выбран свободный интервал продолжительностью 30 минут · "+chosen.provider.full_name;
               dateOverlay.remove();dateOverlay=null;
             },true);
             slot.className="consultation-booking-slot";
