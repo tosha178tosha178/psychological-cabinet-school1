@@ -5190,23 +5190,21 @@
   function withGlobalSearchTimeout(promise,ms=5000){
     return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("search_timeout")),ms))]);
   }
+  // Результаты поиска остаются в обычном потоке шапки (absolute из CSS).
+  // Не переводим dropdown в position:fixed и не пересчитываем его при resize:
+  // iOS Safari меняет visual viewport при открытии клавиатуры, а динамическое
+  // перепозиционирование fixed-элемента рядом с полем может сбрасывать фокус.
   function positionGlobalSearchResults(){
-    const input=byId("globalSearchInput"),wrap=byId("globalSearchResults");
-    if(!input||!wrap||wrap.hidden)return;
-    const rect=input.closest("form").getBoundingClientRect();
-    const width=Math.min(440,Math.max(220,window.innerWidth-24));
-    const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
-    const top=Math.min(rect.bottom+8,window.innerHeight-100);
-    wrap.style.position="fixed";
-    wrap.style.left=left+"px";
-    wrap.style.right="auto";
-    wrap.style.top=top+"px";
-    wrap.style.width=width+"px";
-    wrap.style.maxWidth="calc(100vw - 24px)";
-    wrap.style.maxHeight=Math.max(150,window.innerHeight-top-12)+"px";
+    const wrap=byId("globalSearchResults");
+    if(!wrap)return;
+    wrap.style.position="";
+    wrap.style.left="";
+    wrap.style.right="";
+    wrap.style.top="";
+    wrap.style.width="";
+    wrap.style.maxWidth="";
+    wrap.style.maxHeight="";
   }
-  window.addEventListener("resize",positionGlobalSearchResults,{passive:true});
-  window.addEventListener("scroll",positionGlobalSearchResults,{passive:true,capture:true});
   async function loadGlobalSearchClasses(){
     const now=Date.now();
     if(psyspaceGlobalSearchClassesCache.length&&now-psyspaceGlobalSearchClassesAt<60000)return psyspaceGlobalSearchClassesCache;
@@ -7289,10 +7287,8 @@
     wrap.hidden=false;input.setAttribute("aria-expanded","true");
     psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),180);
   });
-  byId("globalSearchInput").addEventListener("focus",()=>{
-    const input=byId("globalSearchInput"),query=input.value.trim();
-    if(query.length>=1)runGlobalSearch({full:false});
-  });
+  // Не запускаем повторный асинхронный поиск на каждом возврате фокуса iOS.
+  // Ввод обрабатывается input listener, отправка полного запроса — submit формы.
   // Не закрываем поиск глобальным click-обработчиком: на iOS Safari
   // виртуальная клавиатура и изменение visual viewport могут порождать
   // события вне ожидаемого элемента и сбрасывать фокус/введённый запрос.
