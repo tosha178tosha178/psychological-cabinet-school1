@@ -13239,7 +13239,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       button.type="button";
       button.className="psy-calendar-event-action "+kind;
       button.textContent=label;
-      button.addEventListener("click",handler);
+      button.addEventListener("click",()=>handler(button));
       actions.append(button);
       return button;
     };
