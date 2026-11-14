@@ -4249,7 +4249,7 @@
         <div class="page-intro"><h2>Учащиеся и психологическое сопровождение</h2><p>Защищённый раздел для работы с каталогом учащихся, индивидуальным сопровождением и историей обучения.</p></div>
         <div class="school-students-total" id="schoolStudentsTotal" aria-live="polite"><span class="school-students-total-icon">🏫</span><span class="school-students-total-copy"><strong id="schoolStudentsTotalValue">—</strong><small id="schoolStudentsTotalLabel">Загружаем количество учащихся…</small></span></div>
         <div class="student-shortcuts" aria-label="Разделы работы с учащимися">
-          <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">🏫</span><strong>Выбрать класс</strong><span>Открыть рабочее пространство выбранного класса</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card" type="button" data-page="class-list"><span class="class-card-icon">🏫</span><strong>Списки учеников</strong><span>Открыть списки учеников по классам</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" type="button" data-page="student-support"><span class="class-card-icon">🤝</span><strong>Индивидуальное сопровождение</strong><span>Сопровождение учащихся всех доступных классов</span><span class="class-card-arrow">↗</span></button>
         </div>
         <div class="notice" id="teacherClassAccessNotice" hidden>Загружаем доступные классы…</div>
@@ -4257,7 +4257,7 @@
       </section>
       <section class="page-view" id="page-class-list">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
-        <div class="page-intro"><h2>Выбрать класс</h2><p>Выберите класс, чтобы открыть его рабочее пространство и доступные разделы.</p></div>
+        <div class="page-intro"><h2>Списки учеников</h2><p>Выберите класс, чтобы открыть его списки учеников и доступные разделы.</p></div>
         <div class="notice" id="classAccessNotice">Загружаем назначенные классы…</div>
         <div class="classes-grid" id="classLevelFolders">
           <button class="class-card" type="button" data-class-level="primary"><span class="class-card-icon">🌱</span><strong>Начальная школа</strong><span id="primaryClassCount">1–4 классы</span><span class="class-card-arrow">↗</span></button>
@@ -4872,7 +4872,7 @@
 
   const pageNames = {
     home:"Главная", profile:"Профиль пользователя", students:"Учащиеся и сопровождение",
-    "class-list":"Выбрать класс", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
+    "class-list":"Списки учеников", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
     "student-support":"Индивидуальное сопровождение", "student-support-add":"Добавление на сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
     diagnostics:"Психодиагностика", consultations:"Консультирование",
     development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
@@ -6470,7 +6470,7 @@
   function openClassWorkspace(classItem) {
     psyspaceSelectedClass=classItem;
     const workspaceBack=byId("classWorkspaceBackButton");
-    if(workspaceBack){workspaceBack.dataset.page=isClassTeacher()?"students":"class-list";workspaceBack.textContent=isClassTeacher()?"← Мои классы":"← Выбрать класс";}
+    if(workspaceBack){workspaceBack.dataset.page=isClassTeacher()?"students":"class-list";workspaceBack.textContent=isClassTeacher()?"← Мои классы":"← Списки учеников";}
     byId("classWorkspaceTitle").textContent="Класс "+classItem.name;
     byId("backToClassWorkspaceFromCatalog").textContent="← "+classItem.name;
     byId("backToClassWorkspaceFromCards").textContent="← "+classItem.name;
