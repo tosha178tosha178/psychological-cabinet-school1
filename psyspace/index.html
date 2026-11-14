@@ -5191,6 +5191,7 @@
         <div class="page-intro"><h2>Консультирование</h2><p>Планирование и результаты индивидуальной и групповой консультационной работы.</p></div>
         <div class="classes-grid direction-entry-grid" id="consultationsLanding">
           <button class="class-card" id="openConsultationsFolders" type="button"><span class="class-card-icon">🏫</span><strong>Выбрать класс</strong><span>Открыть папку консультационной работы нужного класса</span><span class="class-card-arrow">↗</span></button>
+          <button class="class-card consultation-booking-entry" id="openConsultationBooking" type="button" hidden><span class="class-card-icon">📅</span><strong>Запросить консультацию</strong><span>Выбрать участника, психолога и свободное время</span><span class="class-card-arrow">↗</span></button>
         </div>
         <section class="work-classes-page" id="consultationsClassesDropdown" hidden>
           <div class="folder-backbar"><button class="secondary-btn" id="backFromConsultationsFolders" type="button">← Консультирование</button></div>
@@ -5835,6 +5836,7 @@
   byId("backFromDiagnosticsMethod").addEventListener("click", goToMethodCatalogRoot);
   byId("backOneFromDiagnosticsMethod").addEventListener("click", goBackOneMethodLevel);
   byId("openConsultationsFolders").addEventListener("click",()=>openWorkClassCatalog("consultations"));
+  byId("openConsultationBooking")?.addEventListener("click",openConsultationBookingModal);
   byId("backFromConsultationsFolders").addEventListener("click",()=>closeWorkClassCatalog("consultations"));
   byId("openDevelopmentFolders").addEventListener("click",()=>openWorkClassCatalog("development"));
   byId("backFromDevelopmentFolders").addEventListener("click",()=>closeWorkClassCatalog("development"));
@@ -6505,6 +6507,8 @@
       startupStage = "подготовка профиля и интерфейса";
       renderPsyspaceProfile();
       applyAccessUI();
+      const consultationBookingEntry=byId("openConsultationBooking");
+      if(consultationBookingEntry)consultationBookingEntry.hidden=psyspaceCurrentUser?.role!=="class_teacher";
       renderBreadcrumb([{ label: "Рабочее пространство", page: "home" }, { label: "Главная" }]);
 
       // Восстанавливаем нужный раздел без запуска его запросов посреди
@@ -9108,63 +9112,6 @@ function setDiagnosticsMethodFolderView(opened) {
 
       renderCompletedConsultationJournal(listPanel,(data.consultations||[]).filter(row=>row.status==="completed"),true,className);
     }else{
-      const booking=consultationDisclosure("Запись на консультацию","📅","Заявка психологу");
-      mainPanel.append(booking.details);
-      const form=document.createElement("form");form.className="consultation-form-grid";
-      const subject=subjectControls(form,"teacher");
-      const date=consultationInput("hidden","desired_datetime");
-      const bookingDateWrap=consultationElement("div","consultation-field consultation-field--wide");
-      bookingDateWrap.append(consultationElement("span","","Выберите свободную дату"));
-      const bookingCalendar=consultationElement("div","consultation-booking-calendar");
-      const bookingHead=consultationElement("div","consultation-booking-calendar-head");
-      const bookingPrev=consultationButton("‹",()=>{bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()-1,1);renderBookingMonth();},true);
-      const bookingTitle=consultationElement("strong","","Загрузка календаря…");
-      const bookingNext=consultationButton("›",()=>{bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()+1,1);renderBookingMonth();},true);
-      bookingHead.append(bookingPrev,bookingTitle,bookingNext);
-      const bookingDays=consultationElement("div","consultation-booking-days");bookingCalendar.append(bookingHead,bookingDays);
-      const bookingHelp=consultationElement("p","consultation-booking-help","В день можно записать не более двух человек суммарно ко всем психологам. Полностью занятые даты закрыты.");
-      bookingDateWrap.append(bookingCalendar,bookingHelp);
-      const timeOptions=[{value:"",label:"Выберите время"}];
-      for(let hour=8;hour<=18;hour++){timeOptions.push({value:String(hour).padStart(2,"0")+":00",label:String(hour).padStart(2,"0")+":00"});if(hour<18)timeOptions.push({value:String(hour).padStart(2,"0")+":30",label:String(hour).padStart(2,"0")+":30"});}
-      const bookingTime=consultationSelect("booking_time",timeOptions);bookingTime.required=true;
-      let bookingMonth=new Date();bookingMonth.setDate(1);let selectedBookingDate="";let bookingAvailability={};
-      function syncBookingDate(){date.value=selectedBookingDate&&bookingTime.value?selectedBookingDate+"T"+bookingTime.value:"";}
-      bookingTime.addEventListener("change",syncBookingDate);
-      async function renderBookingMonth(){
-        bookingDays.replaceChildren();["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(day=>bookingDays.append(consultationElement("span","",day)));
-        const monthKey=bookingMonth.getFullYear()+"-"+String(bookingMonth.getMonth()+1).padStart(2,"0");
-        bookingTitle.textContent=bookingMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
-        try{const calendarData=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey));bookingAvailability=calendarData.availability||{};}
-        catch(error){bookingHelp.textContent="Не удалось загрузить занятость дат. Обновите страницу или попробуйте позже.";return;}
-        const offset=(new Date(bookingMonth.getFullYear(),bookingMonth.getMonth(),1).getDay()+6)%7;
-        for(let i=0;i<offset;i++)bookingDays.append(consultationElement("span","",""));
-        const daysInMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()+1,0).getDate();
-        const now=new Date(),todayKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-        for(let day=1;day<=daysInMonth;day++){
-          const key=monthKey+"-"+String(day).padStart(2,"0"),count=Number(bookingAvailability[key]||0);
-          const button=document.createElement("button");button.type="button";button.textContent=String(day);button.disabled=key<todayKey||count>=2;
-          if(key===selectedBookingDate)button.classList.add("is-picked");
-          button.title=count>=2?"Все места на этот день заняты":(2-count)+" свободных места";
-          button.addEventListener("click",()=>{selectedBookingDate=key;syncBookingDate();bookingHelp.textContent="Выбрана дата "+new Date(key+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})+". Занято мест: "+count+" из 2.";renderBookingMonth();});
-          bookingDays.append(button);
-        }
-      }
-      const provider=consultationSelect("provider_id",providerOptions);provider.required=true;
-      const note=document.createElement("textarea");note.name="request_text";note.placeholder="Краткий комментарий к заявке (необязательно)";
-      form.append(bookingDateWrap,consultationField("Время консультации",bookingTime),consultationField("К кому записаться",provider),consultationField("Комментарий к заявке",note,true),date);
-      renderBookingMonth();
-      const actions=consultationElement("div","consultation-form-actions");
-      const submit=consultationButton("Отправить заявку",async()=>{
-        if(!selectedBookingDate){window.alert("Сначала выберите свободную дату в календаре.");return;}
-        syncBookingDate();if(!date.value){window.alert("Выберите время консультации.");return;}
-        if(!form.reportValidity())return;
-        const fd=new FormData(form);fd.append("action","request");fd.append("class_id",String(classId));
-        submit.disabled=true;submit.textContent="Отправляем…";
-        try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);window.alert("Заявка отправлена психологу.");}
-        catch(error){window.alert(error.message==="day_full"?"На выбранную дату уже записаны два человека. Выберите другой день.":"Не удалось отправить заявку: "+error.message);}
-        finally{submit.disabled=false;submit.textContent="Отправить заявку";}
-      });
-      actions.append(submit);form.append(actions);booking.body.append(form);
       renderCompletedConsultationJournal(listPanel,data.consultations||[],false,className);
       if((data.own_requests||[]).length){
         listPanel.append(consultationElement("h4","","Мои заявки"));
@@ -9172,10 +9119,241 @@ function setDiagnosticsMethodFolderView(opened) {
         data.own_requests.forEach(row=>{
           const card=consultationElement("article","consultation-record");
           card.append(consultationElement("strong","",row.participant_label||"Участник"));
-          card.append(consultationElement("div","consultation-record-meta",(row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
+          card.append(consultationElement("div","consultation-record-meta",
+            (row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+
+            consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
           ownList.append(card);
         });
         listPanel.append(ownList);
+      }
+    }
+  }
+
+  async function openConsultationBookingModal(){
+    if(psyspaceCurrentUser?.role!=="class_teacher")return;
+    if(!Array.isArray(psyspaceClasses)||!psyspaceClasses.length){
+      window.alert("Список доступных классов ещё не загружен. Обновите страницу и повторите попытку.");
+      return;
+    }
+    const overlay=consultationElement("div","consultation-booking-overlay");
+    overlay.setAttribute("role","presentation");
+    const dialog=consultationElement("section","consultation-booking-dialog");
+    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+    dialog.setAttribute("aria-labelledby","consultationBookingTitle");
+    const header=consultationElement("div","consultation-booking-header");
+    const heading=consultationElement("div","consultation-booking-heading");
+    heading.append(consultationElement("small","","ЗАПИСЬ НА ВСТРЕЧУ"),consultationElement("h2","","Запросить консультацию"));
+    const close=consultationButton("×",()=>overlay.remove(),true);
+    close.className="consultation-booking-close";close.setAttribute("aria-label","Закрыть окно записи");
+    header.append(heading,close);heading.querySelector("h2").id="consultationBookingTitle";
+    const intro=consultationElement("p","consultation-booking-intro","Выберите класс, участника, психолога и свободное время. Психолог получит уведомление о вашей заявке.");
+    const form=document.createElement("form");form.className="consultation-form-grid consultation-booking-form";
+    const classSelect=consultationSelect("class_id",[{value:"",label:"Выберите класс"},...psyspaceClasses.map(x=>({value:String(x.id),label:x.name}))]);
+    classSelect.required=true;
+    const subjectType=consultationSelect("subject_type",[
+      {value:"student",label:"Учащийся"},
+      {value:"teacher",label:"Классный руководитель — я"},
+      {value:"parent",label:"Родитель учащегося"}
+    ]);
+    const studentSelect=consultationSelect("student_id",[{value:"",label:"Сначала выберите класс"}]);
+    const studentField=consultationField("Учащийся",studentSelect);
+    const relationSelect=consultationSelect("subject_name",[
+      {value:"",label:"Кто придёт от семьи (необязательно)"},
+      {value:"Мать",label:"Мать"},{value:"Отец",label:"Отец"},
+      {value:"Бабушка",label:"Бабушка"},{value:"Дедушка",label:"Дедушка"},
+      {value:"Опекун",label:"Опекун"},{value:"Другой родственник",label:"Другой родственник"}
+    ]);
+    const relationField=consultationField("Кто придёт от семьи",relationSelect);
+    const providerSelect=consultationSelect("provider_id",[{value:"",label:"Сначала выберите класс"}]);
+    providerSelect.required=true;
+    const dateButton=consultationButton("Выбрать дату и время",()=>openDatePicker(),true);
+    dateButton.className="consultation-booking-date-trigger";
+    const dateField=consultationField("Свободная дата и время",dateButton,true);
+    const dateHint=consultationElement("small","consultation-booking-date-hint","Дата и время пока не выбраны");
+    dateField.append(dateHint);
+    const note=document.createElement("textarea");note.name="request_text";note.maxLength=4000;
+    note.placeholder="Кратко опишите тему обращения (необязательно)";
+    const noteField=consultationField("Тема / комментарий",note,true);
+    form.append(
+      consultationField("Класс",classSelect),
+      consultationField("Кого записываем",subjectType),
+      studentField,relationField,
+      consultationField("Психолог",providerSelect),
+      dateField,noteField
+    );
+    const actions=consultationElement("div","consultation-form-actions consultation-booking-actions");
+    const submit=consultationButton("Отправить заявку",async()=>{
+      if(!form.reportValidity())return;
+      if(!selectedDateTime){window.alert("Выберите дату и свободное время в календаре.");return;}
+      const fd=new FormData();
+      fd.append("action","request");fd.append("class_id",classSelect.value);
+      fd.append("subject_type",subjectType.value);
+      if(subjectType.value==="student"||subjectType.value==="parent")fd.append("student_id",studentSelect.value);
+      if(subjectType.value==="parent")fd.append("subject_name",relationSelect.value);
+      if(subjectType.value==="teacher")fd.append("subject_name",psyspaceCurrentUser?.full_name||"");
+      fd.append("provider_id",providerSelect.value);fd.append("desired_datetime",selectedDateTime);
+      fd.append("request_text",note.value.trim());
+      submit.disabled=true;submit.textContent="Отправляем…";
+      try{
+        await consultationPost(fd);
+        overlay.remove();
+        window.alert("Заявка отправлена. Психологи получили уведомление.");
+      }catch(error){
+        const messages={
+          day_full:"На выбранную дату уже достигнут дневной лимит записей. Выберите другой день.",
+          slot_taken:"Это время только что заняли. Откройте календарь и выберите другой интервал.",
+          calendar_busy:"Календарь сейчас обновляется. Попробуйте ещё раз через несколько секунд."
+        };
+        window.alert(messages[error.message]||("Не удалось отправить заявку: "+error.message));
+        if(error.message==="slot_taken")dateHint.textContent="Время стало недоступно. Выберите другой интервал.";
+      }finally{submit.disabled=false;submit.textContent="Отправить заявку";}
+    });
+    actions.append(submit,consultationButton("Отмена",()=>overlay.remove(),true));
+    form.append(actions);
+    dialog.append(header,intro,form);overlay.append(dialog);
+    overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+    const onEscape=event=>{if(event.key==="Escape"){overlay.remove();document.removeEventListener("keydown",onEscape);}};
+    document.addEventListener("keydown",onEscape);
+    document.body.append(overlay);close.focus();
+
+    let selectedDateTime="";
+    let currentStudents=[];
+    let providers=[];
+    let bookingMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+    let dayCounts={};
+    let activeDate="";
+    let dateOverlay=null;
+    const updateParticipantFields=()=>{
+      const type=subjectType.value;
+      studentField.hidden=!(type==="student"||type==="parent");
+      relationField.hidden=type!=="parent";
+      studentSelect.required=type==="student"||type==="parent";
+    };
+    subjectType.addEventListener("change",updateParticipantFields);updateParticipantFields();
+    const resetDate=()=>{
+      selectedDateTime="";activeDate="";
+      dateButton.textContent="Выбрать дату и время";
+      dateHint.textContent="Дата и время пока не выбраны";
+    };
+    async function loadClassOptions(){
+      const classId=classSelect.value;
+      resetDate();
+      studentSelect.replaceChildren(new Option("Загружаем список учащихся…",""));
+      providerSelect.replaceChildren(new Option("Загружаем психологов…",""));
+      if(!classId){
+        studentSelect.replaceChildren(new Option("Сначала выберите класс",""));
+        providerSelect.replaceChildren(new Option("Сначала выберите класс",""));
+        return;
+      }
+      try{
+        const [studentData,consultationData]=await Promise.all([
+          apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)),
+          apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId))
+        ]);
+        currentStudents=studentData.students||[];
+        providers=consultationData.providers||[];
+        studentSelect.replaceChildren(new Option("Выберите учащегося",""));
+        currentStudents.forEach(student=>studentSelect.add(new Option(student.display_name,String(student.id))));
+        providerSelect.replaceChildren(new Option("Выберите психолога",""));
+        providers.forEach(provider=>providerSelect.add(new Option(provider.full_name,String(provider.id))));
+        if(!providers.length)providerSelect.replaceChildren(new Option("Нет доступных психологов",""));
+      }catch(error){
+        studentSelect.replaceChildren(new Option("Не удалось загрузить учащихся",""));
+        providerSelect.replaceChildren(new Option("Не удалось загрузить психологов",""));
+        window.alert("Не удалось загрузить список класса или психологов. Попробуйте ещё раз.");
+      }
+    }
+    classSelect.addEventListener("change",loadClassOptions);
+
+    function openDatePicker(){
+      if(!classSelect.value){window.alert("Сначала выберите класс.");classSelect.focus();return;}
+      if(!providerSelect.value){window.alert("Сначала выберите психолога.");providerSelect.focus();return;}
+      dateOverlay=consultationElement("div","consultation-booking-calendar-overlay");
+      const calendarDialog=consultationElement("section","consultation-booking-calendar-dialog");
+      calendarDialog.setAttribute("role","dialog");calendarDialog.setAttribute("aria-modal","true");
+      const calendarHeader=consultationElement("div","consultation-booking-calendar-title");
+      const titleCopy=consultationElement("div","");
+      titleCopy.append(consultationElement("small","","ВЫБОР ВРЕМЕНИ"),consultationElement("h3","","Свободные даты"));
+      const calendarClose=consultationButton("×",()=>dateOverlay?.remove(),true);
+      calendarClose.className="consultation-booking-close";
+      calendarHeader.append(titleCopy,calendarClose);
+      const monthHead=consultationElement("div","consultation-booking-month-head");
+      const prev=consultationButton("‹",()=>{bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()-1,1);renderMonth();},true);
+      const monthTitle=consultationElement("strong","","");
+      const next=consultationButton("›",()=>{bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()+1,1);renderMonth();},true);
+      monthHead.append(prev,monthTitle,next);
+      const calendar=consultationElement("div","consultation-booking-calendar");
+      const weekdays=consultationElement("div","consultation-booking-weekdays");
+      ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(x=>weekdays.append(consultationElement("span","",x)));
+      const days=consultationElement("div","consultation-booking-days");
+      calendar.append(weekdays,days);
+      const slotsPanel=consultationElement("div","consultation-booking-slots");
+      slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Выберите дату, чтобы увидеть свободное время."));
+      calendarDialog.append(calendarHeader,monthHead,calendar,slotsPanel);
+      dateOverlay.append(calendarDialog);
+      dateOverlay.addEventListener("click",event=>{if(event.target===dateOverlay)dateOverlay.remove();});
+      document.body.append(dateOverlay);
+      renderMonth();
+      calendarClose.focus();
+
+      async function renderMonth(){
+        days.replaceChildren();slotsPanel.replaceChildren();
+        slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Выберите дату, чтобы увидеть свободное время."));
+        const monthKey=bookingMonth.getFullYear()+"-"+String(bookingMonth.getMonth()+1).padStart(2,"0");
+        monthTitle.textContent=bookingMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+        try{
+          const data=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey));
+          dayCounts=data.availability||{};
+        }catch(error){dayCounts={};}
+        const firstDay=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth(),1);
+        const offset=(firstDay.getDay()+6)%7;
+        for(let n=0;n<offset;n++)days.append(consultationElement("span","consultation-booking-day-empty",""));
+        const total=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()+1,0).getDate();
+        const now=new Date(),todayKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+        for(let day=1;day<=total;day++){
+          const key=monthKey+"-"+String(day).padStart(2,"0");
+          const count=Number(dayCounts[key]||0);
+          const button=consultationButton(String(day),async()=>{
+            activeDate=key;
+            days.querySelectorAll("button").forEach(node=>node.classList.toggle("is-selected",node.dataset.date===key));
+            await loadSlots(key);
+          },true);
+          button.className="consultation-booking-day";
+          button.dataset.date=key;
+          button.disabled=key<todayKey||count>=2;
+          if(key===selectedDateTime.slice(0,10))button.classList.add("is-selected");
+          button.title=button.disabled?(count>=2?"Все места на этот день заняты":"Дата уже прошла"):"Проверить свободное время";
+          days.append(button);
+        }
+      }
+      async function loadSlots(day){
+        slotsPanel.replaceChildren();
+        slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Проверяем свободные интервалы…"));
+        try{
+          const params=new URLSearchParams({availability:"1",class_id:classSelect.value,provider_id:providerSelect.value,date:day});
+          const data=await apiRequest("api/consultations.php?"+params.toString());
+          slotsPanel.replaceChildren();
+          slotsPanel.append(consultationElement("strong","consultation-booking-slots-title",
+            new Date(day+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"})+" · свободное время"));
+          if(!(data.slots||[]).length){
+            slotsPanel.append(consultationElement("p","consultation-booking-no-slots","На эту дату свободного времени нет. Выберите другой день."));
+            return;
+          }
+          const slotGrid=consultationElement("div","consultation-booking-slot-grid");
+          data.slots.forEach(time=>{
+            const slot=consultationButton(time,()=>{
+              selectedDateTime=day+"T"+time;
+              dateButton.textContent=new Date(selectedDateTime).toLocaleString("ru-RU",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+              dateHint.textContent="Выбран свободный интервал продолжительностью 30 минут";
+              dateOverlay.remove();
+            },true);
+            slot.className="consultation-booking-slot";
+            slotGrid.append(slot);
+          });
+          slotsPanel.append(slotGrid);
+        }catch(error){
+          slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","Не удалось проверить занятость. Закройте календарь и попробуйте ещё раз."));
+        }
       }
     }
   }
