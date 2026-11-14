@@ -500,6 +500,49 @@
       box-shadow:0 4px 10px rgba(34,105,65,.16);
     }
     .student-import-compact .inline-form button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+
+    /* Каждая запись списка учеников — одна горизонтальная строка на всех экранах. */
+    #studentsTableWrap .student-roster-table{min-width:0;width:100%;table-layout:fixed}
+    #studentsTableWrap .student-roster-table thead th{padding:13px 16px}
+    #studentsTableWrap .student-roster-table tbody td.student-row-cell{padding:9px 12px}
+    #studentsTableWrap .student-row-line{
+      display:flex;align-items:center;flex-wrap:nowrap;gap:10px;min-width:0;width:100%;
+      white-space:nowrap;
+    }
+    #studentsTableWrap .student-row-number{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;
+      width:32px;height:32px;border-radius:10px;background:#eaf5ed;color:#28734b;
+      font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;
+    }
+    #studentsTableWrap .student-row-line .student-gender-inline-icon{
+      display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
+      border-radius:11px;font-size:18px;
+    }
+    #studentsTableWrap .student-row-name{
+      display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+      white-space:nowrap;color:#203d2c;font-size:13px;font-weight:750;line-height:1.35;
+    }
+    #studentsTableWrap .student-row-gender{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      padding:6px 9px;border:1px solid #e1eee4;border-radius:9px;
+      background:#f2f8f3;color:#34724c;font-size:10px;font-weight:750;white-space:nowrap;
+    }
+    @media(max-width:640px){
+      #studentsTableWrap .student-roster-table{display:table;width:100%;table-layout:fixed}
+      #studentsTableWrap .student-roster-table tbody{display:table-row-group;width:100%}
+      #studentsTableWrap .student-roster-table tbody tr{display:table-row}
+      #studentsTableWrap .student-roster-table tbody td.student-row-cell{
+        display:table-cell!important;width:100%;padding:8px 7px;border:0;border-bottom:1px solid #edf2ee;
+        background:#fff!important;vertical-align:middle;
+      }
+      #studentsTableWrap .student-row-line{gap:7px}
+      #studentsTableWrap .student-row-number{flex-basis:29px;width:29px;height:29px}
+      #studentsTableWrap .student-row-line .student-gender-inline-icon{
+        flex-basis:29px;width:29px;height:29px;font-size:16px;
+      }
+      #studentsTableWrap .student-row-name{font-size:12px}
+      #studentsTableWrap .student-row-gender{padding:5px 7px;font-size:9px}
+    }
     @media(max-width:640px){
       #studentsTableWrap{overflow:visible;border:0;background:transparent;box-shadow:none}
       #studentsTableWrap .data-table,#studentsTableWrap .data-table tbody{display:block;width:100%}
@@ -6810,37 +6853,40 @@
       }
 
       const table = document.createElement("table");
-      table.className = "data-table";
+      table.className = "data-table student-roster-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
-      ["№","ФИО учащегося","Пол"].forEach(label => {
-        const th = document.createElement("th");
-        th.textContent = label;
-        headRow.append(th);
-      });
+      const heading = document.createElement("th");
+      heading.textContent = "Список учащихся";
+      headRow.append(heading);
       thead.append(headRow);
 
       const tbody = document.createElement("tbody");
       students.forEach((student,index) => {
         const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "student-row-cell";
 
-        const numberCell = document.createElement("td");
-        numberCell.className = "student-row-number";
-        numberCell.textContent = String(index + 1);
-        row.append(numberCell);
+        const line = document.createElement("div");
+        line.className = "student-row-line";
 
-        const nameCell = document.createElement("td");
-        const studentName = document.createElement("span");
-        studentName.className = "student-name-with-gender";
-        studentName.append(
-          createStudentGenderIcon(student.gender),
-          document.createTextNode(String(student.display_name || "—"))
-        );
-        nameCell.append(studentName);
-        row.append(nameCell);
+        const number = document.createElement("span");
+        number.className = "student-row-number";
+        number.textContent = String(index + 1);
 
-        const genderCell = makeCell(row,student.gender || "—");
-        genderCell.dataset.label = "Пол";
+        const icon = createStudentGenderIcon(student.gender);
+        const name = document.createElement("span");
+        name.className = "student-row-name";
+        name.textContent = String(student.display_name || "—");
+        name.title = String(student.display_name || "—");
+
+        const gender = document.createElement("span");
+        gender.className = "student-row-gender";
+        gender.textContent = String(student.gender || "—");
+
+        line.append(number,icon,name,gender);
+        cell.append(line);
+        row.append(cell);
 
         /* Строка намеренно не кликабельна: карточка учащегося открывается
            только из отдельной папки «Карточки учащихся». */
