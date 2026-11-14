@@ -4645,7 +4645,8 @@
     @media(max-width:420px){.support-student-card{padding:14px}.support-student-card-head{align-items:flex-start}.support-student-identity strong{font-size:13px}.support-student-card-details{grid-template-columns:1fr}}
 
 /* Главная запись на консультацию: компактная карточка и два независимых модальных окна. */
-.consultation-booking-entry{border-color:#b9d9c1!important;background:linear-gradient(145deg,#f7fcf8 0%,#eaf6ed 100%)!important;box-shadow:0 8px 24px rgba(39,111,61,.10)!important}
+.consultation-booking-entry[hidden]{display:none!important}
+.consultation-booking-entry{grid-column:1/-1;width:min(100%,520px);border-color:#b9d9c1!important;background:linear-gradient(145deg,#f7fcf8 0%,#eaf6ed 100%)!important;box-shadow:0 8px 24px rgba(39,111,61,.10)!important}
 .consultation-booking-entry .class-card-icon{background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c}
 .consultation-booking-overlay,.consultation-booking-calendar-overlay{position:fixed;inset:0;z-index:10040;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,28,18,.62);backdrop-filter:blur(6px);overflow:auto}
 .consultation-booking-dialog,.consultation-booking-calendar-dialog{width:min(760px,100%);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid #dce9df;border-radius:22px;background:linear-gradient(155deg,#fff 0%,#fbfefb 68%,#f2faf4 100%);box-shadow:0 26px 90px rgba(8,30,17,.34);padding:24px}
@@ -9181,7 +9182,16 @@ function setDiagnosticsMethodFolderView(opened) {
   async function openConsultationBookingModal(){
     if(psyspaceCurrentUser?.role!=="class_teacher")return;
     if(!Array.isArray(psyspaceClasses)||!psyspaceClasses.length){
-      window.alert("Список доступных классов ещё не загружен. Обновите страницу и повторите попытку.");
+      try{
+        const classData=await apiRequest("api/classes-list.php");
+        psyspaceClasses=classData.classes||[];
+      }catch(error){
+        window.alert("Не удалось загрузить доступные классы. Обновите страницу и повторите попытку.");
+        return;
+      }
+    }
+    if(!psyspaceClasses.length){
+      window.alert("Администратор ещё не назначил вашей учётной записи доступ к классам.");
       return;
     }
     const overlay=consultationElement("div","consultation-booking-overlay");
@@ -9261,7 +9271,7 @@ function setDiagnosticsMethodFolderView(opened) {
     form.append(actions);
     dialog.append(header,intro,form);overlay.append(dialog);
     overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
-    const onEscape=event=>{if(event.key==="Escape"){overlay.remove();document.removeEventListener("keydown",onEscape);}};
+    const onEscape=event=>{if(event.key==="Escape"){if(dateOverlay?.isConnected){dateOverlay.remove();dateOverlay=null;return;}overlay.remove();document.removeEventListener("keydown",onEscape);}};
     document.addEventListener("keydown",onEscape);
     document.body.append(overlay);close.focus();
 
@@ -9313,6 +9323,7 @@ function setDiagnosticsMethodFolderView(opened) {
       }
     }
     classSelect.addEventListener("change",loadClassOptions);
+    providerSelect.addEventListener("change",resetDate);
 
     function openDatePicker(){
       if(!classSelect.value){window.alert("Сначала выберите класс.");classSelect.focus();return;}
@@ -9323,7 +9334,7 @@ function setDiagnosticsMethodFolderView(opened) {
       const calendarHeader=consultationElement("div","consultation-booking-calendar-title");
       const titleCopy=consultationElement("div","");
       titleCopy.append(consultationElement("small","","ВЫБОР ВРЕМЕНИ"),consultationElement("h3","","Свободные даты"));
-      const calendarClose=consultationButton("×",()=>dateOverlay?.remove(),true);
+      const calendarClose=consultationButton("×",()=>{dateOverlay?.remove();dateOverlay=null;},true);
       calendarClose.className="consultation-booking-close";
       calendarHeader.append(titleCopy,calendarClose);
       const monthHead=consultationElement("div","consultation-booking-month-head");
@@ -9394,7 +9405,7 @@ function setDiagnosticsMethodFolderView(opened) {
               selectedDateTime=day+"T"+time;
               dateButton.textContent=new Date(selectedDateTime).toLocaleString("ru-RU",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
               dateHint.textContent="Выбран свободный интервал продолжительностью 30 минут";
-              dateOverlay.remove();
+              dateOverlay.remove();dateOverlay=null;
             },true);
             slot.className="consultation-booking-slot";
             slotGrid.append(slot);
