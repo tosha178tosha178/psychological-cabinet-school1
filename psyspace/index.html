@@ -14200,4 +14200,63 @@ activatePsyspaceHistoryGuard();
  });
 })();
 
+
+
+/* Единое поведение раскрывающихся блоков: один открытый блок на текущем экране. */
+(function initScreenAccordionExclusivity(){
+  if(window.__psyspaceScreenAccordionExclusivity) return;
+  window.__psyspaceScreenAccordionExclusivity = true;
+
+  function getScreenRoot(element){
+    return element.closest(".folder-screen") || element.closest(".page-view") || element.closest("main") || document;
+  }
+
+  function closeCustomBlock(button){
+    if(!button) return;
+    button.setAttribute("aria-expanded","false");
+    const controlledId=button.getAttribute("aria-controls");
+    const controlled=controlledId ? document.getElementById(controlledId) : null;
+    if(controlled) controlled.hidden=true;
+
+    if(button.classList.contains("socio-report-section-toggle")){
+      const section=button.closest(".socio-report-section");
+      if(section) section.classList.add("is-collapsed");
+    }
+  }
+
+  function closeOtherBlocks(root, keep){
+    root.querySelectorAll("details[open]").forEach(details=>{
+      if(details!==keep && !details.contains(keep)) details.open=false;
+    });
+
+    root.querySelectorAll(
+      "#homeUpcomingToggle[aria-expanded='true'], " +
+      "#frontMethodSetupToggle[aria-expanded='true'], " +
+      ".socio-report-section-toggle[aria-expanded='true']"
+    ).forEach(button=>{
+      if(button!==keep && !button.contains(keep)) closeCustomBlock(button);
+    });
+
+    root.querySelectorAll(".socio-report-section:not(.is-collapsed)").forEach(section=>{
+      const button=section.querySelector(".socio-report-section-toggle");
+      if(section!==keep && !section.contains(keep) && button) closeCustomBlock(button);
+    });
+  }
+
+  document.addEventListener("click",event=>{
+    const summary=event.target.closest("details > summary");
+    const customToggle=event.target.closest(
+      "#homeUpcomingToggle, #frontMethodSetupToggle, .socio-report-section-toggle"
+    );
+    if(!summary && !customToggle) return;
+
+    const details=summary ? summary.parentElement : null;
+    const isOpening=details ? !details.open : customToggle.getAttribute("aria-expanded")!=="true";
+    if(!isOpening) return;
+
+    const root=getScreenRoot(summary || customToggle);
+    closeOtherBlocks(root,details || customToggle);
+  },true);
+})();
+
 </script>
