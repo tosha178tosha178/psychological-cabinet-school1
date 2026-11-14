@@ -68,6 +68,60 @@ function consultation_day_count(PDO $pdo, string $datetime, ?int $excludeId = nu
     return (int)$stmt->fetchColumn();
 }
 
+/** Проверяет 30-минутный интервал психолога по консультациям и его календарю. */
+function consultation_slot_is_free(PDO $pdo, int $providerId, string $datetime, int $classId): bool {
+    $start = new DateTimeImmutable($datetime);
+    if ($start <= new DateTimeImmutable()) return false;
+    $startText = $start->format('Y-m-d H:i:s');
+    $endText = $start->modify('+30 minutes')->format('Y-m-d H:i:s');
+    $day = $start->format('Y-m-d');
+
+    $consultationStmt = $pdo->prepare(
+        "SELECT id FROM consultations
+         WHERE provider_id = :provider_id
+           AND status IN ('pending','scheduled')
+           AND desired_datetime < :slot_end
+           AND DATE_ADD(desired_datetime, INTERVAL 30 MINUTE) > :slot_start
+         LIMIT 1"
+    );
+    $consultationStmt->execute([
+        'provider_id' => $providerId,
+        'slot_end' => $endText,
+        'slot_start' => $startText
+    ]);
+    if ($consultationStmt->fetchColumn()) return false;
+
+    $eventStmt = $pdo->prepare(
+        "SELECT e.id
+         FROM calendar_events e
+         WHERE e.start_at < :event_slot_end
+           AND (
+                (e.all_day = 1 AND DATE(e.start_at) = :event_day)
+                OR COALESCE(e.end_at, DATE_ADD(e.start_at, INTERVAL 30 MINUTE)) > :event_slot_start
+           )
+           AND (
+                e.owner_id = :provider_owner
+                OR e.visibility IN ('shared','psychologists')
+                OR (
+                    e.visibility = 'classes'
+                    AND EXISTS (
+                        SELECT 1 FROM calendar_event_classes ec
+                        WHERE ec.event_id = e.id AND ec.class_id = :event_class
+                    )
+                )
+           )
+         LIMIT 1"
+    );
+    $eventStmt->execute([
+        'event_slot_end' => $endText,
+        'event_day' => $day,
+        'event_slot_start' => $startText,
+        'provider_owner' => $providerId,
+        'event_class' => $classId
+    ]);
+    return !(bool)$eventStmt->fetchColumn();
+}
+
 function consultation_subject_label(array $row, bool $showFamilyRelation = true): string {
     if (($row['subject_type'] ?? '') === 'student') return (string)($row['student_name'] ?? 'Учащийся');
     if (($row['subject_type'] ?? '') === 'parent') {
@@ -109,6 +163,28 @@ try {
                 'requester_id' => (int)$user['id']
             ]);
             psyspace_json(['ok' => true, 'total' => (int)$countStmt->fetchColumn(), 'scope' => 'classes']);
+        }
+
+        if ((string)($_GET['availability'] ?? '') === '1') {
+            consultation_require_teacher($user);
+            $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
+            $providerId = filter_var($_GET['provider_id'] ?? null, FILTER_VALIDATE_INT);
+            $day = trim((string)($_GET['date'] ?? ''));
+            if (!$classId || $classId < 1 || !$providerId || $providerId < 1 || !preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $day)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_availability_request'], 400);
+            }
+            psyspace_require_class_access($pdo, $user, (int)$classId);
+            if (!consultation_provider_is_allowed($pdo, (int)$providerId)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
+            }
+            $slots = [];
+            for ($minutes = 8 * 60; $minutes <= 18 * 60 - 30; $minutes += 30) {
+                $time = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+                if (consultation_slot_is_free($pdo, (int)$providerId, $day . ' ' . $time . ':00', (int)$classId)) {
+                    $slots[] = $time;
+                }
+            }
+            psyspace_json(['ok' => true, 'date' => $day, 'provider_id' => (int)$providerId, 'slots' => $slots]);
         }
 
         $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
@@ -227,11 +303,15 @@ try {
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
+        $slotConflict = false;
         $newId = 0;
         try {
             $pdo->beginTransaction();
             if (consultation_day_count($pdo, $desired) >= 2) {
                 $capacityFull = true;
+                $pdo->rollBack();
+            } elseif (!consultation_slot_is_free($pdo, (int)$providerId, $desired, (int)$classId)) {
+                $slotConflict = true;
                 $pdo->rollBack();
             } else {
                 $stmt = $pdo->prepare(
@@ -253,6 +333,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
         psyspace_notify_consultation_request($pdo, $user, $newId, $desired);
         psyspace_audit($pdo, $user, 'consultations.request', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
@@ -292,10 +373,14 @@ try {
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
+        $slotConflict = false;
         try {
             $pdo->beginTransaction();
             if (consultation_day_count($pdo, $desired) >= 2) {
                 $capacityFull = true;
+                $pdo->rollBack();
+            } elseif (!consultation_slot_is_free($pdo, (int)$providerId, $desired, (int)$classId)) {
+                $slotConflict = true;
                 $pdo->rollBack();
             } else {
                 $stmt = $pdo->prepare(
@@ -319,6 +404,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
         psyspace_notify_consultation_class($pdo, $user, (int)$classId, $newId, $desired);
         psyspace_audit($pdo, $user, 'consultations.create_schedule', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
@@ -331,7 +417,7 @@ try {
         $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
         if (!$id || !$providerId || !$desired) psyspace_json(['ok' => false, 'error' => 'invalid_schedule'], 400);
         if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
-        $check = $pdo->prepare("SELECT status, provider_id FROM consultations WHERE id = :id LIMIT 1");
+        $check = $pdo->prepare("SELECT status, provider_id, class_id FROM consultations WHERE id = :id LIMIT 1");
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
         if (!$existing || $existing['status'] !== 'pending') psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
@@ -341,10 +427,14 @@ try {
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
         $scheduleConflict = false;
+        $slotConflict = false;
         try {
             $pdo->beginTransaction();
             if (consultation_day_count($pdo, $desired, (int)$id) >= 2) {
                 $capacityFull = true;
+                $pdo->rollBack();
+            } elseif (!consultation_slot_is_free($pdo, (int)$providerId, $desired, (int)($existing['class_id'] ?? 0))) {
+                $slotConflict = true;
                 $pdo->rollBack();
             } else {
                 $stmt = $pdo->prepare("UPDATE consultations SET status = 'scheduled', provider_id = :provider_id, desired_datetime = :desired WHERE id = :id AND status = 'pending'");
@@ -361,6 +451,7 @@ try {
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
         if ($scheduleConflict) psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
+        if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
         psyspace_audit($pdo, $user, 'consultations.schedule', 'consultation', (int)$id);
         psyspace_json(['ok' => true]);
     }
