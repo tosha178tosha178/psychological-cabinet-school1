@@ -217,6 +217,15 @@ try {
             if (!consultation_provider_is_allowed($pdo, (int)$providerId)) {
                 psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
             }
+            // Общий дневной лимит действует на всех психологов и проверяется
+            // сервером, чтобы интерфейс не показывал слоты после заполнения двух мест.
+            $dayFull = consultation_day_count($pdo, $day . ' 12:00:00') >= 2;
+            if ($dayFull) {
+                psyspace_json([
+                    'ok' => true, 'date' => $day, 'provider_id' => (int)$providerId,
+                    'slots' => [], 'day_full' => true
+                ]);
+            }
             $slots = [];
             for ($minutes = 8 * 60; $minutes <= 18 * 60 - 30; $minutes += 30) {
                 $time = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
@@ -224,7 +233,7 @@ try {
                     $slots[] = $time;
                 }
             }
-            psyspace_json(['ok' => true, 'date' => $day, 'provider_id' => (int)$providerId, 'slots' => $slots]);
+            psyspace_json(['ok' => true, 'date' => $day, 'provider_id' => (int)$providerId, 'slots' => $slots, 'day_full' => false]);
         }
 
         $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
