@@ -68,9 +68,14 @@ function consultation_day_count(PDO $pdo, string $datetime, ?int $excludeId = nu
     return (int)$stmt->fetchColumn();
 }
 
-function consultation_subject_label(array $row): string {
+function consultation_subject_label(array $row, bool $showFamilyRelation = true): string {
     if (($row['subject_type'] ?? '') === 'student') return (string)($row['student_name'] ?? 'Учащийся');
-    if (($row['subject_type'] ?? '') === 'parent') return 'Родитель учащегося ' . (string)($row['student_name'] ?? '');
+    if (($row['subject_type'] ?? '') === 'parent') {
+        $label = 'Родитель учащегося ' . (string)($row['student_name'] ?? '');
+        $relation = trim((string)($row['subject_name'] ?? ''));
+        if ($showFamilyRelation && $relation !== '') $label .= ' · ' . $relation;
+        return $label;
+    }
     return (string)($row['subject_name'] ?: 'Классный руководитель');
 }
 
@@ -158,7 +163,7 @@ try {
         );
         $stmt->execute(['class_id' => (int)$classId, 'requester_id' => (int)$user['id']]);
         $rows = $stmt->fetchAll();
-        foreach ($rows as &$row) $row['participant_label'] = consultation_subject_label($row);
+        foreach ($rows as &$row) $row['participant_label'] = consultation_subject_label($row, false);
         unset($row);
 
         $ownStmt = $pdo->prepare(
@@ -205,7 +210,8 @@ try {
         }
         if ($subjectType === 'parent') {
             $subjectName = trim((string)($input['subject_name'] ?? ''));
-            if ($subjectName === '' || psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_name'], 400);
+            if ($subjectName === 'other') $subjectName = trim((string)($input['subject_relation_other'] ?? ''));
+            if ($subjectName !== '' && psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_relation'], 400);
         }
         if ($subjectType === 'teacher') $subjectName = (string)$user['full_name'];
 
@@ -271,7 +277,8 @@ try {
         }
         if ($subjectType === 'parent') {
             $subjectName = trim((string)($input['subject_name'] ?? ''));
-            if ($subjectName === '' || psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_name'], 400);
+            if ($subjectName === 'other') $subjectName = trim((string)($input['subject_relation_other'] ?? ''));
+            if ($subjectName !== '' && psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_relation'], 400);
         }
         if ($subjectType === 'teacher') {
             $subjectName = trim((string)($input['subject_name'] ?? ''));
@@ -418,7 +425,8 @@ if ($action === 'complete') {
         }
         if ($subjectType === 'parent') {
             $subjectName = trim((string)($input['subject_name'] ?? ''));
-            if ($subjectName === '' || psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_name'], 400);
+            if ($subjectName === 'other') $subjectName = trim((string)($input['subject_relation_other'] ?? ''));
+            if ($subjectName !== '' && psyspace_text_length($subjectName) > 190) psyspace_json(['ok' => false, 'error' => 'invalid_parent_relation'], 400);
         }
         if ($subjectType === 'teacher') {
             $subjectName = trim((string)($input['subject_name'] ?? ''));
