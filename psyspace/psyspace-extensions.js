@@ -975,13 +975,24 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
 
       var actions = document.createElement("div");
       actions.className = "consultation-request-actions";
-      var confirm = document.createElement("button");
-      confirm.type = "button";
-      confirm.className = "primary-btn";
-      confirm.textContent = "Подтвердить запись";
-      confirm.addEventListener("click", function () { postSchedule(row, confirm); });
-      actions.append(confirm);
-      card.append(actions);
+      var canConfirm = user.role === "admin" ||
+        (user.role === "psychologist" && Number(row.provider_id) === Number(user.id));
+      if (canConfirm) {
+        var confirm = document.createElement("button");
+        confirm.type = "button";
+        confirm.className = "primary-btn";
+        confirm.textContent = "Подтвердить запись";
+        confirm.addEventListener("click", function () { postSchedule(row, confirm); });
+        actions.append(confirm);
+        card.append(actions);
+      } else {
+        var assigned = document.createElement("p");
+        assigned.className = "consultation-request-note";
+        assigned.textContent = row.provider_name
+          ? "Заявка назначена психологу " + row.provider_name + ". Подтвердить её может только назначенный специалист или администратор."
+          : "Психолог для этой заявки ещё не назначен. Подтвердить запись может администратор.";
+        card.append(assigned);
+      }
       list.append(card);
     });
   }
