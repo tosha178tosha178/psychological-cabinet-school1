@@ -169,6 +169,46 @@ try {
             psyspace_json(['ok' => true, 'total' => (int)$countStmt->fetchColumn(), 'scope' => 'classes']);
         }
 
+        // Общая папка входящих заявок для психологов и администратора.
+        // Психолог видит только заявки, адресованные ему; администратор — все ожидающие.
+        if ((string)($_GET['requests'] ?? '') === '1') {
+            if (!$staff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+            $sql = "SELECT c.id, c.class_id, c.subject_type, c.student_id, c.subject_name,
+                           c.requester_id, c.provider_id, c.status, c.desired_datetime,
+                           c.request_text, c.created_at,
+                           cl.name AS class_name, s.display_name AS student_name,
+                           u.full_name AS requester_name, p.full_name AS provider_name
+                    FROM consultations c
+                    INNER JOIN classes cl ON cl.id = c.class_id
+                    LEFT JOIN students s ON s.id = c.student_id
+                    INNER JOIN users u ON u.id = c.requester_id
+                    LEFT JOIN users p ON p.id = c.provider_id
+                    WHERE c.status = 'pending'";
+            $params = [];
+            if (($user['role'] ?? '') === 'psychologist') {
+                $sql .= ' AND c.provider_id = :provider_id';
+                $params['provider_id'] = (int)$user['id'];
+            }
+            $sql .= ' ORDER BY c.created_at ASC, c.id ASC';
+            $requestsStmt = $pdo->prepare($sql);
+            $requestsStmt->execute($params);
+            $requests = $requestsStmt->fetchAll();
+            foreach ($requests as &$request) {
+                if ($request['subject_type'] === 'student') {
+                    $request['participant_label'] = $request['student_name'] ?: 'Учащийся';
+                } elseif ($request['subject_type'] === 'parent') {
+                    $request['participant_label'] = 'Родитель учащегося ' . ($request['student_name'] ?: '');
+                    $relation = trim((string)($request['subject_name'] ?? ''));
+                    if ($relation !== '') $request['participant_label'] .= ' · ' . $relation;
+                } else {
+                    $request['participant_label'] = $request['subject_name'] ?: 'Классный руководитель';
+                }
+            }
+            unset($request);
+            psyspace_audit($pdo, $user, 'consultations.inbox_list', 'school', null);
+            psyspace_json(['ok' => true, 'requests' => $requests, 'total' => count($requests)]);
+        }
+
         if ((string)($_GET['availability'] ?? '') === '1') {
             consultation_require_teacher($user);
             $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
