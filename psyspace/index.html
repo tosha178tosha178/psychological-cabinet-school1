@@ -4397,6 +4397,84 @@
 
     
 
+
+    /* Финальная коррекция строк списка и гендерная подсветка во всех папках учащихся. */
+    #studentsTableWrap .student-roster-table{width:100%;min-width:0;table-layout:fixed}
+    #studentsTableWrap .student-roster-table tbody tr{display:table-row!important}
+    #studentsTableWrap .student-roster-table tbody td.student-row-cell{
+      display:table-cell!important;width:100%;padding:8px 12px!important;
+      border:0;border-bottom:1px solid #dce8ee;vertical-align:middle;
+    }
+    #studentsTableWrap .student-row-line{
+      display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+      gap:9px!important;width:100%;min-width:0;white-space:nowrap;
+    }
+    #studentsTableWrap .student-row-number{
+      display:inline-flex!important;align-items:center;justify-content:center;
+      flex:0 0 32px!important;width:32px;height:32px;margin:0;
+    }
+    #studentsTableWrap .student-row-line .student-gender-inline-icon{
+      display:inline-grid!important;place-items:center;flex:0 0 32px!important;
+      width:32px;height:32px;margin:0;
+    }
+    #studentsTableWrap .student-row-name{
+      display:block!important;flex:1 1 auto!important;min-width:0!important;
+      width:auto!important;max-width:none!important;overflow:hidden!important;
+      text-overflow:ellipsis!important;white-space:nowrap!important;
+      color:#203d2c;font-size:13px;font-weight:750;
+    }
+    #studentsTableWrap .student-row-gender{
+      display:inline-flex!important;align-items:center;justify-content:center;
+      flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap;
+    }
+    #studentsTableWrap .student-roster-table tbody tr.is-boy td{background:#eaf4ff!important}
+    #studentsTableWrap .student-roster-table tbody tr.is-girl td{background:#fff0f5!important}
+    #studentsTableWrap .student-roster-table tbody tr.is-boy .student-row-number{background:#d8eaff!important;color:#245b91}
+    #studentsTableWrap .student-roster-table tbody tr.is-girl .student-row-number{background:#ffe0eb!important;color:#9b4567}
+    #studentsTableWrap .student-roster-table tbody tr.is-boy .student-row-gender{background:#dcecff!important;border-color:#c4dcf5!important;color:#285b8c}
+    #studentsTableWrap .student-roster-table tbody tr.is-girl .student-row-gender{background:#ffe2ec!important;border-color:#f2c8d8!important;color:#984b68}
+
+    #studentCardsWrap .student-records-table tbody tr.is-boy,
+    #studentSupportWrap .student-records-table tbody tr.is-boy,
+    #studentArchiveWrap .student-records-table tbody tr.is-boy{background:#eaf4ff!important}
+    #studentCardsWrap .student-records-table tbody tr.is-girl,
+    #studentSupportWrap .student-records-table tbody tr.is-girl,
+    #studentArchiveWrap .student-records-table tbody tr.is-girl{background:#fff0f5!important}
+    #studentCardsWrap .student-records-table tbody tr.is-boy td,
+    #studentSupportWrap .student-records-table tbody tr.is-boy td,
+    #studentArchiveWrap .student-records-table tbody tr.is-boy td{background:#eaf4ff!important}
+    #studentCardsWrap .student-records-table tbody tr.is-girl td,
+    #studentSupportWrap .student-records-table tbody tr.is-girl td,
+    #studentArchiveWrap .student-records-table tbody tr.is-girl td{background:#fff0f5!important}
+    #studentCardsWrap .student-records-table tbody tr.is-boy .student-gender-inline-icon,
+    #studentSupportWrap .student-records-table tbody tr.is-boy .student-gender-inline-icon,
+    #studentArchiveWrap .student-records-table tbody tr.is-boy .student-gender-inline-icon{background:#d8eaff!important;border-color:#bcd8f3!important}
+    #studentCardsWrap .student-records-table tbody tr.is-girl .student-gender-inline-icon,
+    #studentSupportWrap .student-records-table tbody tr.is-girl .student-gender-inline-icon,
+    #studentArchiveWrap .student-records-table tbody tr.is-girl .student-gender-inline-icon{background:#ffe0eb!important;border-color:#f1c5d6!important}
+    @media(max-width:640px){
+      #studentsTableWrap .student-roster-table{display:table!important;width:100%!important;table-layout:fixed}
+      #studentsTableWrap .student-roster-table tbody{display:table-row-group!important;width:100%!important}
+      #studentsTableWrap .student-roster-table tbody tr{display:table-row!important}
+      #studentsTableWrap .student-roster-table tbody td.student-row-cell{
+        display:table-cell!important;padding:7px 5px!important;width:100%!important;
+        background:inherit;vertical-align:middle;
+      }
+      #studentsTableWrap .student-row-line{display:flex!important;gap:6px!important;width:100%!important}
+      #studentsTableWrap .student-row-number{flex:0 0 28px!important;width:28px;height:28px}
+      #studentsTableWrap .student-row-line .student-gender-inline-icon{
+        flex:0 0 28px!important;width:28px;height:28px;font-size:16px
+      }
+      #studentsTableWrap .student-row-name{
+        display:block!important;flex:1 1 0%!important;min-width:0!important;
+        font-size:12px!important;overflow:hidden!important;text-overflow:ellipsis!important;
+      }
+      #studentsTableWrap .student-row-gender{
+        flex:0 0 auto!important;margin-left:auto!important;padding:5px 7px!important;font-size:9px!important;
+      }
+      #studentsTableWrap .student-roster-table tbody tr.is-boy td{background:#eaf4ff!important}
+      #studentsTableWrap .student-roster-table tbody tr.is-girl td{background:#fff0f5!important}
+    }
 </style>
 </head>
 <body class="auth-pending">
@@ -6864,6 +6942,9 @@
       const tbody = document.createElement("tbody");
       students.forEach((student,index) => {
         const row = document.createElement("tr");
+        const genderKind = studentGenderKind(student.gender);
+        if (genderKind === "boy") row.classList.add("is-boy");
+        else if (genderKind === "girl") row.classList.add("is-girl");
         const cell = document.createElement("td");
         cell.className = "student-row-cell";
 
@@ -6924,6 +7005,9 @@
     const tbody = document.createElement("tbody");
     rows.forEach(item => {
       const row = document.createElement("tr");
+      const genderKind = studentGenderKind(item.gender);
+      if (genderKind === "boy") row.classList.add("is-boy");
+      else if (genderKind === "girl") row.classList.add("is-girl");
       headers.forEach(header => {
         const key = header.key;
         let cell;
