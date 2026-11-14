@@ -308,6 +308,36 @@ try {
 
     if (!$staff && $action !== 'request') psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
 
+    if ($action === 'delete') {
+        if (($user['role'] ?? '') !== 'admin') {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_consultation'], 400);
+        }
+        $find = $pdo->prepare('SELECT id, protocol_path FROM consultations WHERE id = :id LIMIT 1');
+        $find->execute(['id' => (int)$id]);
+        $record = $find->fetch(PDO::FETCH_ASSOC);
+        if (!$record) {
+            psyspace_json(['ok' => false, 'error' => 'consultation_not_found'], 404);
+        }
+        $delete = $pdo->prepare('DELETE FROM consultations WHERE id = :id');
+        $delete->execute(['id' => (int)$id]);
+        if ($delete->rowCount() < 1) {
+            psyspace_json(['ok' => false, 'error' => 'consultation_not_found'], 404);
+        }
+        psyspace_audit($pdo, $user, 'consultations.delete', 'consultation', (int)$id);
+        $protocolPath = (string)($record['protocol_path'] ?? '');
+        if ($protocolPath !== '' && basename($protocolPath) === $protocolPath) {
+            $fullProtocolPath = dirname(__DIR__) . '/private/consultation-protocols/' . $protocolPath;
+            if (is_file($fullProtocolPath)) {
+                @unlink($fullProtocolPath);
+            }
+        }
+        psyspace_json(['ok' => true, 'id' => (int)$id, 'deleted' => true]);
+    }
+
     if ($action === 'request') {
         consultation_require_teacher($user);
         $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);

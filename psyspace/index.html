@@ -13178,7 +13178,8 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     closePsyspaceCalendarEventCard();
     const isConsultation=options.type==="consultation";
     const isCompleted=isConsultation?event.status==="completed":Number(event.is_completed)===1;
-    const canManage=!isConsultation&&(psyspaceCurrentUser?.role==="admin"||Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(psyspaceCurrentUser?.role==="psychologist"&&event.visibility!=="private"));
+    const isAdmin=psyspaceCurrentUser?.role==="admin";
+    const canManage=isConsultation?isAdmin:(isAdmin||Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(psyspaceCurrentUser?.role==="psychologist"&&event.visibility!=="private"));
     const canComplete=!isConsultation&&Number(event.can_complete)===1&&!isCompleted;
     const visibilityLabels={private:"Личная запись",shared:"Для всех пользователей",psychologists:"Только для психологов",classes:"Для психологов и выбранных классов"};
     const overlay=document.createElement("div");
@@ -13186,7 +13187,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     overlay.innerHTML='<section class="psy-calendar-event-dialog" role="dialog" aria-modal="true" aria-labelledby="psyCalendarEventTitle"><div class="psy-calendar-event-top"><span class="psy-calendar-event-kicker">'+(isConsultation?'КОНСУЛЬТАЦИЯ · КАЛЕНДАРЬ':'СОБЫТИЕ · КАЛЕНДАРЬ')+'</span><button type="button" class="psy-calendar-event-close" aria-label="Закрыть окно">×</button></div><div class="psy-calendar-event-mark" aria-hidden="true">▦</div><h2 id="psyCalendarEventTitle"></h2><div class="psy-calendar-event-date"></div><div class="psy-calendar-event-badges"></div><div class="psy-calendar-event-details"></div><div class="psy-calendar-event-message" role="status" aria-live="polite"></div><div class="psy-calendar-event-actions"></div></section>';
     const dialog=overlay.querySelector(".psy-calendar-event-dialog");
     const title=overlay.querySelector("h2");
-    title.textContent=event.title||"Мероприятие";
+    title.textContent=isConsultation?(event.participant_label||"Консультация"):(event.title||"Мероприятие");
     const date=overlay.querySelector(".psy-calendar-event-date");
     const dateValue=isConsultation?(event.consultation_date||event.desired_datetime):event.start_at;
     const dateKey=calendarDateKey(dateValue);
@@ -13249,22 +13250,33 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       return button;
     };
     if(canManage){
-      makeAction("Изменить","is-primary",()=>{
-        closePsyspaceCalendarEventCard();
-        openPsyspaceCalendarEditor(event);
-      });
+      if(!isConsultation){
+        makeAction("Изменить","is-primary",()=>{
+          closePsyspaceCalendarEventCard();
+          openPsyspaceCalendarEditor(event);
+        });
+      }
       makeAction("Удалить","is-danger",async button=>{
-        if(!window.confirm("Удалить мероприятие «"+(event.title||"Без названия")+"»? Это действие нельзя отменить."))return;
+        const recordTitle=isConsultation?(event.participant_label||"консультацию"):(event.title||"Без названия");
+        const recordType=isConsultation?"консультацию":"мероприятие";
+        if(!window.confirm("Удалить "+recordType+" «"+recordTitle+"»? Это действие нельзя отменить."))return;
         button.disabled=true;
         button.textContent="Удаляем…";
         try{
-          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});
+          if(isConsultation){
+            const formData=new FormData();
+            formData.append("action","delete");
+            formData.append("id",String(event.id));
+            await consultationPost(formData);
+          }else{
+            await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});
+          }
           closePsyspaceCalendarEventCard();
           await loadPsyspaceCalendar();
         }catch(error){
           button.disabled=false;
           button.textContent="Удалить";
-          overlay.querySelector(".psy-calendar-event-message").textContent="Не удалось удалить мероприятие. "+(error.message||"Повторите попытку.");
+          overlay.querySelector(".psy-calendar-event-message").textContent="Не удалось удалить "+recordType+". "+(error.message||"Повторите попытку.");
         }
       });
     }
