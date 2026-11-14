@@ -4167,6 +4167,23 @@
       }
     }
 
+
+    /* Mobile search: keep the focused header in normal flow while the virtual
+       keyboard changes the visual viewport. Sticky + backdrop-filter on iOS
+       can detach the focused input and dismiss the keyboard. */
+    @media(max-width:760px){
+      .topbar:focus-within{
+        position:relative!important;
+        top:auto!important;
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+      }
+      #globalSearchInput{
+        font-size:16px!important;
+        -webkit-appearance:none;
+        appearance:none;
+      }
+    }
 </style>
 </head>
 <body class="auth-pending">
@@ -4220,7 +4237,7 @@
       <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
       
       <div class="top-actions">
-        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><button type="button" id="globalSearchIcon" class="global-search-icon-trigger" aria-label="Перейти к поиску">⌕</button><input id="globalSearchInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Перейти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Подсказки поиска"></div></div>
+        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><button type="button" id="globalSearchIcon" class="global-search-icon-trigger" aria-label="Перейти к поиску">⌕</button><input id="globalSearchInput" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Перейти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Подсказки поиска"></div></div>
         <div class="today" id="today"></div>
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
@@ -7295,16 +7312,6 @@
     clearTimeout(psyspaceGlobalSearchTimer);psyspaceGlobalSearchRunId++;
     const input=byId("globalSearchInput"),wrap=byId("globalSearchResults"),query=input.value.trim();
     if(!query){hideGlobalSearchPreview();return;}
-
-    // На iPhone/iPad не запускаем сетевой поиск и перерисовку dropdown
-    // во время набора: результаты открываются после команды Search на клавиатуре.
-    // Это сохраняет фокус поля и не позволяет асинхронному preview вмешиваться
-    // в открытие/работу виртуальной клавиатуры.
-    if(window.matchMedia("(max-width: 760px)").matches){
-      hideGlobalSearchPreview();
-      return;
-    }
-
     wrap.hidden=false;input.setAttribute("aria-expanded","true");
     psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),180);
   });
