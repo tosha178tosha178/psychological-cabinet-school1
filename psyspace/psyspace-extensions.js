@@ -774,3 +774,251 @@ window.PsySpaceExtensions.register("profile-access", function (app) {
   });
 });
 
+
+
+/* Общая папка входящих заявок на консультацию для психологов и администратора. */
+window.PsySpaceExtensions.register("consultation-requests-inbox", function (app) {
+  "use strict";
+
+  var user = app.getCurrentUser && app.getCurrentUser();
+  if (!user || !["admin", "psychologist"].includes(String(user.role || ""))) return;
+
+  var page = app.byId("page-consultations");
+  var landing = app.byId("consultationsLanding");
+  var classFolders = app.byId("consultationsClassesDropdown");
+  if (!page || !landing || !classFolders || page.querySelector("#consultationRequestsFolder")) return;
+
+  var style = document.createElement("style");
+  style.textContent = [
+    ".consultation-requests-entry{position:relative;overflow:hidden;border-color:#c9dfcf;background:linear-gradient(145deg,#fff 0%,#f5fbf6 58%,#eaf5ed 100%);}",
+    ".consultation-requests-entry:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4a9b65,#267344);}",
+    ".consultation-requests-entry .class-card-icon{background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c;}",
+    ".consultation-requests-count{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:25px;margin-top:5px;padding:0 9px;border-radius:999px;background:#e0f1e4;color:#27643c;font-size:11px;font-weight:850;}",
+    ".consultation-requests-count.is-empty{background:#eef2ee;color:#78857b;}",
+    ".consultation-requests-page{margin-top:18px;}",
+    ".consultation-requests-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 16px;}",
+    ".consultation-requests-head h3{margin:0;color:#294b37;font-size:20px;}",
+    ".consultation-requests-head p{margin:5px 0 0;color:#718078;font-size:12px;line-height:1.5;}",
+    ".consultation-requests-list{display:grid;gap:12px;}",
+    ".consultation-request-card{padding:17px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 5px 18px rgba(35,75,50,.055);}",
+    ".consultation-request-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}",
+    ".consultation-request-card h4{margin:0;color:#294b37;font-size:15px;line-height:1.4;}",
+    ".consultation-request-status{flex:0 0 auto;padding:6px 9px;border-radius:999px;background:#fff3dc;color:#95631b;font-size:10px;font-weight:850;}",
+    ".consultation-request-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}",
+    ".consultation-request-meta span{padding:6px 9px;border-radius:8px;background:#f0f5f1;color:#52685a;font-size:11px;}",
+    ".consultation-request-note{margin:12px 0 0;padding:11px 12px;border-left:3px solid #a8cdb0;border-radius:0 9px 9px 0;background:#f4faf5;color:#53685a;font-size:12px;line-height:1.55;white-space:pre-wrap;}",
+    ".consultation-request-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;}",
+    ".consultation-request-actions button{min-height:39px;}",
+    ".consultation-requests-state{padding:24px 16px;border:1px dashed #cbdccf;border-radius:14px;background:#fbfefb;color:#718078;text-align:center;font-size:13px;line-height:1.6;}",
+    "@media(max-width:620px){.consultation-requests-head{align-items:flex-start;flex-direction:column}.consultation-request-card{padding:14px}.consultation-request-card-head{flex-direction:column}.consultation-request-actions{display:grid;grid-template-columns:1fr}.consultation-request-actions button{width:100%}}"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  var entry = document.createElement("button");
+  entry.type = "button";
+  entry.className = "class-card consultation-requests-entry";
+  entry.id = "openConsultationRequests";
+  var icon = document.createElement("span");
+  icon.className = "class-card-icon";
+  icon.textContent = "📥";
+  var title = document.createElement("strong");
+  title.textContent = "Заявки на консультацию";
+  var description = document.createElement("span");
+  description.textContent = user.role === "psychologist"
+    ? "Входящие запросы, адресованные вам"
+    : "Все поступившие запросы на консультацию";
+  var count = document.createElement("span");
+  count.className = "consultation-requests-count";
+  count.textContent = "Загрузка…";
+  count.setAttribute("aria-live", "polite");
+  var arrow = document.createElement("span");
+  arrow.className = "class-card-arrow";
+  arrow.textContent = "↗";
+  entry.append(icon, title, description, count, arrow);
+  landing.append(entry);
+
+  var folder = document.createElement("section");
+  folder.className = "work-classes-page consultation-requests-page";
+  folder.id = "consultationRequestsFolder";
+  folder.hidden = true;
+
+  var backbar = document.createElement("div");
+  backbar.className = "folder-backbar";
+  var back = document.createElement("button");
+  back.type = "button";
+  back.className = "secondary-btn";
+  back.textContent = "← Консультирование";
+  backbar.append(back);
+
+  var head = document.createElement("div");
+  head.className = "consultation-requests-head";
+  var headCopy = document.createElement("div");
+  var heading = document.createElement("h3");
+  heading.textContent = "Входящие заявки";
+  var subtitle = document.createElement("p");
+  subtitle.textContent = user.role === "psychologist"
+    ? "Здесь собраны заявки, направленные вам. Подтвердите выбранное время, чтобы внести консультацию в календарь."
+    : "Все новые заявки школы. После подтверждения запись появится в общем календаре.";
+  headCopy.append(heading, subtitle);
+  var refresh = document.createElement("button");
+  refresh.type = "button";
+  refresh.className = "secondary-btn";
+  refresh.textContent = "↻ Обновить";
+  head.append(headCopy, refresh);
+
+  var list = document.createElement("div");
+  list.className = "consultation-requests-list";
+  list.setAttribute("aria-live", "polite");
+  folder.append(backbar, head, list);
+  landing.parentNode.insertBefore(folder, classFolders);
+
+  function stateMessage(message) {
+    list.replaceChildren();
+    var state = document.createElement("div");
+    state.className = "consultation-requests-state";
+    state.textContent = message;
+    list.append(state);
+  }
+
+  function dateLabel(value) {
+    if (!value) return "Дата не указана";
+    var date = new Date(String(value).replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("ru-RU", {
+      day: "2-digit", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    }).format(date);
+  }
+
+  function appendMeta(card, label, value) {
+    if (!value) return;
+    var item = document.createElement("span");
+    item.textContent = label + ": " + value;
+    card.append(item);
+  }
+
+  async function postSchedule(row, button) {
+    button.disabled = true;
+    button.textContent = "Подтверждаем…";
+    var body = new FormData();
+    body.append("action", "schedule");
+    body.append("id", String(row.id));
+    body.append("provider_id", String(row.provider_id));
+    body.append("desired_datetime", String(row.desired_datetime || ""));
+    try {
+      var response = await fetch("api/consultations.php", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          "Accept": "application/json",
+          "X-CSRF-TOKEN": app.getCsrfToken ? app.getCsrfToken() : ""
+        },
+        body: body
+      });
+      var data = await response.json().catch(function () { return null; });
+      if (!response.ok || !data || !data.ok) {
+        var error = new Error(data && data.error ? data.error : "request_failed");
+        error.status = response.status;
+        throw error;
+      }
+      await loadRequests();
+      if (typeof app.loadCalendar === "function") {
+        try { await app.loadCalendar(); } catch (ignore) {}
+      }
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Подтвердить запись";
+      var messages = {
+        slot_taken: "Это время уже занято. Заявка осталась неподтверждённой.",
+        day_full: "На эту дату уже назначено максимально допустимое число консультаций.",
+        request_not_pending: "Эта заявка уже обработана или изменена другим сотрудником.",
+        forbidden: "У вас нет права подтверждать эту заявку."
+      };
+      window.alert(messages[error.message] || "Не удалось подтвердить заявку. Заявка не была изменена.");
+    }
+  }
+
+  function renderRequests(rows) {
+    list.replaceChildren();
+    if (!rows.length) {
+      stateMessage("Новых заявок пока нет. Когда классный руководитель отправит запрос, он появится здесь.");
+      return;
+    }
+    rows.forEach(function (row) {
+      var card = document.createElement("article");
+      card.className = "consultation-request-card";
+      var cardHead = document.createElement("div");
+      cardHead.className = "consultation-request-card-head";
+      var participant = document.createElement("h4");
+      participant.textContent = row.participant_label || "Участник консультации";
+      var status = document.createElement("span");
+      status.className = "consultation-request-status";
+      status.textContent = "Ожидает подтверждения";
+      cardHead.append(participant, status);
+      card.append(cardHead);
+
+      var meta = document.createElement("div");
+      meta.className = "consultation-request-meta";
+      appendMeta(meta, "Класс", row.class_name);
+      appendMeta(meta, "Желаемое время", dateLabel(row.desired_datetime));
+      appendMeta(meta, "Заявитель", row.requester_name);
+      appendMeta(meta, "Психолог", row.provider_name || "Не назначен");
+      card.append(meta);
+
+      if (row.request_text) {
+        var note = document.createElement("div");
+        note.className = "consultation-request-note";
+        note.textContent = "Тема обращения: " + row.request_text;
+        card.append(note);
+      }
+
+      var actions = document.createElement("div");
+      actions.className = "consultation-request-actions";
+      var confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.className = "primary-btn";
+      confirm.textContent = "Подтвердить запись";
+      confirm.addEventListener("click", function () { postSchedule(row, confirm); });
+      actions.append(confirm);
+      card.append(actions);
+      list.append(card);
+    });
+  }
+
+  async function loadRequests() {
+    count.textContent = "…";
+    count.classList.remove("is-empty");
+    if (list.isConnected) stateMessage("Загружаем входящие заявки…");
+    try {
+      var data = await app.apiRequest("api/consultations.php?requests=1");
+      var rows = Array.isArray(data.requests) ? data.requests : [];
+      count.textContent = rows.length ? String(rows.length) + " новых" : "Нет новых заявок";
+      count.classList.toggle("is-empty", rows.length === 0);
+      renderRequests(rows);
+    } catch (error) {
+      count.textContent = "Ошибка загрузки";
+      count.classList.add("is-empty");
+      if (list.isConnected) stateMessage("Не удалось загрузить заявки. Обновите страницу или повторите попытку позже.");
+    }
+  }
+
+  function openFolder() {
+    landing.hidden = true;
+    classFolders.hidden = true;
+    folder.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    loadRequests();
+  }
+  function closeFolder() {
+    folder.hidden = true;
+    landing.hidden = false;
+    classFolders.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  entry.addEventListener("click", openFolder);
+  back.addEventListener("click", closeFolder);
+  refresh.addEventListener("click", loadRequests);
+  loadRequests();
+});
