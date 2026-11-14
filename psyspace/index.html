@@ -12952,9 +12952,9 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       consultationFields[2].hidden=!(t==="student"||t==="parent");
       consultationFields[3].hidden=t!=="parent";
       consultationFields[4].hidden=t!=="teacher";
-      student.required=t==="student"||t==="parent";
+      student.required=type.value==="consultation"&&(t==="student"||t==="parent");
       relation.value=t==="parent"?relation.value:"";
-      teacherName.required=t==="teacher";
+      teacherName.required=type.value==="consultation"&&t==="teacher";
     };
     participantType.addEventListener("change",updateParticipant);updateParticipant();
     consultationClass.addEventListener("change",async()=>{
@@ -13007,6 +13007,8 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       }else{
         consultationClass.required=false;provider.required=false;request.required=false;
       }
+      student.required=mode==="consultation"&&(participantType.value==="student"||participantType.value==="parent");
+      teacherName.required=mode==="consultation"&&participantType.value==="teacher";
       methodology.required=mode==="testing";
     };
     type.addEventListener("change",updateType);updateType();
