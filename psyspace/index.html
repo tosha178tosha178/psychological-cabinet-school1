@@ -4257,7 +4257,7 @@
       </section>
       <section class="page-view" id="page-class-list">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="students">← Учащиеся и сопровождение</button></div>
-        <div class="notice" id="classAccessNotice">Загружаем назначенные классы…</div>
+        <div class="notice" id="classAccessNotice" hidden>Загружаем назначенные классы…</div>
         <div class="classes-grid" id="classLevelFolders">
           <button class="class-card" type="button" data-class-level="primary"><span class="class-card-icon">🌱</span><strong>Начальная школа</strong><span id="primaryClassCount">1–4 классы</span><span class="class-card-arrow">↗</span></button>
           <button class="class-card" type="button" data-class-level="middle"><span class="class-card-icon">📚</span><strong>Средняя школа</strong><span id="middleClassCount">5–9 классы</span><span class="class-card-arrow">↗</span></button>
@@ -6016,7 +6016,13 @@
 
   function setStatus(id, message) {
     const node = byId(id);
-    if (node) node.textContent = message;
+    if (node) {
+      node.textContent = message;
+      if (id === "classAccessNotice") {
+        node.hidden = !message;
+        node.style.display = message ? "" : "none";
+      }
+    }
   }
 
   async function loadSchoolStudentsCount() {
