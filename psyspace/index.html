@@ -4824,6 +4824,20 @@
  #page-library .library-timer-value{font-size:32px}
 }
 
+
+/* Отдельное окно для ввода ссылки MAX при подтверждении онлайн-консультации. */
+.consultation-max-link-overlay{position:fixed;inset:0;z-index:11080;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(9,27,18,.68);backdrop-filter:blur(7px);overflow:auto}
+.consultation-max-link-dialog{width:min(520px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:24px;border:1px solid #d9e9dd;border-radius:22px;background:linear-gradient(155deg,#fff 0%,#fbfefb 70%,#f0f8f2 100%);box-shadow:0 26px 90px rgba(8,30,17,.38)}
+.consultation-max-link-eyebrow{margin:0 0 6px;color:#579069;font-size:10px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase}
+.consultation-max-link-title{margin:0;color:#234b32;font-size:21px;line-height:1.3}
+.consultation-max-link-copy{margin:11px 0 18px;color:#718078;font-size:13px;line-height:1.6}
+.consultation-max-link-label{display:block;margin-bottom:7px;color:#294b37;font-size:12px;font-weight:750}
+.consultation-max-link-input{display:block;width:100%;min-height:48px;padding:12px 13px;border:1px solid #cbded0;border-radius:12px;background:#fff;color:#1d3028;font:inherit;font-size:14px;outline:none}
+.consultation-max-link-input:focus{border-color:#4c9b68;box-shadow:0 0 0 3px rgba(76,155,104,.13)}
+.consultation-max-link-error{min-height:19px;margin:7px 0 0;color:#b3483f;font-size:11px;line-height:1.45}
+.consultation-max-link-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}
+.consultation-max-link-actions button{min-height:42px;padding:10px 16px;border-radius:11px;font-size:12px;font-weight:750}
+@media(max-width:520px){.consultation-max-link-dialog{padding:19px}.consultation-max-link-actions{display:grid;grid-template-columns:1fr 1fr}.consultation-max-link-actions button{padding:10px 9px}}
 </style>
 </head>
 <body class="auth-pending">
@@ -9089,6 +9103,100 @@ function setDiagnosticsMethodFolderView(opened) {
     document.body.append(modal);close.focus();
   }
 
+
+  function openConsultationMaxLinkModal() {
+    return new Promise(resolve => {
+      const overlay = document.createElement("div");
+      overlay.className = "consultation-max-link-overlay";
+      overlay.setAttribute("role", "presentation");
+      const dialog = document.createElement("section");
+      dialog.className = "consultation-max-link-dialog";
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-labelledby", "consultationMaxLinkTitle");
+
+      const eyebrow = document.createElement("p");
+      eyebrow.className = "consultation-max-link-eyebrow";
+      eyebrow.textContent = "Онлайн-консультация · MAX";
+      const title = document.createElement("h2");
+      title.className = "consultation-max-link-title";
+      title.id = "consultationMaxLinkTitle";
+      title.textContent = "Добавьте ссылку на комнату";
+      const copy = document.createElement("p");
+      copy.className = "consultation-max-link-copy";
+      copy.textContent = "Сначала создайте комнату для встречи в MAX, затем вставьте сюда её ссылку. После подтверждения ссылка появится у классного руководителя в заявке и календаре.";
+      const label = document.createElement("label");
+      label.className = "consultation-max-link-label";
+      label.textContent = "Ссылка на комнату MAX";
+      const input = document.createElement("input");
+      input.className = "consultation-max-link-input";
+      input.type = "url";
+      input.name = "meeting_url";
+      input.placeholder = "https://max.ru/…";
+      input.autocomplete = "url";
+      input.inputMode = "url";
+      input.maxLength = 1000;
+      input.required = true;
+      label.append(input);
+      const error = document.createElement("p");
+      error.className = "consultation-max-link-error";
+      error.setAttribute("aria-live", "polite");
+      const actions = document.createElement("div");
+      actions.className = "consultation-max-link-actions";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "secondary-btn";
+      cancel.textContent = "Отмена";
+      const confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.className = "primary-btn";
+      confirm.textContent = "Подтвердить заявку";
+      actions.append(cancel, confirm);
+      dialog.append(eyebrow, title, copy, label, error, actions);
+      overlay.append(dialog);
+
+      let finished = false;
+      const finish = value => {
+        if (finished) return;
+        finished = true;
+        document.removeEventListener("keydown", onKeyDown);
+        overlay.remove();
+        resolve(value);
+      };
+      const onKeyDown = event => {
+        if (event.key === "Escape") finish(null);
+      };
+      cancel.addEventListener("click", () => finish(null));
+      overlay.addEventListener("click", event => {
+        if (event.target === overlay) finish(null);
+      });
+      confirm.addEventListener("click", () => {
+        const value = input.value.trim();
+        if (!value) {
+          error.textContent = "Вставьте ссылку на созданную комнату MAX.";
+          input.focus();
+          return;
+        }
+        let parsed;
+        try { parsed = new URL(value); } catch (_) {
+          error.textContent = "Проверьте формат ссылки.";
+          input.focus();
+          return;
+        }
+        const host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== "https:" || !(host === "max.ru" || host.endsWith(".max.ru"))) {
+          error.textContent = "Нужна действующая HTTPS-ссылка с доменом max.ru.";
+          input.focus();
+          return;
+        }
+        finish(value);
+      });
+      document.addEventListener("keydown", onKeyDown);
+      document.body.append(overlay);
+      input.focus();
+    });
+  }
+
   async function consultationPost(formData) {
     const response=await fetch("api/consultations.php",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":psyspaceCsrfToken},body:formData});
     let data={};try{data=await response.json();}catch(e){throw new Error("invalid_json_response");}
@@ -9286,14 +9394,30 @@ function setDiagnosticsMethodFolderView(opened) {
           const buttons=consultationElement("div","consultation-record-actions");
           if(row.status==="pending"){
             buttons.append(consultationButton("Подтвердить запись",async()=>{
-              const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));fd.append("provider_id",String(row.provider_id||currentProvider?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
-              if(row.consultation_mode==="online"){
-                const meetingUrl=window.prompt("Создайте комнату в MAX и вставьте сюда ссылку на неё. Без ссылки онлайн-консультация не будет подтверждена:","");
+              const isOnline=String(row.consultation_mode||"").trim().toLowerCase()==="online";
+              let meetingUrl="";
+              if(isOnline){
+                meetingUrl=await openConsultationMaxLinkModal();
                 if(meetingUrl===null)return;
-                if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходимо указать ссылку на комнату MAX.");return;}
-                fd.append("meeting_url",meetingUrl.trim());
               }
-              try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert(error.message==="invalid_max_link"?"Укажите корректную HTTPS-ссылку на комнату MAX.":"Не удалось подтвердить запись: "+error.message);}
+              const fd=new FormData();
+              fd.append("action","schedule");
+              fd.append("id",String(row.id));
+              fd.append("provider_id",String(row.provider_id||currentProvider?.id||""));
+              fd.append("desired_datetime",String(row.desired_datetime||""));
+              if(isOnline)fd.append("meeting_url",meetingUrl);
+              try{
+                await consultationPost(fd);
+                await loadConsultationsWorkspace(classId,className,folder);
+              }catch(error){
+                const messages={
+                  invalid_max_link:"Ссылка не прошла проверку. Укажите HTTPS-ссылку на комнату с доменом max.ru.",
+                  day_full:"На выбранную дату уже достигнут дневной лимит консультаций.",
+                  slot_taken:"Это время уже заняли. Выберите другой интервал.",
+                  calendar_busy:"Календарь сейчас обновляется. Попробуйте ещё раз."
+                };
+                window.alert(messages[error.message]||("Не удалось подтвердить заявку: "+error.message));
+              }
             },true));
           }
           const finishButton=consultationButton("Оформить проведённой",()=>{
