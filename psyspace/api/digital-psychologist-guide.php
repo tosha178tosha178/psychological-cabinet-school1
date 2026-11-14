@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Источник — опубликованная памятка образовательной организации.
  * URL фиксирован и не принимается от пользователя.
  */
-$sourceUrl = 'https://edu.tatar.ru/upload/storage/org901/files/%D0%9F%D0%B0%D0%BC%D1%8F%D1%82%D0%BA%D0%B0_%D0%B4%D0%BB%D1%8F_%D1%80%D0%BE%D0%B4%D0%B8%D1%82%D0%B5%D0%BB%D0%B5%D0%B9_%D0%BF%D0%BE_%D0%A6%D0%B8%D1%84%D1%80%D0%BE%D0%B2%D0%BE%D0%BC%D1%83_%D0%BF%D1%81%D0%B8%D1%85%D0%BE%D0%BB%D0%BE%D0%B3%D1%83.pdf';
+$sourceUrl = 'https://www.leocdn.ru/uploadsForSiteId/37379/content/c659e278-e001-422e-9a2e-131d4d9be4ef.pdf';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     header('Allow: GET');
@@ -34,7 +34,7 @@ if (function_exists('curl_init')) {
     $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $finalUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
     curl_close($ch);
-    if ($finalUrl !== '' && strtolower((string)parse_url($finalUrl, PHP_URL_HOST)) !== 'edu.tatar.ru') {
+    if ($finalUrl !== '' && strtolower((string)parse_url($finalUrl, PHP_URL_HOST)) !== 'www.leocdn.ru') {
         $body = false;
     }
 } else {
