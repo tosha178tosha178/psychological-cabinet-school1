@@ -9229,6 +9229,8 @@ function setDiagnosticsMethodFolderView(opened) {
       window.alert("Администратор ещё не назначил вашей учётной записи доступ к классам.");
       return;
     }
+    const consultationsRootIntro=document.querySelector("#page-consultations > .page-intro");
+    if(consultationsRootIntro)consultationsRootIntro.hidden=true;
     const overlay=consultationElement("div","consultation-booking-overlay");
     overlay.setAttribute("role","presentation");
     const dialog=consultationElement("section","consultation-booking-dialog");
@@ -9242,6 +9244,7 @@ function setDiagnosticsMethodFolderView(opened) {
     const closeBooking=()=>{
       if(dateOverlay?.isConnected)dateOverlay.remove();
       dateOverlay=null;overlay.remove();
+      if(consultationsRootIntro)consultationsRootIntro.hidden=false;
       if(onEscapeHandler)document.removeEventListener("keydown",onEscapeHandler);
     };
     const close=consultationButton("×",closeBooking,true);
