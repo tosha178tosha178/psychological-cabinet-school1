@@ -404,6 +404,32 @@
     .data-table tr:last-child td{border-bottom:0}
     .data-table tbody tr[data-student-id]{cursor:pointer}
     .data-table tbody tr[data-student-id]:hover{background:#f5faf6}
+    #studentsTableWrap{overflow-x:hidden;box-shadow:0 5px 18px rgba(25,61,43,.045)}
+    #studentsTableWrap .data-table{min-width:0}
+    #studentsTableWrap .student-name-with-gender{display:inline-flex;align-items:center;gap:8px;font-weight:750;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+    #studentsTableWrap .danger-btn{white-space:normal;line-height:1.25;margin:2px 5px 2px 0}
+    .student-import-compact{margin:0 0 14px;padding:13px 14px}
+    .student-import-compact .inline-form{align-items:end}
+    @media(max-width:640px){
+      #studentsTableWrap{border:0;background:transparent;box-shadow:none;overflow:visible}
+      #studentsTableWrap .data-table,#studentsTableWrap .data-table tbody{display:block;width:100%}
+      #studentsTableWrap .data-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+      #studentsTableWrap .data-table tbody{display:grid;gap:10px}
+      #studentsTableWrap .data-table tbody tr[data-student-id]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;padding:12px 13px;background:#fff;border:1px solid #e3ebe5;border-radius:14px;box-shadow:0 4px 14px rgba(25,61,43,.055);min-width:0}
+      #studentsTableWrap .data-table tbody tr[data-student-id]:hover{background:#fff}
+      #studentsTableWrap .data-table td{display:block;min-width:0;padding:7px 0;border:0;text-align:left;overflow-wrap:anywhere}
+      #studentsTableWrap .data-table td.student-row-number{display:none}
+      #studentsTableWrap .data-table td:nth-child(2){grid-column:1/-1;padding:0 0 9px;border-bottom:1px solid var(--line);margin-bottom:5px;font-size:14px}
+      #studentsTableWrap .data-table td:nth-child(3)::before{content:"Дата рождения";display:block;margin-bottom:3px;color:var(--muted);font-size:10px;font-weight:650}
+      #studentsTableWrap .data-table td:nth-child(4)::before{content:"Пол";display:block;margin-bottom:3px;color:var(--muted);font-size:10px;font-weight:650}
+      #studentsTableWrap .data-table td:nth-child(5){grid-column:1/-1;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+      #studentsTableWrap .data-table td:nth-child(5):empty{display:none}
+      #studentsTableWrap .data-table td:nth-child(5) .danger-btn{flex:1 1 auto;min-height:36px}
+      #studentsTableWrap .data-table td:nth-child(5) .danger-btn:last-child{margin-right:0}
+      .student-import-compact .inline-form{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+      .student-import-compact .inline-form .form-field{min-width:0}
+      .student-import-compact .inline-form button{width:100%;min-height:40px}
+    }
     .data-status{padding:14px;color:var(--muted);font-size:12px}
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .form-field{display:grid;gap:6px;margin-bottom:12px}
@@ -4286,9 +4312,7 @@
           <input class="search" id="studentSearch" placeholder="Поиск по ФИО…" aria-label="Поиск учащихся">
           <button class="primary-btn" id="addStudentButton" type="button" hidden>Добавить учащегося</button>
         </div>
-        <form id="studentImportForm" class="admin-panel" hidden>
-          <h3>Обновление состава класса из Excel или CSV</h3>
-          <p>Загрузите актуальный файл Excel (.xlsx) или CSV (до 5 МБ). На первом листе в первой строке должен быть столбец «ФИО» (обязательно); также распознаются «Дата рождения», «Пол», «Домашний телефон» и «Заметки». Новые учащиеся будут добавлены, уже имеющиеся — сохранены, отсутствующие — архивированы. Архивные карточки и результаты не удаляются. При ошибках или неоднозначных совпадениях импорт полностью отменяется. Текущие тестирования не закрываются и не перезапускаются; PIN-коды новых учащихся появятся после повторного открытия списка PIN-кодов активного тестирования.</p>
+        <form id="studentImportForm" class="admin-panel student-import-compact" hidden>
           <div class="inline-form"><div class="form-field"><label for="studentCsvFile">Файл Excel (.xlsx) или CSV</label><input id="studentCsvFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.csv,text/csv" required></div><button class="secondary-btn" type="submit">Обновить список</button></div>
           <div class="notice" id="studentImportResult" hidden></div>
         </form>
@@ -6569,8 +6593,8 @@
         numberCell.className = "student-row-number";
         row.append(numberCell);
         const nameCell=document.createElement("td");const studentName=document.createElement("span");studentName.className="student-name-with-gender";studentName.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"—")));nameCell.append(studentName);row.append(nameCell);
-        makeCell(row,student.birth_date);
-        makeCell(row,student.gender);
+        const birthCell=makeCell(row,student.birth_date);birthCell.dataset.label="Дата рождения";
+        const genderCell=makeCell(row,student.gender);genderCell.dataset.label="Пол";
         if (hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin") {
           const actions = document.createElement("td");
           actions.addEventListener("click",event => event.stopPropagation());
@@ -6622,6 +6646,7 @@
             actions.append(remove);
           }
 
+          actions.dataset.label="Действия";
           row.append(actions);
         }
         if (psyspaceCurrentUser?.role !== "class_teacher") row.addEventListener("click",() => openStudentDialog(Number(student.id)));
