@@ -461,7 +461,7 @@ try {
         $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
         $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
         if (!$id || !$desired) psyspace_json(['ok' => false, 'error' => 'invalid_schedule'], 400);
-        $check = $pdo->prepare("SELECT status, provider_id FROM consultations WHERE id = :id LIMIT 1");
+        $check = $pdo->prepare("SELECT status, provider_id, class_id FROM consultations WHERE id = :id LIMIT 1");
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
         if (!$existing || !in_array($existing['status'], ['pending','scheduled'], true)) psyspace_json(['ok' => false, 'error' => 'request_not_movable'], 409);
@@ -469,10 +469,14 @@ try {
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
+        $slotConflict = false;
         try {
             $pdo->beginTransaction();
             if (consultation_day_count($pdo, $desired, (int)$id) >= 2) {
                 $capacityFull = true;
+                $pdo->rollBack();
+            } elseif (!consultation_slot_is_free($pdo, (int)$existing['provider_id'], $desired, (int)$existing['class_id'])) {
+                $slotConflict = true;
                 $pdo->rollBack();
             } else {
                 $stmt = $pdo->prepare("UPDATE consultations SET desired_datetime = :desired, status = 'scheduled' WHERE id = :id AND status IN ('pending','scheduled')");
@@ -486,6 +490,7 @@ try {
             consultation_release_day_lock($pdo, $dayLock);
         }
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
+        if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
         psyspace_audit($pdo, $user, 'consultations.move', 'consultation', (int)$id);
         psyspace_json(['ok' => true]);
     }
