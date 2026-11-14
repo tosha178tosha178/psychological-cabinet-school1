@@ -571,6 +571,8 @@ window.PsySpaceExtensions.register("notifications", function (app) {
 
     // Поиск не закрывается от нажатий вне поля и от клавиши Escape.
     // Закрытие выполняется повторным нажатием на кнопку поиска.
+    if (!document.documentElement.dataset.psSearchResizeBound) {
+      document.documentElement.dataset.psSearchResizeBound = "1";
       window.addEventListener("resize", function () {
         var currentBox = document.getElementById("globalSearchBox");
         var currentTopbar = currentBox && currentBox.closest(".topbar");
