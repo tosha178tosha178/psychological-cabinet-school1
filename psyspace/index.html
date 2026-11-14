@@ -8726,14 +8726,31 @@ function setDiagnosticsMethodFolderView(opened) {
         {value:"student",label:"Учащийся"},{value:"teacher",label:"Классный руководитель (я)"},{value:"parent",label:"Родитель учащегося"}
       ]);
       const student=consultationSelect("student_id",studentOptions);
-      const parentName=consultationInput("text","subject_name","ФИО родителя");
+      const parentName=consultationSelect("subject_name",[
+        {value:"",label:"Не указывать"},
+        {value:"Мать",label:"Мать"},
+        {value:"Отец",label:"Отец"},
+        {value:"Бабушка",label:"Бабушка"},
+        {value:"Дедушка",label:"Дедушка"},
+        {value:"Опекун",label:"Опекун"},
+        {value:"Другой родственник",label:"Другой родственник"},
+        {value:"other",label:"Свой вариант"}
+      ]);
+      const parentOther=consultationInput("text","subject_relation_other","Например: тётя, дядя, старший брат");
       const teacherName=consultationInput("text","subject_name",psyspaceCurrentUser?.full_name||"ФИО сотрудника");
       const studentField=consultationField("Учащийся",student);
-      const parentField=consultationField("ФИО родителя",parentName);
+      const parentField=consultationField("Кто придёт от семьи (необязательно)",parentName);
+      const parentOtherField=consultationField("Уточните, кто придёт",parentOther);
       const teacherField=consultationField("ФИО классного руководителя",teacherName);
-      parentField.hidden=true;teacherField.hidden=true;
-      parentName.disabled=true;teacherName.disabled=true;
+      parentField.hidden=true;parentOtherField.hidden=true;teacherField.hidden=true;
+      parentName.disabled=true;parentOther.disabled=true;teacherName.disabled=true;
       student.required=true;
+      const updateParentOther=()=>{
+        const show=type.value==="parent"&&parentName.value==="other";
+        parentOtherField.hidden=!show;
+        parentOther.disabled=!show;
+      };
+      parentName.addEventListener("change",updateParentOther);
       type.addEventListener("change",()=>{
         const selected=type.value;
         studentField.hidden=selected==="teacher";
@@ -8742,13 +8759,14 @@ function setDiagnosticsMethodFolderView(opened) {
         student.disabled=selected==="teacher";
         student.required=selected!=="teacher";
         parentName.disabled=selected!=="parent";
-        parentName.required=selected==="parent";
+        parentName.required=false;
         teacherName.disabled=selected!=="teacher";
         teacherName.required=selected==="teacher";
+        updateParentOther();
         if(selected==="teacher")teacherName.value=["admin","psychologist"].includes(psyspaceCurrentUser?.role)?"":(psyspaceCurrentUser?.full_name||"");
       });
-      form.append(consultationField("Кого записываем",type),studentField,parentField,teacherField);
-      return {type,student,parentName,teacherName};
+      form.append(consultationField("Кого записываем",type),studentField,parentField,parentOtherField,teacherField);
+      return {type,student,parentName,parentOther,teacherName};
     }
 
     if(staff){
