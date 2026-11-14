@@ -184,14 +184,10 @@ try {
                     INNER JOIN users u ON u.id = c.requester_id
                     LEFT JOIN users p ON p.id = c.provider_id
                     WHERE c.status = 'pending'";
-            $params = [];
-            if (($user['role'] ?? '') === 'psychologist') {
-                $sql .= ' AND c.provider_id = :provider_id';
-                $params['provider_id'] = (int)$user['id'];
-            }
+            // Все психологи и администратор видят общий список ожидающих заявок.
+            // Право подтвердить заявку отдельно ограничено назначенным психологом или администратором.
             $sql .= ' ORDER BY c.created_at ASC, c.id ASC';
-            $requestsStmt = $pdo->prepare($sql);
-            $requestsStmt->execute($params);
+            $requestsStmt = $pdo->query($sql);
             $requests = $requestsStmt->fetchAll();
             foreach ($requests as &$request) {
                 if ($request['subject_type'] === 'student') {
