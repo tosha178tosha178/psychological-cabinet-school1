@@ -13596,12 +13596,6 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
         }
       });
     }
-    if(!canManage&&!canComplete){
-      const note=document.createElement("p");
-      note.className="psy-calendar-event-readonly";
-      note.textContent="У вас есть доступ только для просмотра этой записи.";
-      actions.append(note);
-    }
     overlay._previousOverflow=document.body.style.overflow;
     overlay._escapeHandler=e=>{if(e.key==="Escape")closePsyspaceCalendarEventCard();};
     overlay.addEventListener("click",e=>{if(e.target===overlay)closePsyspaceCalendarEventCard();});
