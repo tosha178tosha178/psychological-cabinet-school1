@@ -9202,7 +9202,14 @@ function setDiagnosticsMethodFolderView(opened) {
     const header=consultationElement("div","consultation-booking-header");
     const heading=consultationElement("div","consultation-booking-heading");
     heading.append(consultationElement("small","","ЗАПИСЬ НА ВСТРЕЧУ"),consultationElement("h2","","Запросить консультацию"));
-    const close=consultationButton("×",()=>overlay.remove(),true);
+    let onEscapeHandler=null;
+    let dateOverlay=null;
+    const closeBooking=()=>{
+      if(dateOverlay?.isConnected)dateOverlay.remove();
+      dateOverlay=null;overlay.remove();
+      if(onEscapeHandler)document.removeEventListener("keydown",onEscapeHandler);
+    };
+    const close=consultationButton("×",closeBooking,true);
     close.className="consultation-booking-close";close.setAttribute("aria-label","Закрыть окно записи");
     header.append(heading,close);heading.querySelector("h2").id="consultationBookingTitle";
     const intro=consultationElement("p","consultation-booking-intro","Выберите класс, участника, психолога и свободное время. Психолог получит уведомление о вашей заявке.");
@@ -9255,7 +9262,7 @@ function setDiagnosticsMethodFolderView(opened) {
       submit.disabled=true;submit.textContent="Отправляем…";
       try{
         await consultationPost(fd);
-        overlay.remove();
+        closeBooking();
         window.alert("Заявка отправлена. Психологи получили уведомление.");
       }catch(error){
         const messages={
@@ -9267,12 +9274,16 @@ function setDiagnosticsMethodFolderView(opened) {
         if(error.message==="slot_taken")dateHint.textContent="Время стало недоступно. Выберите другой интервал.";
       }finally{submit.disabled=false;submit.textContent="Отправить заявку";}
     });
-    actions.append(submit,consultationButton("Отмена",()=>overlay.remove(),true));
+    actions.append(submit,consultationButton("Отмена",closeBooking,true));
     form.append(actions);
     dialog.append(header,intro,form);overlay.append(dialog);
-    overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
-    const onEscape=event=>{if(event.key==="Escape"){if(dateOverlay?.isConnected){dateOverlay.remove();dateOverlay=null;return;}overlay.remove();document.removeEventListener("keydown",onEscape);}};
-    document.addEventListener("keydown",onEscape);
+    overlay.addEventListener("click",event=>{if(event.target===overlay)closeBooking();});
+    onEscapeHandler=event=>{
+      if(event.key!=="Escape")return;
+      if(dateOverlay?.isConnected){dateOverlay.remove();dateOverlay=null;return;}
+      closeBooking();
+    };
+    document.addEventListener("keydown",onEscapeHandler);
     document.body.append(overlay);close.focus();
 
     let selectedDateTime="";
@@ -9281,7 +9292,6 @@ function setDiagnosticsMethodFolderView(opened) {
     let bookingMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
     let dayCounts={};
     let activeDate="";
-    let dateOverlay=null;
     const updateParticipantFields=()=>{
       const type=subjectType.value;
       studentField.hidden=!(type==="student"||type==="parent");
