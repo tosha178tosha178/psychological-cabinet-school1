@@ -431,7 +431,7 @@
       .student-import-compact .inline-form button{width:100%;min-height:40px}
     }
 
-    /* Выразительное оформление именно каталога учеников. */
+    /* Простой пронумерованный список класса: без перехода в карточку учащегося. */
     #studentsTableWrap{
       overflow:hidden;background:#fff;border:1px solid #dce9df;border-radius:18px;
       box-shadow:0 10px 28px rgba(24,65,40,.075);
@@ -441,39 +441,43 @@
       table-layout:auto;font-size:13px;background:#fff;
     }
     #studentsTableWrap .data-table thead th{
-      padding:15px 16px;background:linear-gradient(115deg,#174632 0%,#246b49 100%);
+      padding:15px 17px;background:linear-gradient(115deg,#174632 0%,#246b49 100%);
       color:#f2fff5;border:0;text-align:left;font-size:10px;font-weight:800;
-      letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;
+      letter-spacing:.065em;text-transform:uppercase;white-space:nowrap;
     }
-    #studentsTableWrap .data-table thead th:first-child{width:62px;text-align:center}
+    #studentsTableWrap .data-table thead th:first-child{width:68px;text-align:center}
     #studentsTableWrap .data-table tbody td{
-      padding:14px 16px;border:0;border-bottom:1px solid #edf2ee;
+      padding:12px 17px;border:0;border-bottom:1px solid #edf2ee;
       color:#40564a;background:#fff;vertical-align:middle;transition:background .18s ease;
     }
-    #studentsTableWrap .data-table tbody tr:nth-child(even) td{background:#fbfdfb}
-    #studentsTableWrap .data-table tbody tr[data-student-id]:hover td{background:#f0f8f2}
+    #studentsTableWrap .data-table tbody tr:nth-child(even) td{background:#f9fcfa}
+    #studentsTableWrap .data-table tbody tr:hover td{background:#f0f8f2}
     #studentsTableWrap .data-table tbody tr:last-child td{border-bottom:0}
-    #studentsTableWrap .data-table td.student-row-number{text-align:center;color:#829188;font-size:11px;font-weight:750}
-    #studentsTableWrap .data-table td.student-row-number::first-line{line-height:1}
-    #studentsTableWrap .student-name-with-gender{gap:10px;font-size:13px;font-weight:750;color:#203d2c}
+    #studentsTableWrap .data-table td.student-row-number{
+      width:68px;text-align:center;color:#28734b;font-size:12px;font-weight:850;
+      font-variant-numeric:tabular-nums;
+    }
+    #studentsTableWrap .data-table td.student-row-number::before{
+      content:"";display:inline-block;vertical-align:middle;width:28px;height:28px;
+      margin-right:-28px;border-radius:10px;background:#eaf5ed;
+    }
+    #studentsTableWrap .data-table td.student-row-number{position:relative}
+    #studentsTableWrap .student-name-with-gender{
+      display:inline-flex;align-items:center;gap:11px;font-size:13px;
+      font-weight:750;color:#203d2c;line-height:1.4;overflow-wrap:anywhere;
+    }
     #studentsTableWrap .student-gender-inline-icon{
-      width:32px;height:32px;display:inline-grid;place-items:center;flex:0 0 32px;
-      border:1px solid #dcebe0;border-radius:11px;background:linear-gradient(145deg,#f0f8f2,#e5f2e8);
-      font-size:17px;box-shadow:0 2px 6px rgba(34,91,52,.06);
+      width:34px;height:34px;display:inline-grid;place-items:center;flex:0 0 34px;
+      border:1px solid #dcebe0;border-radius:12px;
+      background:linear-gradient(145deg,#f0f8f2,#e5f2e8);
+      font-size:19px;box-shadow:0 2px 6px rgba(34,91,52,.06);
     }
-    #studentsTableWrap .data-table td:nth-child(3){color:#52685a;font-variant-numeric:tabular-nums;white-space:nowrap}
-    #studentsTableWrap .data-table td:nth-child(4){color:#3f7653;font-weight:650}
-    #studentsTableWrap .data-table td:nth-child(5){min-width:190px}
-    #studentsTableWrap .danger-btn{
-      white-space:normal;line-height:1.25;margin:2px 5px 2px 0;padding:8px 11px;
-      border-radius:10px;font-size:10px;font-weight:750;transition:transform .16s,box-shadow .16s,background .16s;
+    #studentsTableWrap .data-table td:nth-child(3){
+      color:#34724c;font-weight:700;white-space:nowrap;
     }
-    #studentsTableWrap .danger-btn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(40,70,48,.09)}
-    #studentsTableWrap .danger-btn:first-child:not(:last-child){
-      color:#286b48;background:#edf7ef;border-color:#d7eadb;
-    }
-    #studentsTableWrap .danger-btn:last-child{
-      color:#a3433b;background:#fff5f3;border-color:#f0dcd8;
+    #studentsTableWrap .data-table td:nth-child(3)::before{
+      content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;
+      border-radius:50%;background:#75b98a;
     }
     #studentsTableWrap .data-status{
       min-height:116px;display:grid;place-items:center;padding:28px 18px;
@@ -497,180 +501,50 @@
     }
     .student-import-compact .inline-form button:hover{filter:brightness(1.06);transform:translateY(-1px)}
     @media(max-width:640px){
-      #studentsTableWrap{border:0;background:transparent;box-shadow:none;overflow:visible}
+      #studentsTableWrap{overflow:visible;border:0;background:transparent;box-shadow:none}
       #studentsTableWrap .data-table,#studentsTableWrap .data-table tbody{display:block;width:100%}
-      #studentsTableWrap .data-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-      #studentsTableWrap .data-table tbody{display:grid;gap:12px}
-      #studentsTableWrap .data-table tbody tr[data-student-id]{
-        position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-        gap:0 12px;padding:13px 14px 12px;background:linear-gradient(145deg,#fff 0%,#fbfefb 100%);
-        border:1px solid #dce9df;border-radius:17px;box-shadow:0 5px 16px rgba(25,61,43,.065);
-        overflow:hidden;min-width:0;transition:border-color .18s,box-shadow .18s,transform .18s;
+      #studentsTableWrap .data-table thead{
+        position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+        clip:rect(0,0,0,0);white-space:nowrap;border:0;
       }
-      #studentsTableWrap .data-table tbody tr[data-student-id]::before{
-        content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
-        background:linear-gradient(180deg,#7bc895,#2e8053);border-radius:0 4px 4px 0;
-      }
-      #studentsTableWrap .data-table tbody tr[data-student-id]:hover{
+      #studentsTableWrap .data-table tbody{display:grid;gap:10px}
+      #studentsTableWrap .data-table tbody tr{
+        position:relative;display:grid;grid-template-columns:38px minmax(0,1fr) auto;
+        align-items:center;gap:8px;padding:10px 11px;
         background:linear-gradient(145deg,#fff 0%,#fbfefb 100%);
-        border-color:#bcd9c4;box-shadow:0 8px 20px rgba(25,61,43,.09);
+        border:1px solid #dce9df;border-radius:15px;
+        box-shadow:0 4px 13px rgba(25,61,43,.055);min-width:0;overflow:hidden;
       }
-      #studentsTableWrap .data-table td{
-        display:block;min-width:0;padding:8px 9px;border:0;text-align:left;
-        overflow-wrap:anywhere;background:transparent!important;
+      #studentsTableWrap .data-table tbody tr::before{
+        content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+        background:linear-gradient(180deg,#7bc895,#2e8053);
       }
-      #studentsTableWrap .data-table td.student-row-number{display:none}
-      #studentsTableWrap .data-table td:nth-child(2){
-        grid-column:1/-1;padding:1px 0 12px 1px;margin:0 0 8px;
-        border-bottom:1px solid #eaf1ec;font-size:14px;
+      #studentsTableWrap .data-table tbody td{
+        display:block;min-width:0;padding:0;border:0;background:transparent!important;
+        text-align:left;overflow-wrap:anywhere;
       }
-      #studentsTableWrap .student-name-with-gender{gap:10px;font-size:13px;line-height:1.4}
+      #studentsTableWrap .data-table td.student-row-number{
+        width:32px;height:32px;display:grid;place-items:center;
+        border-radius:10px;background:#eaf5ed!important;color:#28734b;
+        font-size:12px;font-weight:850;
+      }
+      #studentsTableWrap .data-table td.student-row-number::before{display:none}
+      #studentsTableWrap .student-name-with-gender{gap:9px;font-size:12px;line-height:1.35}
       #studentsTableWrap .student-gender-inline-icon{
-        width:36px;height:36px;flex-basis:36px;border-radius:12px;font-size:19px;
+        width:32px;height:32px;flex-basis:32px;border-radius:11px;font-size:18px;
       }
-      #studentsTableWrap .data-table td:nth-child(3),
-      #studentsTableWrap .data-table td:nth-child(4){
-        min-height:58px;padding:9px 10px;border:1px solid #edf3ee;border-radius:11px;
-        background:#f7faf7!important;color:#355b42;font-size:12px;font-weight:700;
+      #studentsTableWrap .data-table td:nth-child(3){
+        justify-self:end;padding:7px 9px;border:1px solid #e1eee4;border-radius:9px;
+        background:#f2f8f3!important;color:#34724c;font-size:10px;font-weight:750;
+        white-space:normal;text-align:center;max-width:88px;
       }
-      #studentsTableWrap .data-table td:nth-child(3)::before,
-      #studentsTableWrap .data-table td:nth-child(4)::before{
-        display:block;margin-bottom:5px;color:#87958b;font-size:9px;font-weight:800;
-        letter-spacing:.055em;text-transform:uppercase;
-      }
-      #studentsTableWrap .data-table td:nth-child(3)::before{content:"Дата рождения"}
-      #studentsTableWrap .data-table td:nth-child(4)::before{content:"Пол"}
-      #studentsTableWrap .data-table td:nth-child(5){
-        grid-column:1/-1;padding:11px 0 0;margin-top:9px;border-top:1px solid #eaf1ec;
-        display:flex;flex-wrap:wrap;gap:7px;min-width:0;
-      }
-      #studentsTableWrap .data-table td:nth-child(5):empty{display:none}
-      #studentsTableWrap .data-table td:nth-child(5) .danger-btn{
-        flex:1 1 120px;min-height:38px;margin:0;padding:8px 9px;border-radius:10px;font-size:10px;
-      }
+      #studentsTableWrap .data-table td:nth-child(3)::before{display:none}
       .student-import-compact{padding:14px;border-radius:15px}
       .student-import-compact .inline-form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
       .student-import-compact .inline-form .form-field{min-width:0}
       .student-import-compact .inline-form button{width:100%;min-height:42px}
     }
 
-
-    /* Единый визуальный стиль таблиц карточек, сопровождения и архива учащихся. */
-    #studentCardsWrap,#studentSupportWrap,#studentArchiveWrap{
-      overflow:hidden;background:#fff;border:1px solid #dce9df;border-radius:18px;
-      box-shadow:0 10px 28px rgba(24,65,40,.075);
-    }
-    #studentCardsWrap .student-records-table,
-    #studentSupportWrap .student-records-table,
-    #studentArchiveWrap .student-records-table{
-      width:100%;min-width:0;border:0;border-collapse:separate;border-spacing:0;
-      table-layout:auto;font-size:13px;background:#fff;
-    }
-    #studentCardsWrap .student-records-table thead th,
-    #studentSupportWrap .student-records-table thead th,
-    #studentArchiveWrap .student-records-table thead th{
-      padding:15px 16px;background:linear-gradient(115deg,#174632 0%,#246b49 100%);
-      color:#f2fff5;border:0;text-align:left;font-size:10px;font-weight:800;
-      letter-spacing:.055em;text-transform:uppercase;white-space:nowrap;
-    }
-    #studentCardsWrap .student-records-table tbody td,
-    #studentSupportWrap .student-records-table tbody td,
-    #studentArchiveWrap .student-records-table tbody td{
-      padding:14px 16px;border:0;border-bottom:1px solid #edf2ee;
-      color:#40564a;background:#fff;vertical-align:middle;transition:background .18s ease;
-    }
-    #studentCardsWrap .student-records-table tbody tr:nth-child(even) td,
-    #studentSupportWrap .student-records-table tbody tr:nth-child(even) td,
-    #studentArchiveWrap .student-records-table tbody tr:nth-child(even) td{background:#fbfdfb}
-    #studentCardsWrap .student-records-table tbody tr:hover td,
-    #studentSupportWrap .student-records-table tbody tr:hover td{background:#f0f8f2}
-    #studentCardsWrap .student-records-table tbody tr:last-child td,
-    #studentSupportWrap .student-records-table tbody tr:last-child td,
-    #studentArchiveWrap .student-records-table tbody tr:last-child td{border-bottom:0}
-    #studentCardsWrap .student-name-with-gender,
-    #studentSupportWrap .student-name-with-gender,
-    #studentArchiveWrap .student-name-with-gender{
-      display:inline-flex;align-items:center;gap:10px;font-size:13px;line-height:1.4;
-      font-weight:750;color:#203d2c;overflow-wrap:anywhere;
-    }
-    #studentCardsWrap .student-gender-inline-icon,
-    #studentSupportWrap .student-gender-inline-icon,
-    #studentArchiveWrap .student-gender-inline-icon{
-      width:32px;height:32px;display:inline-grid;place-items:center;flex:0 0 32px;
-      border:1px solid #dcebe0;border-radius:11px;background:linear-gradient(145deg,#f0f8f2,#e5f2e8);
-      font-size:17px;box-shadow:0 2px 6px rgba(34,91,52,.06);
-    }
-    #studentCardsWrap .data-status,#studentSupportWrap .data-status,#studentArchiveWrap .data-status{
-      min-height:116px;display:grid;place-items:center;padding:28px 18px;
-      color:#718078;font-size:12px;text-align:center;background:linear-gradient(135deg,#fff,#f7fbf8);
-    }
-    @media(max-width:640px){
-      #studentCardsWrap,#studentSupportWrap,#studentArchiveWrap{
-        overflow:visible;border:0;background:transparent;box-shadow:none;
-      }
-      #studentCardsWrap .student-records-table,
-      #studentSupportWrap .student-records-table,
-      #studentArchiveWrap .student-records-table,
-      #studentCardsWrap .student-records-table tbody,
-      #studentSupportWrap .student-records-table tbody,
-      #studentArchiveWrap .student-records-table tbody{display:block;width:100%}
-      #studentCardsWrap .student-records-table thead,
-      #studentSupportWrap .student-records-table thead,
-      #studentArchiveWrap .student-records-table thead{
-        position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
-        clip:rect(0,0,0,0);white-space:nowrap;border:0;
-      }
-      #studentCardsWrap .student-records-table tbody,
-      #studentSupportWrap .student-records-table tbody,
-      #studentArchiveWrap .student-records-table tbody{display:grid;gap:12px}
-      #studentCardsWrap .student-records-table tbody tr,
-      #studentSupportWrap .student-records-table tbody tr,
-      #studentArchiveWrap .student-records-table tbody tr{
-        position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-        gap:0 10px;padding:12px 13px;background:linear-gradient(145deg,#fff 0%,#fbfefb 100%);
-        border:1px solid #dce9df;border-radius:17px;box-shadow:0 5px 16px rgba(25,61,43,.065);
-        overflow:hidden;min-width:0;
-      }
-      #studentCardsWrap .student-records-table tbody tr::before,
-      #studentSupportWrap .student-records-table tbody tr::before,
-      #studentArchiveWrap .student-records-table tbody tr::before{
-        content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
-        background:linear-gradient(180deg,#7bc895,#2e8053);border-radius:0 4px 4px 0;
-      }
-      #studentCardsWrap .student-records-table tbody td,
-      #studentSupportWrap .student-records-table tbody td,
-      #studentArchiveWrap .student-records-table tbody td{
-        display:block;min-width:0;padding:9px 8px;border:0;border-radius:10px;
-        text-align:left;overflow-wrap:anywhere;background:transparent!important;
-        color:#355b42;font-size:12px;
-      }
-      #studentCardsWrap .student-records-table tbody td:first-child,
-      #studentSupportWrap .student-records-table tbody td:first-child,
-      #studentArchiveWrap .student-records-table tbody td:first-child{
-        grid-column:1/-1;padding:2px 1px 11px;margin:0 0 7px;
-        border-bottom:1px solid #eaf1ec;border-radius:0;font-size:14px;
-      }
-      #studentCardsWrap .student-records-table tbody td:not(:first-child),
-      #studentSupportWrap .student-records-table tbody td:not(:first-child),
-      #studentArchiveWrap .student-records-table tbody td:not(:first-child){
-        min-height:54px;margin:3px;padding:9px 10px;border:1px solid #edf3ee;
-        border-radius:11px;background:#f7faf7!important;font-weight:650;
-      }
-      #studentCardsWrap .student-records-table tbody td:not(:first-child)::before,
-      #studentSupportWrap .student-records-table tbody td:not(:first-child)::before,
-      #studentArchiveWrap .student-records-table tbody td:not(:first-child)::before{
-        content:attr(data-label);display:block;margin-bottom:5px;color:#87958b;
-        font-size:9px;font-weight:800;letter-spacing:.055em;text-transform:uppercase;
-      }
-      #studentCardsWrap .student-records-table tbody td:first-child .student-name-with-gender,
-      #studentSupportWrap .student-records-table tbody td:first-child .student-name-with-gender,
-      #studentArchiveWrap .student-records-table tbody td:first-child .student-name-with-gender{font-size:13px}
-      #studentCardsWrap .student-gender-inline-icon,
-      #studentSupportWrap .student-gender-inline-icon,
-      #studentArchiveWrap .student-gender-inline-icon{
-        width:36px;height:36px;flex-basis:36px;border-radius:12px;font-size:19px;
-      }
-    }
 
     .data-status{padding:14px;color:var(--muted);font-size:12px}
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -6799,7 +6673,7 @@
     wrap.replaceChildren();
     const loading = document.createElement("div");
     loading.className = "data-status";
-    loading.textContent = "Загружаем каталог…";
+    loading.textContent = "Загружаем список учеников…";
     wrap.append(loading);
     byId("addStudentButton").hidden = !hasPermission("students.create");
     byId("studentImportForm").hidden = !(hasPermission("imports.run") && hasPermission("students.create"));
@@ -6816,90 +6690,53 @@
         wrap.replaceChildren(empty);
         return;
       }
+
       const table = document.createElement("table");
       table.className = "data-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
-      ["№","ФИО учащегося","Дата рождения","Пол",...(hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin" ? ["Действия"] : [])].forEach(label => {
+      ["№","ФИО учащегося","Пол"].forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         headRow.append(th);
       });
       thead.append(headRow);
+
       const tbody = document.createElement("tbody");
-      students.forEach((student, index) => {
+      students.forEach((student,index) => {
         const row = document.createElement("tr");
-        row.dataset.studentId = String(student.id);
+
         const numberCell = document.createElement("td");
-        numberCell.textContent = String(index + 1);
         numberCell.className = "student-row-number";
+        numberCell.textContent = String(index + 1);
         row.append(numberCell);
-        const nameCell=document.createElement("td");const studentName=document.createElement("span");studentName.className="student-name-with-gender";studentName.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"—")));nameCell.append(studentName);row.append(nameCell);
-        const birthCell=makeCell(row,student.birth_date);birthCell.dataset.label="Дата рождения";
-        const genderCell=makeCell(row,student.gender);genderCell.dataset.label="Пол";
-        if (hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin") {
-          const actions = document.createElement("td");
-          actions.addEventListener("click",event => event.stopPropagation());
 
-          if (hasPermission("students.archive")) {
-            const archive = document.createElement("button");
-            archive.type = "button";
-            archive.className = "danger-btn";
-            archive.textContent = "В архив";
-            archive.style.marginRight = "6px";
-            archive.addEventListener("click",async event => {
-              event.stopPropagation();
-              if (!confirm("Переместить учащегося «" + student.display_name + "» в архив? Карточка, история и результаты сохранятся.")) return;
-              archive.disabled = true;
-              try {
-                await apiRequest("api/student-archive.php",{method:"POST",body:JSON.stringify({student_id:Number(student.id)})});
-                await loadStudents();
-                alert("Учащийся перемещён в архив. Его карточка и результаты сохранены.");
-              } catch (error) {
-                archive.disabled = false;
-                alert("Не удалось архивировать учащегося. Проверьте права доступа и повторите попытку.");
-              }
-            });
-            actions.append(archive);
-          }
+        const nameCell = document.createElement("td");
+        const studentName = document.createElement("span");
+        studentName.className = "student-name-with-gender";
+        studentName.append(
+          createStudentGenderIcon(student.gender),
+          document.createTextNode(String(student.display_name || "—"))
+        );
+        nameCell.append(studentName);
+        row.append(nameCell);
 
-          if (psyspaceCurrentUser?.role === "admin") {
-            const remove = document.createElement("button");
-            remove.type = "button";
-            remove.className = "danger-btn";
-            remove.textContent = "Удалить безвозвратно";
-            remove.addEventListener("click",async event => {
-              event.stopPropagation();
-              if (!confirm("ВНИМАНИЕ! Безвозвратно удалить учащегося «" + student.display_name + "»? Будут удалены его карточка, контакты, сопровождение, история, PIN-коды, ответы и выборы в социометрии. Само тестирование и данные остальных учащихся сохранятся. Отменить это действие будет невозможно.")) return;
-              remove.disabled = true;
-              try {
-                await apiRequest("api/student-delete.php",{method:"POST",body:JSON.stringify({
-                  student_id:Number(student.id)
-                })});
-                await loadStudents();
-                alert("Запись учащегося и связанные с ним данные удалены безвозвратно.");
-              } catch (error) {
-                remove.disabled = false;
-                alert(error.message === "confirmation_mismatch"
-                  ? "Подтверждение не совпало. Удаление не выполнено."
-                  : "Не удалось удалить учащегося. Проверьте права доступа и повторите попытку.");
-              }
-            });
-            actions.append(remove);
-          }
+        const genderCell = makeCell(row,student.gender || "—");
+        genderCell.dataset.label = "Пол";
 
-          actions.dataset.label="Действия";
-          row.append(actions);
-        }
-        if (psyspaceCurrentUser?.role !== "class_teacher") row.addEventListener("click",() => openStudentDialog(Number(student.id)));
+        /* Строка намеренно не кликабельна: карточка учащегося открывается
+           только из отдельной папки «Карточки учащихся». */
         tbody.append(row);
       });
+
       table.append(thead,tbody);
       wrap.replaceChildren(table);
     } catch (error) {
       const message = document.createElement("div");
       message.className = "data-status";
-      message.textContent = error.status === 403 ? "Доступ к этому классу или списку учащихся запрещён." : "Не удалось загрузить каталог учащихся.";
+      message.textContent = error.status === 403
+        ? "Доступ к этому классу или списку учащихся запрещён."
+        : "Не удалось загрузить список учащихся.";
       wrap.replaceChildren(message);
     }
   }
