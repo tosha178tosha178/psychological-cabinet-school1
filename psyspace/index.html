@@ -6817,7 +6817,7 @@
         return;
       }
       const table = document.createElement("table");
-      table.className = "data-table student-records-table";
+      table.className = "data-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
       ["№","ФИО учащегося","Дата рождения","Пол",...(hasPermission("students.archive") || psyspaceCurrentUser?.role === "admin" ? ["Действия"] : [])].forEach(label => {
@@ -6915,7 +6915,7 @@
       return;
     }
     const table = document.createElement("table");
-    table.className = "data-table";
+    table.className = "data-table student-records-table";
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     headers.forEach(header => { const th = document.createElement("th"); th.textContent = header.label; headRow.append(th); });
