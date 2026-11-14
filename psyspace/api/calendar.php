@@ -211,9 +211,18 @@ try {
         $consultationStmt->execute($params);
         $consultations = $consultationStmt->fetchAll();
         foreach ($consultations as &$item) {
-            if ($item['subject_type'] === 'student') $item['participant_label'] = $item['student_name'] ?: 'Учащийся';
-            elseif ($item['subject_type'] === 'parent') $item['participant_label'] = 'Родитель учащегося ' . ($item['student_name'] ?: '');
-            else $item['participant_label'] = $item['subject_name'] ?: 'Классный руководитель';
+            if ($item['subject_type'] === 'student') {
+                $item['participant_label'] = $item['student_name'] ?: 'Учащийся';
+            } elseif ($item['subject_type'] === 'parent') {
+                $item['participant_label'] = 'Родитель учащегося ' . ($item['student_name'] ?: '');
+                // Уточнение, кто именно придёт от семьи, доступно только сотрудникам службы.
+                $relation = trim((string)($item['subject_name'] ?? ''));
+                if ($role !== 'class_teacher' && $relation !== '') {
+                    $item['participant_label'] .= ' · ' . $relation;
+                }
+            } else {
+                $item['participant_label'] = $item['subject_name'] ?: 'Классный руководитель';
+            }
             if ($role === 'class_teacher') {
                 unset($item['subject_name'], $item['student_name'], $item['requester_id']);
             }
