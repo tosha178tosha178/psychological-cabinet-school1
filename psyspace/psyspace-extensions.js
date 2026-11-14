@@ -872,6 +872,14 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
   folder.append(backbar, head, list);
   landing.parentNode.insertBefore(folder, classFolders);
 
+  (function addMaxRequestModalStyles() {
+    if (document.getElementById("consultationMaxRequestModalStyles")) return;
+    var style = document.createElement("style");
+    style.id = "consultationMaxRequestModalStyles";
+    style.textContent = ".consultation-max-request-overlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,27,17,.68);backdrop-filter:blur(7px);overflow:auto}.consultation-max-request-dialog{width:min(520px,100%);padding:24px;border:1px solid #d9e9dd;border-radius:22px;background:linear-gradient(155deg,#fff,#f1f9f3);box-shadow:0 26px 90px rgba(8,30,17,.38)}.consultation-max-request-eyebrow{margin:0 0 7px;color:#579069;font-size:10px;font-weight:850;letter-spacing:1.1px}.consultation-max-request-title{margin:0;color:#234b32;font-size:22px;line-height:1.3}.consultation-max-request-description{margin:11px 0 18px;color:#718078;font-size:13px;line-height:1.6}.consultation-max-request-label{display:block;color:#294b37;font-size:12px;font-weight:750}.consultation-max-request-input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:7px;padding:12px 13px;border:1px solid #cbded0;border-radius:12px;background:#fff;color:#1d3028;font:inherit;font-size:14px}.consultation-max-request-input:focus{outline:0;border-color:#4c9b68;box-shadow:0 0 0 3px rgba(76,155,104,.13)}.consultation-max-request-error{min-height:18px;margin-top:7px;color:#b3483f;font-size:11px}.consultation-max-request-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:17px}.consultation-max-request-actions button{min-height:43px;padding:10px 16px;border-radius:11px;font-size:12px;font-weight:750}@media(max-width:520px){.consultation-max-request-dialog{padding:19px}.consultation-max-request-actions{display:grid;grid-template-columns:1fr 1fr}.consultation-max-request-actions button{padding:10px 8px}}";
+    document.head.append(style);
+  })();
+
   function stateMessage(message) {
     list.replaceChildren();
     var state = document.createElement("div");
@@ -897,7 +905,104 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
     card.append(item);
   }
 
+  function requestMaxMeetingUrl() {
+    return new Promise(function (resolve) {
+      var overlay = document.createElement("div");
+      overlay.className = "consultation-max-request-overlay";
+      var dialog = document.createElement("section");
+      dialog.className = "consultation-max-request-dialog";
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-labelledby", "consultationMaxRequestTitle");
+
+      var eyebrow = document.createElement("div");
+      eyebrow.className = "consultation-max-request-eyebrow";
+      eyebrow.textContent = "ОНЛАЙН-КОНСУЛЬТАЦИЯ · MAX";
+      var title = document.createElement("h3");
+      title.id = "consultationMaxRequestTitle";
+      title.className = "consultation-max-request-title";
+      title.textContent = "Введите ссылку на комнату MAX";
+      var description = document.createElement("p");
+      description.className = "consultation-max-request-description";
+      description.textContent = "Создайте комнату для встречи в MAX и вставьте сюда ссылку. Заявка будет подтверждена только после нажатия кнопки ниже.";
+      var label = document.createElement("label");
+      label.className = "consultation-max-request-label";
+      label.textContent = "Ссылка на комнату";
+      var input = document.createElement("input");
+      input.type = "url";
+      input.className = "consultation-max-request-input";
+      input.placeholder = "https://max.ru/…";
+      input.autocomplete = "url";
+      input.inputMode = "url";
+      input.maxLength = 1000;
+      label.append(input);
+      var errorText = document.createElement("div");
+      errorText.className = "consultation-max-request-error";
+      errorText.setAttribute("aria-live", "polite");
+      var actions = document.createElement("div");
+      actions.className = "consultation-max-request-actions";
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "secondary-btn";
+      cancel.textContent = "Отмена";
+      var submit = document.createElement("button");
+      submit.type = "button";
+      submit.className = "primary-btn";
+      submit.textContent = "Подтвердить заявку";
+      actions.append(cancel, submit);
+      dialog.append(eyebrow, title, description, label, errorText, actions);
+      overlay.append(dialog);
+
+      var closed = false;
+      function finish(value) {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener("keydown", onKey);
+        overlay.remove();
+        resolve(value);
+      }
+      function onKey(event) {
+        if (event.key === "Escape") finish(null);
+      }
+      cancel.addEventListener("click", function () { finish(null); });
+      overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) finish(null);
+      });
+      submit.addEventListener("click", function () {
+        var value = input.value.trim();
+        if (!value) {
+          errorText.textContent = "Сначала вставьте ссылку на комнату MAX.";
+          input.focus();
+          return;
+        }
+        var parsed;
+        try { parsed = new URL(value); } catch (error) {
+          errorText.textContent = "Проверьте правильность ссылки.";
+          input.focus();
+          return;
+        }
+        var host = parsed.hostname.toLowerCase();
+        if (parsed.protocol !== "https:" || !(host === "max.ru" || host.endsWith(".max.ru"))) {
+          errorText.textContent = "Укажите HTTPS-ссылку с доменом max.ru.";
+          input.focus();
+          return;
+        }
+        finish(value);
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.append(overlay);
+      window.setTimeout(function () { input.focus(); }, 40);
+    });
+  }
+
   async function postSchedule(row, button) {
+    // Для MAX сначала запрашиваем ссылку. До её ввода запрос на изменение заявки не отправляем.
+    var meetingUrl = "";
+    if (String(row.consultation_mode || "").trim().toLowerCase() === "online") {
+      meetingUrl = await requestMaxMeetingUrl();
+      if (meetingUrl === null) return;
+    }
+
     button.disabled = true;
     button.textContent = "Подтверждаем…";
     var body = new FormData();
@@ -905,6 +1010,7 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
     body.append("id", String(row.id));
     body.append("provider_id", String(row.provider_id));
     body.append("desired_datetime", String(row.desired_datetime || ""));
+    if (meetingUrl) body.append("meeting_url", meetingUrl);
     try {
       var response = await fetch("api/consultations.php", {
         method: "POST",
@@ -930,6 +1036,7 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
       button.disabled = false;
       button.textContent = "Подтвердить запись";
       var messages = {
+        invalid_max_link: "Укажите корректную HTTPS-ссылку на комнату MAX.",
         slot_taken: "Это время уже занято. Заявка осталась неподтверждённой.",
         day_full: "На эту дату уже назначено максимально допустимое число консультаций.",
         request_not_pending: "Эта заявка уже обработана или изменена другим сотрудником.",
@@ -965,6 +1072,10 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
       appendMeta(meta, "Заявитель", row.requester_name);
       appendMeta(meta, "Психолог", row.provider_name || "Не назначен");
       card.append(meta);
+      var format = document.createElement("span");
+      format.className = "consultation-request-format" + (row.consultation_mode === "online" ? " is-online" : "");
+      format.textContent = row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная консультация";
+      card.append(format);
 
       if (row.request_text) {
         var note = document.createElement("div");
