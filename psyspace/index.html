@@ -4533,6 +4533,85 @@
       }
     }
 
+
+    /* Список учащихся строится отдельными flex-строками, без табличной сетки,
+       которая ранее смещала содержимое вправо на мобильных устройствах. */
+    #page-class-catalog,#studentsTableWrap{
+      width:100%!important;max-width:none!important;min-width:0!important;
+      margin-left:0!important;margin-right:0!important;align-self:stretch!important;
+      justify-self:stretch!important;text-align:left!important;box-sizing:border-box!important;
+    }
+    #studentsTableWrap{
+      display:block!important;padding:0!important;overflow:hidden!important;
+      border:1px solid #dce9df!important;border-radius:15px!important;
+      background:#fff!important;box-shadow:0 5px 18px rgba(25,61,43,.045)!important;
+    }
+    #studentsTableWrap .student-roster-list{
+      display:block!important;width:100%!important;max-width:none!important;
+      min-width:0!important;margin:0!important;padding:0!important;
+      text-align:left!important;box-sizing:border-box!important;
+    }
+    #studentsTableWrap .student-roster-heading{
+      display:block!important;width:100%!important;margin:0!important;
+      padding:14px 15px!important;background:#f4f9f5!important;
+      border-bottom:1px solid #e2ece4!important;color:#34724c!important;
+      font-size:11px!important;font-weight:850!important;letter-spacing:.8px!important;
+      text-align:left!important;box-sizing:border-box!important;
+    }
+    #studentsTableWrap .student-roster-row{
+      display:block!important;position:relative!important;width:100%!important;
+      max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;
+      border:0!important;border-bottom:1px solid #edf2ee!important;border-radius:0!important;
+      box-shadow:none!important;overflow:hidden!important;box-sizing:border-box!important;
+      text-align:left!important;
+    }
+    #studentsTableWrap .student-roster-row:last-child{border-bottom:0!important}
+    #studentsTableWrap .student-row-line{
+      display:flex!important;align-items:center!important;justify-content:flex-start!important;
+      flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;
+      width:100%!important;max-width:none!important;min-width:0!important;
+      margin:0!important;padding:8px 12px!important;text-align:left!important;
+      white-space:nowrap!important;box-sizing:border-box!important;
+    }
+    #studentsTableWrap .student-row-number{
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      flex:0 0 30px!important;width:30px!important;height:30px!important;
+      margin:0!important;border-radius:9px!important;background:#eaf5ed!important;
+      color:#28734b!important;font-size:12px!important;font-weight:850!important;
+    }
+    #studentsTableWrap .student-row-line .student-gender-inline-icon{
+      display:inline-grid!important;place-items:center!important;flex:0 0 30px!important;
+      width:30px!important;height:30px!important;margin:0!important;
+      border-radius:10px!important;font-size:17px!important;
+    }
+    #studentsTableWrap .student-row-name{
+      display:block!important;flex:1 1 0%!important;width:0!important;min-width:0!important;
+      max-width:none!important;margin:0!important;padding:0!important;
+      overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+      text-align:left!important;color:#203d2c!important;font-size:13px!important;font-weight:750!important;
+    }
+    #studentsTableWrap .student-row-gender{
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      flex:0 0 auto!important;margin:0 0 0 auto!important;padding:5px 9px!important;
+      white-space:nowrap!important;text-align:center!important;border-radius:9px!important;
+    }
+    #studentsTableWrap .student-roster-row.is-boy{background:#eaf4ff!important}
+    #studentsTableWrap .student-roster-row.is-girl{background:#fff0f5!important}
+    #studentsTableWrap .student-roster-row.is-boy .student-row-number{background:#d8eaff!important;color:#245c91!important}
+    #studentsTableWrap .student-roster-row.is-girl .student-row-number{background:#ffe0eb!important;color:#9b4968!important}
+    #studentsTableWrap .student-roster-row.is-boy .student-gender-inline-icon{background:#d8eaff!important;border:1px solid #bcd8f3!important}
+    #studentsTableWrap .student-roster-row.is-girl .student-gender-inline-icon{background:#ffe0eb!important;border:1px solid #f1c5d6!important}
+    @media(max-width:760px){
+      #studentsTableWrap{width:100%!important;max-width:none!important}
+      #studentsTableWrap .student-row-line{gap:6px!important;padding:7px 9px!important}
+      #studentsTableWrap .student-row-number,
+      #studentsTableWrap .student-row-line .student-gender-inline-icon{
+        flex-basis:28px!important;width:28px!important;height:28px!important;
+      }
+      #studentsTableWrap .student-row-name{font-size:12px!important}
+      #studentsTableWrap .student-row-gender{padding:5px 7px!important;font-size:10px!important}
+    }
+
 </style>
 </head>
 <body class="auth-pending">
@@ -6988,23 +7067,19 @@
         return;
       }
 
-      const table = document.createElement("table");
-      table.className = "data-table student-roster-table";
-      const thead = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      const heading = document.createElement("th");
-      heading.textContent = "Список учащихся";
-      headRow.append(heading);
-      thead.append(headRow);
+      const roster = document.createElement("div");
+      roster.className = "student-roster-list";
+      const heading = document.createElement("div");
+      heading.className = "student-roster-heading";
+      heading.textContent = "СПИСОК УЧАЩИХСЯ";
+      roster.append(heading);
 
-      const tbody = document.createElement("tbody");
       students.forEach((student,index) => {
-        const row = document.createElement("tr");
         const genderKind = studentGenderKind(student.gender);
+        const row = document.createElement("div");
+        row.className = "student-roster-row";
         if (genderKind === "boy") row.classList.add("is-boy");
         else if (genderKind === "girl") row.classList.add("is-girl");
-        const cell = document.createElement("td");
-        cell.className = "student-row-cell";
 
         const line = document.createElement("div");
         line.className = "student-row-line";
@@ -7024,16 +7099,14 @@
         gender.textContent = String(student.gender || "—");
 
         line.append(number,icon,name,gender);
-        cell.append(line);
-        row.append(cell);
+        row.append(line);
 
         /* Строка намеренно не кликабельна: карточка учащегося открывается
            только из отдельной папки «Карточки учащихся». */
-        tbody.append(row);
+        roster.append(row);
       });
 
-      table.append(thead,tbody);
-      wrap.replaceChildren(table);
+      wrap.replaceChildren(roster);
     } catch (error) {
       const message = document.createElement("div");
       message.className = "data-status";
