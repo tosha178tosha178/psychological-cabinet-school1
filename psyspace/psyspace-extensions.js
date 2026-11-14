@@ -586,6 +586,13 @@ window.PsySpaceExtensions.register("notifications", function (app) {
           (currentToggle && (currentToggle.contains(target) || path.indexOf(currentToggle) !== -1))
         ));
         if (clickedInsideSearch) return;
+
+        // Нажатие по виртуальной клавиатуре на мобильных браузерах иногда
+        // сопровождается внешним click-событием. Пока поле поиска сохраняет
+        // фокус, не считаем такое событие нажатием за пределами окна.
+        var activeSearchInput = currentBox && currentBox.querySelector("#globalSearchInput");
+        if (activeSearchInput && document.activeElement === activeSearchInput) return;
+
         currentTopbar.classList.remove("ps-search-open");
         currentBox.style.setProperty("display", "none", "important");
         ["position", "left", "right", "top", "width", "max-width", "transform"].forEach(function (name) {
