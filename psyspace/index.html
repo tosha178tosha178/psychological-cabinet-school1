@@ -9415,7 +9415,9 @@ function setDiagnosticsMethodFolderView(opened) {
         :"На выбранную дату у школьных психологов свободных мест нет. Обучающиеся также могут получать психологическую помощь через федеральный сервис «Цифровой психолог». Условия самостоятельной регистрации зависят от возраста и настроек учётной записи; младшему ученику может понадобиться помощь родителя или законного представителя."));
       const link=consultationElement("a","digital-psychologist-link","Открыть сервис «Цифровой психолог»");
       link.href="https://psy.edu.ru/client";link.target="_blank";link.rel="noopener noreferrer";card.append(link);
-      card.append(consultationElement("p","digital-psychologist-copy","Кнопка ниже откроет системное меню «Поделиться». Выберите доступный мессенджер, затем родителя или ученика. Если браузер не разрешит приложить PDF-файл, в сообщение будет добавлена ссылка на памятку."));
+      const guideLink=consultationElement("a","digital-psychologist-link","Скачать памятку по регистрации и записи (PDF)");
+      guideLink.href=guideUrl;guideLink.target="_blank";guideLink.rel="noopener noreferrer";guideLink.setAttribute("download","digital-psychologist-guide.pdf");card.append(guideLink);
+      card.append(consultationElement("p","digital-psychologist-copy","Кнопка ниже откроет системное меню «Поделиться». Выберите доступный мессенджер, затем родителя или ученика. Если браузер поддерживает отправку файлов, памятка будет приложена как PDF; в остальных случаях отправится ссылка на неё."));
       const actions=consultationElement("div","digital-psychologist-actions");
       let guideFile=null;
       const share=consultationButton("Готовим памятку…",()=>{
