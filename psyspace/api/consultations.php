@@ -175,7 +175,7 @@ try {
             if (!$staff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
             $sql = "SELECT c.id, c.class_id, c.subject_type, c.student_id, c.subject_name,
                            c.requester_id, c.provider_id, c.status, c.desired_datetime,
-                           c.request_text, c.created_at,
+                           c.request_text, c.created_at, c.consultation_mode, c.meeting_url,
                            cl.name AS class_name, s.display_name AS student_name,
                            u.full_name AS requester_name, p.full_name AS provider_name
                     FROM consultations c
@@ -293,7 +293,7 @@ try {
 
         $ownStmt = $pdo->prepare(
             "SELECT c.id, c.status, c.desired_datetime, c.consultation_date,
-                    c.subject_type, c.subject_name, s.display_name AS student_name,
+                    c.subject_type, c.subject_name, c.consultation_mode, c.meeting_url, s.display_name AS student_name,
                     p.full_name AS provider_name
              FROM consultations c
              LEFT JOIN students s ON s.id = c.student_id
@@ -378,6 +378,8 @@ try {
         if (!$desired) psyspace_json(['ok' => false, 'error' => 'date_required'], 400);
         $note = trim((string)($input['request_text'] ?? ''));
         if (psyspace_text_length($note) > 4000) psyspace_json(['ok' => false, 'error' => 'request_too_long'], 400);
+        $consultationMode = (string)($input['consultation_mode'] ?? 'in_person');
+        if (!in_array($consultationMode, ['in_person', 'online'], true)) psyspace_json(['ok' => false, 'error' => 'invalid_consultation_mode'], 400);
 
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
@@ -394,13 +396,14 @@ try {
                 $pdo->rollBack();
             } else {
                 $stmt = $pdo->prepare(
-                    "INSERT INTO consultations (class_id, subject_type, student_id, subject_name, requester_id, provider_id, status, desired_datetime, request_text)
-                     VALUES (:class_id, :subject_type, :student_id, :subject_name, :requester_id, :provider_id, 'pending', :desired_datetime, :request_text)"
+                    "INSERT INTO consultations (class_id, subject_type, student_id, subject_name, requester_id, provider_id, status, desired_datetime, request_text, consultation_mode)
+                     VALUES (:class_id, :subject_type, :student_id, :subject_name, :requester_id, :provider_id, 'pending', :desired_datetime, :request_text, :consultation_mode)"
                 );
                 $stmt->execute([
                     'class_id' => (int)$classId, 'subject_type' => $subjectType, 'student_id' => $studentId,
                     'subject_name' => $subjectName, 'requester_id' => (int)$user['id'],
                     'provider_id' => (int)$providerId, 'desired_datetime' => $desired, 'request_text' => $note !== '' ? $note : null,
+                    'consultation_mode' => $consultationMode,
                 ]);
                 $newId = (int)$pdo->lastInsertId();
                 $pdo->commit();
@@ -496,12 +499,23 @@ try {
         $desired = consultation_datetime((string)($input['desired_datetime'] ?? ''));
         if (!$id || !$providerId || !$desired) psyspace_json(['ok' => false, 'error' => 'invalid_schedule'], 400);
         if (!consultation_provider_is_allowed($pdo, (int)$providerId)) psyspace_json(['ok' => false, 'error' => 'invalid_provider'], 400);
-        $check = $pdo->prepare("SELECT status, provider_id, class_id FROM consultations WHERE id = :id LIMIT 1");
+        $check = $pdo->prepare("SELECT status, provider_id, class_id, consultation_mode FROM consultations WHERE id = :id LIMIT 1");
         $check->execute(['id' => (int)$id]);
         $existing = $check->fetch();
         if (!$existing || $existing['status'] !== 'pending') psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
         if (($user['role'] ?? '') === 'psychologist' && (int)$existing['provider_id'] !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         if (($user['role'] ?? '') === 'psychologist' && (int)$providerId !== (int)$user['id']) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        $meetingUrl = trim((string)($input['meeting_url'] ?? ''));
+        if (($existing['consultation_mode'] ?? 'in_person') === 'online') {
+            $parts = $meetingUrl !== '' ? parse_url($meetingUrl) : false;
+            $host = is_array($parts) ? strtolower((string)($parts['host'] ?? '')) : '';
+            $isMaxHost = $host === 'max.ru' || str_ends_with($host, '.max.ru');
+            if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https' || !$isMaxHost || !filter_var($meetingUrl, FILTER_VALIDATE_URL)) {
+                psyspace_json(['ok' => false, 'error' => 'invalid_max_link'], 400);
+            }
+        } else {
+            $meetingUrl = '';
+        }
         $dayLock = consultation_acquire_day_lock($pdo, $desired);
         if ($dayLock === null) psyspace_json(['ok' => false, 'error' => 'calendar_busy'], 503);
         $capacityFull = false;
@@ -516,8 +530,8 @@ try {
                 $slotConflict = true;
                 $pdo->rollBack();
             } else {
-                $stmt = $pdo->prepare("UPDATE consultations SET status = 'scheduled', provider_id = :provider_id, desired_datetime = :desired WHERE id = :id AND status = 'pending'");
-                $stmt->execute(['provider_id' => (int)$providerId, 'desired' => $desired, 'id' => (int)$id]);
+                $stmt = $pdo->prepare("UPDATE consultations SET status = 'scheduled', provider_id = :provider_id, desired_datetime = :desired, meeting_url = :meeting_url WHERE id = :id AND status = 'pending'");
+                $stmt->execute(['provider_id' => (int)$providerId, 'desired' => $desired, 'meeting_url' => $meetingUrl !== '' ? $meetingUrl : null, 'id' => (int)$id]);
                 $scheduleConflict = !$stmt->rowCount();
                 if ($scheduleConflict) $pdo->rollBack();
                 else $pdo->commit();

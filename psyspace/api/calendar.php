@@ -185,11 +185,13 @@ try {
         $consultationStmt = $pdo->prepare(
             "SELECT c.id, c.class_id, c.subject_type, c.subject_name, c.status,
                     c.desired_datetime, c.consultation_date, c.provider_id, c.requester_id,
+                    c.consultation_mode, c.meeting_url,
                     p.full_name AS provider_name, cl.name AS class_name,
                     s.display_name AS student_name
              FROM (
                  SELECT id, class_id, subject_type, subject_name, status,
-                        desired_datetime, consultation_date, provider_id, requester_id, student_id
+                        desired_datetime, consultation_date, provider_id, requester_id, student_id,
+                        consultation_mode, meeting_url
                  FROM consultations
                  WHERE status IN ('pending','scheduled','completed')
                    AND consultation_date IS NOT NULL
@@ -197,7 +199,8 @@ try {
                    AND consultation_date < :consultation_end
                  UNION ALL
                  SELECT id, class_id, subject_type, subject_name, status,
-                        desired_datetime, consultation_date, provider_id, requester_id, student_id
+                        desired_datetime, consultation_date, provider_id, requester_id, student_id,
+                        consultation_mode, meeting_url
                  FROM consultations
                  WHERE status IN ('pending','scheduled','completed')
                    AND consultation_date IS NULL
@@ -226,6 +229,8 @@ try {
                 $item['participant_label'] = $item['subject_name'] ?: 'Классный руководитель';
             }
             if ($role === 'class_teacher') {
+                // Ссылку MAX получает только классный руководитель, создавший эту заявку.
+                if ((int)($item['requester_id'] ?? 0) !== (int)$user['id']) unset($item['meeting_url']);
                 unset($item['subject_name'], $item['student_name'], $item['requester_id']);
             }
         }

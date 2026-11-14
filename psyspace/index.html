@@ -4211,6 +4211,7 @@
 .consultation-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .consultation-private-note{padding:11px 13px;border-radius:10px;background:#f2f7f3;color:#607367;font-size:12px;line-height:1.55}
 .consultation-status{display:inline-flex;padding:4px 8px;border-radius:999px;background:#edf5ef;color:#39704d;font-size:11px;font-weight:800}
+.consultation-online-status{background:#e8f1ff;color:#285b9c;margin-top:7px}
     .consultation-disclosure.consultation-registration-modal{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,31,22,.62);overflow:auto;backdrop-filter:blur(5px)}
     .consultation-registration-modal>.consultation-disclosure-summary{display:none}
     .consultation-registration-modal>.consultation-disclosure-body{width:min(900px,100%);max-height:calc(100vh - 40px);overflow:auto;margin:auto;padding:24px;border:1px solid #dce9df;border-radius:20px;background:linear-gradient(145deg,#fff 0%,#fbfefb 68%,#f4faf5 100%);box-shadow:0 25px 80px rgba(8,30,17,.35)}
@@ -9280,12 +9281,19 @@ function setDiagnosticsMethodFolderView(opened) {
           const head=consultationElement("div","consultation-record-head");
           head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status",row.status==="pending"?"Ожидает подтверждения":"Назначена"));
           card.append(head,consultationElement("div","consultation-record-meta","Желаемое время: "+consultationDateLabel(row.desired_datetime)+" · Заявитель: "+(row.requester_name||"—")+" · Специалист: "+(row.provider_name||"не назначен")));
+          card.append(consultationElement("span","consultation-status consultation-online-status",row.consultation_mode==="online"?"Онлайн · MAX":"Очная консультация"));
           if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Комментарий: "+row.request_text));
           const buttons=consultationElement("div","consultation-record-actions");
           if(row.status==="pending"){
             buttons.append(consultationButton("Подтвердить запись",async()=>{
               const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));fd.append("provider_id",String(row.provider_id||currentProvider?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
-              try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert("Не удалось подтвердить запись: "+error.message);}
+              if(row.consultation_mode==="online"){
+                const meetingUrl=window.prompt("Создайте комнату в MAX и вставьте сюда ссылку на неё. Без ссылки онлайн-консультация не будет подтверждена:","");
+                if(meetingUrl===null)return;
+                if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходимо указать ссылку на комнату MAX.");return;}
+                fd.append("meeting_url",meetingUrl.trim());
+              }
+              try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert(error.message==="invalid_max_link"?"Укажите корректную HTTPS-ссылку на комнату MAX.":"Не удалось подтвердить запись: "+error.message);}
             },true));
           }
           const finishButton=consultationButton("Оформить проведённой",()=>{
@@ -9345,6 +9353,8 @@ function setDiagnosticsMethodFolderView(opened) {
           card.append(consultationElement("div","consultation-record-meta",
             (row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+
             consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
+          if(row.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
+          if(row.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
           ownList.append(card);
         });
         listPanel.append(ownList);
@@ -9482,6 +9492,10 @@ function setDiagnosticsMethodFolderView(opened) {
     const relationField=consultationField("Кто придёт от семьи",relationSelect);
     const providerSelect=consultationSelect("provider_id",[{value:"",label:"Сначала выберите класс"}]);
     providerSelect.required=true;
+    const modeSelect=consultationSelect("consultation_mode",[
+      {value:"in_person",label:"Очная"},
+      {value:"online",label:"Онлайн через MAX"}
+    ]);
     const dateButton=consultationButton("Выбрать дату и время",()=>openDatePicker(),true);
     dateButton.className="consultation-booking-date-trigger";
     const dateField=consultationField("Свободная дата и время",dateButton,true);
@@ -9495,6 +9509,7 @@ function setDiagnosticsMethodFolderView(opened) {
       consultationField("Кого записываем",subjectType),
       studentField,relationField,
       consultationField("Психолог",providerSelect),
+      consultationField("Формат консультации",modeSelect),
       dateField,noteField
     );
     const actions=consultationElement("div","consultation-form-actions consultation-booking-actions");
@@ -9508,6 +9523,7 @@ function setDiagnosticsMethodFolderView(opened) {
       if(subjectType.value==="parent")fd.append("subject_name",relationSelect.value);
       if(subjectType.value==="teacher")fd.append("subject_name",psyspaceCurrentUser?.full_name||"");
       fd.append("provider_id",providerSelect.value);fd.append("desired_datetime",selectedDateTime);
+      fd.append("consultation_mode",modeSelect.value);
       fd.append("request_text",note.value.trim());
       submit.disabled=true;submit.textContent="Отправляем…";
       try{
@@ -13507,6 +13523,12 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       addDetail("Участник",event.participant_label||"Не указан");
       addDetail("Психолог",event.provider_name||"Не назначен");
       addDetail("Класс",event.class_name||"");
+      addDetail("Формат",event.consultation_mode==="online"?"Онлайн через MAX":"Очная");
+      if(event.consultation_mode==="online"&&event.meeting_url){
+        const join=document.createElement("a");join.className="consultation-record-protocol";
+        join.href=event.meeting_url;join.target="_blank";join.rel="noopener noreferrer";
+        join.textContent="Подключиться к комнате MAX";details.append(join);
+      }
     }else addDetail("Организатор",event.owner_name||"Не указан");
     const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
     if(event.visibility==="classes")addDetail("Классы",classNames.join(", ")||"Не указаны");
@@ -13688,7 +13710,9 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       const card=consultationElement("article","psy-calendar-item is-consult"+(isConsultationCompleted?" is-completed":""));
       card.dataset.consultationId=String(item.id);
       card.append(consultationElement("strong","",item.participant_label||"Консультация"),consultationElement("small","",calendarDateTimeLabel(dateValue)+" · "+status+" · "+(item.provider_name||"Психолог не назначен")+(item.class_name?" · "+item.class_name:"")));
+      if(item.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
       if(isConsultationCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Консультация проведена"));
+      if(item.consultation_mode==="online"&&item.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(item.meeting_url,"_blank","noopener,noreferrer"),true));
       card.tabIndex=0;
       card.setAttribute("role","button");
       card.setAttribute("aria-label","Открыть карточку консультации: "+String(item.participant_label||"Консультация"));
