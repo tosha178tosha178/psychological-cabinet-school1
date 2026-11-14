@@ -13165,6 +13165,175 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   }
   // Календарь объявлен внутри отдельного IIFE. Экспортируем загрузчик для основного сценария авторизации и реестра расширений.
   window.loadPsyspaceCalendar = loadPsyspaceCalendar;
+
+  let psyspaceCalendarEventOverlay=null;
+  function closePsyspaceCalendarEventCard(){
+    if(!psyspaceCalendarEventOverlay)return;
+    const overlay=psyspaceCalendarEventOverlay;
+    psyspaceCalendarEventOverlay=null;
+    document.removeEventListener("keydown",overlay._escapeHandler);
+    document.body.style.overflow=overlay._previousOverflow||"";
+    overlay.remove();
+  }
+  function openPsyspaceCalendarEventCard(event){
+    closePsyspaceCalendarEventCard();
+    const isCompleted=Number(event.is_completed)===1;
+    const canManage=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
+    const canComplete=Number(event.can_complete)===1&&!isCompleted;
+    const visibilityLabels={private:"Личная запись",shared:"Для всех пользователей",psychologists:"Только для психологов",classes:"Для психологов и выбранных классов"};
+    const overlay=document.createElement("div");
+    overlay.className="psy-calendar-event-overlay";
+    overlay.innerHTML='<section class="psy-calendar-event-dialog" role="dialog" aria-modal="true" aria-labelledby="psyCalendarEventTitle"><div class="psy-calendar-event-top"><span class="psy-calendar-event-kicker">СОБЫТИЕ · КАЛЕНДАРЬ</span><button type="button" class="psy-calendar-event-close" aria-label="Закрыть окно">×</button></div><div class="psy-calendar-event-mark" aria-hidden="true">▦</div><h2 id="psyCalendarEventTitle"></h2><div class="psy-calendar-event-date"></div><div class="psy-calendar-event-badges"></div><div class="psy-calendar-event-details"></div><div class="psy-calendar-event-message" role="status" aria-live="polite"></div><div class="psy-calendar-event-actions"></div></section>';
+    const dialog=overlay.querySelector(".psy-calendar-event-dialog");
+    const title=overlay.querySelector("h2");
+    title.textContent=event.title||"Мероприятие";
+    const date=overlay.querySelector(".psy-calendar-event-date");
+    const dateKey=calendarDateKey(event.start_at);
+    const startTime=Number(event.all_day)===1?"Весь день":calendarDateTimeLabel(event.start_at);
+    const endTime=event.end_at?calendarDateTimeLabel(event.end_at):"";
+    date.textContent=calendarFullDateLabel(dateKey)+(Number(event.all_day)===1?" · Весь день":" · "+startTime+(endTime?" — "+endTime:""));
+    const badges=overlay.querySelector(".psy-calendar-event-badges");
+    const visibility=document.createElement("span");
+    visibility.className="psy-calendar-event-badge";
+    visibility.textContent=visibilityLabels[event.visibility]||"Запись календаря";
+    badges.append(visibility);
+    if(isCompleted){
+      const completed=document.createElement("span");
+      completed.className="psy-calendar-event-badge is-completed";
+      completed.textContent="✓ Завершено";
+      badges.append(completed);
+    }else{
+      const planned=document.createElement("span");
+      planned.className="psy-calendar-event-badge is-planned";
+      planned.textContent="Запланировано";
+      badges.append(planned);
+    }
+    const details=overlay.querySelector(".psy-calendar-event-details");
+    const addDetail=(label,value)=>{
+      if(value===undefined||value===null||String(value).trim()==="")return;
+      const row=document.createElement("div");
+      row.className="psy-calendar-event-detail";
+      const caption=document.createElement("span");
+      caption.textContent=label;
+      const valueNode=document.createElement("strong");
+      valueNode.textContent=String(value);
+      row.append(caption,valueNode);
+      details.append(row);
+    };
+    addDetail("Организатор",event.owner_name||"Не указан");
+    const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
+    if(event.visibility==="classes")addDetail("Классы",classNames.join(", ")||"Не указаны");
+    if(event.details){
+      const description=document.createElement("div");
+      description.className="psy-calendar-event-description";
+      const label=document.createElement("span");
+      label.textContent="Описание";
+      const text=document.createElement("p");
+      text.textContent=event.details;
+      description.append(label,text);
+      details.append(description);
+    }
+    const actions=overlay.querySelector(".psy-calendar-event-actions");
+    const makeAction=(label,kind,handler)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="psy-calendar-event-action "+kind;
+      button.textContent=label;
+      button.addEventListener("click",handler);
+      actions.append(button);
+      return button;
+    };
+    if(canManage){
+      makeAction("Изменить","is-primary",()=>{
+        closePsyspaceCalendarEventCard();
+        openPsyspaceCalendarEditor(event);
+      });
+      makeAction("Удалить","is-danger",async button=>{
+        if(!window.confirm("Удалить мероприятие «"+(event.title||"Без названия")+"»? Это действие нельзя отменить."))return;
+        button.disabled=true;
+        button.textContent="Удаляем…";
+        try{
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});
+          closePsyspaceCalendarEventCard();
+          await loadPsyspaceCalendar();
+        }catch(error){
+          button.disabled=false;
+          button.textContent="Удалить";
+          overlay.querySelector(".psy-calendar-event-message").textContent="Не удалось удалить мероприятие. "+(error.message||"Повторите попытку.");
+        }
+      });
+    }
+    if(canComplete){
+      makeAction("Отметить завершённым","is-secondary",async button=>{
+        button.disabled=true;
+        try{
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"complete",id:Number(event.id)})});
+          closePsyspaceCalendarEventCard();
+          await loadPsyspaceCalendar();
+        }catch(error){
+          button.disabled=false;
+          overlay.querySelector(".psy-calendar-event-message").textContent=error.message==="event_already_completed"?"Это мероприятие уже завершено.":"Не удалось изменить статус мероприятия.";
+        }
+      });
+    }
+    if(!canManage&&!canComplete){
+      const note=document.createElement("p");
+      note.className="psy-calendar-event-readonly";
+      note.textContent="У вас есть доступ только для просмотра этой записи.";
+      actions.append(note);
+    }
+    overlay._previousOverflow=document.body.style.overflow;
+    overlay._escapeHandler=e=>{if(e.key==="Escape")closePsyspaceCalendarEventCard();};
+    overlay.addEventListener("click",e=>{if(e.target===overlay)closePsyspaceCalendarEventCard();});
+    overlay.querySelector(".psy-calendar-event-close").addEventListener("click",closePsyspaceCalendarEventCard);
+    document.addEventListener("keydown",overlay._escapeHandler);
+    document.body.style.overflow="hidden";
+    document.body.append(overlay);
+    psyspaceCalendarEventOverlay=overlay;
+    overlay.querySelector(".psy-calendar-event-close").focus();
+  }
+  (function installPsyspaceCalendarEventModalStyles(){
+    if(document.getElementById("psyCalendarEventModalStyles"))return;
+    const style=document.createElement("style");
+    style.id="psyCalendarEventModalStyles";
+    style.textContent=`
+      .psy-calendar-item.is-clickable{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+      .psy-calendar-item.is-clickable:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(35,75,48,.10);border-color:#b9d5c0}
+      .psy-calendar-item.is-clickable:focus-visible{outline:3px solid rgba(63,137,84,.35);outline-offset:3px}
+      .psy-calendar-event-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(17,31,23,.56);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:psyCalendarEventFade .18s ease}
+      .psy-calendar-event-dialog{position:relative;width:min(100%,590px);max-height:min(88dvh,820px);overflow:auto;padding:28px;border:1px solid rgba(255,255,255,.8);border-radius:25px;background:linear-gradient(150deg,#fff 0%,#f8fcf8 100%);box-shadow:0 28px 90px rgba(8,28,15,.28);animation:psyCalendarEventRise .22s ease}
+      .psy-calendar-event-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      .psy-calendar-event-kicker{color:#72927b;font-size:10px;font-weight:900;letter-spacing:.16em}
+      .psy-calendar-event-close{display:grid;place-items:center;width:38px;height:38px;border:1px solid #e1ebe3;border-radius:12px;background:#f7fbf7;color:#486653;font-size:25px;line-height:1;cursor:pointer}
+      .psy-calendar-event-mark{display:grid;place-items:center;width:52px;height:52px;margin:18px 0 13px;border-radius:17px;background:linear-gradient(145deg,#e8f5eb,#d6ebdc);color:#32764a;font-size:25px;box-shadow:inset 0 0 0 1px #cfe5d4}
+      .psy-calendar-event-dialog h2{margin:0;color:#234b35;font-size:clamp(21px,4vw,28px);line-height:1.25;letter-spacing:-.5px;overflow-wrap:anywhere}
+      .psy-calendar-event-date{margin-top:9px;color:#5f7565;font-size:14px;font-weight:700;line-height:1.5}
+      .psy-calendar-event-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+      .psy-calendar-event-badge{display:inline-flex;align-items:center;padding:7px 11px;border:1px solid #dce9df;border-radius:999px;background:#f0f6f1;color:#526b58;font-size:11px;font-weight:800}
+      .psy-calendar-event-badge.is-planned{border-color:#f0dfbb;background:#fff8e9;color:#956b2c}
+      .psy-calendar-event-badge.is-completed{border-color:#cce4d1;background:#eaf6ed;color:#2e7545}
+      .psy-calendar-event-details{display:grid;gap:10px;margin-top:20px}
+      .psy-calendar-event-detail,.psy-calendar-event-description{padding:13px 15px;border:1px solid #e4eee6;border-radius:13px;background:rgba(255,255,255,.78)}
+      .psy-calendar-event-detail span,.psy-calendar-event-description>span{display:block;margin-bottom:5px;color:#829287;font-size:10px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+      .psy-calendar-event-detail strong{display:block;color:#344f3c;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+      .psy-calendar-event-description p{margin:0;color:#52665a;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+      .psy-calendar-event-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+      .psy-calendar-event-action{min-height:43px;padding:0 17px;border:1px solid #dce8df;border-radius:12px;background:#fff;color:#47614e;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+      .psy-calendar-event-action:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(33,75,45,.09)}
+      .psy-calendar-event-action:disabled{opacity:.55;cursor:wait}
+      .psy-calendar-event-action.is-primary{border-color:#2f7748;background:linear-gradient(135deg,#398b55,#286c40);color:#fff}
+      .psy-calendar-event-action.is-danger{border-color:#f0d5d2;background:#fff5f4;color:#a7463e}
+      .psy-calendar-event-action.is-secondary{background:#f3f8f4}
+      .psy-calendar-event-readonly{margin:0;color:#78887c;font-size:12px}
+      .psy-calendar-event-message{margin-top:10px;color:#a7463e;font-size:12px;line-height:1.5}
+      @keyframes psyCalendarEventFade{from{opacity:0}to{opacity:1}}
+      @keyframes psyCalendarEventRise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+      @media(max-width:600px){.psy-calendar-event-overlay{align-items:flex-end;padding:0}.psy-calendar-event-dialog{width:100%;max-height:90dvh;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}.psy-calendar-event-actions{display:grid;grid-template-columns:1fr}.psy-calendar-event-action{width:100%}}
+      @media(prefers-reduced-motion:reduce){.psy-calendar-event-overlay,.psy-calendar-event-dialog{animation:none}.psy-calendar-item.is-clickable{transition:none}}
+    `;
+    document.head.append(style);
+  })();
+
   function renderPsyspaceCalendar(){
     if(!psyspaceCalendarPayload)return;const grid=byId("psyCalendarGrid");grid.replaceChildren();
     byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
@@ -13205,26 +13374,15 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       if(event.details)card.append(consultationElement("p","",event.details));
       const canManageEvent=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
       const canCompleteEvent=Number(event.can_complete)===1&&!isCompleted;
-      if(canManageEvent||canCompleteEvent){
-        const actions=consultationElement("div","psy-calendar-item-actions");
-        if(canCompleteEvent){
-          actions.append(consultationButton("Завершить мероприятие",async()=>{
-            if(!confirm("Отметить мероприятие «"+event.title+"» как завершённое?"))return;
-            try{
-              await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"complete",id:Number(event.id)})});
-              await loadPsyspaceCalendar();
-            }catch(error){
-              alert(error.message==="event_already_completed"?"Это мероприятие уже завершено.":"Не удалось завершить мероприятие: "+error.message);
-              await loadPsyspaceCalendar();
-            }
-          }));
-        }
-        if(canManageEvent){
-          actions.append(consultationButton("Изменить",()=>openPsyspaceCalendarEditor(event)));
-          actions.append(consultationButton("Удалить",async()=>{if(!confirm("Удалить запись «"+event.title+"»?"))return;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});await loadPsyspaceCalendar();}catch(error){alert("Не удалось удалить запись: "+error.message);}},true));
-        }
-        card.append(actions);
-      }
+      card.tabIndex=0;
+      card.setAttribute("role","button");
+      card.setAttribute("aria-label","Открыть карточку мероприятия: "+String(event.title||"Запись календаря"));
+      card.classList.add("is-clickable");
+      card.addEventListener("click",()=>openPsyspaceCalendarEventCard(event));
+      card.addEventListener("keydown",e=>{
+        if(e.target!==card)return;
+        if(e.key==="Enter"||e.key===" "){e.preventDefault();openPsyspaceCalendarEventCard(event);}
+      });
       target.append(card);
     });
     consultations.forEach(item=>{
