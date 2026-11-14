@@ -8896,7 +8896,12 @@ function setDiagnosticsMethodFolderView(opened) {
             registration.details.open=true;
             requestId.value=String(row.id);subject.type.value=row.subject_type||"student";subject.type.dispatchEvent(new Event("change"));
             if(row.student_id)subject.student.value=String(row.student_id);
-            if(row.subject_type==="parent")subject.parentName.value=row.subject_name||"";
+            if(row.subject_type==="parent"){
+              const known=["Мать","Отец","Бабушка","Дедушка","Опекун","Другой родственник"];
+              subject.parentName.value=known.includes(row.subject_name)?row.subject_name:(row.subject_name?"other":"");
+              if(subject.parentName.value==="other")subject.parentOther.value=row.subject_name||"";
+              subject.parentName.dispatchEvent(new Event("change"));
+            }
             if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
             if(psyspaceCurrentUser?.role==="psychologist"&&currentProvider)provider.value=String(currentProvider.id);
             else if(row.provider_id)provider.value=String(row.provider_id);
@@ -8914,7 +8919,12 @@ function setDiagnosticsMethodFolderView(opened) {
             subject.type.value=row.subject_type||"student";
             subject.type.dispatchEvent(new Event("change"));
             if(row.student_id)subject.student.value=String(row.student_id);
-            if(row.subject_type==="parent")subject.parentName.value=row.subject_name||"";
+            if(row.subject_type==="parent"){
+              const known=["Мать","Отец","Бабушка","Дедушка","Опекун","Другой родственник"];
+              subject.parentName.value=known.includes(row.subject_name)?row.subject_name:(row.subject_name?"other":"");
+              if(subject.parentName.value==="other")subject.parentOther.value=row.subject_name||"";
+              subject.parentName.dispatchEvent(new Event("change"));
+            }
             if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
             if(psyspaceCurrentUser?.role==="psychologist"&&currentProvider)provider.value=String(currentProvider.id);
             else if(row.provider_id)provider.value=String(row.provider_id);
