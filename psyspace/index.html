@@ -6555,30 +6555,13 @@
     count.textContent="…";caption.textContent="Обновляем данные";list.replaceChildren();
     const loading=document.createElement("p");loading.className="data-status";loading.textContent="Загружаем активные тестирования…";list.append(loading);
     try{
-      const classPayload=await apiRequest("api/classes-list.php");
+      const data=await apiRequest("api/diagnostics-sessions.php");
       if(requestId!==homeActiveTestingRequestSequence)return;
-      const classes=Array.isArray(classPayload.classes)?classPayload.classes.filter(item=>Number(item.id)>0):[];
-      if(!classes.length){count.textContent="0";caption.textContent="нет доступных классов";list.replaceChildren();const empty=document.createElement("div");empty.className="home-active-testing-empty";empty.textContent="Пока нет доступных активных тестирований.";list.append(empty);return;}
-      const files=["front-test-admin.php","sociometry-admin.php","method-test-admin.php"];
-      const requests=classes.flatMap(classItem=>files.map(file=>({classItem,file})));
-      const results=await Promise.allSettled(requests.map(entry=>apiRequest("api/"+entry.file+"?class_id="+encodeURIComponent(entry.classItem.id))));
-      if(requestId!==homeActiveTestingRequestSequence)return;
-      const sessions=[];let failed=0;
-      results.forEach((result,index)=>{
-        if(result.status!=="fulfilled"){failed++;return;}
-        const {classItem,file}=requests[index];
-        const kind=file==="front-test-admin.php"?"front":file==="sociometry-admin.php"?"socio":"method";
-        (Array.isArray(result.value.sessions)?result.value.sessions:[]).forEach(item=>{
-          if(item.status!=="open")return;
-          sessions.push({item,className:classItem.name,kind,label:kind==="front"?"Фронтальный комплекс":kind==="socio"?"Социометрия":psyspaceMethodTitle(String(item.method_key||""))||"Методика"});
-        });
-      });
+      const sessions=(Array.isArray(data.sessions)?data.sessions:[]).filter(row=>row.item&&row.item.status==="open");
       sessions.sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
       count.textContent=String(sessions.length);
       caption.textContent=sessions.length?"тестирований сейчас в работе":"активных тестирований";
       list.replaceChildren();
-      if(failed===requests.length){const error=document.createElement("div");error.className="home-active-testing-empty";error.textContent="Не удалось получить список тестирований. Попробуйте обновить главную страницу.";list.append(error);caption.textContent="данные временно недоступны";return;}
-      if(failed){const note=document.createElement("p");note.className="data-status";note.textContent="Часть данных временно недоступна; показаны загруженные тестирования.";list.append(note);}
       if(!sessions.length){const empty=document.createElement("div");empty.className="home-active-testing-empty";empty.textContent="Сейчас нет тестирований со статусом «В работе». Когда тестирование начнётся, оно появится здесь.";list.append(empty);return;}
       sessions.slice(0,6).forEach(row=>{
         const card=document.createElement("article");card.className="home-active-testing-item";
@@ -6586,7 +6569,7 @@
         const title=document.createElement("strong");title.textContent=row.item.title||row.label;
         const meta=document.createElement("small");
         const created=row.item.created_at?new Date(row.item.created_at).toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Дата начала не указана";
-        meta.textContent=[row.label,row.className,created].filter(Boolean).join(" · ");
+        meta.textContent=[row.label,row.class_name,created].filter(Boolean).join(" · ");
         main.append(title,meta);
         const state=document.createElement("span");state.className="home-active-testing-item-state";state.textContent="В работе";
         card.append(main,state);list.append(card);
@@ -6599,7 +6582,6 @@
       console.warn("Не удалось загрузить активные тестирования на главной:",error);
     }
   }
-
   async function loadHomeUpcomingEvents() {
     const value=byId("homeUpcomingCountValue"),label=byId("homeUpcomingCountLabel"),list=byId("homeUpcomingList");
     if(!value||!label||!list||!psyspaceAuthReady)return;
@@ -8177,13 +8159,9 @@ async function loadDiagnosticsAggregate(status,allClasses=false){
  byId("diagnosticsAggregateDescription").textContent=allClasses?"Фронтальные, социометрические, авторские и стандартизированные тестирования всех доступных классов.":"Сводный список фронтальных, социометрических, авторских и стандартизированных тестирований класса.";
  wrap.replaceChildren();const wait=document.createElement("p");wait.className="data-status";wait.textContent="Загружаем тестирования…";wrap.append(wait);
  savePsyspaceRoute({page:"diagnostics",view:allClasses?(active?"all-diagnostics-active":"all-diagnostics-completed"):(active?"diagnostics-active-tests":"diagnostics-completed-tests"),classId:allClasses?null:cid});
- const files=["front-test-admin.php","sociometry-admin.php","method-test-admin.php"],requests=classes.flatMap(c=>files.map(file=>({c,file})));
- const res=await Promise.allSettled(requests.map(x=>apiRequest("api/"+x.file+"?class_id="+encodeURIComponent(x.c.id))));
- const rows=[];let failed=0;
- res.forEach((result,i)=>{if(result.status!=="fulfilled"){failed++;return;}const {c,file}=requests[i],kind=file==="front-test-admin.php"?"front":file==="sociometry-admin.php"?"socio":"method";(result.value.sessions||[]).forEach(item=>rows.push({kind,item,classId:Number(c.id),className:c.name,label:kind==="front"?"Фронтальный комплекс":kind==="socio"?"Социометрия":psyspaceMethodTitle(String(item.method_key||""))||"Методика",title:item.title||"Тестирование"}));});
+ const data=await apiRequest("api/diagnostics-sessions.php"+(allClasses?"":"?class_id="+encodeURIComponent(cid)));
+ const rows=(Array.isArray(data.sessions)?data.sessions:[]).filter(row=>allClasses||Number(row.class_id)===cid).map(row=>({kind:row.kind,item:row.item,classId:Number(row.class_id),className:row.class_name,label:row.label,title:row.item.title||"Тестирование"}));
  const list=rows.filter(x=>(x.item.status==="open")===active).sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));wrap.replaceChildren();
- if(failed===requests.length){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить данные тестирований.";wrap.append(p);return;}
- if(failed){const p=document.createElement("p");p.className="data-status";p.textContent="Некоторые источники недоступны; показаны загруженные данные.";wrap.append(p);}
  if(allClasses){const a=rows.filter(x=>x.item.status==="open").length,c=rows.length-a,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);}
  if(!list.length){const p=document.createElement("p");p.className="data-status";p.textContent=active?"Активных тестирований нет.":"Завершённых тестирований пока нет.";wrap.append(p);return;}
  const group=document.createElement("section");group.className="sociometry-session-group "+(active?"active":"completed");const h=document.createElement("h4");h.className="sociometry-session-group-title";h.textContent=(active?"Активные":"Завершённые")+" · "+list.length;group.append(h);
@@ -8253,8 +8231,7 @@ byId("showAllDiagnosticsTests").addEventListener("click",()=>{
  byId("diagnosticsClassFolders").hidden=true;byId("sociometryStatus").hidden=true;byId("diagnosticsClassFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;byId("diagnosticsAggregateFolder").hidden=true;
  const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=true;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
  savePsyspaceRoute({page:"diagnostics",view:"all-diagnostics",classId:null});
- const classes=psyspaceClasses.filter(x=>Number(x.id)>0),files=["front-test-admin.php","sociometry-admin.php","method-test-admin.php"];
- Promise.allSettled(classes.flatMap(c=>files.map(file=>apiRequest("api/"+file+"?class_id="+encodeURIComponent(c.id))))).then(results=>{const rows=results.flatMap(r=>r.status==="fulfilled"?(r.value.sessions||[]):[]),a=rows.filter(x=>x.status==="open").length,c=rows.length-a,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);});
+ apiRequest("api/diagnostics-sessions.php").then(data=>{const rows=Array.isArray(data.sessions)?data.sessions:[],a=rows.filter(x=>x.item?.status==="open").length,c=rows.length-a,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);}).catch(()=>{byId("allDiagnosticsActiveCount").textContent="Нет данных";byId("allDiagnosticsCompletedCount").textContent="Нет данных";});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Все тестирования"}]);scrollToPageTop();
 });
 byId("backFromAllDiagnosticsTests").addEventListener("click",()=>{byId("diagnosticsAllTestsHome").hidden=true;byId("diagnosticsClassFolders").hidden=false;byId("sociometryStatus").hidden=false;const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=false;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=false;savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});scrollToPageTop();});
