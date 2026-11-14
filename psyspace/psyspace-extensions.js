@@ -484,7 +484,12 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       menuButton.insertAdjacentElement("afterend", homeIcon);
     }
 
-    box.style.setProperty("display", "none", "important");
+    // Скрываем поле только при первой инициализации. mount() вызывается повторно
+    // наблюдателем DOM; повторное скрытие здесь закрывало поиск при любом изменении страницы.
+    if (!box.dataset.psSearchVisibilityInitialized) {
+      box.dataset.psSearchVisibilityInitialized = "1";
+      box.style.setProperty("display", "none", "important");
+    }
 
     // Не даём кликам и касаниям внутри поискового окна всплывать к обработчикам шапки.
     if (!box.dataset.psSearchInsideBound) {
