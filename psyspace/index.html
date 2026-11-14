@@ -4693,6 +4693,43 @@
  .consultation-booking-day{min-height:40px;border-radius:9px}
 }
 
+
+    /* Консультирование: компактная навигация и папка класса */
+    #consultationsClassesDropdown>.folder-backbar{
+      margin-bottom:6px!important;
+      padding:2px 0 5px!important;
+      gap:5px!important;
+    }
+    #consultationsFolder.class-empty{
+      margin:0!important;
+      padding:10px 16px 16px!important;
+      text-align:left!important;
+      background:transparent;
+      border:0;
+      box-shadow:none;
+    }
+    #consultationsFolder>.folder-backbar{
+      position:static!important;
+      top:auto!important;
+      z-index:auto!important;
+      margin:0 0 9px!important;
+      padding:0 0 8px!important;
+      gap:6px!important;
+      background:transparent!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    #consultationsFolder>.class-empty-icon{
+      width:42px;height:42px;margin:0 0 8px;border-radius:12px;font-size:20px;
+    }
+    #consultationsFolder>h3{margin:0 0 5px!important;font-size:16px!important}
+    #consultationsFolder>p{margin:0!important;line-height:1.45}
+    #consultationsFolder .consultation-workspace{margin-top:10px}
+    @media(max-width:760px){
+      #consultationsClassesDropdown>.folder-backbar{margin-bottom:4px!important;padding:0 0 4px!important}
+      #consultationsFolder.class-empty{padding:8px 10px 12px!important}
+      #consultationsFolder>.folder-backbar{margin-bottom:7px!important;padding-bottom:6px!important}
+    }
 </style>
 </head>
 <body class="auth-pending">
@@ -8920,11 +8957,6 @@ function setDiagnosticsMethodFolderView(opened) {
     const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
     const teacherRole=psyspaceCurrentUser?.role==="class_teacher";
     const workspace=consultationElement("div","consultation-workspace");
-    const accessNote=consultationElement("div","consultation-private-note",
-      teacherRole
-        ?"Вы можете отправить заявку на консультацию и видеть только дату, участника и специалиста по проведённым консультациям. Запросы, результаты и протоколы доступны только психологам и администратору."
-        :"Закрытая документация консультаций. Полные записи, запросы, результаты и протоколы доступны только психологам и администратору.");
-    workspace.append(accessNote);
     const mainPanel=consultationElement("section","consultation-panel");
     const listPanel=consultationElement("section","consultation-panel");
     workspace.append(mainPanel,listPanel);folder.append(workspace);
