@@ -12937,8 +12937,6 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       .forEach(([v,l])=>relation.add(new Option(l,v)));
     const teacherName=document.createElement("input");teacherName.placeholder="ФИО классного руководителя";teacherName.maxLength=190;
     const provider=document.createElement("select");provider.add(new Option("Выберите психолога",""));
-    const consultationDate=document.createElement("input");consultationDate.type="datetime-local";consultationDate.required=true;
-    consultationDate.value=date.value+"T"+(startTime.value||"09:00");
     const request=document.createElement("textarea");request.maxLength=12000;request.required=true;
     request.placeholder="Тема / запрос консультации";
     const consultationFields=[
@@ -12946,8 +12944,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       field("Учащийся (обязательно для ученика или родителя)",student),
       field("Кто придёт от семьи (необязательно)",relation),
       field("ФИО классного руководителя",teacherName),
-      field("Психолог",provider),field("Дата и время",consultationDate),
-      field("Тема / запрос",request,true)
+      field("Психолог",provider),field("Тема / запрос",request,true)
     ];
     consultationFields.forEach(x=>consultationBox.append(x));
     const updateParticipant=()=>{
@@ -12991,7 +12988,9 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     testingNote.placeholder="Дополнительная информация для классных руководителей (необязательно)";
     testingBox.append(field("Классы, для которых проводится тестирование",testingClasses,true),field("Методика",methodology,true),field("Примечание",testingNote,true));
 
-    const ordinaryFields=[field("Название записи",title,true),field("Дата",date),field("Начало",startTime),field("Окончание (необязательно)",endTime),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true),allDayLabel];
+    const sharedDateFields=[field("Дата",date),field("Начало",startTime),field("Окончание (необязательно)",endTime)];
+    sharedDateFields.forEach(x=>form.append(x));
+    const ordinaryFields=[field("Название записи",title,true),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true),allDayLabel];
     ordinaryFields.forEach(x=>form.append(x));
     if(staff&&!event)form.prepend(typeField);
     form.append(consultationBox,testingBox);
@@ -13001,8 +13000,8 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       testingBox.hidden=mode!=="testing";
       ordinaryFields.forEach(x=>x.hidden=mode!=="event");
       typeField.hidden=!!event;
+      title.required=mode==="event";
       if(mode==="consultation"){
-        consultationDate.value=date.value+"T"+(startTime.value||"09:00");
         consultationClass.required=true;provider.required=true;
         request.required=true;
       }else{
@@ -13025,7 +13024,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
           fd.append("student_id",student.value);
           fd.append("subject_name",participantType.value==="parent"?relation.value:participantType.value==="teacher"?teacherName.value:"");
           fd.append("provider_id",provider.value);
-          fd.append("desired_datetime",consultationDate.value);
+          fd.append("desired_datetime",date.value+"T"+(startTime.value||"09:00"));
           fd.append("request_text",request.value.trim());
           await consultationPost(fd);
           alert("Консультация запланирована. Она появится в календаре и в списке запланированных консультаций.");
