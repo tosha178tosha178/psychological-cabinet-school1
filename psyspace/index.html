@@ -5458,7 +5458,7 @@
         <label class="library-field library-field-wide"><span>Краткое описание</span><textarea id="libraryMaterialSummary" rows="2" maxlength="500" placeholder="О чём этот материал и когда он пригодится"></textarea></label>
         <label class="library-field library-field-wide"><span>Содержание</span><textarea id="libraryMaterialBody" rows="8" required placeholder="Введите текст материала. Можно использовать абзацы и списки."></textarea></label>
       </div>
-      <div class="library-form-actions"><p>Материалы сохраняются в памяти этого браузера на данном устройстве.</p><button class="primary-btn" type="submit">Сохранить материал</button></div>
+      <div class="library-form-actions"><p>Материалы сохраняются в общей библиотеке PsySpace и доступны сотрудникам с разных устройств. Удалять можно свои материалы, администратор может удалять любые.</p><button class="primary-btn" type="submit">Сохранить материал</button></div>
       <p class="library-form-status" id="libraryMaterialStatus" aria-live="polite"></p>
     </form>
     <div class="library-material-list" id="libraryMaterialList"></div>
@@ -13890,7 +13890,7 @@ activatePsyspaceHistoryGuard();
   if(name==="home"){screens.forEach(id=>$(id).hidden=true);}
   if(name==="exercises")renderExercises();
   if(name==="diagnostics")renderDiagnosticMethods();
-  if(name==="pamphlets")renderPamphlets();
+  if(name==="pamphlets")loadPamphlets();
   if(name==="sources")renderSources();
   window.scrollTo({top:0,behavior:"smooth"});
  }
@@ -13968,18 +13968,82 @@ activatePsyspaceHistoryGuard();
   }catch(error){console.warn("Не удалось открыть запрос тестирования из библиотеки",error);}
  }
  const storageKey="psyspace_library_materials_v1";
- function readPamphlets(){try{const v=JSON.parse(localStorage.getItem(storageKey)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
- function writePamphlets(items){try{localStorage.setItem(storageKey,JSON.stringify(items));return true;}catch(e){return false;}}
+ let pamphletItems=[],legacyPamphlets=[];
+ function readLegacyPamphlets(){try{const v=JSON.parse(localStorage.getItem(storageKey)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+ function saveLegacyPamphlets(items){try{if(items.length)localStorage.setItem(storageKey,JSON.stringify(items));else localStorage.removeItem(storageKey);return true;}catch(e){return false;}}
+ function setPamphletStatus(message,isError=false){const status=$("libraryMaterialStatus");if(status){status.textContent=message;status.classList.toggle("is-error",!!isError);}}
+ async function loadPamphlets(){
+  const root=$("libraryMaterialList");if(root)root.innerHTML='<div class="library-material-card"><p>Загружаем общую библиотеку материалов…</p></div>';
+  try{
+   const data=await apiRequest("api/library-materials.php");
+   pamphletItems=Array.isArray(data.materials)?data.materials:[];
+   legacyPamphlets=readLegacyPamphlets();
+   renderPamphlets();
+   if(legacyPamphlets.length)setPamphletStatus("На этом устройстве найдены материалы из прежней версии. Их можно отдельно перенести в общую библиотеку.");
+   else setPamphletStatus("Материалы сохраняются в общей базе PsySpace и доступны с разных устройств.");
+  }catch(error){
+   console.error("[PsySpace library] Не удалось загрузить материалы",error);
+   if(root)root.innerHTML='<div class="library-material-card"><h3>Не удалось загрузить общую библиотеку</h3><p>Проверьте подключение и попробуйте ещё раз.</p><button type="button" class="library-request-button" id="libraryRetryPamphlets">Повторить загрузку</button></div>';
+   $("libraryRetryPamphlets")?.addEventListener("click",loadPamphlets);
+   setPamphletStatus("Ошибка загрузки общей библиотеки: "+(error.message||"ошибка сервера"),true);
+  }
+ }
  function renderPamphlets(){
   const root=$("libraryMaterialList");if(!root)return;root.replaceChildren();
-  const items=readPamphlets().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  if(!items.length){root.innerHTML='<div class="library-material-card"><div class="library-kicker">ВАША БИБЛИОТЕКА</div><h3>Здесь появятся созданные материалы</h3><p>Нажмите «Добавить материал», чтобы создать первую памятку или рекомендацию.</p></div>';return;}
+  if(legacyPamphlets.length){
+   const legacy=document.createElement("section");legacy.className="library-material-card";
+   legacy.innerHTML='<div class="library-kicker">ПРЕЖНЯЯ ВЕРСИЯ</div><h3>Найдены материалы на этом устройстве</h3><p>Можно перенести их в общую библиотеку. Исходные записи будут удаляться из памяти браузера только после успешного сохранения каждой памятки.</p><button type="button" class="library-request-button" id="libraryImportLegacy">Перенести '+legacyPamphlets.length+' '+(legacyPamphlets.length===1?'материал':'материала')+' в общую библиотеку</button>';
+   root.append(legacy);
+   $("libraryImportLegacy")?.addEventListener("click",migrateLegacyPamphlets);
+  }
+  const items=pamphletItems.slice().sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))||Number(b.id)-Number(a.id));
+  if(!items.length&&!legacyPamphlets.length){root.innerHTML='<div class="library-material-card"><div class="library-kicker">ОБЩАЯ БИБЛИОТЕКА</div><h3>Здесь пока нет материалов</h3><p>Добавьте первую памятку или рекомендацию — она станет доступна другим сотрудникам PsySpace.</p></div>';return;}
   items.forEach(item=>{
    const card=document.createElement("article");card.className="library-material-card";
-   card.innerHTML='<button type="button" class="library-material-delete" aria-label="Удалить материал" title="Удалить">×</button><span class="library-material-tag">'+escapeHtml(item.type)+' · '+escapeHtml(item.audience)+'</span><h3>'+escapeHtml(item.title)+'</h3><p>'+escapeHtml(item.summary||"")+'</p><p class="library-material-body">'+escapeHtml(item.body)+'</p>';
-   card.querySelector("button").addEventListener("click",()=>{if(!confirm("Удалить материал «"+item.title+"»?"))return;writePamphlets(readPamphlets().filter(x=>x.id!==item.id));renderPamphlets();});root.append(card);
+   const date=item.created_at?new Date(String(item.created_at).replace(" ","T")):null;
+   const dateLabel=date&&!Number.isNaN(date.getTime())?new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"long",year:"numeric"}).format(date):"";
+   card.innerHTML=(item.can_delete?'<button type="button" class="library-material-delete" aria-label="Удалить материал" title="Удалить">×</button>':"")+
+    '<span class="library-material-tag">'+escapeHtml(item.type)+' · '+escapeHtml(item.audience)+'</span><h3>'+escapeHtml(item.title)+'</h3>'+
+    (item.summary?'<p>'+escapeHtml(item.summary)+'</p>':"")+
+    '<p class="library-material-body">'+escapeHtml(item.body)+'</p>'+
+    '<div class="library-card-meta">Автор: '+escapeHtml(item.author_name||"Сотрудник PsySpace")+(dateLabel?' · '+escapeHtml(dateLabel):"")+'</div>';
+   const remove=card.querySelector(".library-material-delete");
+   if(remove)remove.addEventListener("click",async()=>{
+    if(!confirm("Удалить материал «"+item.title+"» из общей библиотеки?"))return;
+    remove.disabled=true;
+    try{
+     await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify({action:"delete",id:item.id})});
+     pamphletItems=pamphletItems.filter(x=>Number(x.id)!==Number(item.id));renderPamphlets();
+     setPamphletStatus("Материал удалён из общей библиотеки.");
+    }catch(error){remove.disabled=false;setPamphletStatus("Не удалось удалить материал: "+(error.message||"ошибка сервера"),true);}
+   });
+   root.append(card);
   });
  }
+ async function migrateLegacyPamphlets(){
+  if(!legacyPamphlets.length)return;
+  if(!confirm("Перенести "+legacyPamphlets.length+" старых материалов в общую библиотеку? Они станут доступны другим сотрудникам."))return;
+  const button=$("libraryImportLegacy");if(button)button.disabled=true;
+  let moved=0;
+  while(legacyPamphlets.length){
+   const old=legacyPamphlets[0];
+   try{
+    await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify({
+     action:"create",title:String(old.title||"").trim(),audience:old.audience||"Все аудитории",
+     type:old.type||"Памятка",summary:String(old.summary||""),body:String(old.body||"").trim()
+    })});
+    legacyPamphlets.shift();moved++;
+    if(!saveLegacyPamphlets(legacyPamphlets))throw new Error("Не удалось обновить локальный список после переноса.");
+   }catch(error){
+    setPamphletStatus("Перенесено: "+moved+". Остальные материалы пока оставлены на этом устройстве. "+(error.message||"Ошибка сохранения."),true);
+    if(button)button.disabled=false;
+    return;
+   }
+  }
+  await loadPamphlets();
+  setPamphletStatus("Перенос завершён. В общей библиотеке сохранено материалов: "+moved+".");
+ }
+
  function renderSources(){
   const filters=$("librarySourceFilters"),root=$("librarySourceGrid");if(!filters||!root)return;
   filters.replaceChildren();
@@ -13996,12 +14060,21 @@ activatePsyspaceHistoryGuard();
  $("libraryDiagnosticSearch")?.addEventListener("input",renderDiagnosticMethods);
  $("libraryAddPamphlet")?.addEventListener("click",()=>{$("libraryMaterialForm").hidden=false;$("libraryAddPamphlet").hidden=true;$("libraryMaterialTitle").focus();});
  $("libraryCancelPamphlet")?.addEventListener("click",()=>{$("libraryMaterialForm").hidden=true;$("libraryAddPamphlet").hidden=false;});
- $("libraryMaterialForm")?.addEventListener("submit",event=>{
-  event.preventDefault();const item={id:"lib-"+Date.now(),createdAt:Date.now(),title:$("libraryMaterialTitle").value.trim(),audience:$("libraryMaterialAudience").value,type:$("libraryMaterialType").value,summary:$("libraryMaterialSummary").value.trim(),body:$("libraryMaterialBody").value.trim()};
+ $("libraryMaterialForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=$("libraryMaterialForm"),submit=form.querySelector('button[type="submit"]');
+  const item={title:$("libraryMaterialTitle").value.trim(),audience:$("libraryMaterialAudience").value,type:$("libraryMaterialType").value,summary:$("libraryMaterialSummary").value.trim(),body:$("libraryMaterialBody").value.trim()};
   if(!item.title||!item.body)return;
-  const items=readPamphlets();items.push(item);
-  if(!writePamphlets(items)){$("libraryMaterialStatus").textContent="Не удалось сохранить материал: память браузера недоступна или заполнена.";return;}
-  $("libraryMaterialForm").reset();$("libraryMaterialForm").hidden=true;$("libraryAddPamphlet").hidden=false;$("libraryMaterialStatus").textContent="Материал сохранён.";renderPamphlets();
+  if(submit)submit.disabled=true;
+  setPamphletStatus("Сохраняем материал в общей библиотеке…");
+  try{
+   const data=await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify(Object.assign({action:"create"},item))});
+   if(data.material)pamphletItems.unshift(data.material);
+   form.reset();form.hidden=true;$("libraryAddPamphlet").hidden=false;
+   renderPamphlets();setPamphletStatus("Материал сохранён в общей библиотеке PsySpace.");
+  }catch(error){
+   setPamphletStatus("Не удалось сохранить материал: "+(error.message||"ошибка сервера"),true);
+  }finally{if(submit)submit.disabled=false;}
  });
 })();
 
