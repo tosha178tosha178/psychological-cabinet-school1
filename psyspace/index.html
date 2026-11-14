@@ -4156,6 +4156,17 @@
     .psy-calendar-item.is-testing-request>strong{color:#236443}
     .psy-calendar-testing-mark{display:inline-grid;place-items:center;width:25px;height:25px;margin-right:7px;border-radius:8px;background:#e2f2e6;font-size:14px;vertical-align:middle}
     @media(max-width:600px){.testing-request-panel{padding:16px}.testing-request-heading{gap:10px}.testing-request-icon{width:40px;height:40px;flex-basis:40px}.testing-request-submit{grid-column:1/-1}}
+
+    /* iOS Safari: поля ввода меньше 16px вызывают автоувеличение страницы
+       при фокусе, из-за чего шапка может сместиться и потерять фокус. */
+    @media (max-width: 760px) {
+      #globalSearchInput {
+        font-size: 16px !important;
+        line-height: 1.35;
+        -webkit-text-size-adjust: 100%;
+      }
+    }
+
 </style>
 </head>
 <body class="auth-pending">
