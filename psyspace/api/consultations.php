@@ -99,7 +99,7 @@ function consultation_slot_is_free(PDO $pdo, int $providerId, string $datetime, 
          FROM calendar_events e
          WHERE e.start_at < :event_slot_end
            AND (
-                (e.all_day = 1 AND DATE(e.start_at) = :event_day)
+                (e.all_day = 1 AND DATE(e.start_at) <= :event_day AND DATE(COALESCE(e.end_at, e.start_at)) >= :event_day)
                 OR COALESCE(e.end_at, DATE_ADD(e.start_at, INTERVAL 30 MINUTE)) > :event_slot_start
            )
            AND (
