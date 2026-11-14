@@ -510,7 +510,7 @@ try {
             $parts = $meetingUrl !== '' ? parse_url($meetingUrl) : false;
             $host = is_array($parts) ? strtolower((string)($parts['host'] ?? '')) : '';
             $isMaxHost = $host === 'max.ru' || str_ends_with($host, '.max.ru');
-            if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https' || !$isMaxHost || !filter_var($meetingUrl, FILTER_VALIDATE_URL)) {
+            if (!is_array($parts) || strlen($meetingUrl) > 1000 || strtolower((string)($parts['scheme'] ?? '')) !== 'https' || !$isMaxHost || !filter_var($meetingUrl, FILTER_VALIDATE_URL)) {
                 psyspace_json(['ok' => false, 'error' => 'invalid_max_link'], 400);
             }
         } else {
