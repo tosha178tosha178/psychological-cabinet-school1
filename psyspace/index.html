@@ -12859,14 +12859,36 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
   };
 
   function openPsyspaceCalendarEditor(event=null){
-    const editor=byId("psyCalendarEditor");editor.hidden=false;editor.replaceChildren();const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
+    const editor=byId("psyCalendarEditor");
+    editor.hidden=false;editor.replaceChildren();
+    const staff=["admin","psychologist"].includes(psyspaceCurrentUser?.role);
     const form=document.createElement("form");form.className="psy-calendar-editor-grid";
+    const field=(label,control,wide=false)=>{
+      const wrap=document.createElement("label");
+      if(wide)wrap.className="wide";
+      wrap.append(document.createTextNode(label),control);
+      return wrap;
+    };
+    const heading=consultationElement("h4","",event?"Редактировать запись":"Новая запись в календаре");
     const id=document.createElement("input");id.type="hidden";id.name="id";id.value=event?String(event.id):"";
-    const title=document.createElement("input");title.name="title";title.maxLength=190;title.required=true;title.placeholder="Например: Подготовка к родительскому собранию";title.value=event?.title||"";
-    const date=document.createElement("input");date.type="date";date.required=true;date.value=event?calendarDateKey(event.start_at):psyspaceCalendarSelectedDay;
-    const start=document.createElement("input");start.type="time";start.value=event?calendarDateTimeLabel(event.start_at):"09:00";
-    const end=document.createElement("input");end.type="time";end.value=event?.end_at?calendarDateTimeLabel(event.end_at):"";
-    const field=(label,control,wide=false)=>{const wrap=document.createElement("label");if(wide)wrap.className="wide";wrap.append(document.createTextNode(label),control);return wrap;};
+    const type=document.createElement("select");
+    type.add(new Option("Обычная запись","event"));
+    if(staff&&!event){
+      type.add(new Option("Запланировать консультацию","consultation"));
+      type.add(new Option("Информационное тестирование","testing"));
+    }
+    const typeField=field("Тип записи",type,true);
+    if(event)type.disabled=true;
+
+    const title=document.createElement("input");title.name="title";title.maxLength=190;title.required=true;
+    title.placeholder="Например: Подготовка к родительскому собранию";title.value=event?.title||"";
+    const date=document.createElement("input");date.type="date";date.required=true;
+    date.value=event?calendarDateKey(event.start_at):psyspaceCalendarSelectedDay;
+    const startTime=document.createElement("input");startTime.type="time";
+    startTime.value=event?calendarDateTimeLabel(event.start_at):"09:00";
+    const endTime=document.createElement("input");endTime.type="time";
+    endTime.value=event?.end_at?calendarDateTimeLabel(event.end_at):"";
+
     const visibility=document.createElement("select");
     visibility.add(new Option("Личная запись — только автору","private"));
     if(staff){
@@ -12878,42 +12900,161 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     const classPicker=document.createElement("div");classPicker.className="psy-calendar-class-picker";
     const availableClasses=psyspaceCalendarPayload?.classes||[];
     const selectedClassIds=new Set((event?.class_ids||[]).map(Number));
-    if(availableClasses.length){
-      availableClasses.forEach(item=>{
-        const label=document.createElement("label"),check=document.createElement("input");
-        check.type="checkbox";check.value=String(item.id);check.checked=selectedClassIds.has(Number(item.id));
-        label.append(check,document.createTextNode(item.name));classPicker.append(label);
-      });
-    }else{
-      classPicker.append(consultationElement("p","psy-calendar-class-hint","Список активных классов не загружен. Обновите календарь и попробуйте снова."));
-    }
+    availableClasses.forEach(item=>{
+      const label=document.createElement("label"),check=document.createElement("input");
+      check.type="checkbox";check.value=String(item.id);check.checked=selectedClassIds.has(Number(item.id));
+      label.append(check,document.createTextNode(item.name));classPicker.append(label);
+    });
+    if(!availableClasses.length)classPicker.append(consultationElement("p","psy-calendar-class-hint","Список активных классов не загружен. Обновите календарь и попробуйте снова."));
     const classField=field("Классные руководители каких классов получат доступ",classPicker,true);
     const visibilityHint=consultationElement("p","psy-calendar-visibility-hint");
     const updateClassField=()=>{
       classField.style.display=visibility.value==="classes"?"grid":"none";
-      visibilityHint.textContent=visibility.value==="shared"
-        ?"Запись видна всем пользователям календаря."
-        :visibility.value==="psychologists"
-          ?"Запись видна всем психологам и администратору."
-          :visibility.value==="classes"
-            ?"Все психологи и администратор видят запись. Классные руководители — только если им назначен один из выбранных классов."
-            :"Личная запись видна только её автору.";
+      visibilityHint.textContent=visibility.value==="shared"?"Запись видна всем пользователям календаря."
+        :visibility.value==="psychologists"?"Запись видна всем психологам и администратору."
+        :visibility.value==="classes"?"Все психологи и администратор видят запись. Классные руководители — только если им назначен один из выбранных классов."
+        :"Личная запись видна только её автору.";
     };
-    updateClassField();
-    visibility.addEventListener("change",updateClassField);
-    const details=document.createElement("textarea");details.maxLength=4000;details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
+    updateClassField();visibility.addEventListener("change",updateClassField);
+    const details=document.createElement("textarea");details.maxLength=4000;
+    details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
     const allDay=document.createElement("input");allDay.type="checkbox";allDay.checked=!!Number(event?.all_day||0);
-    form.append(id,field("Название записи",title,true),field("Дата",date),field("Начало",start),field("Окончание (необязательно)",end),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true));
-    const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";allDayLabel.append(allDay,document.createTextNode("На весь день"));form.append(allDayLabel);
-    const heading=consultationElement("h4","",event?"Редактировать запись":"Новая запись в календаре"),actions=consultationElement("div","psy-calendar-editor-actions");
+    const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";
+    allDayLabel.append(allDay,document.createTextNode("На весь день"));
+
+    // Поля консультации: запись сохраняется в consultations, а не дублируется в calendar_events.
+    const consultationBox=document.createElement("div");consultationBox.className="wide psy-calendar-special-fields";
+    const consultationClass=document.createElement("select");
+    consultationClass.add(new Option("Выберите класс",""));
+    availableClasses.forEach(item=>consultationClass.add(new Option(item.name,String(item.id))));
+    const participantType=document.createElement("select");
+    participantType.add(new Option("Учащийся","student"));
+    participantType.add(new Option("Родитель учащегося","parent"));
+    participantType.add(new Option("Классный руководитель","teacher"));
+    const student=document.createElement("select");student.add(new Option("Сначала выберите класс",""));
+    const relation=document.createElement("select");
+    [["","Не указывать"],["Мать","Мать"],["Отец","Отец"],["Бабушка","Бабушка"],["Дедушка","Дедушка"],["Опекун","Опекун"],["Другой родственник","Другой родственник"]]
+      .forEach(([v,l])=>relation.add(new Option(l,v)));
+    const teacherName=document.createElement("input");teacherName.placeholder="ФИО классного руководителя";teacherName.maxLength=190;
+    const provider=document.createElement("select");provider.add(new Option("Выберите психолога",""));
+    const consultationDate=document.createElement("input");consultationDate.type="datetime-local";consultationDate.required=true;
+    consultationDate.value=date.value+"T"+(startTime.value||"09:00");
+    const request=document.createElement("textarea");request.maxLength=12000;request.required=true;
+    request.placeholder="Тема / запрос консультации";
+    const consultationFields=[
+      field("Класс",consultationClass),field("Участник",participantType),
+      field("Учащийся (обязательно для ученика или родителя)",student),
+      field("Кто придёт от семьи (необязательно)",relation),
+      field("ФИО классного руководителя",teacherName),
+      field("Психолог",provider),field("Дата и время",consultationDate),
+      field("Тема / запрос",request,true)
+    ];
+    consultationFields.forEach(x=>consultationBox.append(x));
+    const updateParticipant=()=>{
+      const t=participantType.value;
+      consultationFields[2].hidden=!(t==="student"||t==="parent");
+      consultationFields[3].hidden=t!=="parent";
+      consultationFields[4].hidden=t!=="teacher";
+      student.required=t==="student"||t==="parent";
+      relation.value=t==="parent"?relation.value:"";
+      teacherName.required=t==="teacher";
+    };
+    participantType.addEventListener("change",updateParticipant);updateParticipant();
+    consultationClass.addEventListener("change",async()=>{
+      student.replaceChildren(new Option("Загрузка учащихся…",""));
+      provider.replaceChildren(new Option("Загрузка психологов…",""));
+      const classId=consultationClass.value;
+      if(!classId){student.replaceChildren(new Option("Сначала выберите класс",""));provider.replaceChildren(new Option("Выберите психолог",""));return;}
+      const [studentsData,consultationData]=await Promise.all([
+        apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)).catch(()=>({students:[]})),
+        apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId)).catch(()=>({providers:[]}))
+      ]);
+      student.replaceChildren(new Option("Выберите учащегося",""));
+      (studentsData.students||[]).forEach(x=>student.add(new Option(x.display_name,String(x.id))));
+      provider.replaceChildren(new Option("Выберите психолог",""));
+      (consultationData.providers||[]).forEach(x=>provider.add(new Option(x.full_name,String(x.id))));
+      if(psyspaceCurrentUser?.role==="psychologist")provider.value=String(psyspaceCurrentUser.id);
+    });
+
+    // Информационное тестирование: только объявление выбранным классам, без запуска методики.
+    const testingBox=document.createElement("div");testingBox.className="wide psy-calendar-special-fields";
+    const testingClasses=document.createElement("div");testingClasses.className="psy-calendar-class-picker";
+    const testingChecks=[];
+    availableClasses.forEach(item=>{
+      const label=document.createElement("label"),check=document.createElement("input");
+      check.type="checkbox";check.value=String(item.id);
+      label.append(check,document.createTextNode(item.name));testingClasses.append(label);testingChecks.push(check);
+    });
+    const methodology=document.createElement("input");methodology.maxLength=190;methodology.required=true;
+    methodology.placeholder="Название методики";
+    const testingNote=document.createElement("textarea");testingNote.maxLength=4000;
+    testingNote.placeholder="Дополнительная информация для классных руководителей (необязательно)";
+    testingBox.append(field("Классы, для которых проводится тестирование",testingClasses,true),field("Методика",methodology,true),field("Примечание",testingNote,true));
+
+    const ordinaryFields=[field("Название записи",title,true),field("Дата",date),field("Начало",startTime),field("Окончание (необязательно)",endTime),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true),allDayLabel];
+    ordinaryFields.forEach(x=>form.append(x));
+    if(staff&&!event)form.prepend(typeField);
+    form.append(consultationBox,testingBox);
+    const updateType=()=>{
+      const mode=type.value;
+      consultationBox.hidden=mode!=="consultation";
+      testingBox.hidden=mode!=="testing";
+      ordinaryFields.forEach(x=>x.hidden=mode!=="event");
+      typeField.hidden=!!event;
+      if(mode==="consultation"){
+        consultationDate.value=date.value+"T"+(startTime.value||"09:00");
+        consultationClass.required=true;provider.required=true;
+        request.required=true;
+      }else{
+        consultationClass.required=false;provider.required=false;request.required=false;
+      }
+      methodology.required=mode==="testing";
+    };
+    type.addEventListener("change",updateType);updateType();
+
+    const actions=consultationElement("div","psy-calendar-editor-actions");
     const save=consultationButton(event?"Сохранить изменения":"Добавить запись",async()=>{
       if(!form.reportValidity())return;
-      const classIds=visibility.value==="classes"?Array.from(classPicker.querySelectorAll('input[type="checkbox"]:checked')).map(input=>Number(input.value)):[];
-      if(visibility.value==="classes"&&!classIds.length){alert("Выберите хотя бы один класс для доступа классного руководителя.");return;}
-      const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+(allDay.checked?"00:00":(start.value||"09:00")),end_at:end.value?date.value+"T"+end.value:null,all_day:allDay.checked};
-      save.disabled=true;try{await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify(payload)});editor.hidden=true;await loadPsyspaceCalendar();}catch(error){alert("Не удалось сохранить запись: "+error.message);save.disabled=false;}
+      save.disabled=true;
+      try{
+        if(type.value==="consultation"){
+          const fd=new FormData();
+          fd.append("action","create_schedule");
+          fd.append("class_id",consultationClass.value);
+          fd.append("subject_type",participantType.value);
+          fd.append("student_id",student.value);
+          fd.append("subject_name",participantType.value==="parent"?relation.value:participantType.value==="teacher"?teacherName.value:"");
+          fd.append("provider_id",provider.value);
+          fd.append("desired_datetime",consultationDate.value);
+          fd.append("request_text",request.value.trim());
+          await consultationPost(fd);
+          alert("Консультация запланирована. Она появится в календаре и в списке запланированных консультаций.");
+        }else if(type.value==="testing"){
+          const classIds=testingChecks.filter(x=>x.checked).map(x=>Number(x.value));
+          if(!classIds.length)throw new Error("Выберите хотя бы один класс.");
+          const note=testingNote.value.trim();
+          const eventDetails="Информационное тестирование\nМетодика: "+methodology.value.trim()+(note?"\nПримечание: "+note:"");
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({
+            action:"create",title:"Тестирование: "+methodology.value.trim(),details:eventDetails,
+            visibility:"classes",class_ids:classIds,start_at:date.value+"T"+(startTime.value||"09:00"),
+            end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:false
+          })});
+          alert("Информационная запись о тестировании добавлена в календарь выбранных классов. Активное тестирование не запускалось.");
+        }else{
+          const classIds=visibility.value==="classes"?Array.from(classPicker.querySelectorAll('input[type="checkbox"]:checked')).map(input=>Number(input.value)):[];
+          if(visibility.value==="classes"&&!classIds.length)throw new Error("Выберите хотя бы один класс для доступа классного руководителя.");
+          const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+(allDay.checked?"00:00":(startTime.value||"09:00")),end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:allDay.checked};
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify(payload)});
+        }
+        editor.hidden=true;await loadPsyspaceCalendar();
+      }catch(error){
+        const message=error.message==="day_full"?"На выбранную дату уже запланировано две консультации. Выберите другой день.":error.message;
+        alert("Не удалось сохранить запись: "+message);
+      }finally{save.disabled=false;}
     });
-    actions.append(consultationButton("Отмена",()=>{editor.hidden=true;},true),save);form.append(actions);editor.append(heading,form);editor.scrollIntoView({behavior:"smooth",block:"nearest"});
+    const cancel=consultationButton("Отмена",()=>{editor.hidden=true;},true);
+    actions.append(cancel,save);form.append(actions);
+    editor.append(heading,form);editor.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
   byId("psyCalendarPrev")?.addEventListener("click",()=>{psyspaceCalendarMonth=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()-1,1);loadPsyspaceCalendar();});
   byId("psyCalendarNext")?.addEventListener("click",()=>{psyspaceCalendarMonth=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()+1,1);loadPsyspaceCalendar();});
