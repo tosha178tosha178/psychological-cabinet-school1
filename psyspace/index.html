@@ -4209,7 +4209,7 @@
       <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
       
       <div class="top-actions">
-        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Перейти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Подсказки поиска"></div></div>
+        <div class="global-search" id="globalSearchBox"><form id="globalSearchForm" role="search"><span aria-hidden="true">⌕</span><input id="globalSearchInput" type="text" autocomplete="off" placeholder="Поиск: ученики, классы, методики…" aria-label="Глобальный поиск" aria-controls="globalSearchResults" aria-expanded="false" aria-autocomplete="list"><button type="submit">Перейти</button></form><div class="global-search-results" id="globalSearchResults" hidden role="listbox" aria-live="polite" aria-label="Подсказки поиска"></div></div>
         <div class="today" id="today"></div>
         <div class="profile-menu-wrap" id="profileMenuWrap">
           <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
@@ -5296,8 +5296,8 @@
     if(!fullSearch){byId("globalSearchInput").setAttribute("aria-expanded","true");positionGlobalSearchResults();}
     else{byId("globalSearchScreenQuery").textContent='Поиск по запросу: «'+query+'»';}
     psyspaceGlobalSearchItems=[];psyspaceGlobalSearchActiveIndex=-1;
-    if(query.length<2){
-      showGlobalSearchMessage(wrap,"Введите не менее двух символов. Ищите по разделам, классам, ученикам и методикам.");
+    if(query.length<1){
+      showGlobalSearchMessage(wrap,"Введите запрос для поиска.");
       return;
     }
     showGlobalSearchMessage(wrap,"Ищем по доступным разделам…","is-loading");
@@ -7280,32 +7280,19 @@
   byId("studentCardsSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentCards(); });
   byId("studentSupportSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentSupportCatalog(); });
   byId("studentArchiveSearchForm").addEventListener("submit",event => { event.preventDefault(); loadStudentArchiveCatalog(); });
-  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();if(byId("globalSearchInput").value.trim().length<2){byId("globalSearchInput").focus();return;}openGlobalSearchScreen();runGlobalSearch({full:true});});
+  byId("globalSearchForm").addEventListener("submit",event=>{event.preventDefault();if(!byId("globalSearchInput").value.trim()){byId("globalSearchInput").focus();return;}openGlobalSearchScreen();runGlobalSearch({full:true});});
   byId("globalSearchInput").addEventListener("input",()=>{
     clearTimeout(psyspaceGlobalSearchTimer);psyspaceGlobalSearchRunId++;
     const input=byId("globalSearchInput"),wrap=byId("globalSearchResults"),query=input.value.trim();
     if(!query){hideGlobalSearchPreview();return;}
     wrap.hidden=false;input.setAttribute("aria-expanded","true");
-    if(query.length<2){
-      wrap.replaceChildren();
-      showGlobalSearchMessage(wrap,"Введите ещё один символ, чтобы начать поиск.");
-      positionGlobalSearchResults();
-      return;
-    }
-    psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),420);
+    psyspaceGlobalSearchTimer=setTimeout(()=>runGlobalSearch({full:false}),180);
   });
   byId("globalSearchInput").addEventListener("focus",()=>{
     const input=byId("globalSearchInput"),query=input.value.trim();
-    if(query.length>=2)runGlobalSearch({full:false});
-    else if(query.length===1){
-      const wrap=byId("globalSearchResults");
-      wrap.hidden=false;input.setAttribute("aria-expanded","true");
-      wrap.replaceChildren();
-      showGlobalSearchMessage(wrap,"Введите ещё один символ, чтобы начать поиск.");
-      positionGlobalSearchResults();
-    }
+    if(query.length>=1)runGlobalSearch({full:false});
   });
-  document.addEventListener("click",event=>{const path=typeof event.composedPath==="function"?event.composedPath():[];const screen=byId("globalSearchScreen"),box=byId("globalSearchBox");if((screen&&!screen.hidden&&(screen.contains(event.target)||path.includes(screen)))||(box&&(box.contains(event.target)||path.includes(box))))return;closeGlobalSearch();});
+  document.addEventListener("pointerdown",event=>{const path=typeof event.composedPath==="function"?event.composedPath():[];const screen=byId("globalSearchScreen"),box=byId("globalSearchBox");if((screen&&!screen.hidden&&(screen.contains(event.target)||path.includes(screen)))||(box&&(box.contains(event.target)||path.includes(box))))return;closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{
     if(event.key==="Escape"){closeGlobalSearch();return;}
     if(event.key==="ArrowDown"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex+1);}
