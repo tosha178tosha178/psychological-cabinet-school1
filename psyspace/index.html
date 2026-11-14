@@ -8227,6 +8227,9 @@
     if (!config) return;
     const root=byId(config.root), grid=byId(config.grid), folder=byId(config.folder);
     if (!root || !grid || !folder) return;
+    // Заголовок направления показывается только на корневом экране, не внутри папок.
+    const sectionIntro=document.querySelector("#page-"+section+" > .page-intro");
+    if (sectionIntro) sectionIntro.hidden=opened;
     const summary=root.querySelector(":scope > summary");
     if (summary) summary.hidden=opened;
     grid.hidden=opened;
