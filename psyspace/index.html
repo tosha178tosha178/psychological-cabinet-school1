@@ -4694,6 +4694,14 @@
 }
 
 
+    /* Консультирование: заголовок существует только на корневом экране. */
+    #page-consultations:has(#consultationsLanding[hidden]) > .page-intro,
+    #page-consultations:has(#consultationsClassesDropdown:not([hidden])) > .page-intro,
+    body:has(.consultation-booking-overlay) #page-consultations > .page-intro,
+    body:has(.consultation-registration-modal) #page-consultations > .page-intro{
+      display:none!important;
+    }
+
     /* Консультирование: компактная навигация и папка класса */
     #consultationsClassesDropdown>.folder-backbar{
       margin-bottom:6px!important;
