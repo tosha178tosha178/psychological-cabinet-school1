@@ -7292,7 +7292,7 @@
     const input=byId("globalSearchInput"),query=input.value.trim();
     if(query.length>=1)runGlobalSearch({full:false});
   });
-  document.addEventListener("pointerdown",event=>{const path=typeof event.composedPath==="function"?event.composedPath():[];const screen=byId("globalSearchScreen"),box=byId("globalSearchBox");if((screen&&!screen.hidden&&(screen.contains(event.target)||path.includes(screen)))||(box&&(box.contains(event.target)||path.includes(box))))return;closeGlobalSearch();});
+  document.addEventListener("click",event=>{const path=typeof event.composedPath==="function"?event.composedPath():[];const screen=byId("globalSearchScreen"),box=byId("globalSearchBox");if((screen&&!screen.hidden&&(screen.contains(event.target)||path.includes(screen)))||(box&&(box.contains(event.target)||path.includes(box))))return;closeGlobalSearch();});
   byId("globalSearchInput").addEventListener("keydown",event=>{
     if(event.key==="Escape"){closeGlobalSearch();return;}
     if(event.key==="ArrowDown"&&!byId("globalSearchResults").hidden){event.preventDefault();setGlobalSearchActive(psyspaceGlobalSearchActiveIndex+1);}
