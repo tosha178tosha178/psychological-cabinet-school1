@@ -9655,20 +9655,29 @@ function setDiagnosticsMethodFolderView(opened) {
         slotsPanel.replaceChildren();
         slotsPanel.append(consultationElement("p","consultation-booking-slots-hint","Проверяем свободные интервалы у школьных психологов…"));
         try{
+          // Обновляем дневной счётчик при каждом выборе даты: значение, загруженное
+          // при открытии календаря, могло устареть, пока форма оставалась открытой.
+          const monthKey=day.slice(0,7);
+          const calendarData=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey));
+          dayCounts=calendarData.availability||{};
           if(Number(dayCounts[day]||0)>=2){
-            slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На эту дату достигнут дневной лимит консультаций."));
+            slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На эту дату уже записаны две консультации."));
             if(["student","parent"].includes(subjectType.value))showDigitalPsychologistDialog(subjectType.value,day);
             return;
           }
           const checks=await Promise.all(providers.map(async provider=>{
             const params=new URLSearchParams({availability:"1",class_id:classSelect.value,provider_id:String(provider.id),date:day});
             const data=await apiRequest("api/consultations.php?"+params.toString());
-            return {provider,slots:Array.isArray(data.slots)?data.slots:[]};
+            return {provider,slots:Array.isArray(data.slots)?data.slots:[],dayFull:data.day_full===true};
           }));
+          if(checks.some(item=>item.dayFull)){
+            slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На эту дату уже записаны две консультации."));
+            if(["student","parent"].includes(subjectType.value))showDigitalPsychologistDialog(subjectType.value,day);
+            return;
+          }
           const available=checks.filter(item=>item.slots.length>0);
           if(!available.length){
             slotsPanel.replaceChildren(consultationElement("p","consultation-booking-no-slots","На выбранную дату у школьных психологов свободных интервалов нет."));
-            if(["student","parent"].includes(subjectType.value))showDigitalPsychologistDialog(subjectType.value,day);
             return;
           }
           const selected=available.find(item=>Number(item.provider.id)===Number(providerSelect.value));
