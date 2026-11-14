@@ -29,7 +29,9 @@ function calendar_parse_datetime($value, bool $required = true): ?string {
 function calendar_event_access(PDO $pdo, array $user, array $event): bool {
     $role = calendar_role($user);
     $visibility = (string)($event['visibility'] ?? 'private');
-    if (in_array($role, ['admin', 'psychologist'], true) && $visibility !== 'private') return true;
+    // Администратор управляет всеми записями календаря, включая личные записи других пользователей.
+    if ($role === 'admin') return true;
+    if ($role === 'psychologist' && $visibility !== 'private') return true;
     if ($visibility === 'shared') return true;
     if ($visibility === 'psychologists') return in_array($role, ['admin', 'psychologist'], true);
     if ($visibility === 'classes') {

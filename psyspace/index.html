@@ -13178,7 +13178,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
     closePsyspaceCalendarEventCard();
     const isConsultation=options.type==="consultation";
     const isCompleted=isConsultation?event.status==="completed":Number(event.is_completed)===1;
-    const canManage=!isConsultation&&(Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private"));
+    const canManage=!isConsultation&&(psyspaceCurrentUser?.role==="admin"||Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(psyspaceCurrentUser?.role==="psychologist"&&event.visibility!=="private"));
     const canComplete=!isConsultation&&Number(event.can_complete)===1&&!isCompleted;
     const visibilityLabels={private:"Личная запись",shared:"Для всех пользователей",psychologists:"Только для психологов",classes:"Для психологов и выбранных классов"};
     const overlay=document.createElement("div");
@@ -13377,7 +13377,7 @@ byId("backFromMethodTestFolder").addEventListener("click",async()=>{
       card.append(titleNode,consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
       if(isCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Завершено"));
       if(event.details)card.append(consultationElement("p","",event.details));
-      const canManageEvent=Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(["admin","psychologist"].includes(psyspaceCurrentUser?.role)&&event.visibility!=="private");
+      const canManageEvent=psyspaceCurrentUser?.role==="admin"||Number(event.owner_id)===Number(psyspaceCurrentUser?.id)||(psyspaceCurrentUser?.role==="psychologist"&&event.visibility!=="private");
       const canCompleteEvent=Number(event.can_complete)===1&&!isCompleted;
       card.tabIndex=0;
       card.setAttribute("role","button");
