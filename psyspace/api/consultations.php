@@ -69,26 +69,29 @@ function consultation_day_count(PDO $pdo, string $datetime, ?int $excludeId = nu
 }
 
 /** Проверяет 30-минутный интервал психолога по консультациям и его календарю. */
-function consultation_slot_is_free(PDO $pdo, int $providerId, string $datetime, int $classId): bool {
+function consultation_slot_is_free(PDO $pdo, int $providerId, string $datetime, int $classId, ?int $excludeId = null): bool {
     $start = new DateTimeImmutable($datetime);
     if ($start <= new DateTimeImmutable()) return false;
     $startText = $start->format('Y-m-d H:i:s');
     $endText = $start->modify('+30 minutes')->format('Y-m-d H:i:s');
     $day = $start->format('Y-m-d');
 
+    $excludeSql = $excludeId !== null ? ' AND id <> :exclude_id' : '';
     $consultationStmt = $pdo->prepare(
         "SELECT id FROM consultations
          WHERE provider_id = :provider_id
            AND status IN ('pending','scheduled')
            AND desired_datetime < :slot_end
-           AND DATE_ADD(desired_datetime, INTERVAL 30 MINUTE) > :slot_start
-         LIMIT 1"
+           AND DATE_ADD(desired_datetime, INTERVAL 30 MINUTE) > :slot_start"
+         . $excludeSql . " LIMIT 1"
     );
-    $consultationStmt->execute([
+    $consultationParams = [
         'provider_id' => $providerId,
         'slot_end' => $endText,
         'slot_start' => $startText
-    ]);
+    ];
+    if ($excludeId !== null) $consultationParams['exclude_id'] = $excludeId;
+    $consultationStmt->execute($consultationParams);
     if ($consultationStmt->fetchColumn()) return false;
 
     $eventStmt = $pdo->prepare(
@@ -433,7 +436,7 @@ try {
             if (consultation_day_count($pdo, $desired, (int)$id) >= 2) {
                 $capacityFull = true;
                 $pdo->rollBack();
-            } elseif (!consultation_slot_is_free($pdo, (int)$providerId, $desired, (int)($existing['class_id'] ?? 0))) {
+            } elseif (!consultation_slot_is_free($pdo, (int)$providerId, $desired, (int)$existing['class_id'], (int)$id)) {
                 $slotConflict = true;
                 $pdo->rollBack();
             } else {
@@ -475,7 +478,7 @@ try {
             if (consultation_day_count($pdo, $desired, (int)$id) >= 2) {
                 $capacityFull = true;
                 $pdo->rollBack();
-            } elseif (!consultation_slot_is_free($pdo, (int)$existing['provider_id'], $desired, (int)$existing['class_id'])) {
+            } elseif (!consultation_slot_is_free($pdo, (int)$existing['provider_id'], $desired, (int)$existing['class_id'], (int)$id)) {
                 $slotConflict = true;
                 $pdo->rollBack();
             } else {
