@@ -426,7 +426,15 @@ function cok_enable_wrap_text(string $stylesXml): string {
         }
         if (!$alignment) {
             $alignment = $dom->createElementNS($ns, 'alignment');
-            $xf->appendChild($alignment);
+            $insertBefore = null;
+            foreach ($xf->childNodes as $child) {
+                if ($child instanceof DOMElement && in_array($child->localName, ['protection', 'extLst'], true)) {
+                    $insertBefore = $child;
+                    break;
+                }
+            }
+            if ($insertBefore) $xf->insertBefore($alignment, $insertBefore);
+            else $xf->appendChild($alignment);
         }
         $alignment->setAttribute('wrapText', '1');
         if (!$alignment->hasAttribute('vertical')) $alignment->setAttribute('vertical', 'center');
@@ -692,7 +700,21 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
     $boldFont = $baseFont->cloneNode(true);
     if (!$boldFont->getElementsByTagNameNS($ns, 'b')->length) {
         $bold = $styles->createElementNS($ns, 'b');
-        $boldFont->insertBefore($bold, $boldFont->firstChild);
+        $fontOrder = [
+            'name'=>0, 'charset'=>1, 'family'=>2, 'b'=>3, 'i'=>4, 'strike'=>5,
+            'outline'=>6, 'shadow'=>7, 'condense'=>8, 'extend'=>9, 'color'=>10,
+            'sz'=>11, 'u'=>12, 'vertAlign'=>13, 'scheme'=>14, 'extLst'=>15
+        ];
+        $insertBefore = null;
+        foreach ($boldFont->childNodes as $child) {
+            if (!$child instanceof DOMElement) continue;
+            if (($fontOrder[$child->localName] ?? 999) > 3) {
+                $insertBefore = $child;
+                break;
+            }
+        }
+        if ($insertBefore) $boldFont->insertBefore($bold, $insertBefore);
+        else $boldFont->appendChild($bold);
     }
     $fonts->appendChild($boldFont);
     $fonts->setAttribute('count', (string)$fonts->getElementsByTagNameNS($ns, 'font')->length);
@@ -712,7 +734,15 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
         $alignment = $xf->getElementsByTagNameNS($ns, 'alignment')->item(0);
         if (!$alignment) {
             $alignment = $styles->createElementNS($ns, 'alignment');
-            $xf->appendChild($alignment);
+            $insertBefore = null;
+            foreach ($xf->childNodes as $child) {
+                if ($child instanceof DOMElement && in_array($child->localName, ['protection', 'extLst'], true)) {
+                    $insertBefore = $child;
+                    break;
+                }
+            }
+            if ($insertBefore) $xf->insertBefore($alignment, $insertBefore);
+            else $xf->appendChild($alignment);
         }
         $alignment->setAttribute('vertical', 'center');
         $alignment->setAttribute('wrapText', '1');
