@@ -1227,7 +1227,59 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
   }
 
   function request(url, options) {
-    return app.apiRequest(url, options || {});
+    var requestOptions = options || {};
+    var method = String(requestOptions.method || "GET").toUpperCase();
+    if (method !== "POST") return app.apiRequest(url, requestOptions);
+
+    // Для действий психолога получаем актуальный CSRF-токен из текущей PHP-сессии
+    // и отправляем его одновременно в заголовке и JSON-теле запроса.
+    return fetch("/psyspace/api/auth/me.php?_=" + Date.now(), {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    }).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (data) {
+        if (!response.ok || !data || data.ok !== true) {
+          var error = new Error((data && data.error) || ("session_http_" + response.status));
+          error.status = response.status;
+          throw error;
+        }
+        return data;
+      });
+    }).then(function (sessionData) {
+      if (!sessionData.csrf_token) throw new Error("csrf_token_missing");
+      var token = String(sessionData.csrf_token);
+      var body = requestOptions.body;
+      if (typeof body === "string") {
+        try { body = JSON.parse(body); } catch (error) { throw new Error("invalid_request_body"); }
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
+      body = Object.assign({}, body, { csrf_token: token });
+
+      var headers = new Headers(requestOptions.headers || {});
+      headers.set("Accept", "application/json");
+      headers.set("Content-Type", "application/json");
+      headers.set("X-CSRF-TOKEN", token);
+
+      return fetch(url, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: headers,
+        body: JSON.stringify(body)
+      }).then(function (response) {
+        return response.json().catch(function () { return null; }).then(function (data) {
+          if (!response.ok || !data || data.ok !== true) {
+            var error = new Error((data && data.error) || ("request_http_" + response.status));
+            error.status = response.status;
+            error.code = data && data.error ? data.error : "";
+            throw error;
+          }
+          return data;
+        });
+      });
+    });
   }
 
   function showError(message) {
@@ -1459,6 +1511,22 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
       overlay.hidden = true;
       frame.src = "about:blank";
       document.body.style.overflow = previousOverflow;
+    }
+
+    // Если старый обработчик кнопки вызывает window.open для плаката,
+    // перенаправляем именно этот адрес в модальное окно вместо новой вкладки.
+    if (!window.__trustBoxPosterWindowOpenPatched) {
+      window.__trustBoxPosterWindowOpenPatched = true;
+      var nativeWindowOpen = window.open;
+      window.open = function (url) {
+        var target = "";
+        try { target = new URL(String(url || ""), window.location.href).pathname; } catch (error) {}
+        if (/trust[-_]box[-_]poster(?:\.html)?$/i.test(target)) {
+          openModal();
+          return null;
+        }
+        return nativeWindowOpen.apply(window, arguments);
+      };
     }
 
     function ensureOpenButton() {
