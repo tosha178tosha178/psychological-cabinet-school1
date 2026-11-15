@@ -159,7 +159,6 @@ jobs:
           const methodScripts = [...methodHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (methodScripts.length !== 1) throw new Error('Expected one method-test student script');
           fs.writeFileSync('/tmp/psyspace-method-test.js', methodScripts[0][1]);
-          NODE
           const trustBoxHtml = fs.readFileSync('psyspace/trust-box.html', 'utf8');
           const trustBoxScripts = [...trustBoxHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (trustBoxScripts.length !== 1) throw new Error('Expected one trust-box form script');
@@ -168,6 +167,7 @@ jobs:
           const trustChatScripts = [...trustChatHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (trustChatScripts.length !== 1) throw new Error('Expected one trust-chat script');
           fs.writeFileSync('/tmp/psyspace-trust-chat.js', trustChatScripts[0][1]);
+          NODE
           node --check /tmp/psyspace-inline.js
           node --check /tmp/psyspace-sociometry.js
           node --check /tmp/psyspace-method-test.js
