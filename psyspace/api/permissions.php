@@ -193,24 +193,7 @@ function psyspace_require_student_access(PDO $pdo, array $user, int $studentId):
     }
 }
 
-/**
- * Для изменяющих запросов используем CSRF-токен только из заголовка,
- * чтобы тело JSON можно было безопасно прочитать ровно один раз.
- */
-function psyspace_require_csrf_header(): void
-{
-    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-    $known = $_SESSION['psyspace_csrf'] ?? '';
-
-    if (
-        !is_string($provided)
-        || !is_string($known)
-        || $known === ''
-        || !hash_equals($known, $provided)
-    ) {
-        psyspace_json(['ok' => false, 'error' => 'csrf_failed'], 403);
-    }
-}
+/** CSRF-проверка объявлена централизованно в api/_init.php. */
 
 /**
  * Журнал не содержит ФИО, контактов, заметок или содержимого сопровождения.
