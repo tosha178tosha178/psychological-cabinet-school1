@@ -437,7 +437,7 @@ function cok_enable_wrap_text(string $stylesXml): string {
  * зелёный/красный — только итоговые баллы с известными критериями интерпретации.
  * Средние результаты и показатели без подтверждённых порогов остаются без заливки.
  */
-function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster): array {
+function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster, array $valuesByStudent): array {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = false;
@@ -485,6 +485,25 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
 
     $rowToStudent = [];
     foreach ($roster as $index=>$student) $rowToStudent[5 + $index] = (int)$student['id'];
+
+    // Три ученика с наибольшим числом положительных выборов и три
+    // с наибольшим числом отрицательных выборов выделяются отдельно.
+    $positiveTotals = [];
+    $negativeTotals = [];
+    foreach ($roster as $student) {
+        $studentId = (int)$student['id'];
+        $positive = cok_number($valuesByStudent[$studentId]['AK'] ?? null) ?? 0.0;
+        $negative = cok_number($valuesByStudent[$studentId]['AL'] ?? null) ?? 0.0;
+        if ($positive > 0) $positiveTotals[$studentId] = $positive;
+        if ($negative > 0) $negativeTotals[$studentId] = $negative;
+    }
+    arsort($positiveTotals, SORT_NUMERIC);
+    arsort($negativeTotals, SORT_NUMERIC);
+    $leaderIds = array_slice(array_keys($positiveTotals), 0, 3);
+    $outsiderIds = array_slice(array_keys($negativeTotals), 0, 3);
+    $leaderIds = array_fill_keys($leaderIds, true);
+    $outsiderIds = array_fill_keys($outsiderIds, true);
+
     $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
     if (!$sheetData) throw new RuntimeException('Worksheet data missing for result highlighting');
 
@@ -509,6 +528,24 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             $score = cok_number($valueNode->textContent);
             if ($score === null) continue;
 
+            // Вегетативный коэффициент Люшера: 1,0–1,5 — условная зона
+            // оптимальной мобилизованности; <0,5 и >1,5 — крайние значения.
+            if ($column === 'W' && $score >= 0) {
+                if ($score >= 1.0 && $score <= 1.5) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                } elseif ($score < 0.5 || $score > 1.5) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+                }
+            }
+
+            // Социометрия: лидерство — максимум положительных выборов,
+            // аутсайдеры — максимум отрицательных. Нулевые значения не выделяем.
+            if ($column === 'AK' && isset($leaderIds[$studentId])) {
+                $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+            } elseif ($column === 'AL' && isset($outsiderIds[$studentId])) {
+                $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+            }
+
             // Андреева: интегральный показатель от -60 до +60.
             // 29–60 — высокий/очень высокий уровень мотивации (зелёный);
             // -60…12 — низкий/очень низкий (красный); 13–28 — средний (без заливки).
@@ -522,6 +559,35 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             if ($column === 'O' && $score >= 20 && $score <= 80) {
                 if ($score <= 30) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
                 elseif ($score >= 46) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+            }
+            // Люшер: первые две позиции неблагоприятны при наличии серого
+            // или чёрного; последние две — если обе заняты цветами, отличными
+            // от серого и чёрного. Это маркер для обсуждения, не диагноз.
+        }
+
+        // U и V — текстовые пары кодов цветов, поэтому проверяем их отдельно.
+        foreach (['U', 'V'] as $luscherColumn) {
+            $luscherCell = null;
+            foreach ($row->getElementsByTagNameNS($ns, 'c') as $candidate) {
+                if ($candidate instanceof DOMElement && preg_match('/^' . $luscherColumn . '\\d+$/', $candidate->getAttribute('r'))) {
+                    $luscherCell = $candidate;
+                    break;
+                }
+            }
+            if (!$luscherCell) continue;
+            $textValue = '';
+            foreach ($luscherCell->getElementsByTagNameNS($ns, 't') as $textNode) $textValue .= $textNode->textContent;
+            preg_match_all('/[0-7]/', $textValue, $matches);
+            $colorCodes = array_map('intval', $matches[0] ?? []);
+            $isWarning = false;
+            if ($luscherColumn === 'U' && count($colorCodes) === 2) {
+                $isWarning = in_array(0, $colorCodes, true) || in_array(7, $colorCodes, true);
+            } elseif ($luscherColumn === 'V' && count($colorCodes) === 2) {
+                $isWarning = count(array_filter($colorCodes, static fn($code) => $code !== 0 && $code !== 7)) === 2;
+            }
+            if ($isWarning) {
+                $baseStyle = $luscherCell->hasAttribute('s') ? (int)$luscherCell->getAttribute('s') : 0;
+                $luscherCell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
             }
         }
     }
@@ -725,8 +791,10 @@ try {
                 $counts[$targetId][$column] = ($counts[$targetId][$column] ?? 0) + 1;
             }
             if ($hasSociometryResponses) {
-                foreach ($sociometryParticipantIds as $studentId) {
-                    if (!isset($valuesByStudent[$studentId])) continue;
+                // Входящие выборы показываем каждому ученику класса, даже если
+                // он сам не заполнял социометрию и остаётся отмечен жёлтым.
+                foreach ($roster as $rosterStudent) {
+                    $studentId = (int)$rosterStudent['id'];
                     $values =& $valuesByStudent[$studentId];
                     foreach (['AG','AH','AI','AJ'] as $column) $values[$column] = (int)($counts[$studentId][$column] ?? 0);
                     $values['AK'] = $values['AG'] + $values['AI'];
@@ -936,7 +1004,7 @@ try {
     $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
     $updatedStyles = cok_enable_wrap_text($stylesXml);
     [$updatedSheet, $updatedStyles] = cok_style_sociometry_totals($updatedSheet, $updatedStyles);
-    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster);
+    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
