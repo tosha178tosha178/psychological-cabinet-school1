@@ -61,7 +61,7 @@ async function api(payload,method){
  if(!response.ok||!data||!data.ok)throw new Error(data?.error||"request_failed");
  return data;
 }
-function openChat(url){if(!url)return;window.location.href=url;}
+function openChat(url){if(!url)return;const target=new URL(url,window.location.href);target.searchParams.set("welcome","1");window.location.href=target.toString();}
 continueButton.addEventListener("click",()=>openChat(activeUrl));
 api(null,"GET").then(data=>{
  if(data.has_active_chat&&data.active_chat_url){
