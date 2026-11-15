@@ -439,7 +439,7 @@ try {
 
         // These two instruments can be stored as author-created methods in PsySpace.
         // Match their visible title, not the generated custom_* database key.
-        if (str_contains($title, 'лусканова') || str_contains($key, 'luskan')) {
+        if (str_contains($title, 'лусканов') || str_contains($key, 'luskan')) {
             foreach ($responses as $studentId => $response) {
                 $score = cok_response_score($response);
                 if ($score !== null) $valuesByStudent[$studentId]['I'] = $score;
@@ -459,7 +459,7 @@ try {
 
         // A separately created CCT method is accepted as well as the color-context
         // questions bundled into the built-in Luscher method.
-        if (str_contains($title, 'цто') || str_contains($title, 'цвето-ассоциатив')) {
+        if (str_contains($title, 'цто') || str_contains($title, 'цвето-ассоциатив') || str_contains($title, 'цветовой тест отношений') || str_contains($title, 'цветовые отношения')) {
             foreach ($responses as $studentId => $response) {
                 foreach (['q1'=>'X','q2'=>'Y','q3'=>'Z','q4'=>'AA','q5'=>'AB','q6'=>'AC'] as $questionId => $column) {
                     $value = cok_scalar($response['answers'][$questionId] ?? null);
