@@ -58,8 +58,21 @@
     const params = new URLSearchParams(window.location.search);
     if (params.get("reason") === "connection") {
       showError("Не удалось проверить сеанс. Проверьте соединение и попробуйте войти снова.");
-    } else if (params.get("reason") === "session") {
-      showError("Сеанс завершён или требуется повторный вход.");
+    }
+
+    // Убираем устаревший маркер завершённой сессии из адреса.
+    // Сам факт перехода на страницу входа не означает, что текущий вход
+    // завершился с ошибкой: реальную проблему покажет проверка формы.
+    if (params.has("reason")) {
+      params.delete("reason");
+      const cleanQuery = params.toString();
+      history.replaceState(
+        null,
+        "",
+        window.location.pathname +
+          (cleanQuery ? "?" + cleanQuery : "") +
+          window.location.hash
+      );
     }
 
     // Не возвращаем пользователя в кабинет только по факту активной
