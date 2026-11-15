@@ -52,9 +52,10 @@ try {
         $topicCode = (string)($input['topic'] ?? 'other');
         $message = trim((string)($input['message'] ?? ''));
         $secretWord = trim((string)($input['secret_word'] ?? ''));
+        $secretWord = function_exists('mb_strtolower') ? mb_strtolower($secretWord, 'UTF-8') : strtolower($secretWord);
         $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
         $secretLength = function_exists('mb_strlen') ? mb_strlen($secretWord, 'UTF-8') : strlen($secretWord);
-        if (!isset($topics[$topicCode]) || $length < 5 || $length > 5000 || $secretLength < 8 || $secretLength > 64) {
+        if (!isset($topics[$topicCode]) || $length < 5 || $length > 5000 || $secretLength < 3 || $secretLength > 100 || strlen($secretWord) > 72) {
             psyspace_json(['ok' => false, 'error' => 'invalid_input'], 422);
         }
 
