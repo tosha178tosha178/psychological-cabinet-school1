@@ -42,6 +42,31 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 @media(max-width:760px){.slide{padding:0;justify-content:center}.slide-content{left:22px;right:22px}.slide:after{font-size:95px;top:8px}.layout,.layout.wideleft,.layout.wideright{grid-template-columns:1fr;gap:12px}.visual{min-height:190px;max-height:260px}.visual svg{max-height:250px}.grid2,.grid3,.grid4{grid-template-columns:1fr}.flow{flex-direction:column}.arrow{transform:rotate(90deg);align-self:center}.panel{padding:17px}.footer{left:12px;right:12px;bottom:10px;gap:8px;justify-content:center}.brandmini{display:none}.footer-entry{min-height:32px;padding:0 11px;font-size:9px;white-space:nowrap}.controls{gap:5px}.ctrl{width:34px;height:34px}.counter{min-width:44px;font-size:10px}.hint{display:none}.hero-art{width:68vw;right:-20vw;top:24%;opacity:.4}.hero{padding-top:10vh}.grid4{gap:9px}.closing-slide{justify-content:center;padding:0}.closing-slide .slide-content{left:20px;right:20px}.closing-slide .hero-art{width:82vw;right:50%;top:50%;opacity:.1}.closing-content .kicker{font-size:9px;letter-spacing:.13em;margin-bottom:18px}.closing-content h1{font-size:clamp(34px,8.5vw,54px)!important;line-height:1.1}.closing-copy{font-size:17px;margin-top:18px}.closing-content .entry-actions{margin-top:25px}.closing-entry{min-height:58px;padding:0 22px;font-size:14px}.closing-back{margin-top:20px}}
 @media(max-height:700px) and (min-width:761px){.slide{padding-top:25px;padding-bottom:78px}.visual svg{max-height:300px}.layout{margin-top:10px}.panel{padding:15px}.grid3,.grid2{margin-top:15px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* PRESENTATION VIEWPORT REWORK: one measured canvas per slide */
+.slide-content{
+  position:absolute!important;
+  left:50%!important;
+  right:auto!important;
+  top:50%!important;
+  bottom:auto!important;
+  width:var(--slide-content-width, calc(100% - 12vw))!important;
+  max-width:1600px!important;
+  max-height:none!important;
+  height:auto!important;
+  margin:0!important;
+  overflow:visible!important;
+  transform:translate(-50%,-50%) scale(var(--fit-scale,1))!important;
+  transform-origin:center center!important;
+  will-change:transform;
+}
+.slide-content>*{flex-shrink:0}
+.slide{overflow:hidden!important}
+@media(max-width:760px){
+  .slide-content{width:calc(100% - 36px)!important}
+  .footer{bottom:8px!important}
+}
+
 </style>
 </head>
 <body>
@@ -302,7 +327,32 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <div class="hint">← → листать · F — экран · Home / End</div><div class="progress"><span id="bar"></span></div>
 <script>
 (()=>{const clampPx=(min,value,max)=>Math.min(max,Math.max(min,value));const slides=[...document.querySelectorAll('.slide')],counter=document.getElementById('counter'),bar=document.getElementById('bar');let index=0;
-function fitSlides(){const mobile=window.innerWidth<=760;const footerSpace=mobile?88:132;const sideSpace=mobile?40:clampPx(52,window.innerWidth*.128,200);const availableH=Math.max(150,window.innerHeight-footerSpace-24);const availableW=Math.max(220,window.innerWidth-sideSpace);slides.forEach(slide=>{const content=slide.querySelector('.slide-content');if(!content)return;content.style.setProperty('--fit-scale','1');const previousTransform=content.style.transform;content.style.transform='translateY(-50%)';const rect=content.getBoundingClientRect();const naturalH=Math.max(rect.height,content.scrollHeight);const naturalW=Math.max(1,rect.width);const scale=Math.min(1,availableH/Math.max(1,naturalH),availableW/naturalW);content.style.setProperty('--fit-scale',String(Math.max(.38,scale)));content.style.transform=previousTransform;});}
+function fitSlides(){
+  const vw=document.documentElement.clientWidth||window.innerWidth;
+  const vh=document.documentElement.clientHeight||window.innerHeight;
+  const mobile=vw<=760;
+  const side=mobile?18:Math.max(34,Math.min(100,vw*.064));
+  const footer=mobile?62:82;
+  const topSafe=mobile?18:28;
+  const width=Math.max(180,vw-side*2);
+  const height=Math.max(120,vh-footer-topSafe);
+  slides.forEach(slide=>{
+    const content=slide.querySelector('.slide-content');
+    if(!content)return;
+    content.style.setProperty('--fit-scale','1');
+    content.style.setProperty('--slide-content-width',width+'px');
+    content.style.transform='none';
+    content.style.maxHeight='none';
+    content.style.height='auto';
+    content.style.top='0';
+    content.style.left='50%';
+    content.style.right='auto';
+    const naturalH=Math.max(content.scrollHeight,content.getBoundingClientRect().height,1);
+    const naturalW=Math.max(content.scrollWidth,1);
+    const scale=Math.min(1,width/naturalW,height/naturalH);
+    content.style.setProperty('--fit-scale',String(Math.max(.28,scale)));
+  });
+}
 function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('active',i===index);s.setAttribute('aria-hidden',i===index?'false':'true')});document.body.classList.toggle('is-closing',index===slides.length-1);fitSlides();counter.textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');bar.style.width=((index+1)/slides.length*100)+'%'}
 function next(){show(index+1)}function prev(){show(index-1)}
 document.getElementById('next').addEventListener('click',next);document.getElementById('prev').addEventListener('click',prev);
@@ -310,7 +360,7 @@ document.getElementById('startPresentation')?.addEventListener('click',e=>{e.pre
 document.getElementById('backToStart')?.addEventListener('click',e=>{e.preventDefault();show(0)});
 document.getElementById('full').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
 document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);else if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}});
-let startX=0;document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].screenX},{passive:true});document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-startX;if(Math.abs(dx)>65)(dx<0?next:prev)()},{passive:true});window.addEventListener('resize',fitSlides,{passive:true});show(0);
+let startX=0;document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].screenX},{passive:true});document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-startX;if(Math.abs(dx)>65)(dx<0?next:prev)()},{passive:true});window.addEventListener('resize',fitSlides,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(fitSlides,120),{passive:true});document.fonts?.ready?.then(fitSlides);show(0);
 })();
 </script>
 </body></html>
