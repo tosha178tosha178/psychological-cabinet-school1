@@ -994,14 +994,15 @@ function cok_force_full_recalculation(string $xml): string {
     $calcPr = $dom->getElementsByTagNameNS($ns, 'calcPr')->item(0);
     if (!$calcPr instanceof DOMElement) {
         $calcPr = $dom->createElementNS($ns, 'calcPr');
-        $extLst = null;
+        $insertBefore = null;
+        $followingElements = ['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'];
         foreach ($root->childNodes as $child) {
-            if ($child instanceof DOMElement && $child->localName === 'extLst') {
-                $extLst = $child;
+            if ($child instanceof DOMElement && in_array($child->localName, $followingElements, true)) {
+                $insertBefore = $child;
                 break;
             }
         }
-        if ($extLst) $root->insertBefore($calcPr, $extLst);
+        if ($insertBefore) $root->insertBefore($calcPr, $insertBefore);
         else $root->appendChild($calcPr);
     }
     $calcPr->setAttribute('calcMode', 'auto');
