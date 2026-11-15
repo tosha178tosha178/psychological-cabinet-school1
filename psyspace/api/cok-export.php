@@ -668,13 +668,15 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
     if (!$sheetData || !$fills || !$fonts || !$cellXfs) throw new RuntimeException('Excel structures are missing for interpretation legend');
 
     $fillIds = [];
-    foreach ($fills->getElementsByTagNameNS($ns, 'fill') as $index => $fill) {
+    $fillIndex = 0;
+    foreach ($fills->getElementsByTagNameNS($ns, 'fill') as $fill) {
         foreach ($fill->getElementsByTagNameNS($ns, 'fgColor') as $color) {
             $rgb = strtoupper($color->getAttribute('rgb'));
-            if ($rgb === 'FFE2F0D9') $fillIds['green'] = $index;
-            elseif ($rgb === 'FFFCE4D6') $fillIds['red'] = $index;
-            elseif ($rgb === 'FFFFF2CC') $fillIds['yellow'] = $index;
+            if ($rgb === 'FFE2F0D9') $fillIds['green'] = $fillIndex;
+            elseif ($rgb === 'FFFCE4D6') $fillIds['red'] = $fillIndex;
+            elseif ($rgb === 'FFFFF2CC') $fillIds['yellow'] = $fillIndex;
         }
+        $fillIndex++;
     }
     if (!isset($fillIds['green'], $fillIds['red'], $fillIds['yellow'])) {
         throw new RuntimeException('Highlight fills are missing for interpretation legend');
@@ -727,7 +729,8 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
     $mergeCells = $dom->getElementsByTagNameNS($ns, 'mergeCells')->item(0);
     if (!$mergeCells) {
         $mergeCells = $dom->createElementNS($ns, 'mergeCells');
-        $sheetData->parentNode->appendChild($mergeCells);
+        if ($sheetData->nextSibling) $sheetData->parentNode->insertBefore($mergeCells, $sheetData->nextSibling);
+        else $sheetData->parentNode->appendChild($mergeCells);
     }
 
     $appendInlineCell = static function(DOMElement $row, string $reference, string $value, int $styleId) use ($dom, $ns): void {
