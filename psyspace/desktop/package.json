@@ -8,7 +8,7 @@
   "scripts": {
     "start": "npm run icons && electron .",
     "icons": "node generate-icons.cjs",
-    "dist:win": "npm run icons && electron-builder --win portable"
+    "dist:win": "npm run icons && electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -36,16 +36,24 @@
       "requestedExecutionLevel": "asInvoker",
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "artifactName": "PsySpace-${version}-Windows-portable.${ext}"
+      "artifactName": "PsySpace-${version}-Windows-Setup.${ext}"
     },
-    "portable": {
-      "artifactName": "PsySpace-${version}-Windows-portable.${ext}"
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "PsySpace — Психологический кабинет",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "PsySpace — Психологический кабинет"
     }
   }
 }
