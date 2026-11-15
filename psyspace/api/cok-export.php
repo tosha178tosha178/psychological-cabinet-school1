@@ -431,7 +431,106 @@ function cok_enable_wrap_text(string $stylesXml): string {
     return $dom->saveXML();
 }
 
-function cok_clean_template_sheet(string $xml, string $className, array $roster, array $valuesByStudent): string {
+/**
+ * Применяет цветовую маркировку к строкам экспорта:
+ * жёлтая фамилия — ученик не участвовал ни в одной методике сессии;
+ * зелёный/красный — только итоговые баллы с известными критериями интерпретации.
+ * Средние результаты и показатели без подтверждённых порогов остаются без заливки.
+ */
+function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster): array {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($sheetXml, LIBXML_NONET)) throw new RuntimeException('Invalid worksheet XML for result highlighting');
+
+    $styles = new DOMDocument();
+    $styles->preserveWhiteSpace = false;
+    if (!$styles->loadXML($stylesXml, LIBXML_NONET)) throw new RuntimeException('Invalid styles XML for result highlighting');
+
+    $fills = $styles->getElementsByTagNameNS($ns, 'fills')->item(0);
+    $cellXfs = $styles->getElementsByTagNameNS($ns, 'cellXfs')->item(0);
+    if (!$fills || !$cellXfs) throw new RuntimeException('Excel fills or cell styles collection is missing');
+
+    $fillIds = [];
+    foreach (['yellow'=>'FFFFF2CC', 'green'=>'FFE2F0D9', 'red'=>'FFFCE4D6'] as $name=>$rgb) {
+        $fillId = $fills->getElementsByTagNameNS($ns, 'fill')->length;
+        $fill = $styles->createElementNS($ns, 'fill');
+        $pattern = $styles->createElementNS($ns, 'patternFill');
+        $pattern->setAttribute('patternType', 'solid');
+        $fg = $styles->createElementNS($ns, 'fgColor');
+        $fg->setAttribute('rgb', $rgb);
+        $bg = $styles->createElementNS($ns, 'bgColor');
+        $bg->setAttribute('indexed', '64');
+        $pattern->appendChild($fg);
+        $pattern->appendChild($bg);
+        $fill->appendChild($pattern);
+        $fills->appendChild($fill);
+        $fillIds[$name] = $fillId;
+    }
+    $fills->setAttribute('count', (string)$fills->getElementsByTagNameNS($ns, 'fill')->length);
+
+    $styleMap = [];
+    $styleFor = static function(DOMDocument $styles, DOMElement $cellXfs, int $baseStyle, int $fillId) use (&$styleMap, $ns): int {
+        $key = $baseStyle . ':' . $fillId;
+        if (isset($styleMap[$key])) return $styleMap[$key];
+        $baseXf = $cellXfs->getElementsByTagNameNS($ns, 'xf')->item($baseStyle);
+        if (!$baseXf instanceof DOMElement) throw new RuntimeException('Base Excel cell style not found for result highlighting');
+        $xf = $baseXf->cloneNode(true);
+        $xf->setAttribute('fillId', (string)$fillId);
+        $xf->setAttribute('applyFill', '1');
+        $cellXfs->appendChild($xf);
+        $styleMap[$key] = $cellXfs->getElementsByTagNameNS($ns, 'xf')->length - 1;
+        return $styleMap[$key];
+    };
+
+    $rowToStudent = [];
+    foreach ($roster as $index=>$student) $rowToStudent[5 + $index] = (int)$student['id'];
+    $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
+    if (!$sheetData) throw new RuntimeException('Worksheet data missing for result highlighting');
+
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
+        if (!$row instanceof DOMElement) continue;
+        $rowNumber = (int)$row->getAttribute('r');
+        if ($rowNumber < 5 || !isset($rowToStudent[$rowNumber])) continue;
+        $studentId = $rowToStudent[$rowNumber];
+
+        foreach ($row->getElementsByTagNameNS($ns, 'c') as $cell) {
+            if (!$cell instanceof DOMElement || !preg_match('/^([A-Z]+)\d+$/', $cell->getAttribute('r'), $m)) continue;
+            $column = $m[1];
+            $baseStyle = $cell->hasAttribute('s') ? (int)$cell->getAttribute('s') : 0;
+
+            if ($column === 'B' && empty($participatedStudents[$studentId])) {
+                $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['yellow']));
+                continue;
+            }
+
+            $valueNode = $cell->getElementsByTagNameNS($ns, 'v')->item(0);
+            if (!$valueNode) continue;
+            $score = cok_number($valueNode->textContent);
+            if ($score === null) continue;
+
+            // Андреева: интегральный показатель от -60 до +60.
+            // 29–60 — высокий/очень высокий уровень мотивации (зелёный);
+            // -60…12 — низкий/очень низкий (красный); 13–28 — средний (без заливки).
+            if ($column === 'N' && $score >= -60 && $score <= 60) {
+                if ($score >= 29) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                elseif ($score <= 12) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+            }
+
+            // Спилбергер СТ: 20–30 — низкая тревожность (зелёный),
+            // 31–44 — умеренная (без заливки), 45–80 — высокая (красный).
+            if ($column === 'O' && $score >= 20 && $score <= 80) {
+                if ($score <= 30) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                elseif ($score >= 45) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+            }
+        }
+    }
+
+    $cellXfs->setAttribute('count', (string)$cellXfs->getElementsByTagNameNS($ns, 'xf')->length);
+    return [$dom->saveXML(), $styles->saveXML()];
+}
+
+function cok_clean_template_sheet(string $xml, string $className, array $roster, array $valuesByStudent, array $participatedStudents = []): string {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = false;
@@ -585,6 +684,7 @@ try {
     if (!$roster) psyspace_json(['ok'=>false,'error'=>'empty_class'], 409);
 
     $valuesByStudent = [];
+    $participatedStudents = [];
     foreach ($roster as $student) $valuesByStudent[(int)$student['id']] = [];
 
     $linksQuery = $pdo->prepare('SELECT fm.method_key,fm.method_session_id,COALESCE(ss.title,ms.title) AS session_title FROM front_test_methods fm LEFT JOIN sociometry_sessions ss ON fm.method_key=\'sociometry\' AND ss.id=fm.method_session_id LEFT JOIN method_test_sessions ms ON fm.method_key<>\'sociometry\' AND ms.id=fm.method_session_id WHERE fm.front_session_id=:id ORDER BY fm.sort_order');
@@ -606,9 +706,13 @@ try {
         if (!$childCheck->fetchColumn()) continue;
 
         if ($key === 'sociometry') {
-            $responseCountQuery = $pdo->prepare('SELECT COUNT(*) FROM sociometry_responses WHERE session_id=:id');
-            $responseCountQuery->execute(['id'=>$childId]);
-            $hasSociometryResponses = (int)$responseCountQuery->fetchColumn() > 0;
+            $sociometryParticipantsQuery = $pdo->prepare('SELECT DISTINCT student_id FROM sociometry_responses WHERE session_id=:id');
+            $sociometryParticipantsQuery->execute(['id'=>$childId]);
+            $sociometryParticipantIds = array_map('intval', $sociometryParticipantsQuery->fetchAll(PDO::FETCH_COLUMN));
+            foreach ($sociometryParticipantIds as $participantId) {
+                if (isset($valuesByStudent[$participantId])) $participatedStudents[$participantId] = true;
+            }
+            $hasSociometryResponses = count($sociometryParticipantIds) > 0;
             $choiceQuery = $pdo->prepare('SELECT ch.question_code,ch.chosen_student_id FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id WHERE r.session_id=:id');
             $choiceQuery->execute(['id'=>$childId]);
             $questionMap = ['seat_positive'=>'AG','seat_negative'=>'AH','birthday_positive'=>'AI','birthday_negative'=>'AJ'];
@@ -621,12 +725,14 @@ try {
                 $counts[$targetId][$column] = ($counts[$targetId][$column] ?? 0) + 1;
             }
             if ($hasSociometryResponses) {
-                foreach ($valuesByStudent as $studentId => &$values) {
+                foreach ($sociometryParticipantIds as $studentId) {
+                    if (!isset($valuesByStudent[$studentId])) continue;
+                    $values =& $valuesByStudent[$studentId];
                     foreach (['AG','AH','AI','AJ'] as $column) $values[$column] = (int)($counts[$studentId][$column] ?? 0);
                     $values['AK'] = $values['AG'] + $values['AI'];
                     $values['AL'] = $values['AH'] + $values['AJ'];
+                    unset($values);
                 }
-                unset($values);
             }
             continue;
         }
@@ -639,10 +745,12 @@ try {
         $responses = [];
         foreach ($responsesQuery->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $answers = json_decode((string)$row['answers_json'], true);
-            $responses[(int)$row['student_id']] = [
+            $responseStudentId = (int)$row['student_id'];
+            $responses[$responseStudentId] = [
                 'answers'=>is_array($answers)?$answers:[],
                 'score'=>$row['score'] === null ? null : (float)$row['score'],
             ];
+            if (isset($valuesByStudent[$responseStudentId])) $participatedStudents[$responseStudentId] = true;
         }
 
         if (preg_match('/^raven_spm_([bcde])$/', $key, $match)) {
@@ -824,10 +932,11 @@ try {
     if (!$sheetNode instanceof DOMElement) throw new RuntimeException('Main KOK worksheet not found');
     $keepRelationshipId = $sheetNode->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
 
-    $updatedSheet = cok_clean_template_sheet($sheetXml, $className, $roster, $valuesByStudent);
+    $updatedSheet = cok_clean_template_sheet($sheetXml, $className, $roster, $valuesByStudent, $participatedStudents);
     $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
     $updatedStyles = cok_enable_wrap_text($stylesXml);
     [$updatedSheet, $updatedStyles] = cok_style_sociometry_totals($updatedSheet, $updatedStyles);
+    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
