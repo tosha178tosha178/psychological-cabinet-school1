@@ -247,6 +247,10 @@ window.PsySpaceExtensions.register("notifications", function (app) {
     notificationItems = Array.isArray(data.notifications) ? data.notifications : [];
     render(notificationItems, list, 5);
     render(notificationItems, allList, null);
+    if (window.psyspaceDesktop && typeof window.psyspaceDesktop.syncNotifications === "function") {
+      try { window.psyspaceDesktop.syncNotifications(notificationItems); }
+      catch (desktopError) { console.warn("[PsySpace desktop] Не удалось передать уведомления Windows:", desktopError); }
+    }
     var clearButton = panel && panel.querySelector(".ps-notice-clear");
     if (clearButton) clearButton.disabled = notificationItems.length === 0;
   }
@@ -292,6 +296,30 @@ window.PsySpaceExtensions.register("notifications", function (app) {
       showRequestError(error);
       item.disabled = false;
     });
+  }
+
+  function handleDesktopNotificationClick(id) {
+    function openItem(item) {
+      if (!item) return;
+      var markPromise = item.is_read ? Promise.resolve() : markRead(item.id);
+      markPromise.then(function () {
+        return openTarget(item.target_page, item.target_date, item.related_id);
+      }).then(function () {
+        return request("GET").then(applyData);
+      }).catch(function (error) {
+        console.error("[PsySpace desktop] Не удалось открыть уведомление:", error);
+      });
+    }
+    var found = notificationItems.find(function (item) { return Number(item.id) === Number(id); });
+    if (found) { openItem(found); return; }
+    request("GET").then(function (data) {
+      applyData(data);
+      openItem(notificationItems.find(function (item) { return Number(item.id) === Number(id); }));
+    }).catch(showRequestError);
+  }
+
+  if (window.psyspaceDesktop && typeof window.psyspaceDesktop.onNotificationClick === "function") {
+    window.psyspaceDesktop.onNotificationClick(handleDesktopNotificationClick);
   }
 
   function markAllRead() {
