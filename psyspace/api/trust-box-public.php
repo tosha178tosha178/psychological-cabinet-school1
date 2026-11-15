@@ -51,8 +51,10 @@ try {
         ];
         $topicCode = (string)($input['topic'] ?? 'other');
         $message = trim((string)($input['message'] ?? ''));
+        $secretWord = trim((string)($input['secret_word'] ?? ''));
         $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
-        if (!isset($topics[$topicCode]) || $length < 5 || $length > 5000) {
+        $secretLength = function_exists('mb_strlen') ? mb_strlen($secretWord, 'UTF-8') : strlen($secretWord);
+        if (!isset($topics[$topicCode]) || $length < 5 || $length > 5000 || $secretLength < 8 || $secretLength > 64) {
             psyspace_json(['ok' => false, 'error' => 'invalid_input'], 422);
         }
 
@@ -73,15 +75,16 @@ try {
         try {
             $stmt = $pdo->prepare(
                 "INSERT INTO trust_box_chats
-                    (topic, status, device_hash, token_hash, token_cipher, risk_flag, saved, content_deleted, created_at, updated_at)
+                    (topic, status, device_hash, token_hash, token_cipher, secret_hash, risk_flag, saved, content_deleted, created_at, updated_at)
                  VALUES
-                    (:topic, 'open', :device_hash, :token_hash, :token_cipher, :risk_flag, 0, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP())"
+                    (:topic, 'open', :device_hash, :token_hash, :token_cipher, :secret_hash, :risk_flag, 0, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP())"
             );
             $stmt->execute([
                 'topic' => $topics[$topicCode],
                 'device_hash' => $deviceHash,
                 'token_hash' => trust_box_token_hash($token),
                 'token_cipher' => trust_box_encrypt($token),
+                'secret_hash' => password_hash($secretWord, PASSWORD_DEFAULT),
                 'risk_flag' => $riskFlag,
             ]);
             $chatId = (int)$pdo->lastInsertId();
@@ -110,10 +113,42 @@ try {
         ], 201);
     }
 
-    if ($action === 'read' || $action === 'send') {
+    if ($action === 'unlock' || $action === 'read' || $action === 'send') {
         $token = trim((string)($input['token'] ?? ''));
+        $secretWord = trim((string)($input['secret_word'] ?? ''));
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+        }
+        if ($action === 'unlock') {
+            $secretLength = function_exists('mb_strlen') ? mb_strlen($secretWord, 'UTF-8') : strlen($secretWord);
+            if ($secretLength < 8 || $secretLength > 64) {
+                psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
+            }
+            $stmt = $pdo->prepare(
+                "SELECT id, secret_hash FROM trust_box_chats
+                 WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
+                 LIMIT 1"
+            );
+            $stmt->execute(['token_hash' => trust_box_token_hash($token)]);
+            $chat = $stmt->fetch();
+            if (!$chat) psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+            if (empty($chat['secret_hash'])) {
+                $set = $pdo->prepare('UPDATE trust_box_chats SET secret_hash = :secret_hash WHERE id = :id AND secret_hash IS NULL');
+                $set->execute(['secret_hash' => password_hash($secretWord, PASSWORD_DEFAULT), 'id' => (int)$chat['id']]);
+                if ($set->rowCount() !== 1) {
+                    $check = $pdo->prepare('SELECT secret_hash FROM trust_box_chats WHERE id = :id LIMIT 1');
+                    $check->execute(['id' => (int)$chat['id']]);
+                    $stored = (string)$check->fetchColumn();
+                    if ($stored === '' || !password_verify($secretWord, $stored)) {
+                        trust_box_ip_burst($pdo);
+                        psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
+                    }
+                }
+            } elseif (!password_verify($secretWord, (string)$chat['secret_hash'])) {
+                trust_box_ip_burst($pdo);
+                psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
+            }
+            psyspace_json(['ok' => true, 'unlocked' => true]);
         }
         if ($action === 'send') {
             // Блокируем строку чата на время отправки: психолог не сможет
@@ -121,7 +156,7 @@ try {
             $pdo->beginTransaction();
             try {
                 $stmt = $pdo->prepare(
-                    "SELECT id, topic, status FROM trust_box_chats
+                    "SELECT id, topic, status, secret_hash FROM trust_box_chats
                      WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
                      LIMIT 1 FOR UPDATE"
                 );
@@ -130,6 +165,11 @@ try {
                 if (!$chat) {
                     $pdo->rollBack();
                     psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+                }
+                if (empty($chat['secret_hash']) || !password_verify($secretWord, (string)$chat['secret_hash'])) {
+                    $pdo->rollBack();
+                    trust_box_ip_burst($pdo);
+                    psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
                 }
                 $chatId = (int)$chat['id'];
                 $message = trim((string)($input['message'] ?? ''));
@@ -160,13 +200,17 @@ try {
             }
         } else {
             $stmt = $pdo->prepare(
-                "SELECT id, topic, status FROM trust_box_chats
+                "SELECT id, topic, status, secret_hash FROM trust_box_chats
                  WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
                  LIMIT 1"
             );
             $stmt->execute(['token_hash' => trust_box_token_hash($token)]);
             $chat = $stmt->fetch();
             if (!$chat) psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+            if (empty($chat['secret_hash']) || !password_verify($secretWord, (string)$chat['secret_hash'])) {
+                trust_box_ip_burst($pdo);
+                psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
+            }
             $chatId = (int)$chat['id'];
         }
 
