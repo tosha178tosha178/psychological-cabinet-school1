@@ -1416,87 +1416,95 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
 });
 
 
-/* Глобальный перехват плаката «Ящик доверия»: не зависит от запуска модулей PsySpace. */
+/* Открытие плаката внутри текущего интерфейса. Обработчик глобальный и делегированный. */
 (function installTrustPosterGlobally() {
   function install() {
-      /* Плакат QR открывается внутри PsySpace, без новой вкладки — совместимо с desktop shell. */
-      (function installTrustPosterModal() {
-        var refreshButton = document.getElementById("trustBoxRefresh");
-        if (document.getElementById("trustBoxPosterOverlay")) return;
-    
-        var style = document.createElement("style");
-        style.id = "trustBoxPosterModalStyles";
-        style.textContent = [
-          "#trustBoxPosterOpen{display:inline-flex;align-items:center;gap:9px;margin-left:10px;padding:11px 16px;border:1px solid #c8e6d4;border-radius:13px;background:linear-gradient(135deg,#e8fff1,#d9f5e7);color:#17633f;font:700 13px/1.2 inherit;cursor:pointer;box-shadow:0 4px 14px rgba(26,112,70,.08);transition:transform .18s,box-shadow .18s}",
-          "#trustBoxPosterOpen:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(26,112,70,.15)}",
-          "#trustBoxPosterOverlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:clamp(10px,2.5vw,28px);background:rgba(10,24,19,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}",
-          "#trustBoxPosterOverlay[hidden]{display:none!important}",
-          "#trustBoxPosterDialog{position:relative;display:flex;flex-direction:column;width:min(1120px,100%);height:min(94vh,980px);overflow:hidden;border:1px solid rgba(255,255,255,.5);border-radius:22px;background:#f4f8f5;box-shadow:0 28px 90px rgba(0,0,0,.38)}",
-          "#trustBoxPosterBar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 16px 10px 20px;background:linear-gradient(100deg,#123f30,#176c4a);color:#fff}",
-          "#trustBoxPosterBar strong{font-size:14px;letter-spacing:.01em}",
-          "#trustBoxPosterBar span{display:block;margin-top:2px;color:#c9e9d6;font-size:11px}",
-          "#trustBoxPosterClose{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:25px;line-height:1;cursor:pointer}",
-          "#trustBoxPosterClose:hover{background:rgba(255,255,255,.24)}",
-          "#trustBoxPosterFrame{display:block;width:100%;height:100%;flex:1;border:0;background:#f2f7f3}",
-          "@media(max-width:600px){#trustBoxPosterOverlay{padding:0}#trustBoxPosterDialog{height:100dvh;border:0;border-radius:0}#trustBoxPosterBar{min-height:54px}}"
-        ].join("\n");
-        document.head.appendChild(style);
-    
-        var overlay = document.createElement("div");
-        overlay.id = "trustBoxPosterOverlay";
-        overlay.hidden = true;
-        overlay.innerHTML = '<section id="trustBoxPosterDialog" role="dialog" aria-modal="true" aria-labelledby="trustBoxPosterTitle"><header id="trustBoxPosterBar"><div><strong id="trustBoxPosterTitle">Плакат «Ящик доверия»</strong><span>Предпросмотр · плакат можно распечатать</span></div><button id="trustBoxPosterClose" type="button" aria-label="Закрыть окно">×</button></header><iframe id="trustBoxPosterFrame" title="Плакат с QR-кодом для печати" loading="lazy"></iframe></section>';
-        document.body.appendChild(overlay);
-    
-        var openButton = document.createElement("button");
-        openButton.type = "button";
-        openButton.id = "trustBoxPosterOpen";
-        openButton.innerHTML = '<span aria-hidden="true">▧</span><span>Плакат с QR-кодом</span>';
-        if (refreshButton && refreshButton.parentNode) {
-          refreshButton.parentNode.insertBefore(openButton, refreshButton.nextSibling);
-        }
-    
-        var frame = document.getElementById("trustBoxPosterFrame");
-        var closeButton = document.getElementById("trustBoxPosterClose");
-        var previousOverflow = "";
-        function closeModal() {
-          overlay.hidden = true;
-          frame.src = "about:blank";
-          document.body.style.overflow = previousOverflow;
-          if (openButton) openButton.focus();
-        }
-        function openModal() {
-          previousOverflow = document.body.style.overflow;
-          document.body.style.overflow = "hidden";
-          frame.src = new URL("trust-box-poster.html?embedded=1", window.location.href).toString();
-          overlay.hidden = false;
-          closeButton.focus();
-        }
-        openButton.addEventListener("click", openModal);
-    
-        // Перехватываем и старые/дублирующие ссылки на плакат во всём интерфейсе.
-        // Это важно для desktop shell: ни одна ссылка на HTML плаката не должна
-        // отправлять пользователя в отдельную вкладку или окно.
-        document.addEventListener("click", function (event) {
-          var link = event.target && event.target.closest
-            ? event.target.closest('a[href*="trust-box-poster"]')
-            : null;
-          if (!link) return;
-          event.preventDefault();
-          event.stopPropagation();
-          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
-          openModal();
-        }, true);
-    
-        closeButton.addEventListener("click", closeModal);
-        overlay.addEventListener("click", function (event) {
-          if (event.target === overlay) closeModal();
-        });
-        document.addEventListener("keydown", function (event) {
-          if (!overlay.hidden && event.key === "Escape") closeModal();
-        });
-      })();
+    if (document.getElementById("trustBoxPosterOverlay")) return;
+
+    var style = document.createElement("style");
+    style.id = "trustBoxPosterModalStyles";
+    style.textContent = [
+      "#trustBoxPosterOpen{display:inline-flex;align-items:center;gap:9px;margin-left:10px;padding:11px 16px;border:1px solid #c8e6d4;border-radius:13px;background:linear-gradient(135deg,#e8fff1,#d9f5e7);color:#17633f;font:700 13px/1.2 inherit;cursor:pointer;box-shadow:0 4px 14px rgba(26,112,70,.08);transition:transform .18s,box-shadow .18s}",
+      "#trustBoxPosterOpen:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(26,112,70,.15)}",
+      "#trustBoxPosterOverlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:clamp(10px,2.5vw,28px);background:rgba(10,24,19,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}",
+      "#trustBoxPosterOverlay[hidden]{display:none!important}",
+      "#trustBoxPosterDialog{position:relative;display:flex;flex-direction:column;width:min(1120px,100%);height:min(94vh,980px);overflow:hidden;border:1px solid rgba(255,255,255,.5);border-radius:22px;background:#f4f8f5;box-shadow:0 28px 90px rgba(0,0,0,.38)}",
+      "#trustBoxPosterBar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 16px 10px 20px;background:linear-gradient(100deg,#123f30,#176c4a);color:#fff}",
+      "#trustBoxPosterBar strong{font-size:14px;letter-spacing:.01em}",
+      "#trustBoxPosterBar span{display:block;margin-top:2px;color:#c9e9d6;font-size:11px}",
+      "#trustBoxPosterClose{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:25px;line-height:1;cursor:pointer}",
+      "#trustBoxPosterClose:hover{background:rgba(255,255,255,.24)}",
+      "#trustBoxPosterFrame{display:block;width:100%;height:100%;flex:1;border:0;background:#f2f7f3}",
+      "@media(max-width:600px){#trustBoxPosterOverlay{padding:0}#trustBoxPosterDialog{height:100dvh;border:0;border-radius:0}#trustBoxPosterBar{min-height:54px}}"
+    ].join("\n");
+    document.head.appendChild(style);
+
+    var overlay = document.createElement("div");
+    overlay.id = "trustBoxPosterOverlay";
+    overlay.hidden = true;
+    overlay.innerHTML = '<section id="trustBoxPosterDialog" role="dialog" aria-modal="true" aria-labelledby="trustBoxPosterTitle"><header id="trustBoxPosterBar"><div><strong id="trustBoxPosterTitle">Плакат «Ящик доверия»</strong><span>Предпросмотр · плакат можно распечатать</span></div><button id="trustBoxPosterClose" type="button" aria-label="Закрыть окно">×</button></header><iframe id="trustBoxPosterFrame" title="Плакат с QR-кодом для печати" loading="lazy"></iframe></section>';
+    document.body.appendChild(overlay);
+
+    var frame = document.getElementById("trustBoxPosterFrame");
+    var closeButton = document.getElementById("trustBoxPosterClose");
+    var previousOverflow = "";
+    function openModal() {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      overlay.hidden = false;
+      frame.src = new URL("trust-box-poster.html?embedded=1", window.location.href).toString();
+      closeButton.focus();
+    }
+    function closeModal() {
+      overlay.hidden = true;
+      frame.src = "about:blank";
+      document.body.style.overflow = previousOverflow;
+    }
+
+    function ensureOpenButton() {
+      if (document.getElementById("trustBoxPosterOpen")) return;
+      var refreshButton = document.getElementById("trustBoxRefresh");
+      if (!refreshButton || !refreshButton.parentNode) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.id = "trustBoxPosterOpen";
+      button.textContent = "Плакат с QR-кодом";
+      button.addEventListener("click", openModal);
+      refreshButton.parentNode.insertBefore(button, refreshButton.nextSibling);
+    }
+    ensureOpenButton();
+    var observer = new MutationObserver(ensureOpenButton);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    /* Перехватываем и ссылки, и кнопки по назначению/надписи до любых обработчиков приложения. */
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      var control = target && target.closest
+        ? target.closest("a,button,[role='button'],[onclick]")
+        : null;
+      if (!control) return;
+
+      var href = control.getAttribute("href") || "";
+      var text = (control.innerText || control.textContent || "").replace(/\\s+/g, " ").trim().toLowerCase();
+      var posterLink = /trust[-_]box[-_]poster(?:\\.html)?/i.test(href);
+      var posterAction = /(qr|qr-код)/i.test(text) && /(печат|плакат|открыть|код)/i.test(text);
+      if (!posterLink && !posterAction && control.id !== "trustBoxPosterOpen") return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+      openModal();
+    }, true);
+
+    closeButton.addEventListener("click", closeModal);
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) closeModal();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (!overlay.hidden && event.key === "Escape") closeModal();
+    });
   }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", install, { once: true });
   } else {
