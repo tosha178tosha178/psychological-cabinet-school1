@@ -1714,7 +1714,7 @@
     .socio-analysis .socio-risk-empty{color:#8b7774;font-size:11px;line-height:1.5}
     @media(max-width:600px){.socio-analysis .socio-risk-grid{grid-template-columns:1fr}.socio-analysis .socio-risk-indicator{padding:12px}}
     .front-test-method-results{display:grid;gap:12px;margin:0 0 18px;padding:17px;border:1px solid #e2ebe4;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf8);box-shadow:0 4px 15px rgba(35,65,45,.035)}
-    .front-test-method-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .front-test-method-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.front-test-cok-export-btn{margin-left:auto;min-height:34px;padding:8px 13px;border:1px solid #b9d8c2;border-radius:10px;background:linear-gradient(135deg,#edf8f0,#dff0e4);color:#28623d;font-size:11px;font-weight:800;box-shadow:0 3px 9px rgba(40,98,61,.08);transition:transform .18s,box-shadow .18s,background .18s}.front-test-cok-export-btn:hover{transform:translateY(-1px);background:linear-gradient(135deg,#e4f4e8,#d2ead9);box-shadow:0 5px 13px rgba(40,98,61,.13)}.front-test-cok-export-btn:disabled{opacity:.65;cursor:wait;transform:none}
     .front-test-method-results-heading strong{color:#344b3a;font-size:13px;font-weight:800}
     .front-test-method-results-heading>span{padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750;white-space:nowrap}
     .front-test-method-results-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -6262,6 +6262,43 @@
       const headingCount=document.createElement("span");const methodCount=(data.methods||[]).length;
       headingCount.textContent=methodCount+" "+(methodCount===1?"папка":methodCount<5?"папки":"папок");
       heading.append(headingTitle,headingCount);
+      const cokExportButton=document.createElement("button");
+      cokExportButton.type="button";
+      cokExportButton.className="front-test-cok-export-btn";
+      cokExportButton.textContent="Файл КОК";
+      cokExportButton.title="Скачать Excel-файл результатов этого класса";
+      cokExportButton.addEventListener("click",async()=>{
+        if(cokExportButton.disabled)return;
+        cokExportButton.disabled=true;
+        cokExportButton.textContent="Формируем…";
+        try{
+          const exportUrl=new URL("api/cok-export.php",location.href);
+          exportUrl.searchParams.set("class_id",String(classId));
+          exportUrl.searchParams.set("session_id",String(item.id));
+          const response=await fetch(exportUrl.toString(),{method:"GET",credentials:"same-origin",headers:{"Accept":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}});
+          if(!response.ok){
+            let reason="Не удалось сформировать файл КОК.";
+            try{const payload=await response.json();if(payload?.error==="export_failed")reason="Не удалось сформировать Excel. Проверьте доступность PHP ZIP/XML на сервере.";else if(payload?.error==="forbidden")reason="Недостаточно прав для экспорта результатов.";}catch(_){}
+            throw new Error(reason);
+          }
+          const blob=await response.blob();
+          const objectUrl=URL.createObjectURL(blob);
+          const link=document.createElement("a");
+          link.href=objectUrl;
+          link.download="Файл КОК — "+String(selectedClass?.name||"класс")+".xlsx";
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+        }catch(error){
+          console.error("KOK export failed:",error);
+          alert(error?.message||"Не удалось скачать файл КОК. Попробуйте ещё раз.");
+        }finally{
+          cokExportButton.disabled=false;
+          cokExportButton.textContent="Файл КОК";
+        }
+      });
+      heading.append(cokExportButton);
       const grid=document.createElement("div");grid.className="sociometry-results-folder-grid front-test-method-results-grid";
       (data.methods||[]).forEach(m=>{
         const methodTitle=m.method_key==="sociometry"?"Социометрия":psyspaceMethodTitle(String(m.method_key||""));
