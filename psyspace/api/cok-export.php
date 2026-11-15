@@ -437,7 +437,7 @@ function cok_enable_wrap_text(string $stylesXml): string {
  * зелёный/красный — только итоговые баллы с известными критериями интерпретации.
  * Средние результаты и показатели без подтверждённых порогов остаются без заливки.
  */
-function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster, array $valuesByStudent): array {
+function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster, array $valuesByStudent, string $className): array {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = false;
@@ -552,7 +552,7 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             // Для 11 класса используем процентную шкалу старших подростков:
             // 75% и выше — высокий результат; до 24% — низкий;
             // 25–74% — средний диапазон без заливки.
-            if ($column === 'H' && $score >= 0 && $score <= 48) {
+            if ($column === 'H' && preg_match('/(?:^|\\D)(?:10|11)(?:\\D|$)/u', $className) === 1 && $score >= 0 && $score <= 48) {
                 $ravenPercent = ($score / 48) * 100;
                 if ($ravenPercent >= 75) {
                     $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
@@ -1019,7 +1019,7 @@ try {
     $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
     $updatedStyles = cok_enable_wrap_text($stylesXml);
     [$updatedSheet, $updatedStyles] = cok_style_sociometry_totals($updatedSheet, $updatedStyles);
-    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent);
+    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent, $className);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
