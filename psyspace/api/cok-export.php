@@ -546,6 +546,21 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
                 $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
             }
 
+            // Равен: в этой конфигурации в тест включены серии B–E (48 заданий),
+            // поэтому оцениваем долю правильных ответов от реально предъявленных
+            // заданий, а не делим на 60 и не штрафуем за отсутствующую серию A.
+            // Для 11 класса используем процентную шкалу старших подростков:
+            // 75% и выше — высокий результат; до 24% — низкий;
+            // 25–74% — средний диапазон без заливки.
+            if ($column === 'H' && $score >= 0 && $score <= 48) {
+                $ravenPercent = ($score / 48) * 100;
+                if ($ravenPercent >= 75) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                } elseif ($ravenPercent <= 24) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+                }
+            }
+
             // Андреева: интегральный показатель от -60 до +60.
             // 29–60 — высокий/очень высокий уровень мотивации (зелёный);
             // -60…12 — низкий/очень низкий (красный); 13–28 — средний (без заливки).
