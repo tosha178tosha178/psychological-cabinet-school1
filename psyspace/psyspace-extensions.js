@@ -1410,7 +1410,7 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
     historyDeleteButton.addEventListener("click", async function () {
       if (user.role !== "admin" || !activeChatId || !activeChat) return;
       var confirmed = window.confirm(
-        "Удалить обращение из истории Ящика доверия навсегда?\\n\\n" +
+        "Удалить обращение из истории Ящика доверия навсегда?\n\n" +
         "Будут безвозвратно удалены карточка обращения и вся переписка. " +
         "Секретная ссылка ученика перестанет работать. Восстановить данные из интерфейса будет нельзя."
       );
