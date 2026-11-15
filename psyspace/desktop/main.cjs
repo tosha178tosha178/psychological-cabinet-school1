@@ -141,39 +141,7 @@ function createTray() {
   updateTrayMenu();
 }
 
-function ensureWindowsShortcut(shortcutPath) {
-  if (process.platform !== "win32") return;
-  try {
-    const directory = path.dirname(shortcutPath);
-    fs.mkdirSync(directory, { recursive: true });
-    const details = {
-      target: process.execPath,
-      args: [],
-      cwd: path.dirname(process.execPath),
-      description: APP_TITLE,
-      icon: hasAppIcon() ? iconPath() : process.execPath,
-      iconIndex: 0
-    };
-    const operation = fs.existsSync(shortcutPath) ? "update" : "create";
-    const written = shell.writeShortcutLink(shortcutPath, operation, details);
-    if (!written) console.error("[PsySpace] Не удалось создать ярлык:", shortcutPath);
-  } catch (error) {
-    console.error("[PsySpace] Ошибка создания ярлыка:", shortcutPath, error);
-  }
-}
 
-function ensureWindowsShortcuts() {
-  if (process.platform !== "win32" || !app.isPackaged) return;
-  const shortcutName = "PsySpace — Психологический кабинет.lnk";
-  // Ярлык рабочего стола восстанавливается, если его удалил или переместил Windows.
-  ensureWindowsShortcut(path.join(app.getPath("desktop"), shortcutName));
-  // Дублируем ярлык в стандартной папке меню «Пуск» с явным путём к ICO.
-  ensureWindowsShortcut(path.join(
-    app.getPath("appData"),
-    "Microsoft", "Windows", "Start Menu", "Programs",
-    shortcutName
-  ));
-}
 function createWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     showMainWindow();
@@ -260,7 +228,6 @@ if (!hasSingleInstanceLock) {
     if (process.platform === "win32") {
       app.setAppUserModelId(APP_ID);
       app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin, path: process.execPath });
-      ensureWindowsShortcuts();
     }
     createTray();
     createWindow();
