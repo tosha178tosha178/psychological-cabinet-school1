@@ -47,7 +47,7 @@ body.modal-open{overflow:hidden}
   <p>Это твоя личная ссылка. Только по ней ты сможешь найти этот разговор с психологической службой. Скопируй её и сохрани в надёжном месте, например в заметках или отправь самому себе.</p>
   <div class="welcome-important"><strong>Для повторного входа нужны две вещи:</strong> сохранённая ссылка и секретное слово, которое ты придумал(а) при отправке обращения. Каждый раз при открытии чата по ссылке нужно будет ввести это слово. Без него переписка не откроется. Если забудешь слово, восстановить его нельзя — придётся создать новое обращение. Не используй пароль от своих аккаунтов и никому не сообщай секретное слово.</div>
   <label class="welcome-link-label" for="chatSecretWord">Введи своё секретное слово</label>
-  <input id="chatSecretWord" type="password" autocomplete="off" maxlength="64" placeholder="Секретное слово" style="width:100%;padding:12px;border:1px solid #d8e3da;border-radius:12px;font:inherit">
+  <input id="chatSecretWord" type="password" autocomplete="off" maxlength="100" placeholder="Секретное слово" style="width:100%;padding:12px;border:1px solid #d8e3da;border-radius:12px;font:inherit">
   <button class="welcome-continue" id="verifyChatSecret" type="button" style="margin-top:9px">Проверить секретное слово</button>
   <p class="welcome-copy-status" id="chatSecretStatus" role="status" aria-live="polite"></p>
   <label class="welcome-link-label" for="personalChatLink">Твоя личная ссылка на чат</label>
@@ -98,7 +98,7 @@ copyLinkButton.addEventListener("click",async function(){
 });
 verifySecretButton.addEventListener("click",async function(){
  const value=secretInput.value.trim();
- if(value.length<8||value.length>64){secretStatus.textContent="Введи секретное слово полностью.";return;}
+ if(value.length<3||value.length>100){secretStatus.textContent="Введи секретное слово полностью.";return;}
  verifySecretButton.disabled=true;
  secretStatus.textContent="Проверяем…";
  try{
