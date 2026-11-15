@@ -1348,7 +1348,7 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
   /* Плакат QR открывается внутри PsySpace, без новой вкладки — совместимо с desktop shell. */
   (function installTrustPosterModal() {
     var refreshButton = app.byId("trustBoxRefresh");
-    if (!refreshButton || document.getElementById("trustBoxPosterOpen")) return;
+    if (document.getElementById("trustBoxPosterOverlay")) return;
 
     var style = document.createElement("style");
     style.id = "trustBoxPosterModalStyles";
@@ -1378,7 +1378,9 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
     openButton.type = "button";
     openButton.id = "trustBoxPosterOpen";
     openButton.innerHTML = '<span aria-hidden="true">▧</span><span>Плакат с QR-кодом</span>';
-    refreshButton.parentNode.insertBefore(openButton, refreshButton.nextSibling);
+    if (refreshButton && refreshButton.parentNode) {
+      refreshButton.parentNode.insertBefore(openButton, refreshButton.nextSibling);
+    }
 
     var frame = document.getElementById("trustBoxPosterFrame");
     var closeButton = document.getElementById("trustBoxPosterClose");
