@@ -1,23 +1,60 @@
-const { app, BrowserWindow, shell, dialog } = require("electron");
+const { app, BrowserWindow, shell, dialog, Tray, Menu, Notification, ipcMain } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
 const APP_TITLE = "МБОУ «СОШ № 1» — Психологический кабинет";
 const START_URL = "https://psysbor1.ru";
 const ALLOWED_ORIGIN = new URL(START_URL).origin;
-let mainWindow;
+const APP_ID = "ru.psysbor1.psyspace.desktop";
+const SETTINGS_FILE = "desktop-settings.json";
+
+let mainWindow = null;
+let tray = null;
+let isQuitting = false;
+let settings = {
+  notificationsEnabled: true,
+  categories: { calendar: true, consultations: true, other: true },
+  launchAtLogin: false,
+  notificationBaselineReady: false,
+  lastSeenNotificationId: 0
+};
 
 app.setName(APP_TITLE);
-app.setAppUserModelId("ru.psysbor1.psyspace.desktop");
+app.setAppUserModelId(APP_ID);
 
 function iconPath() {
   return path.join(__dirname, "assets", "app-icon.ico");
 }
 
+function settingsPath() {
+  return path.join(app.getPath("userData"), SETTINGS_FILE);
+}
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(settingsPath(), "utf8"));
+    settings = {
+      ...settings,
+      ...saved,
+      categories: { ...settings.categories, ...(saved.categories || {}) }
+    };
+  } catch {
+    // При первом запуске используем безопасные значения по умолчанию.
+  }
+}
+
+function saveSettings() {
+  try {
+    fs.mkdirSync(app.getPath("userData"), { recursive: true });
+    fs.writeFileSync(settingsPath(), JSON.stringify(settings, null, 2), "utf8");
+  } catch (error) {
+    console.error("[PsySpace desktop] Не удалось сохранить настройки:", error);
+  }
+}
+
 function isAllowedAppUrl(rawUrl) {
   try {
-    const url = new URL(rawUrl);
-    return url.origin === ALLOWED_ORIGIN;
+    return new URL(rawUrl).origin === ALLOWED_ORIGIN;
   } catch {
     return false;
   }
@@ -49,7 +86,154 @@ async function showOfflinePage() {
   }
 }
 
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function notificationCategory(item) {
+  const type = String(item.event_type || "");
+  if (type === "calendar_event_created" || type === "testing_request_created") return "calendar";
+  if (type.startsWith("consultation_")) return "consultations";
+  return "other";
+}
+
+function showSystemNotification(item) {
+  if (!settings.notificationsEnabled || !Notification.isSupported()) return;
+  const category = notificationCategory(item);
+  if (!settings.categories[category]) return;
+
+  const title = String(item.title || "Новое уведомление PsySpace").slice(0, 180);
+  const body = String(item.message || "").slice(0, 500);
+  const notification = new Notification({
+    title,
+    body,
+    icon: fs.existsSync(iconPath()) ? iconPath() : undefined,
+    silent: false
+  });
+
+  notification.on("click", () => {
+    showMainWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("psyspace:notification-click", Number(item.id));
+    }
+  });
+  notification.show();
+}
+
+function processNotifications(items) {
+  if (!Array.isArray(items)) return;
+  const normalized = items
+    .filter((item) => item && Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0)
+    .map((item) => ({ ...item, id: Number(item.id) }));
+
+  const maxId = normalized.reduce((max, item) => Math.max(max, item.id), 0);
+  if (!settings.notificationBaselineReady) {
+    settings.lastSeenNotificationId = maxId;
+    settings.notificationBaselineReady = true;
+    saveSettings();
+    return;
+  }
+
+  const fresh = normalized
+    .filter((item) => item.id > settings.lastSeenNotificationId)
+    .sort((a, b) => a.id - b.id);
+
+  // Фиксируем максимум даже при выключенных уведомлениях, чтобы старые события
+  // не появлялись внезапно после повторного включения.
+  if (maxId > settings.lastSeenNotificationId) {
+    settings.lastSeenNotificationId = maxId;
+    saveSettings();
+  }
+
+  if (!settings.notificationsEnabled) return;
+  fresh.forEach((item) => {
+    if (item.is_read !== true && item.is_read !== 1 && item.is_read !== "1") {
+      showSystemNotification(item);
+    }
+  });
+}
+
+function createStartMenuShortcut() {
+  if (process.platform !== "win32") return;
+  try {
+    const programs = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs");
+    fs.mkdirSync(programs, { recursive: true });
+    const shortcut = path.join(programs, "PsySpace — Психологический кабинет.lnk");
+    shell.writeShortcutLink(shortcut, "create", {
+      target: process.execPath,
+      description: APP_TITLE,
+      appUserModelId: APP_ID,
+      icon: iconPath(),
+      iconIndex: 0
+    });
+  } catch (error) {
+    console.warn("[PsySpace desktop] Не удалось создать ярлык меню Пуск:", error);
+  }
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
+  const categoryItems = [
+    { label: "Календарь и тестирования", type: "checkbox", checked: !!settings.categories.calendar,
+      click: (item) => { settings.categories.calendar = item.checked; saveSettings(); updateTrayMenu(); } },
+    { label: "Консультации", type: "checkbox", checked: !!settings.categories.consultations,
+      click: (item) => { settings.categories.consultations = item.checked; saveSettings(); updateTrayMenu(); } },
+    { label: "Прочие уведомления", type: "checkbox", checked: !!settings.categories.other,
+      click: (item) => { settings.categories.other = item.checked; saveSettings(); updateTrayMenu(); } }
+  ];
+
+  const menu = Menu.buildFromTemplate([
+    { label: "Открыть PsySpace", click: showMainWindow },
+    { type: "separator" },
+    {
+      label: "Системные уведомления Windows",
+      type: "checkbox",
+      checked: !!settings.notificationsEnabled,
+      click: (item) => {
+        settings.notificationsEnabled = item.checked;
+        saveSettings();
+        updateTrayMenu();
+      }
+    },
+    { label: "Категории уведомлений", submenu: categoryItems },
+    { type: "separator" },
+    {
+      label: "Запускать вместе с Windows",
+      type: "checkbox",
+      checked: !!settings.launchAtLogin,
+      click: (item) => {
+        settings.launchAtLogin = item.checked;
+        if (process.platform === "win32") {
+          app.setLoginItemSettings({ openAtLogin: item.checked, path: process.execPath });
+        }
+        saveSettings();
+        updateTrayMenu();
+      }
+    },
+    { type: "separator" },
+    { label: "Выход", click: () => { isQuitting = true; app.quit(); } }
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function createTray() {
+  if (tray || !fs.existsSync(iconPath())) return;
+  tray = new Tray(iconPath());
+  tray.setToolTip(APP_TITLE);
+  tray.on("click", showMainWindow);
+  updateTrayMenu();
+}
+
 function createWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    showMainWindow();
+    return;
+  }
+
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 900,
@@ -61,6 +245,7 @@ function createWindow() {
     backgroundColor: "#f4faf6",
     icon: iconPath(),
     webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -71,7 +256,7 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
-    mainWindow.setTitle(APP_TITLE);
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(APP_TITLE);
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -87,25 +272,41 @@ function createWindow() {
   });
 
   mainWindow.webContents.on("did-fail-load", (_event, errorCode, _description, validatedURL, isMainFrame) => {
-    if (isMainFrame && errorCode !== -3 && isAllowedAppUrl(validatedURL)) {
-      showOfflinePage();
+    if (isMainFrame && errorCode !== -3 && isAllowedAppUrl(validatedURL)) showOfflinePage();
+  });
+
+  mainWindow.on("close", (event) => {
+    if (!isQuitting && process.platform === "win32") {
+      event.preventDefault();
+      mainWindow.hide();
     }
   });
 
-  mainWindow.on("closed", () => {
-    mainWindow = null;
-  });
-
+  mainWindow.on("closed", () => { mainWindow = null; });
   mainWindow.loadURL(START_URL).catch(showOfflinePage);
 }
 
-app.whenReady().then(() => {
-  createWindow();
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+ipcMain.on("psyspace:sync-notifications", (event, items) => {
+  const senderUrl = event.senderFrame && event.senderFrame.url;
+  if (!isAllowedAppUrl(senderUrl)) return;
+  processNotifications(items);
 });
 
+app.on("second-instance", showMainWindow);
+
+app.whenReady().then(() => {
+  loadSettings();
+  if (process.platform === "win32") {
+    app.setLoginItemSettings({ openAtLogin: !!settings.launchAtLogin, path: process.execPath });
+    createStartMenuShortcut();
+  }
+  createTray();
+  createWindow();
+
+  app.on("activate", showMainWindow);
+});
+
+app.on("before-quit", () => { isQuitting = true; });
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  // На Windows приложение продолжает работать в системном трее.
 });
