@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS trust_box_chats (
     device_hash CHAR(64) NULL,
     token_hash CHAR(64) NULL,
     token_cipher TEXT NULL,
+    secret_hash VARCHAR(255) NULL,
     risk_flag TINYINT(1) NOT NULL DEFAULT 0,
     saved TINYINT(1) NOT NULL DEFAULT 0,
     content_deleted TINYINT(1) NOT NULL DEFAULT 0,
