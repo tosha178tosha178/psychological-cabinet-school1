@@ -33,9 +33,9 @@
         <option value="other">Другое</option>
       </select>
       <label for="secretWord">Придумай секретное слово или фразу</label>
-      <input id="secretWord" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="Не менее 8 символов">
+      <input id="secretWord" type="password" minlength="3" maxlength="100" autocomplete="new-password" required placeholder="От 3 до 100 символов">
       <label for="secretWordConfirm">Повтори секретное слово</label>
-      <input id="secretWordConfirm" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="Введи ещё раз для проверки">
+      <input id="secretWordConfirm" type="password" minlength="3" maxlength="100" autocomplete="new-password" required placeholder="Введи ещё раз для проверки">
       <p class="note">Запомни секретное слово или фразу. Оно понадобится каждый раз, когда ты будешь открывать чат по сохранённой ссылке. Если забудешь его, восстановить доступ не получится — придётся создать новое обращение. Не используй пароль от своих аккаунтов.</p>
       <label for="message">Расскажи, что произошло</label>
       <textarea id="message" maxlength="5000" minlength="5" required placeholder="Можешь написать своими словами. Не обязательно указывать своё имя."></textarea>
@@ -79,7 +79,7 @@ form.addEventListener("submit",async event=>{
  try{
   const secretWord=document.getElementById("secretWord").value;
   const secretWordConfirm=document.getElementById("secretWordConfirm").value;
-  if(secretWord.length<8||secretWord.length>64){showStatus("Секретное слово должно содержать от 8 до 64 символов.",true);submit.disabled=false;return;}
+  if(secretWord.length<3||secretWord.length>100){showStatus("Секретное слово должно содержать от 3 до 100 символов.",true);submit.disabled=false;return;}
   if(secretWord!==secretWordConfirm){showStatus("Секретные слова не совпадают. Проверь оба поля.",true);submit.disabled=false;return;}
   const data=await api({action:"create",topic:document.getElementById("topic").value,message:document.getElementById("message").value,secret_word:secretWord,website:document.getElementById("website").value});
   if(data.chat_url){openChat(data.chat_url);return;}
