@@ -982,6 +982,34 @@ function cok_keep_first_worksheet(string $xml): string {
     return $dom->saveXML();
 }
 
+/**
+ * Просит Excel пересчитать формулы при открытии после удаления устаревшего calcChain.
+ */
+function cok_force_full_recalculation(string $xml): string {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('Invalid workbook XML for calculation settings');
+    $root = $dom->documentElement;
+    $calcPr = $dom->getElementsByTagNameNS($ns, 'calcPr')->item(0);
+    if (!$calcPr instanceof DOMElement) {
+        $calcPr = $dom->createElementNS($ns, 'calcPr');
+        $extLst = null;
+        foreach ($root->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->localName === 'extLst') {
+                $extLst = $child;
+                break;
+            }
+        }
+        if ($extLst) $root->insertBefore($calcPr, $extLst);
+        else $root->appendChild($calcPr);
+    }
+    $calcPr->setAttribute('calcMode', 'auto');
+    $calcPr->setAttribute('fullCalcOnLoad', '1');
+    $calcPr->setAttribute('forceFullCalc', '1');
+    return $dom->saveXML();
+}
+
 function cok_keep_first_sheet_relationship(string $xml, string $keepId): string {
     $ns = 'http://schemas.openxmlformats.org/package/2006/relationships';
     $dom = new DOMDocument();
@@ -990,7 +1018,13 @@ function cok_keep_first_sheet_relationship(string $xml, string $keepId): string 
     $root = $dom->documentElement;
     foreach (iterator_to_array($root->getElementsByTagNameNS($ns, 'Relationship')) as $rel) {
         if (!$rel instanceof DOMElement) continue;
-        if (str_ends_with($rel->getAttribute('Type'), '/worksheet') && $rel->getAttribute('Id') !== $keepId) $root->removeChild($rel);
+        $type = $rel->getAttribute('Type');
+        if (str_ends_with($type, '/worksheet') && $rel->getAttribute('Id') !== $keepId) {
+            $root->removeChild($rel);
+            continue;
+        }
+        // The exported worksheet is rebuilt, so the template's calculation chain is stale.
+        if (str_ends_with($type, '/calcChain')) $root->removeChild($rel);
     }
     return $dom->saveXML();
 }
@@ -1003,7 +1037,9 @@ function cok_remove_extra_sheet_content_types(string $xml): string {
     $root = $dom->documentElement;
     foreach (iterator_to_array($root->getElementsByTagNameNS($ns, 'Override')) as $override) {
         if (!$override instanceof DOMElement) continue;
-        if (preg_match('#^/xl/worksheets/sheet[2-9][0-9]*\.xml$#', $override->getAttribute('PartName'))) $root->removeChild($override);
+        $partName = $override->getAttribute('PartName');
+        if (preg_match('#^/xl/worksheets/sheet[2-9][0-9]*\.xml$#', $partName)
+            || $partName === '/xl/calcChain.xml') $root->removeChild($override);
     }
     return $dom->saveXML();
 }
@@ -1303,6 +1339,7 @@ try {
     [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent, $className, $miptCompleteStudents);
     [$updatedSheet, $updatedStyles] = cok_append_interpretation_legend($updatedSheet, $updatedStyles);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
+    $updatedWorkbook = cok_force_full_recalculation($updatedWorkbook);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
 
@@ -1314,7 +1351,9 @@ try {
     for ($i = 0; $i < $inputZip->numFiles; $i++) {
         $name = $inputZip->getNameIndex($i);
         if ($name === false) continue;
-        if (preg_match('#^xl/worksheets/sheet[2-9][0-9]*\.xml$#', $name) || preg_match('#^xl/worksheets/_rels/sheet[2-9][0-9]*\.xml\.rels$#', $name)) continue;
+        if ($name === 'xl/calcChain.xml'
+            || preg_match('#^xl/worksheets/sheet[2-9][0-9]*\.xml$#', $name)
+            || preg_match('#^xl/worksheets/_rels/sheet[2-9][0-9]*\.xml\.rels$#', $name)) continue;
         $contents = $inputZip->getFromIndex($i);
         if ($contents === false) continue;
         if ($name === 'xl/worksheets/sheet1.xml') $contents = $updatedSheet;
