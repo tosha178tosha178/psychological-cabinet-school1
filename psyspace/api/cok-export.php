@@ -1,0 +1,549 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/_init.php';
+require_once __DIR__ . '/permissions.php';
+require_once __DIR__ . '/method-definitions.php';
+require_once __DIR__ . '/method-catalog.php';
+
+function cok_number($value): ?float {
+    if (is_int($value) || is_float($value)) return (float)$value;
+    if (is_string($value) && trim($value) !== '' && is_numeric(str_replace(',', '.', trim($value)))) {
+        return (float)str_replace(',', '.', trim($value));
+    }
+    return null;
+}
+
+function cok_scalar($value): ?string {
+    if (is_scalar($value)) {
+        $value = trim((string)$value);
+        return $value === '' ? null : $value;
+    }
+    if (is_array($value)) {
+        foreach (['value', 'score', 'choice', 'selected'] as $key) {
+            if (array_key_exists($key, $value) && is_scalar($value[$key])) return cok_scalar($value[$key]);
+        }
+    }
+    return null;
+}
+
+function cok_response_score(array $response): ?float {
+    return array_key_exists('score', $response) ? cok_number($response['score']) : null;
+}
+
+function cok_calculate_andreeva(array $answers): array {
+    $definitions = [
+        ['column'=>'J','items'=>[2,6,10,14,18,22,26,30,34,38],'reverse'=>[14,30,38]],
+        ['column'=>'K','items'=>[4,8,12,16,20,24,28,32,36,40],'reverse'=>[4,20,32]],
+        ['column'=>'L','items'=>[1,5,9,13,17,21,25,29,33,37],'reverse'=>[1,9,25,33]],
+        ['column'=>'M','items'=>[3,7,11,15,19,23,27,31,35,39],'reverse'=>[]],
+    ];
+    $scores = [];
+    foreach ($definitions as $definition) {
+        $sum = 0;
+        $missing = 0;
+        foreach ($definition['items'] as $number) {
+            $raw = $answers['q'.$number] ?? null;
+            $value = cok_number($raw);
+            if ($value === null || floor($value) !== $value || $value < 1 || $value > 4) {
+                $missing++;
+                continue;
+            }
+            $sum += in_array($number, $definition['reverse'], true) ? 5 - (int)$value : (int)$value;
+        }
+        $scores[] = $missing > 1 ? null : ($missing === 1 ? (float)ceil($sum / 9 * 10) : (float)$sum);
+    }
+    $integral = in_array(null, $scores, true) ? null : $scores[0] + $scores[1] - $scores[2] - $scores[3];
+    return ['scores'=>$scores, 'integral'=>$integral];
+}
+
+function cok_calculate_mipt(array $answers): array {
+    $definitions = [
+        ['items'=>[4,9,11,15,20,23,24,27]],
+        ['items'=>[1,3,5,10,14,18,19]],
+        ['items'=>[2,7,16,17,21,25,26,30]],
+        ['items'=>[6,8,12,13,22,28,29]],
+    ];
+    $scores = [];
+    foreach ($definitions as $definition) {
+        $sum = 0;
+        foreach ($definition['items'] as $number) {
+            $value = cok_number($answers['q'.$number] ?? null);
+            if ($value !== null && floor($value) === $value && $value >= 0 && $value <= 3) $sum += (int)$value;
+        }
+        $scores[] = (float)$sum;
+    }
+    $all = 0;
+    for ($i = 1; $i <= 30; $i++) {
+        $value = cok_number($answers['q'.$i] ?? null);
+        if ($value !== null && floor($value) === $value && $value >= 0 && $value <= 3) $all += (int)$value;
+    }
+    return ['scores'=>$scores, 'overall'=>(float)$all];
+}
+
+function cok_set_cell(DOMDocument $dom, DOMElement $row, string $column, int $rowNumber, $value, string $ns): void {
+    $reference = $column . $rowNumber;
+    $cell = null;
+    foreach ($row->getElementsByTagNameNS($ns, 'c') as $candidate) {
+        if ($candidate instanceof DOMElement && $candidate->getAttribute('r') === $reference) {
+            $cell = $candidate;
+            break;
+        }
+    }
+    if (!$cell) {
+        $cell = $dom->createElementNS($ns, 'c');
+        $cell->setAttribute('r', $reference);
+        $targetIndex = 0;
+        $columnIndex = static function(string $letters): int {
+            $n = 0;
+            foreach (str_split($letters) as $letter) $n = $n * 26 + (ord($letter) - 64);
+            return $n;
+        };
+        $wanted = $columnIndex($column);
+        foreach (iterator_to_array($row->childNodes) as $child) {
+            if (!$child instanceof DOMElement || $child->localName !== 'c') continue;
+            if (preg_match('/^([A-Z]+)/', $child->getAttribute('r'), $m) && $columnIndex($m[1]) > $wanted) {
+                $row->insertBefore($cell, $child);
+                break;
+            }
+        }
+        if (!$cell->parentNode) $row->appendChild($cell);
+    }
+    while ($cell->firstChild) $cell->removeChild($cell->firstChild);
+    $cell->removeAttribute('t');
+    if ($value === null || $value === '') return;
+
+    if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
+        $number = is_numeric($value) ? (float)$value : 0.0;
+        $formatted = rtrim(rtrim(number_format($number, 4, '.', ''), '0'), '.');
+        if ($formatted === '') $formatted = '0';
+        $cell->appendChild($dom->createElementNS($ns, 'v', $formatted));
+        return;
+    }
+
+    $cell->setAttribute('t', 'inlineStr');
+    $inline = $dom->createElementNS($ns, 'is');
+    $text = $dom->createElementNS($ns, 't');
+    $string = (string)$value;
+    if (preg_match('/^\s|\s$/u', $string)) $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    $text->appendChild($dom->createTextNode($string));
+    $inline->appendChild($text);
+    $cell->appendChild($inline);
+}
+
+function cok_clean_template_sheet(string $xml, string $className, array $roster, array $valuesByStudent): string {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    $dom->formatOutput = false;
+    if (!$dom->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('Invalid Excel worksheet XML');
+
+    $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
+    if (!$sheetData) throw new RuntimeException('Excel worksheet data not found');
+
+    $rowTemplates = [];
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $existingRow) {
+        if (!$existingRow instanceof DOMElement) continue;
+        $number = (int)$existingRow->getAttribute('r');
+        if ($number === 5 || $number === 6) $rowTemplates[$number] = $existingRow->cloneNode(true);
+    }
+    if (!isset($rowTemplates[5]) || !isset($rowTemplates[6])) throw new RuntimeException('Excel data-row styles not found');
+
+    foreach (iterator_to_array($sheetData->childNodes) as $child) {
+        if ($child instanceof DOMElement && $child->localName === 'row' && (int)$child->getAttribute('r') > 4) {
+            $sheetData->removeChild($child);
+        }
+    }
+
+    $headerRow = null;
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $existingRow) {
+        if ($existingRow instanceof DOMElement && (int)$existingRow->getAttribute('r') === 4) {
+            $headerRow = $existingRow;
+            break;
+        }
+    }
+    if ($headerRow) cok_set_cell($dom, $headerRow, 'A', 4, $className, $ns);
+
+    $rowNumber = 5;
+    foreach ($roster as $index => $student) {
+        $templateNumber = $index === 0 ? 5 : 6;
+        /** @var DOMElement $row */
+        $row = $rowTemplates[$templateNumber]->cloneNode(true);
+        $row->setAttribute('r', (string)$rowNumber);
+        foreach ($row->getElementsByTagNameNS($ns, 'c') as $cell) {
+            if (!$cell instanceof DOMElement) continue;
+            if (preg_match('/^([A-Z]+)\d+$/', $cell->getAttribute('r'), $m)) $cell->setAttribute('r', $m[1] . $rowNumber);
+            while ($cell->firstChild) $cell->removeChild($cell->firstChild);
+            $cell->removeAttribute('t');
+        }
+
+        $studentId = (int)$student['id'];
+        $values = $valuesByStudent[$studentId] ?? [];
+        cok_set_cell($dom, $row, 'A', $rowNumber, $index + 1, $ns);
+        cok_set_cell($dom, $row, 'B', $rowNumber, (string)$student['display_name'], $ns);
+        foreach ($values as $column => $value) cok_set_cell($dom, $row, (string)$column, $rowNumber, $value, $ns);
+        $sheetData->appendChild($row);
+        $rowNumber++;
+    }
+
+    $lastRow = max(4, $rowNumber - 1);
+    $dimension = $dom->getElementsByTagNameNS($ns, 'dimension')->item(0);
+    if ($dimension instanceof DOMElement) $dimension->setAttribute('ref', 'A1:AQ' . $lastRow);
+
+    $merges = $dom->getElementsByTagNameNS($ns, 'mergeCells')->item(0);
+    if ($merges) {
+        foreach (iterator_to_array($merges->getElementsByTagNameNS($ns, 'mergeCell')) as $merge) {
+            if (!$merge instanceof DOMElement) continue;
+            if (preg_match('/\d+$/', $merge->getAttribute('ref'), $m) && (int)$m[0] > 4) $merges->removeChild($merge);
+        }
+        $merges->setAttribute('count', (string)$merges->getElementsByTagNameNS($ns, 'mergeCell')->length);
+    }
+    return $dom->saveXML();
+}
+
+function cok_keep_first_worksheet(string $xml): string {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('Invalid Excel workbook XML');
+    $sheets = $dom->getElementsByTagNameNS($ns, 'sheets')->item(0);
+    if (!$sheets) throw new RuntimeException('Excel workbook sheets not found');
+    $first = null;
+    foreach (iterator_to_array($sheets->getElementsByTagNameNS($ns, 'sheet')) as $sheet) {
+        if (!$sheet instanceof DOMElement) continue;
+        if ($first === null) {
+            $first = $sheet;
+            $first->setAttribute('name', 'КОК');
+        } else {
+            $sheets->removeChild($sheet);
+        }
+    }
+    foreach ($dom->getElementsByTagNameNS($ns, 'workbookView') as $view) {
+        if ($view instanceof DOMElement) $view->setAttribute('activeTab', '0');
+    }
+    return $dom->saveXML();
+}
+
+function cok_keep_first_sheet_relationship(string $xml, string $keepId): string {
+    $ns = 'http://schemas.openxmlformats.org/package/2006/relationships';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('Invalid Excel relationship XML');
+    $root = $dom->documentElement;
+    foreach (iterator_to_array($root->getElementsByTagNameNS($ns, 'Relationship')) as $rel) {
+        if (!$rel instanceof DOMElement) continue;
+        if (str_ends_with($rel->getAttribute('Type'), '/worksheet') && $rel->getAttribute('Id') !== $keepId) $root->removeChild($rel);
+    }
+    return $dom->saveXML();
+}
+
+function cok_remove_extra_sheet_content_types(string $xml): string {
+    $ns = 'http://schemas.openxmlformats.org/package/2006/content-types';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('Invalid Excel content types XML');
+    $root = $dom->documentElement;
+    foreach (iterator_to_array($root->getElementsByTagNameNS($ns, 'Override')) as $override) {
+        if (!$override instanceof DOMElement) continue;
+        if (preg_match('#^/xl/worksheets/sheet[2-9][0-9]*\.xml$#', $override->getAttribute('PartName'))) $root->removeChild($override);
+    }
+    return $dom->saveXML();
+}
+
+function cok_andreeva_for_response(array $response): array {
+    return cok_calculate_andreeva(is_array($response['answers'] ?? null) ? $response['answers'] : []);
+}
+
+try {
+    psyspace_require_method('GET');
+    $pdo = psyspace_db();
+    $user = psyspace_require_auth($pdo);
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    psyspace_require_permission($pdo, $user, 'classes.view');
+    psyspace_require_permission($pdo, $user, 'students.view');
+    if (!psyspace_user_has_permission($pdo, $user, 'diagnostics.view') && !psyspace_user_has_permission($pdo, $user, 'diagnostics.manage')) {
+        psyspace_json(['ok'=>false,'error'=>'forbidden'], 403);
+    }
+
+    $classId = filter_var($_GET['class_id'] ?? null, FILTER_VALIDATE_INT);
+    $sessionId = filter_var($_GET['session_id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$classId || $classId < 1 || !$sessionId || $sessionId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_input'], 400);
+    psyspace_require_class_access($pdo, $user, (int)$classId);
+
+    $front = $pdo->prepare('SELECT id,class_id,title,status FROM front_test_sessions WHERE id=:id AND class_id=:class_id LIMIT 1');
+    $front->execute(['id'=>(int)$sessionId,'class_id'=>(int)$classId]);
+    $frontSession = $front->fetch(PDO::FETCH_ASSOC);
+    if (!$frontSession) psyspace_json(['ok'=>false,'error'=>'not_found'], 404);
+
+    $classQuery = $pdo->prepare('SELECT name FROM classes WHERE id=:id AND is_active=1 LIMIT 1');
+    $classQuery->execute(['id'=>(int)$classId]);
+    $className = (string)($classQuery->fetchColumn() ?: ('Класс ' . (int)$classId));
+
+    $rosterQuery = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:class_id ORDER BY s.display_name');
+    $rosterQuery->execute(['class_id'=>(int)$classId]);
+    $roster = $rosterQuery->fetchAll(PDO::FETCH_ASSOC);
+    if (!$roster) psyspace_json(['ok'=>false,'error'=>'empty_class'], 409);
+
+    $valuesByStudent = [];
+    foreach ($roster as $student) $valuesByStudent[(int)$student['id']] = [];
+
+    $linksQuery = $pdo->prepare('SELECT fm.method_key,fm.method_session_id,COALESCE(ss.title,ms.title) AS session_title FROM front_test_methods fm LEFT JOIN sociometry_sessions ss ON fm.method_key=\'sociometry\' AND ss.id=fm.method_session_id LEFT JOIN method_test_sessions ms ON fm.method_key<>\'sociometry\' AND ms.id=fm.method_session_id WHERE fm.front_session_id=:id ORDER BY fm.sort_order');
+    $linksQuery->execute(['id'=>(int)$sessionId]);
+    $methodLinks = $linksQuery->fetchAll(PDO::FETCH_ASSOC);
+
+    $methodByKey = [];
+    foreach ($methodLinks as $link) {
+        $key = (string)$link['method_key'];
+        $childId = (int)$link['method_session_id'];
+        if ($childId < 1) continue;
+        if ($key === 'sociometry') {
+            $childCheck = $pdo->prepare('SELECT id FROM sociometry_sessions WHERE id=:id AND class_id=:class_id LIMIT 1');
+            $childCheck->execute(['id'=>$childId,'class_id'=>(int)$classId]);
+        } else {
+            $childCheck = $pdo->prepare('SELECT id FROM method_test_sessions WHERE id=:id AND class_id=:class_id LIMIT 1');
+            $childCheck->execute(['id'=>$childId,'class_id'=>(int)$classId]);
+        }
+        if (!$childCheck->fetchColumn()) continue;
+
+        if ($key === 'sociometry') {
+            $choiceQuery = $pdo->prepare('SELECT ch.question_code,ch.chosen_student_id FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id WHERE r.session_id=:id');
+            $choiceQuery->execute(['id'=>$childId]);
+            $questionMap = ['seat_positive'=>'AG','seat_negative'=>'AH','birthday_positive'=>'AI','birthday_negative'=>'AJ'];
+            $counts = [];
+            foreach ($choiceQuery->fetchAll(PDO::FETCH_ASSOC) as $choice) {
+                $targetId = (int)$choice['chosen_student_id'];
+                $questionCode = (string)$choice['question_code'];
+                if (!isset($valuesByStudent[$targetId], $questionMap[$questionCode])) continue;
+                $column = $questionMap[$questionCode];
+                $counts[$targetId][$column] = ($counts[$targetId][$column] ?? 0) + 1;
+            }
+            foreach ($valuesByStudent as $studentId => &$values) {
+                foreach (['AG','AH','AI','AJ'] as $column) if (isset($counts[$studentId][$column])) $values[$column] = $counts[$studentId][$column];
+                $positive = (int)($values['AG'] ?? 0) + (int)($values['AI'] ?? 0);
+                $negative = (int)($values['AH'] ?? 0) + (int)($values['AJ'] ?? 0);
+                if (isset($values['AG']) || isset($values['AI'])) $values['AK'] = $positive;
+                if (isset($values['AH']) || isset($values['AJ'])) $values['AL'] = $negative;
+            }
+            unset($values);
+            continue;
+        }
+
+        $definition = psyspace_method_definition($pdo, $key);
+        if (!$definition) continue;
+        $title = mb_strtolower((string)($definition['title'] ?? $link['session_title'] ?? $key), 'UTF-8');
+        $responsesQuery = $pdo->prepare('SELECT r.student_id,s.display_name,r.answers_json,r.score FROM method_test_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:id ORDER BY s.display_name');
+        $responsesQuery->execute(['id'=>$childId]);
+        $responses = [];
+        foreach ($responsesQuery->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $answers = json_decode((string)$row['answers_json'], true);
+            $responses[(int)$row['student_id']] = [
+                'answers'=>is_array($answers)?$answers:[],
+                'score'=>$row['score'] === null ? null : (float)$row['score'],
+            ];
+        }
+
+        if (preg_match('/^raven_spm_([bcde])$/', $key, $match)) {
+            $column = ['b'=>'D','c'=>'E','d'=>'F','e'=>'G'][$match[1]];
+            foreach ($responses as $studentId => $response) {
+                $score = cok_response_score($response);
+                if ($score !== null) $valuesByStudent[$studentId][$column] = $score;
+            }
+            continue;
+        }
+
+        if ($key === 'intellectual_lability') {
+            foreach ($responses as $studentId => $response) {
+                $processing = $response['answers']['q1']['processing'] ?? [];
+                $grades = is_array($processing) ? ($processing['grades'] ?? []) : [];
+                $graded = is_array($grades) ? count(array_filter($grades, static fn($v)=>in_array((string)$v,['correct','wrong','review'],true))) : 0;
+                if ($graded > 0) {
+                    $score = cok_response_score($response);
+                    if ($score !== null) $valuesByStudent[$studentId]['C'] = $score;
+                }
+            }
+            continue;
+        }
+
+        if ($key === 'spielberger_andreeva_learning_motivation') {
+            foreach ($responses as $studentId => $response) {
+                $calculated = cok_andreeva_for_response($response);
+                foreach (['J','K','L','M'] as $index => $column) if ($calculated['scores'][$index] !== null) $valuesByStudent[$studentId][$column] = $calculated['scores'][$index];
+                if ($calculated['integral'] !== null) $valuesByStudent[$studentId]['N'] = $calculated['integral'];
+            }
+            continue;
+        }
+
+        if ($key === 'spielberger_state_anxiety') {
+            foreach ($responses as $studentId => $response) {
+                $score = cok_response_score($response);
+                if ($score !== null) $valuesByStudent[$studentId]['O'] = $score;
+            }
+            continue;
+        }
+
+        if ($key === 'mipt_khvan_zaitseva') {
+            foreach ($responses as $studentId => $response) {
+                $calculated = cok_calculate_mipt($response['answers']);
+                foreach (['P','Q','R','S'] as $index => $column) $valuesByStudent[$studentId][$column] = $calculated['scores'][$index];
+                $valuesByStudent[$studentId]['T'] = $calculated['overall'];
+            }
+            continue;
+        }
+
+        if ($key === 'luscher') {
+            foreach ($responses as $studentId => $response) {
+                $answers = $response['answers'];
+                $ranking = $answers['q1'] ?? [];
+                if (is_array($ranking) && count($ranking) === 8) {
+                    $ranking = array_values(array_map('strval', $ranking));
+                    $valuesByStudent[$studentId]['U'] = implode(', ', array_slice($ranking, 0, 2));
+                    $valuesByStudent[$studentId]['V'] = implode(', ', array_slice($ranking, 6, 2));
+                    $position = [];
+                    foreach ($ranking as $index => $color) $position[$color] = $index + 1;
+                    if (isset($position['3'],$position['4'],$position['1'],$position['2'])) {
+                        $denominator = 18 - $position['1'] - $position['2'];
+                        if ($denominator !== 0) $valuesByStudent[$studentId]['W'] = round((18 - $position['3'] - $position['4']) / $denominator, 2);
+                    }
+                }
+                $contextQuestions = ['q3'=>'X','q2'=>'Y','q4'=>'Z','q5'=>'AA','q6'=>'AB','q7'=>'AC'];
+                foreach ($contextQuestions as $questionId => $column) {
+                    $value = cok_scalar($answers[$questionId] ?? null);
+                    if ($value !== null) $valuesByStudent[$studentId][$column] = $value;
+                }
+            }
+            continue;
+        }
+
+        if ($key === 'tree_with_little_people') {
+            foreach ($responses as $studentId => $response) {
+                $selection = $response['answers']['q1'] ?? [];
+                if (is_array($selection)) {
+                    $current = cok_scalar($selection['current'] ?? null);
+                    $desired = cok_scalar($selection['desired'] ?? null);
+                    if ($current !== null) $valuesByStudent[$studentId]['AM'] = $current;
+                    if ($desired !== null) $valuesByStudent[$studentId]['AN'] = $desired;
+                }
+            }
+            continue;
+        }
+
+        if ($key === 'school_subject_interests') {
+            foreach ($responses as $studentId => $response) {
+                foreach (['q1'=>'AD','q2'=>'AE','q3'=>'AF'] as $questionId => $column) {
+                    $value = cok_scalar($response['answers'][$questionId] ?? null);
+                    if ($value !== null) $valuesByStudent[$studentId][$column] = $value;
+                }
+            }
+            continue;
+        }
+
+        // These two instruments can be stored as author-created methods in PsySpace.
+        // Match their visible title, not the generated custom_* database key.
+        if (str_contains($title, 'лусканова') || str_contains($key, 'luskan')) {
+            foreach ($responses as $studentId => $response) {
+                $score = cok_response_score($response);
+                if ($score !== null) $valuesByStudent[$studentId]['I'] = $score;
+            }
+            continue;
+        }
+
+        if (str_contains($title, 'лесен') || str_contains($key, 'ladder')) {
+            foreach ($responses as $studentId => $response) {
+                foreach (['q1'=>'AO','q2'=>'AP','q3'=>'AQ'] as $questionId => $column) {
+                    $value = cok_scalar($response['answers'][$questionId] ?? null);
+                    if ($value !== null) $valuesByStudent[$studentId][$column] = $value;
+                }
+            }
+            continue;
+        }
+
+        // A separately created CCT method is accepted as well as the color-context
+        // questions bundled into the built-in Luscher method.
+        if (str_contains($title, 'цто') || str_contains($title, 'цвето-ассоциатив')) {
+            foreach ($responses as $studentId => $response) {
+                foreach (['q1'=>'X','q2'=>'Y','q3'=>'Z','q4'=>'AA','q5'=>'AB','q6'=>'AC'] as $questionId => $column) {
+                    $value = cok_scalar($response['answers'][$questionId] ?? null);
+                    if ($value !== null) $valuesByStudent[$studentId][$column] = $value;
+                }
+            }
+        }
+    }
+
+    foreach ($valuesByStudent as &$values) {
+        if (isset($values['D']) || isset($values['E']) || isset($values['F']) || isset($values['G'])) {
+            $values['H'] = (float)($values['D'] ?? 0) + (float)($values['E'] ?? 0) + (float)($values['F'] ?? 0) + (float)($values['G'] ?? 0);
+        }
+    }
+    unset($values);
+
+    $templatePath = dirname(__DIR__) . '/cok-template.xlsx.b64';
+    if (!is_file($templatePath) || !is_readable($templatePath)) throw new RuntimeException('KOK template file is missing');
+    if (!class_exists('ZipArchive') || !class_exists('DOMDocument')) throw new RuntimeException('Excel export requires PHP ZIP and XML extensions');
+    $encoded = preg_replace('/\s+/', '', (string)file_get_contents($templatePath));
+    $binary = base64_decode($encoded, true);
+    if ($binary === false) throw new RuntimeException('KOK template could not be decoded');
+
+    $tempIn = tempnam(sys_get_temp_dir(), 'cok_in_');
+    $tempOut = tempnam(sys_get_temp_dir(), 'cok_out_');
+    if ($tempIn === false || $tempOut === false) throw new RuntimeException('Temporary file could not be created');
+    file_put_contents($tempIn, $binary);
+
+    $inputZip = new ZipArchive();
+    if ($inputZip->open($tempIn) !== true) throw new RuntimeException('KOK template is not a valid XLSX file');
+    $workbookXml = $inputZip->getFromName('xl/workbook.xml');
+    $relsXml = $inputZip->getFromName('xl/_rels/workbook.xml.rels');
+    $typesXml = $inputZip->getFromName('[Content_Types].xml');
+    $sheetXml = $inputZip->getFromName('xl/worksheets/sheet1.xml');
+    if ($workbookXml === false || $relsXml === false || $typesXml === false || $sheetXml === false) {
+        $inputZip->close();
+        throw new RuntimeException('KOK template structure is incomplete');
+    }
+
+    $workbookDom = new DOMDocument();
+    $workbookDom->preserveWhiteSpace = false;
+    if (!$workbookDom->loadXML($workbookXml, LIBXML_NONET)) throw new RuntimeException('Invalid workbook XML');
+    $sheetNode = $workbookDom->getElementsByTagNameNS('http://schemas.openxmlformats.org/spreadsheetml/2006/main', 'sheet')->item(0);
+    if (!$sheetNode instanceof DOMElement) throw new RuntimeException('Main KOK worksheet not found');
+    $keepRelationshipId = $sheetNode->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+
+    $updatedSheet = cok_clean_template_sheet($sheetXml, $className, $roster, $valuesByStudent);
+    $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
+    $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
+    $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
+
+    $outputZip = new ZipArchive();
+    if ($outputZip->open($tempOut, ZipArchive::OVERWRITE) !== true) {
+        $inputZip->close();
+        throw new RuntimeException('Could not create exported XLSX');
+    }
+    for ($i = 0; $i < $inputZip->numFiles; $i++) {
+        $name = $inputZip->getNameIndex($i);
+        if ($name === false) continue;
+        if (preg_match('#^xl/worksheets/sheet[2-9][0-9]*\.xml$#', $name) || preg_match('#^xl/worksheets/_rels/sheet[2-9][0-9]*\.xml\.rels$#', $name)) continue;
+        $contents = $inputZip->getFromIndex($i);
+        if ($contents === false) continue;
+        if ($name === 'xl/worksheets/sheet1.xml') $contents = $updatedSheet;
+        elseif ($name === 'xl/workbook.xml') $contents = $updatedWorkbook;
+        elseif ($name === 'xl/_rels/workbook.xml.rels') $contents = $updatedRels;
+        elseif ($name === '[Content_Types].xml') $contents = $updatedTypes;
+        $outputZip->addFromString($name, $contents);
+    }
+    $outputZip->close();
+    $inputZip->close();
+    @unlink($tempIn);
+
+    $safeClass = preg_replace('/[^\p{L}\p{N}_-]+/u', '_', $className) ?: 'class';
+    $filename = 'Файл_КОК_' . $safeClass . '.xlsx';
+    if (function_exists('psyspace_audit')) psyspace_audit($pdo, $user, 'front_test.cok_export', 'front_test_session', (int)$sessionId);
+
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header("Content-Disposition: attachment; filename=\"cok.xlsx\"; filename*=UTF-8''" . rawurlencode($filename));
+    header('Content-Length: ' . filesize($tempOut));
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    readfile($tempOut);
+    @unlink($tempOut);
+    exit;
+} catch (Throwable $e) {
+    error_log('[PsySpace] KOK Excel export failure: ' . $e->getMessage());
+    psyspace_json(['ok'=>false,'error'=>'export_failed'], 500);
+}
