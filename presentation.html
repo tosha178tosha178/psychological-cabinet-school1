@@ -67,6 +67,76 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
   .footer{bottom:8px!important}
 }
 
+
+/* Compact, footer-safe redesign for dense informational slides */
+.compact-slide{gap:0}
+.compact-slide>.kicker{margin-bottom:12px}
+.compact-slide>h2{font-size:clamp(30px,3.7vw,52px);line-height:1.04}
+.compact-slide>.lead{font-size:clamp(14px,1.2vw,17px);line-height:1.42;margin-top:12px;max-width:980px}
+.compact-flow{display:grid;gap:12px;margin-top:20px;align-items:stretch}
+.compact-flow.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.compact-flow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compact-flow.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.compact-flow .panel{padding:15px 16px;border-radius:16px}
+.compact-flow .icon{width:32px;height:32px;font-size:16px;margin:0 0 9px}
+.compact-flow .num{font-size:10px;font-weight:900;letter-spacing:.12em;margin-bottom:9px}
+.compact-flow h3{font-size:clamp(14px,1.2vw,18px);line-height:1.18}
+.compact-flow p{font-size:12px;line-height:1.42;margin-top:7px}
+.compact-slide .note{margin-top:15px;font-size:11px;line-height:1.4;padding:8px 12px}
+.result-journey{display:grid;grid-template-columns:1fr;gap:6px;margin-top:17px;max-width:1000px}
+.result-node{display:flex;align-items:center;gap:15px;padding:11px 16px;border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:14px}
+.result-node>span{flex:0 0 38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(83,230,226,.12);color:var(--cyan);font-weight:900}
+.result-node.active{border-color:rgba(198,255,77,.5);background:rgba(198,255,77,.06)}
+.result-node.active>span{background:rgba(198,255,77,.16);color:var(--lime)}
+.result-node h3{font-size:16px}
+.result-node p{font-size:12px;margin-top:3px;line-height:1.35}
+.journey-arrow{text-align:center;color:var(--lime);font-size:17px;line-height:1}
+.shift-layout{display:grid;grid-template-columns:1fr 150px 1fr;gap:16px;align-items:center;margin-top:24px}
+.shift-card{padding:22px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.045);min-width:0}
+.shift-card.old{border-color:rgba(255,156,89,.35)}
+.shift-card.new{border-color:rgba(198,255,77,.4);background:rgba(198,255,77,.045)}
+.shift-label{font-size:10px;font-weight:900;letter-spacing:.16em;color:var(--orange);margin-bottom:13px}
+.shift-card.new .shift-label{color:var(--lime)}
+.shift-card h3{font-size:clamp(16px,1.5vw,21px);line-height:1.2}
+.shift-card .list{margin-top:14px;gap:9px}
+.shift-card .list li{font-size:12px}
+.shift-center{text-align:center;color:var(--lime)}
+.shift-center span{display:block;font-size:54px;font-weight:300;line-height:1}
+.shift-center small{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:8px}
+.compact-slide>.small{margin-top:13px;line-height:1.4}
+@media(max-width:760px){
+ .compact-slide>.kicker{margin-bottom:9px}
+ .compact-slide>h2{font-size:clamp(25px,6vw,36px)}
+ .compact-slide>.lead{font-size:13px;line-height:1.38;margin-top:9px}
+ .compact-flow.four,.compact-flow.three,.compact-flow.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+ .compact-flow .panel{padding:11px;border-radius:13px}
+ .compact-flow .icon{width:27px;height:27px;margin-bottom:6px}
+ .compact-flow h3{font-size:13px}
+ .compact-flow p{font-size:11px;line-height:1.32}
+ .compact-slide .note{font-size:10px;margin-top:10px}
+ .result-journey{margin-top:12px}
+ .result-node{padding:9px 11px;gap:10px}
+ .result-node>span{flex-basis:32px;height:32px}
+ .result-node h3{font-size:13px}
+ .result-node p{font-size:10px}
+ .shift-layout{grid-template-columns:1fr;gap:9px;margin-top:14px}
+ .shift-card{padding:13px}
+ .shift-center{display:flex;align-items:center;justify-content:center;gap:10px}
+ .shift-center span{font-size:26px;transform:rotate(90deg)}
+ .shift-center small{margin:0}
+ .shift-card .list{margin-top:8px;gap:5px}
+ .shift-card .list li{font-size:10px}
+}
+@media(max-height:760px) and (min-width:761px){
+ .compact-slide>.kicker{margin-bottom:8px}
+ .compact-slide>.lead{margin-top:8px}
+ .compact-flow{margin-top:12px;gap:9px}
+ .compact-flow .panel{padding:11px 13px}
+ .compact-slide .note{margin-top:9px}
+ .shift-layout{margin-top:14px}
+ .shift-card{padding:15px}
+}
+
 </style>
 </head>
 <body>
@@ -113,16 +183,18 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </section>
 
 <section class="slide" data-n="05">
-<div class="slide-content">
-<div class="kicker">04 / Фронтальное тестирование</div><h2>Несколько методик.<br><span class="cyan">Один управляемый процесс.</span></h2>
-<p class="lead">Вместо разрозненного проведения и сбора материалов — организованное фронтальное тестирование с общей структурой.</p>
-<div class="pipeline reveal"><div class="pill">Подбор методик</div><div class="arrow">→</div><div class="pill">Настройка тестирования</div><div class="arrow">→</div><div class="pill">Проведение в классе</div><div class="arrow">→</div><div class="pill hot">Общий результат</div></div>
-<div class="layout">
-<div class="grid2"><div class="panel"><div class="icon">▤</div><h3>Комплексный подход</h3><p>Можно объединять разные методики в рамках одной диагностической задачи.</p></div><div class="panel"><div class="icon">◷</div><h3>Управление процессом</h3><p>Отдельно видны активные и завершённые тестирования.</p></div><div class="panel glow"><div class="icon">✓</div><h3>Единая точка работы</h3><p>Специалисту проще контролировать проведение и переходить к результатам.</p></div><div class="panel"><div class="icon">⌘</div><h3>Настраиваемость</h3><p>Администратор формирует готовый набор методик для фронтальной работы.</p></div></div>
-<div class="visual"><svg viewBox="0 0 500 320" role="img" aria-label="Иллюстрация класса и цифрового тестирования"><path d="M35 250h430" stroke="#53e6e2" stroke-opacity=".6" stroke-width="3"/><rect x="150" y="30" width="200" height="100" rx="13" fill="#172735" stroke="#c6ff4d" stroke-width="2"/><path d="M177 58h145M177 79h112M177 100h128" stroke="#53e6e2" stroke-width="6" stroke-linecap="round"/><g fill="#688cff"><circle cx="95" cy="170" r="24"/><circle cx="205" cy="170" r="24"/><circle cx="315" cy="170" r="24"/><circle cx="425" cy="170" r="24"/></g><g fill="#d8a77e"><circle cx="95" cy="164" r="13"/><circle cx="205" cy="164" r="13"/><circle cx="315" cy="164" r="13"/><circle cx="425" cy="164" r="13"/></g><g fill="#53e6e2"><path d="M55 245v-35q40-32 80 0v35z"/><path d="M165 245v-35q40-32 80 0v35z"/><path d="M275 245v-35q40-32 80 0v35z"/><path d="M385 245v-35q40-32 80 0v35z"/></g><g fill="#c6ff4d"><circle cx="95" cy="281" r="5"/><circle cx="205" cy="281" r="5"/><circle cx="315" cy="281" r="5"/><circle cx="425" cy="281" r="5"/></g></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">04 / Фронтальное тестирование</div>
+<h2>Несколько методик.<br><span class="cyan">Один управляемый процесс.</span></h2>
+<p class="lead">Разные диагностические инструменты можно объединить в одном тестировании — от подготовки до общего просмотра результатов.</p>
+<div class="compact-flow four">
+<div class="panel"><div class="num accent">01</div><div class="icon">▤</div><h3>Подбор методик</h3><p>Выбрать инструменты под общую диагностическую задачу.</p></div>
+<div class="panel"><div class="num accent">02</div><div class="icon">⚙</div><h3>Настройка</h3><p>Подготовить единый набор и параметры проведения.</p></div>
+<div class="panel"><div class="num accent">03</div><div class="icon">◉</div><h3>Работа класса</h3><p>Провести тестирование с подключением участников.</p></div>
+<div class="panel glow"><div class="num accent">04</div><div class="icon">✓</div><h3>Общий результат</h3><p>Перейти к обработанным данным и анализу.</p></div>
 </div>
-</div>
-</section>
+<div class="note">Администратор может подготовить готовый набор методик для фронтальной работы. Специалисту остаётся выбрать нужный сценарий и провести тестирование.</div>
+</div></section>
 
  
 <section class="slide" data-n="10">
@@ -167,26 +239,31 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </section>
 
 <section class="slide" data-n="13">
-<div class="slide-content">
-<div class="kicker">08 / Как проходит тестирование в классе · завершение</div><h2>После занятия —<br><span class="cyan">переход к результатам</span></h2>
-<div class="layout">
-<div><p class="lead">Когда участники завершили работу, психолог завершает тестирование и открывает результаты в кабинете. Система выполняет предусмотренную обработку, после чего данные становятся доступны для профессионального анализа.</p>
-<div class="flow" style="flex-direction:column"><div class="step"><div class="num">ШАГ 01</div><b>Завершить тестирование</b><span>Психолог проверяет ход работы и закрывает тестирование.</span></div><div class="arrow">↓</div><div class="step"><div class="num">ШАГ 02</div><b>Получить обработанные результаты</b><span>Ответы обрабатываются по правилам подключённых методик.</span></div><div class="arrow">↓</div><div class="step"><div class="num">ШАГ 03</div><b>Перейти к анализу и КОК</b><span>Специалист изучает данные, сопоставляет их и планирует дальнейшую работу.</span></div></div></div>
-<div class="visual"><svg viewBox="0 0 520 370" role="img" aria-label="Иллюстрация результатов тестирования и обобщённого отчёта"><rect x="42" y="25" width="436" height="310" rx="20" fill="#101a24" stroke="#53e6e2" stroke-width="2"/><text x="72" y="65" fill="#f4f8fb" font-size="16" font-weight="900">РЕЗУЛЬТАТЫ ТЕСТИРОВАНИЯ</text><rect x="72" y="88" width="376" height="52" rx="10" fill="#172735"/><circle cx="98" cy="114" r="10" fill="#c6ff4d"/><path d="M120 108h180M120 122h120" stroke="#9aabba" stroke-width="5" stroke-linecap="round"/><g fill="#172735"><rect x="72" y="158" width="175" height="135" rx="12"/><rect x="263" y="158" width="185" height="135" rx="12"/></g><g stroke-linecap="round" stroke-width="9"><path d="M95 264v-35M128 264v-65M161 264v-48M194 264v-82" stroke="#53e6e2"/><path d="M287 190h132M287 216h104M287 242h120M287 268h82" stroke="#c6ff4d"/></g><path d="M88 275h125" stroke="#718291" stroke-width="2"/><rect x="72" y="307" width="376" height="9" rx="4" fill="#263949"/><rect x="72" y="307" width="292" height="9" rx="4" fill="#c6ff4d"/></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">08 / Как проходит тестирование в классе · завершение</div>
+<h2>После занятия —<br><span class="cyan">переход к результатам.</span></h2>
+<p class="lead">После завершения работы ответы проходят предусмотренную методиками обработку. Затем психолог открывает результаты и использует их для профессионального анализа.</p>
+<div class="compact-flow three">
+<div class="panel"><div class="num accent">ШАГ 01</div><div class="icon">✓</div><h3>Завершить тестирование</h3><p>Проверить ход работы и закрыть тестирование.</p></div>
+<div class="panel"><div class="num accent">ШАГ 02</div><div class="icon">▥</div><h3>Получить результаты</h3><p>Система обрабатывает ответы по правилам каждой методики.</p></div>
+<div class="panel glow"><div class="num accent">ШАГ 03</div><div class="icon">⌕</div><h3>Перейти к анализу</h3><p>Изучить данные, сопоставить показатели и определить дальнейшие шаги.</p></div>
 </div>
-<p class="small">Результаты не являются автоматическим диагнозом или готовым заключением. Их интерпретирует психолог с учётом методики, контекста и профессиональных задач.</p>
-</div>
-</section>
+<div class="note">Результаты не являются автоматическим диагнозом или готовым заключением. Их интерпретирует психолог с учётом методики и контекста.</div>
+</div></section>
 <section class="slide" data-n="10">
-<div class="slide-content">
-<div class="kicker">05 / Результаты тестирования</div><h2>Данные готовы к работе.<br><span class="accent">Специалист — к анализу.</span></h2>
-<div class="layout wideleft">
-<div><p class="lead">После системной обработки результаты доступны в кабинете. Психолог может открыть их сразу после занятия, не откладывая знакомство с данными на отдельный этап ручной подготовки.</p><div class="flow" style="flex-direction:column"><div class="step"><b>Тестирование завершено</b><span>Получены ответы участников</span></div><div class="arrow">↓</div><div class="step"><b>Система обрабатывает данные</b><span>Выполняется предусмотренная обработка</span></div><div class="arrow">↓</div><div class="step" style="border-color:rgba(198,255,77,.45)"><b class="accent">Результаты доступны</b><span>Психолог переходит к профессиональному анализу</span></div></div></div>
-<div class="visual"><svg viewBox="0 0 500 390" role="img" aria-label="Иллюстрация панели результатов с графиками"><rect x="25" y="25" width="450" height="330" rx="20" fill="#101a24" stroke="#ffffff" stroke-opacity=".16"/><path d="M25 75h450" stroke="#ffffff" stroke-opacity=".12"/><circle cx="52" cy="50" r="6" fill="#ff9c59"/><circle cx="72" cy="50" r="6" fill="#c6ff4d"/><circle cx="92" cy="50" r="6" fill="#53e6e2"/><rect x="52" y="98" width="180" height="110" rx="12" fill="#172735"/><path d="M72 180l35-34 28 17 42-43 34 15" fill="none" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 190h140" stroke="#9aabba" stroke-opacity=".4"/><rect x="250" y="98" width="198" height="110" rx="12" fill="#172735"/><circle cx="349" cy="153" r="39" fill="none" stroke="#293e50" stroke-width="14"/><path d="M349 114a39 39 0 0 1 34 58" fill="none" stroke="#53e6e2" stroke-width="14" stroke-linecap="round"/><rect x="52" y="229" width="396" height="92" rx="12" fill="#172735"/><g fill="#c6ff4d"><rect x="72" y="249" width="10" height="10" rx="3"/><rect x="72" y="274" width="10" height="10" rx="3"/><rect x="72" y="299" width="10" height="10" rx="3"/></g><g stroke="#9aabba" stroke-width="4" stroke-linecap="round"><path d="M98 254h170M98 279h260M98 304h220"/></g></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">05 / Результаты тестирования</div>
+<h2>Данные готовы к работе.<br><span class="accent">Специалист — к анализу.</span></h2>
+<p class="lead">После системной обработки результаты доступны в кабинете. Психолог может перейти к ним сразу после занятия — без отдельного этапа ручной подготовки.</p>
+<div class="result-journey">
+<div class="result-node"><span>01</span><div><h3>Тестирование завершено</h3><p>Ответы участников собраны в рамках выбранных методик.</p></div></div>
+<div class="journey-arrow">↓</div>
+<div class="result-node"><span>02</span><div><h3>Данные обработаны</h3><p>Применяются предусмотренные методиками правила подсчёта и представления результатов.</p></div></div>
+<div class="journey-arrow">↓</div>
+<div class="result-node active"><span>03</span><div><h3>Результаты доступны психологу</h3><p>Можно изучать показатели, анализировать их и планировать дальнейшую работу.</p></div></div>
 </div>
-<p class="small">Речь о доступности обработанных результатов, а не об автоматическом психологическом заключении. Выводы делает специалист с учётом контекста и методики.</p>
-</div>
-</section>
+<div class="note">Система помогает подготовить данные, но не подменяет профессиональную интерпретацию: выводы делает специалист.</div>
+</div></section>
 
 <section class="slide" data-n="11">
 <div class="slide-content">
@@ -209,15 +286,17 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </section>
 
 <section class="slide" data-n="13">
-<div class="slide-content">
-<div class="kicker">08 / Дополнительный маршрут помощи</div><h2>Если школьное расписание заполнено,<br><span class="cyan">человек не остаётся без ориентира</span></h2>
-<div class="layout">
-<div><p class="lead">Когда в расписании школьного психолога нет свободного времени, кабинет помогает направить родителя или ученика к федеральному сервису «Цифровой психолог».</p><div class="flow" style="flex-direction:column"><div class="step"><b>Нет свободного слота</b><span>В школьном расписании нет доступного времени</span></div><div class="arrow">↓</div><div class="step"><b>Классный руководитель</b><span>Может отправить сообщение в MAX</span></div><div class="arrow">↓</div><div class="step" style="border-color:rgba(198,255,77,.45)"><b class="accent">Ссылка и инструкция</b><span>Родитель или ученик получает понятный следующий шаг</span></div></div></div>
-<div class="visual"><svg viewBox="0 0 500 360" role="img" aria-label="Иллюстрация сообщения MAX с маршрутом к федеральному сервису"><rect x="105" y="12" width="290" height="335" rx="34" fill="#111d28" stroke="#53e6e2" stroke-width="2"/><rect x="125" y="38" width="250" height="42" rx="13" fill="#1b2b39"/><circle cx="150" cy="59" r="10" fill="#53e6e2"/><path d="M170 54h125M170 65h85" stroke="#d9e4ea" stroke-width="4" stroke-linecap="round"/><rect x="145" y="105" width="210" height="82" rx="16" fill="#1b2b39"/><path d="M165 128h165M165 146h140M165 164h120" stroke="#9aabba" stroke-width="5" stroke-linecap="round"/><rect x="165" y="205" width="190" height="105" rx="16" fill="#c6ff4d" fill-opacity=".12" stroke="#c6ff4d"/><text x="260" y="235" text-anchor="middle" fill="#c6ff4d" font-size="14" font-weight="800">Цифровой психолог</text><path d="M190 254h140M190 271h110" stroke="#dce8ef" stroke-width="4" stroke-linecap="round"/><rect x="212" y="285" width="96" height="9" rx="4" fill="#53e6e2"/><circle cx="250" cy="328" r="7" fill="#53e6e2"/></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">08 / Дополнительный маршрут помощи</div>
+<h2>Если в расписании нет свободного времени,<br><span class="cyan">есть следующий шаг.</span></h2>
+<p class="lead">Когда школьный психолог не может предложить свободный слот, родитель или ученик может получить информацию о федеральном сервисе «Цифровой психолог».</p>
+<div class="compact-flow three">
+<div class="panel"><div class="num accent">01</div><div class="icon">◷</div><h3>Нет свободного слота</h3><p>В расписании школьного психолога сейчас нет доступного времени.</p></div>
+<div class="panel"><div class="num accent">02</div><div class="icon">✉</div><h3>Помощь с маршрутом</h3><p>Классный руководитель может направить родителю или ученику сообщение в MAX.</p></div>
+<div class="panel glow"><div class="num accent">03</div><div class="icon">↗</div><h3>Понятный следующий шаг</h3><p>В сообщении — ссылка и инструкция для обращения в федеральный сервис.</p></div>
 </div>
-<p class="small">Это маршрут перенаправления к федеральному сервису, а не заявление о прямой технической интеграции или гарантии доступности его записи.</p>
-</div>
-</section>
+<div class="note">Это маршрут перенаправления к федеральному сервису, а не заявление о прямой технической интеграции или гарантии доступности записи.</div>
+</div></section>
 
 <section class="slide" data-n="14">
 <div class="slide-content">
@@ -277,26 +356,28 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </section>
 
 <section class="slide" data-n="19">
-<div class="slide-content">
-<div class="kicker">14 / Что меняется в работе специалиста</div><h2>Технологии не заменяют психолога.<br><span class="cyan">Они освобождают пространство для его работы.</span></h2>
-<div class="layout">
-<div><div class="panel glow"><div class="metric">Меньше</div><h3 style="margin-top:10px">рутинных переходов между разрозненными процессами</h3><p>Организация тестирований, результатов, документов и событий в одной среде.</p></div><div class="panel" style="margin-top:12px"><div class="metric cyan">Больше</div><h3 style="margin-top:10px">возможностей сосредоточиться на профессиональной задаче</h3><p>Анализировать, обсуждать, планировать, сопровождать.</p></div></div>
-<div class="visual"><svg viewBox="0 0 500 360" role="img" aria-label="Иллюстрация перехода от рутины к профессиональной работе"><g><rect x="24" y="55" width="180" height="245" rx="18" fill="#172735" stroke="#ff9c59" stroke-opacity=".7"/><text x="114" y="88" text-anchor="middle" fill="#ff9c59" font-size="14" font-weight="900">РУТИНА</text><g fill="#263949"><rect x="48" y="110" width="132" height="34" rx="7"/><rect x="48" y="157" width="132" height="34" rx="7"/><rect x="48" y="204" width="132" height="34" rx="7"/><rect x="48" y="251" width="132" height="25" rx="7"/></g><g stroke="#9aabba" stroke-width="4" stroke-linecap="round"><path d="M62 127h92M62 174h76M62 221h90M62 263h80"/></g></g><path d="M218 177h65m-18-18 18 18-18 18" fill="none" stroke="#c6ff4d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g><rect x="300" y="55" width="176" height="245" rx="18" fill="#172735" stroke="#c6ff4d" stroke-opacity=".7"/><text x="388" y="88" text-anchor="middle" fill="#c6ff4d" font-size="14" font-weight="900">ПОДДЕРЖКА</text><circle cx="388" cy="151" r="27" fill="#53e6e2" fill-opacity=".2" stroke="#53e6e2"/><path d="M342 253q0-57 46-57t46 57" fill="#688cff" fill-opacity=".5" stroke="#688cff" stroke-width="2"/><path d="M360 142q28-26 56 0" fill="none" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/><path d="M344 270h88" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/></g></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">14 / Что меняется в работе специалиста</div>
+<h2>Технологии не заменяют психолога.<br><span class="cyan">Они помогают сосредоточиться на главном.</span></h2>
+<div class="shift-layout">
+<div class="shift-card old"><div class="shift-label">МЕНЬШЕ РУТИНЫ</div><h3>Меньше разрозненных действий</h3><ul class="list"><li>Поиск информации в разных местах</li><li>Ручные переходы между процессами</li><li>Разрозненное планирование и учёт</li></ul></div>
+<div class="shift-center"><span>→</span><small>единая цифровая среда</small></div>
+<div class="shift-card new"><div class="shift-label">БОЛЬШЕ ВРЕМЕНИ ДЛЯ РАБОТЫ</div><h3>Больше внимания профессиональным задачам</h3><ul class="list"><li>Анализировать результаты</li><li>Обсуждать и планировать помощь</li><li>Сопровождать детей и семьи</li></ul></div>
 </div>
-<p class="small">Это смысловая модель изменений, а не количественное исследование экономии времени. Эффект можно измерять на реальных процессах школы.</p>
-</div>
-</section>
+<p class="small">Это смысловая модель изменений, а не количественное исследование экономии времени. Эффект можно оценивать на реальных процессах школы.</p>
+</div></section>
 
 <section class="slide" data-n="20">
-<div class="slide-content">
-<div class="kicker">15 / Инициатива МБОУ СОШ № 1</div><div class="quote reveal">Мы создали этот кабинет для своей школы.<br><strong>И хотим, чтобы полезный опыт мог стать доступен другим.</strong></div>
-<div class="layout">
-<div><p class="lead">Это не коммерческая презентация и не предложение купить программный продукт. Это приглашение познакомиться с работающим инструментом школьной психологической службы.</p><div class="grid2"><div class="panel"><div class="icon">♡</div><h3>Бесплатное использование</h3><p>Готовы обсуждать предоставление кабинета заинтересованным школам без платы за использование.</p></div><div class="panel glow"><div class="icon">↗</div><h3>Совместное развитие</h3><p>Обратная связь специалистов поможет определить полезные направления развития.</p></div></div></div>
-<div class="visual"><svg viewBox="0 0 500 350" role="img" aria-label="Иллюстрация обмена опытом между школами"><g fill="#172735" stroke="#53e6e2" stroke-width="2"><rect x="25" y="100" width="120" height="155" rx="15"/><rect x="355" y="100" width="120" height="155" rx="15"/></g><g fill="#c6ff4d"><path d="M45 145h80v9H45zM45 166h60v8H45zM375 145h80v9h-80zM375 166h60v8h-60z"/></g><g stroke="#9aabba" stroke-width="4"><path d="M48 205h74M398 205h34"/></g><circle cx="250" cy="176" r="80" fill="#c6ff4d" fill-opacity=".1" stroke="#c6ff4d" stroke-width="2"/><text x="250" y="168" text-anchor="middle" fill="#f4f8fb" font-size="15" font-weight="900">ОБМЕН</text><text x="250" y="190" text-anchor="middle" fill="#c6ff4d" font-size="15" font-weight="900">ОПЫТОМ</text><path d="M145 177h25m-9-9 9 9-9 9M355 177h-25m9-9-9 9 9 9" fill="none" stroke="#53e6e2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g fill="#9aabba" font-size="12" text-anchor="middle"><text x="85" y="285">МБОУ СОШ № 1</text><text x="415" y="285">ДРУГИЕ ШКОЛЫ</text></g></svg></div>
+<div class="slide-content compact-slide">
+<div class="kicker">15 / Инициатива МБОУ СОШ № 1</div>
+<div class="quote">Мы создали этот кабинет для своей школы.<br><strong>И хотим поделиться полезным опытом.</strong></div>
+<p class="lead">Это не коммерческое предложение о покупке программы, а приглашение познакомиться с действующим инструментом школьной психологической службы.</p>
+<div class="compact-flow two">
+<div class="panel"><div class="icon">♡</div><h3>Бесплатное использование</h3><p>Готовы обсуждать предоставление кабинета заинтересованным школам без платы за использование.</p></div>
+<div class="panel glow"><div class="icon">↗</div><h3>Совместное развитие</h3><p>Обратная связь специалистов поможет определить, какие функции и направления действительно нужны школам.</p></div>
 </div>
 <div class="note">Подключение новых организаций — после согласования технической модели, ответственности за данные, прав доступа и необходимых мер защиты.</div>
-</div>
-</section>
+</div></section>
 
 <section class="slide" data-n="21">
 <div class="slide-content">
