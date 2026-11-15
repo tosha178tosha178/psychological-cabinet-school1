@@ -1,0 +1,38 @@
+name: Build PsySpace desktop app (Windows portable)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: psyspace/desktop/package-lock.json
+
+      - name: Install dependencies
+        working-directory: psyspace/desktop
+        run: npm install
+
+      - name: Build Windows portable app
+        working-directory: psyspace/desktop
+        run: npm run dist:win
+
+      - name: Upload portable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: psyspace-windows-portable
+          path: psyspace/desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
