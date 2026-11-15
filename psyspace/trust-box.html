@@ -32,6 +32,11 @@
         <option value="safety">Безопасность и угроза</option>
         <option value="other">Другое</option>
       </select>
+      <label for="secretWord">Придумай секретное слово или фразу</label>
+      <input id="secretWord" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="Не менее 8 символов">
+      <label for="secretWordConfirm">Повтори секретное слово</label>
+      <input id="secretWordConfirm" type="password" minlength="8" maxlength="64" autocomplete="new-password" required placeholder="Введи ещё раз для проверки">
+      <p class="note">Запомни секретное слово. Оно понадобится каждый раз, когда ты будешь открывать чат по сохранённой ссылке. Не используй пароль от своих аккаунтов.</p>
       <label for="message">Расскажи, что произошло</label>
       <textarea id="message" maxlength="5000" minlength="5" required placeholder="Можешь написать своими словами. Не обязательно указывать своё имя."></textarea>
       <label class="honeypot" aria-hidden="true">Оставьте это поле пустым<input id="website" tabindex="-1" autocomplete="off"></label>
@@ -72,11 +77,15 @@ form.addEventListener("submit",async event=>{
  event.preventDefault();if(submit.disabled)return;
  submit.disabled=true;showStatus("Отправляем обращение…",false);
  try{
-  const data=await api({action:"create",topic:document.getElementById("topic").value,message:document.getElementById("message").value,website:document.getElementById("website").value});
+  const secretWord=document.getElementById("secretWord").value;
+  const secretWordConfirm=document.getElementById("secretWordConfirm").value;
+  if(secretWord.length<8||secretWord.length>64){showStatus("Секретное слово должно содержать от 8 до 64 символов.",true);submit.disabled=false;return;}
+  if(secretWord!==secretWordConfirm){showStatus("Секретные слова не совпадают. Проверь оба поля.",true);submit.disabled=false;return;}
+  const data=await api({action:"create",topic:document.getElementById("topic").value,message:document.getElementById("message").value,secret_word:secretWord,website:document.getElementById("website").value});
   if(data.chat_url){openChat(data.chat_url);return;}
   if(data.already_active&&data.chat_url){activeUrl=data.chat_url;form.classList.add("hidden");active.classList.remove("hidden");return;}
   showStatus("Обращение принято. Если ты не видишь ссылку на чат, обнови страницу.",false);
- }catch(error){showStatus(error.message==="invalid_input"?"Проверь текст обращения: он должен содержать от 5 до 5000 символов.":"Не удалось отправить обращение. Попробуй ещё раз чуть позже.",true);}
+ }catch(error){showStatus(error.message==="invalid_input"?"Проверь текст обращения и секретное слово: текст — от 5 до 5000 символов, секретное слово — от 8 до 64 символов.":"Не удалось отправить обращение. Попробуй ещё раз чуть позже.",true);}
  finally{submit.disabled=false;}
 });
 })();
