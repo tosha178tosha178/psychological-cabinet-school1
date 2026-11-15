@@ -163,8 +163,9 @@ function createStartMenuShortcut() {
     const programs = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs");
     fs.mkdirSync(programs, { recursive: true });
     const shortcut = path.join(programs, "PsySpace — Психологический кабинет.lnk");
+    const shortcutTarget = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
     shell.writeShortcutLink(shortcut, "create", {
-      target: process.execPath,
+      target: shortcutTarget,
       description: APP_TITLE,
       appUserModelId: APP_ID,
       icon: iconPath(),
