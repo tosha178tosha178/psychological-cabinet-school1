@@ -31,6 +31,60 @@ function cok_response_score(array $response): ?float {
     return array_key_exists('score', $response) ? cok_number($response['score']) : null;
 }
 
+/**
+ * Возвращает количество правильных ответов в серии Равена.
+ * Балл ответа берётся из серверного ключа методики, а не из общего score
+ * (который хранится как нормированный показатель).
+ */
+function cok_raven_correct_count(array $response, array $definition): ?int {
+    $answers = is_array($response['answers'] ?? null) ? $response['answers'] : [];
+    $questions = is_array($definition['questions'] ?? null) ? $definition['questions'] : [];
+    if (!$questions) return null;
+
+    $answered = 0;
+    $correct = 0;
+    foreach ($questions as $question) {
+        if (!is_array($question)) continue;
+        $questionId = (string)($question['id'] ?? '');
+        if ($questionId === '' || !array_key_exists($questionId, $answers)) continue;
+        $answer = cok_scalar($answers[$questionId]);
+        if ($answer === null) continue;
+
+        foreach (($question['options'] ?? []) as $option) {
+            if (!is_array($option)) continue;
+            $optionValue = cok_scalar($option['value'] ?? null);
+            if ($optionValue === null || $optionValue !== $answer) continue;
+            $answered++;
+            if (cok_number($option['score'] ?? 0) > 0) $correct++;
+            break;
+        }
+    }
+    return $answered > 0 ? $correct : null;
+}
+
+/**
+ * Преобразует внутреннее значение цвета Люшера в код шаблона КОК.
+ * Числовые значения 0–7 поддерживаются для совместимости с уже сохранёнными ответами.
+ */
+function cok_luscher_color_code($value): ?int {
+    $raw = cok_scalar($value);
+    if ($raw === null) return null;
+    $normalized = mb_strtolower(trim($raw), 'UTF-8');
+    $codes = [
+        'gray'=>0, 'grey'=>0, 'серый'=>0,
+        'blue'=>1, 'синий'=>1,
+        'green'=>2, 'зелёный'=>2, 'зеленый'=>2,
+        'red'=>3, 'красный'=>3,
+        'yellow'=>4, 'жёлтый'=>4, 'желтый'=>4,
+        'violet'=>5, 'фиолетовый'=>5,
+        'brown'=>6, 'коричневый'=>6,
+        'black'=>7, 'чёрный'=>7, 'черный'=>7,
+    ];
+    if (array_key_exists($normalized, $codes)) return $codes[$normalized];
+    if (preg_match('/^[0-7]$/', $normalized)) return (int)$normalized;
+    return null;
+}
+
 function cok_calculate_andreeva(array $answers): array {
     $definitions = [
         ['column'=>'J','items'=>[2,6,10,14,18,22,26,30,34,38],'reverse'=>[14,30,38]],
@@ -348,8 +402,8 @@ try {
         if (preg_match('/^raven_spm_([bcde])$/', $key, $match)) {
             $column = ['b'=>'D','c'=>'E','d'=>'F','e'=>'G'][$match[1]];
             foreach ($responses as $studentId => $response) {
-                $score = cok_response_score($response);
-                if ($score !== null) $valuesByStudent[$studentId][$column] = $score;
+                $correctCount = cok_raven_correct_count($response, $definition);
+                if ($correctCount !== null) $valuesByStudent[$studentId][$column] = $correctCount;
             }
             continue;
         }
@@ -398,20 +452,30 @@ try {
                 $answers = $response['answers'];
                 $ranking = $answers['q1'] ?? [];
                 if (is_array($ranking) && count($ranking) === 8) {
-                    $ranking = array_values(array_map('strval', $ranking));
-                    $valuesByStudent[$studentId]['U'] = implode(', ', array_slice($ranking, 0, 2));
-                    $valuesByStudent[$studentId]['V'] = implode(', ', array_slice($ranking, 6, 2));
-                    $position = [];
-                    foreach ($ranking as $index => $color) $position[$color] = $index + 1;
-                    if (isset($position['3'],$position['4'],$position['1'],$position['2'])) {
-                        $denominator = 18 - $position['1'] - $position['2'];
-                        if ($denominator !== 0) $valuesByStudent[$studentId]['W'] = round((18 - $position['3'] - $position['4']) / $denominator, 2);
+                    $codes = [];
+                    foreach (array_values($ranking) as $color) {
+                        $code = cok_luscher_color_code($color);
+                        if ($code === null) {
+                            $codes = [];
+                            break;
+                        }
+                        $codes[] = $code;
+                    }
+                    if (count($codes) === 8 && count(array_unique($codes)) === 8) {
+                        $valuesByStudent[$studentId]['U'] = implode(', ', array_slice($codes, 0, 2));
+                        $valuesByStudent[$studentId]['V'] = implode(', ', array_slice($codes, 6, 2));
+                        $position = [];
+                        foreach ($codes as $index => $code) $position[(string)$code] = $index + 1;
+                        if (isset($position['3'],$position['4'],$position['1'],$position['2'])) {
+                            $denominator = 18 - $position['1'] - $position['2'];
+                            if ($denominator !== 0) $valuesByStudent[$studentId]['W'] = round((18 - $position['3'] - $position['4']) / $denominator, 2);
+                        }
                     }
                 }
                 $contextQuestions = ['q3'=>'X','q2'=>'Y','q4'=>'Z','q5'=>'AA','q6'=>'AB','q7'=>'AC'];
                 foreach ($contextQuestions as $questionId => $column) {
-                    $value = cok_scalar($answers[$questionId] ?? null);
-                    if ($value !== null) $valuesByStudent[$studentId][$column] = $value;
+                    $code = cok_luscher_color_code($answers[$questionId] ?? null);
+                    if ($code !== null) $valuesByStudent[$studentId][$column] = $code;
                 }
             }
             continue;
