@@ -10,6 +10,25 @@
 <style>
 :root{color-scheme:light;--green:#26764f;--dark:#173d30;--ink:#20332a;--muted:#718078;--line:#e1eae3;--bg:#f2f7f3}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100vh}.shell{max-width:760px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 40px #173d300b}.head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:#fff;position:sticky;top:0;z-index:2}.mark{width:42px;height:42px;border-radius:14px;background:var(--dark);color:#d8f2df;display:grid;place-items:center;font-size:22px}.head strong{display:block;color:var(--dark)}.head small{color:var(--muted)}.secure{margin-left:auto;font-size:11px;color:#397650;background:#edf7ef;padding:6px 9px;border-radius:20px}.topic{padding:10px 20px;background:#f8fbf8;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}.messages{flex:1;padding:22px 16px;display:flex;flex-direction:column;gap:13px;min-height:300px}.bubble{max-width:min(88%,560px);padding:12px 14px;border-radius:17px;white-space:pre-wrap;overflow-wrap:anywhere}.student{align-self:flex-start;background:#f0f4f0;border:1px solid #e6ece6;border-bottom-left-radius:5px}.psychologist{align-self:flex-end;background:#e9f5ed;border:1px solid #d7eadc;border-bottom-right-radius:5px}.sender{font-size:10px;font-weight:800;color:#64816d;margin-bottom:4px}.time{font-size:10px;color:#87938b;margin-top:6px;text-align:right}.composer{padding:14px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:9px;background:#fff;position:sticky;bottom:0}.composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid #d8e3da;border-radius:13px;padding:12px;font:inherit;outline:none}.composer button{border:0;border-radius:13px;background:var(--green);color:white;font-weight:700;padding:0 17px}.composer button:disabled{opacity:.5}.status{padding:30px 20px;text-align:center;color:var(--muted);margin:auto}.status strong{display:block;color:var(--dark);font-size:18px;margin-bottom:7px}.warning{padding:9px 16px;background:#fff8ed;color:#74552b;font-size:11px;text-align:center}.hidden{display:none!important}@media(min-width:760px){body{padding:22px}.shell{min-height:calc(100vh - 44px);border:1px solid var(--line);border-radius:22px;overflow:hidden}.head{padding:18px 24px}}
+
+.welcome-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,28,20,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.welcome-dialog{width:min(100%,560px);max-height:min(92vh,820px);overflow:auto;background:#fff;border:1px solid #dce9df;border-radius:24px;padding:clamp(22px,5vw,34px);box-shadow:0 28px 90px #0005}
+.welcome-kicker{font-size:11px;font-weight:850;letter-spacing:.13em;color:var(--green)}
+.welcome-dialog h1{font-size:clamp(23px,5vw,30px);line-height:1.18;color:var(--dark);margin:9px 0 12px}
+.welcome-dialog p{margin:0 0 13px;color:#52645a}
+.welcome-important{padding:13px 15px;margin:15px 0;background:#fff8ed;border:1px solid #f0dfc0;border-radius:14px;color:#765629;font-size:13px}
+.welcome-link-label{display:block;margin:16px 0 7px;font-size:12px;font-weight:800;color:var(--dark)}
+.welcome-link-row{display:flex;gap:8px}
+.welcome-link-row input{min-width:0;flex:1;padding:12px;border:1px solid #d8e3da;border-radius:12px;background:#f7faf7;color:#31533e;font:12px/1.4 ui-monospace,monospace}
+.welcome-link-row button{flex:0 0 auto;border:0;border-radius:12px;padding:0 14px;background:#e8f4eb;color:#1c6843;font-weight:800}
+.welcome-copy-status{min-height:18px;margin:6px 0 0!important;font-size:11px;color:#397650!important}
+.welcome-ack{display:flex;align-items:flex-start;gap:10px;margin:17px 0 14px;padding:13px;background:#f4f8f4;border:1px solid #e0eae1;border-radius:13px;font-size:13px;font-weight:650;color:#294534}
+.welcome-ack input{width:19px;height:19px;flex:0 0 19px;margin:1px 0 0;accent-color:#26764f}
+.welcome-continue{width:100%;border:0;border-radius:13px;padding:14px 16px;background:linear-gradient(120deg,#26764f,#195b3c);color:#fff;font-weight:800}
+.welcome-continue:disabled{opacity:.45;cursor:not-allowed}
+body.modal-open{overflow:hidden}
+@media(max-width:480px){.welcome-overlay{padding:10px}.welcome-dialog{border-radius:19px}.welcome-link-row{flex-direction:column}.welcome-link-row button{min-height:42px}}
+
 </style>
 </head>
 <body>
@@ -19,7 +38,21 @@
  <div class="messages" id="messages"><div class="status">Подключаем защищённый чат…</div></div>
  <div class="warning">Не отправляй в чат пароли и данные банковских карт. Если опасность существует прямо сейчас, обратись к взрослому, которому доверяешь, или позвони 112.</div>
  <form class="composer" id="composer"><textarea id="message" maxlength="5000" placeholder="Напиши сообщение…" aria-label="Сообщение"></textarea><button id="send" type="submit">Отправить</button></form>
+
 </main>
+<div class="welcome-overlay hidden" id="linkWelcome" role="dialog" aria-modal="true" aria-labelledby="linkWelcomeTitle">
+ <section class="welcome-dialog">
+  <div class="welcome-kicker">ВАЖНО ПЕРЕД НАЧАЛОМ ПЕРЕПИСКИ</div>
+  <h1 id="linkWelcomeTitle">Сохрани ссылку на свой чат</h1>
+  <p>Это твоя личная ссылка. Только по ней ты сможешь снова открыть этот разговор с психологической службой. Скопируй её и сохрани в надёжном месте, например в заметках или отправь самому себе.</p>
+  <label class="welcome-link-label" for="personalChatLink">Твоя личная ссылка на чат</label>
+  <div class="welcome-link-row"><input id="personalChatLink" type="text" readonly aria-label="Личная ссылка на чат"><button id="copyPersonalChatLink" type="button">Скопировать</button></div>
+  <p class="welcome-copy-status" id="chatLinkCopyStatus" aria-live="polite"></p>
+  <div class="welcome-important"><strong>Обрати внимание:</strong> уведомления о новых ответах не приходят. Психолог может ответить позже, поэтому самостоятельно время от времени открывай сохранённую ссылку и проверяй, появился ли ответ.</div>
+  <label class="welcome-ack"><input id="chatLinkAcknowledged" type="checkbox"><span>Я ознакомился(лась) с этой информацией, скопировал(а) и сохранил(а) ссылку на свой чат.</span></label>
+  <button class="welcome-continue" id="enterTrustChat" type="button" disabled>Перейти к переписке</button>
+ </section>
+</div>
 <script>
 (function(){
 "use strict";
@@ -27,6 +60,41 @@ const API="api/trust-box-public.php",token=location.hash.replace(/^#/,"");
 const messages=document.getElementById("messages"),topic=document.getElementById("topic"),form=document.getElementById("composer"),input=document.getElementById("message"),send=document.getElementById("send");
 let busy=false,closed=false;
 history.replaceState(null,"",location.pathname+location.search+"#"+token);
+const welcomeOverlay=document.getElementById("linkWelcome");
+const personalLink=document.getElementById("personalChatLink");
+const copyLinkButton=document.getElementById("copyPersonalChatLink");
+const copyStatus=document.getElementById("chatLinkCopyStatus");
+const acknowledgement=document.getElementById("chatLinkAcknowledged");
+const enterChatButton=document.getElementById("enterTrustChat");
+const mustAcknowledge=new URLSearchParams(location.search).get("welcome")==="1";
+if(mustAcknowledge&&token){
+ personalLink.value=location.origin+location.pathname+"#"+token;
+ welcomeOverlay.classList.remove("hidden");
+ document.body.classList.add("modal-open");
+}
+copyLinkButton.addEventListener("click",async function(){
+ const value=personalLink.value;
+ try{
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   await navigator.clipboard.writeText(value);
+  }else{
+   personalLink.focus();personalLink.select();
+   if(!document.execCommand("copy"))throw new Error("copy_failed");
+  }
+  copyStatus.textContent="Ссылка скопирована. Не потеряй её.";
+ }catch(error){
+  personalLink.focus();personalLink.select();
+  copyStatus.textContent="Не удалось скопировать автоматически. Выдели ссылку и скопируй её вручную.";
+ }
+});
+acknowledgement.addEventListener("change",function(){enterChatButton.disabled=!acknowledgement.checked;});
+enterChatButton.addEventListener("click",function(){
+ if(!acknowledgement.checked)return;
+ welcomeOverlay.classList.add("hidden");
+ document.body.classList.remove("modal-open");
+ history.replaceState(null,"",location.pathname+"#"+token);
+ input.focus();
+});
 function escapeText(value){return String(value==null?"":value);}
 function formatDate(value){const d=new Date(String(value||"").replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(d);}
 function showClosed(text){closed=true;form.classList.add("hidden");messages.innerHTML="";const box=document.createElement("div");box.className="status";const strong=document.createElement("strong");strong.textContent="Чат завершён";const p=document.createElement("p");p.textContent=text||"Это обращение больше недоступно. Если тебе снова понадобится помощь, ты можешь создать новое обращение через Ящик доверия.";box.append(strong,p);messages.append(box);}
