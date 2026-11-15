@@ -734,8 +734,11 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
     // По спецификации SpreadsheetML mergeCells располагается после customSheetViews
     // и перед phoneticPr/conditionalFormatting/dataValidations и остальными блоками.
     $mergeCells = $dom->getElementsByTagNameNS($ns, 'mergeCells')->item(0);
-    if (!$mergeCells) {
-        $mergeCells = $dom->createElementNS($ns, 'mergeCells');
+    if (!$mergeCells) $mergeCells = $dom->createElementNS($ns, 'mergeCells');
+    // Переставляем существующий блок в правильное место тоже: это сохраняет
+    // старые объединения шаблона, но исключает некорректный порядок XML-узлов.
+    if ($mergeCells->parentNode) $mergeCells->parentNode->removeChild($mergeCells);
+    {
         $order = [
             'sheetPr'=>0, 'dimension'=>1, 'sheetViews'=>2, 'sheetFormatPr'=>3,
             'cols'=>4, 'sheetData'=>5, 'sheetCalcPr'=>6, 'sheetProtection'=>7,
