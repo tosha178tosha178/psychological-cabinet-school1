@@ -323,6 +323,89 @@ function cok_autofit_worksheet(string $sheetXml, string $sharedStringsXml = ''):
     return $dom->saveXML();
 }
 
+/**
+ * Для итоговых столбцов социометрии (AK/AL) принудительно задаёт
+ * Times New Roman 12 pt и горизонтальное/вертикальное выравнивание по центру.
+ * Базовый стиль каждой ячейки клонируется, поэтому сохраняются её границы,
+ * заливка и остальные параметры шаблона.
+ */
+function cok_style_sociometry_totals(string $sheetXml, string $stylesXml): array {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($sheetXml, LIBXML_NONET)) throw new RuntimeException('Invalid worksheet XML for sociometry styling');
+
+    $styles = new DOMDocument();
+    $styles->preserveWhiteSpace = false;
+    if (!$styles->loadXML($stylesXml, LIBXML_NONET)) throw new RuntimeException('Invalid styles XML for sociometry styling');
+
+    $fonts = $styles->getElementsByTagNameNS($ns, 'fonts')->item(0);
+    $cellXfs = $styles->getElementsByTagNameNS($ns, 'cellXfs')->item(0);
+    if (!$fonts || !$cellXfs) throw new RuntimeException('Excel font or cell style collection is missing');
+
+    $fontId = $fonts->getElementsByTagNameNS($ns, 'font')->length;
+    $font = $styles->createElementNS($ns, 'font');
+    $font->appendChild($styles->createElementNS($ns, 'sz'))->setAttribute('val', '12');
+    $font->appendChild($styles->createElementNS($ns, 'name'))->setAttribute('val', 'Times New Roman');
+    $font->appendChild($styles->createElementNS($ns, 'family'))->setAttribute('val', '2');
+    $fonts->appendChild($font);
+    $fonts->setAttribute('count', (string)$fonts->getElementsByTagNameNS($ns, 'font')->length);
+
+    $styleMap = [];
+    $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
+    if (!$sheetData) throw new RuntimeException('Worksheet data is missing for sociometry styling');
+
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
+        if (!$row instanceof DOMElement || (int)$row->getAttribute('r') < 5) continue;
+        foreach (['AK', 'AL'] as $column) {
+            $cell = null;
+            foreach ($row->getElementsByTagNameNS($ns, 'c') as $candidate) {
+                if ($candidate instanceof DOMElement && preg_match('/^' . $column . '\\d+$/', $candidate->getAttribute('r'))) {
+                    $cell = $candidate;
+                    break;
+                }
+            }
+            if (!$cell) continue;
+            $baseStyle = $cell->hasAttribute('s') ? (int)$cell->getAttribute('s') : 0;
+            if (!isset($styleMap[$baseStyle])) {
+                $baseXf = $cellXfs->getElementsByTagNameNS($ns, 'xf')->item($baseStyle);
+                if (!$baseXf instanceof DOMElement) throw new RuntimeException('Sociometry base cell style not found');
+                $xf = $baseXf->cloneNode(true);
+                $xf->setAttribute('fontId', (string)$fontId);
+                $xf->setAttribute('applyFont', '1');
+                $alignment = null;
+                foreach ($xf->childNodes as $child) {
+                    if ($child instanceof DOMElement && $child->localName === 'alignment') { $alignment = $child; break; }
+                }
+                if (!$alignment) {
+                    $alignment = $styles->createElementNS($ns, 'alignment');
+                    $xf->appendChild($alignment);
+                }
+                $alignment->setAttribute('horizontal', 'center');
+                $alignment->setAttribute('vertical', 'center');
+                $xf->setAttribute('applyAlignment', '1');
+                $cellXfs->appendChild($xf);
+                $styleMap[$baseStyle] = $cellXfs->getElementsByTagNameNS($ns, 'xf')->length - 1;
+            }
+            $cell->setAttribute('s', (string)$styleMap[$baseStyle]);
+        }
+    }
+    $cellXfs->setAttribute('count', (string)$cellXfs->getElementsByTagNameNS($ns, 'xf')->length);
+
+    return [$dom->saveXML(), $styles->saveXML()];
+}
+
+/** Рассчитывает ВК по формуле К. Шипоша из позиций четырёх основных цветов. */
+function cok_luscher_vegetative_coefficient(array $positions): ?float {
+    foreach (['red', 'yellow', 'blue', 'green'] as $color) {
+        if (!isset($positions[$color]) || !is_int($positions[$color]) || $positions[$color] < 1 || $positions[$color] > 8) return null;
+    }
+    $numerator = 18 - $positions['red'] - $positions['yellow'];
+    $denominator = 18 - $positions['blue'] - $positions['green'];
+    if ($denominator === 0) return null;
+    return round($numerator / $denominator, 2);
+}
+
 /** Включает перенос текста и вертикальное выравнивание для стилей ячеек шаблона. */
 function cok_enable_wrap_text(string $stylesXml): string {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -629,10 +712,13 @@ try {
                         $valuesByStudent[$studentId]['V'] = implode(', ', array_slice($codes, 6, 2));
                         $position = [];
                         foreach ($codes as $index => $code) $position[(string)$code] = $index + 1;
-                        if (isset($position['3'],$position['4'],$position['1'],$position['2'])) {
-                            $denominator = 18 - $position['1'] - $position['2'];
-                            if ($denominator !== 0) $valuesByStudent[$studentId]['W'] = round((18 - $position['3'] - $position['4']) / $denominator, 2);
-                        }
+                        $vk = cok_luscher_vegetative_coefficient([
+                            'red' => $position['3'] ?? null,
+                            'yellow' => $position['4'] ?? null,
+                            'blue' => $position['1'] ?? null,
+                            'green' => $position['2'] ?? null,
+                        ]);
+                        if ($vk !== null) $valuesByStudent[$studentId]['W'] = $vk;
                     }
                 }
                 $contextQuestions = ['q3'=>'X','q2'=>'Y','q4'=>'Z','q5'=>'AA','q6'=>'AB','q7'=>'AC'];
@@ -741,6 +827,7 @@ try {
     $updatedSheet = cok_clean_template_sheet($sheetXml, $className, $roster, $valuesByStudent);
     $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
     $updatedStyles = cok_enable_wrap_text($stylesXml);
+    [$updatedSheet, $updatedStyles] = cok_style_sociometry_totals($updatedSheet, $updatedStyles);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
