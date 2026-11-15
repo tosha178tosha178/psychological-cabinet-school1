@@ -1397,6 +1397,21 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
       closeButton.focus();
     }
     openButton.addEventListener("click", openModal);
+
+    // Перехватываем и старые/дублирующие ссылки на плакат во всём интерфейсе.
+    // Это важно для desktop shell: ни одна ссылка на HTML плаката не должна
+    // отправлять пользователя в отдельную вкладку или окно.
+    document.addEventListener("click", function (event) {
+      var link = event.target && event.target.closest
+        ? event.target.closest('a[href*="trust-box-poster"]')
+        : null;
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+      openModal();
+    }, true);
+
     closeButton.addEventListener("click", closeModal);
     overlay.addEventListener("click", function (event) {
       if (event.target === overlay) closeModal();
