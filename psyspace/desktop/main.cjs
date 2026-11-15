@@ -37,7 +37,7 @@ function setWindowIcon(window) {
 function isLoginPageUrl(rawUrl) {
   try {
     const url = new URL(rawUrl);
-    return url.origin === ALLOWED_ORIGIN && /^\\/psyspace\\/login(?:\\.html)?\\/?$/i.test(url.pathname);
+    return url.origin === ALLOWED_ORIGIN && ["/psyspace/login.html", "/psyspace/login", "/psyspace/login/"].includes(url.pathname.toLowerCase());
   } catch {
     return false;
   }
