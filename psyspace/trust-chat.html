@@ -44,12 +44,17 @@ body.modal-open{overflow:hidden}
  <section class="welcome-dialog">
   <div class="welcome-kicker">ВАЖНО ПЕРЕД НАЧАЛОМ ПЕРЕПИСКИ</div>
   <h1 id="linkWelcomeTitle">Сохрани ссылку на свой чат</h1>
-  <p>Это твоя личная ссылка. Только по ней ты сможешь снова открыть этот разговор с психологической службой. Скопируй её и сохрани в надёжном месте, например в заметках или отправь самому себе.</p>
+  <p>Это твоя личная ссылка. Только по ней ты сможешь найти этот разговор с психологической службой. Скопируй её и сохрани в надёжном месте, например в заметках или отправь самому себе.</p>
+  <div class="welcome-important"><strong>Для повторного входа нужны две вещи:</strong> сохранённая ссылка и секретное слово, которое ты придумал(а) при отправке обращения. Каждый раз при открытии чата по ссылке нужно будет ввести это слово. Без него переписка не откроется. Не используй пароль от своих аккаунтов и никому не сообщай секретное слово.</div>
+  <label class="welcome-link-label" for="chatSecretWord">Введи своё секретное слово</label>
+  <input id="chatSecretWord" type="password" autocomplete="off" maxlength="64" placeholder="Секретное слово" style="width:100%;padding:12px;border:1px solid #d8e3da;border-radius:12px;font:inherit">
+  <button class="welcome-continue" id="verifyChatSecret" type="button" style="margin-top:9px">Проверить секретное слово</button>
+  <p class="welcome-copy-status" id="chatSecretStatus" role="status" aria-live="polite"></p>
   <label class="welcome-link-label" for="personalChatLink">Твоя личная ссылка на чат</label>
   <div class="welcome-link-row"><input id="personalChatLink" type="text" readonly aria-label="Личная ссылка на чат"><button id="copyPersonalChatLink" type="button">Скопировать</button></div>
   <p class="welcome-copy-status" id="chatLinkCopyStatus" aria-live="polite"></p>
   <div class="welcome-important"><strong>Обрати внимание:</strong> уведомления о новых ответах не приходят. Психолог может ответить позже, поэтому самостоятельно время от времени открывай сохранённую ссылку и проверяй, появился ли ответ.</div>
-  <label class="welcome-ack"><input id="chatLinkAcknowledged" type="checkbox"><span>Я ознакомился(лась) с этой информацией, скопировал(а) и сохранил(а) ссылку на свой чат.</span></label>
+  <label class="welcome-ack"><input id="chatLinkAcknowledged" type="checkbox" disabled><span>Я ознакомился(лась) с этой информацией, сохранил(а) ссылку и запомнил(а) секретное слово для повторного входа.</span></label>
   <button class="welcome-continue" id="enterTrustChat" type="button" disabled>Перейти к переписке</button>
  </section>
 </div>
@@ -58,7 +63,7 @@ body.modal-open{overflow:hidden}
 "use strict";
 const API="api/trust-box-public.php",token=location.hash.replace(/^#/,"");
 const messages=document.getElementById("messages"),topic=document.getElementById("topic"),form=document.getElementById("composer"),input=document.getElementById("message"),send=document.getElementById("send");
-let busy=false,closed=false;
+let busy=false,closed=false,chatUnlocked=false,chatSecret="";
 history.replaceState(null,"",location.pathname+location.search+"#"+token);
 const welcomeOverlay=document.getElementById("linkWelcome");
 const personalLink=document.getElementById("personalChatLink");
@@ -66,11 +71,15 @@ const copyLinkButton=document.getElementById("copyPersonalChatLink");
 const copyStatus=document.getElementById("chatLinkCopyStatus");
 const acknowledgement=document.getElementById("chatLinkAcknowledged");
 const enterChatButton=document.getElementById("enterTrustChat");
-const mustAcknowledge=new URLSearchParams(location.search).get("welcome")==="1";
-if(mustAcknowledge&&token){
+const secretInput=document.getElementById("chatSecretWord");
+const verifySecretButton=document.getElementById("verifyChatSecret");
+const secretStatus=document.getElementById("chatSecretStatus");
+if(token){
  personalLink.value=location.origin+location.pathname+"#"+token;
  welcomeOverlay.classList.remove("hidden");
  document.body.classList.add("modal-open");
+}else{
+ showClosed("Ссылка на чат неполная. Открой сохранённую ссылку целиком.");
 }
 copyLinkButton.addEventListener("click",async function(){
  const value=personalLink.value;
@@ -87,19 +96,41 @@ copyLinkButton.addEventListener("click",async function(){
   copyStatus.textContent="Не удалось скопировать автоматически. Выдели ссылку и скопируй её вручную.";
  }
 });
-acknowledgement.addEventListener("change",function(){enterChatButton.disabled=!acknowledgement.checked;});
+verifySecretButton.addEventListener("click",async function(){
+ const value=secretInput.value.trim();
+ if(value.length<8||value.length>64){secretStatus.textContent="Введи секретное слово полностью.";return;}
+ verifySecretButton.disabled=true;
+ secretStatus.textContent="Проверяем…";
+ try{
+  await request("unlock","",value);
+  chatSecret=value;
+  chatUnlocked=true;
+  secretInput.disabled=true;
+  verifySecretButton.disabled=true;
+  acknowledgement.disabled=false;
+  secretStatus.textContent="Секретное слово верное. Теперь подтверди, что сохранил(а) ссылку и запомнил(а) слово.";
+ }catch(error){
+  secretStatus.textContent=error.message==="secret_invalid"?"Секретное слово не подошло. Проверь написание и попробуй ещё раз.":"Не удалось проверить слово. Попробуй ещё раз позже.";
+  verifySecretButton.disabled=false;
+ }
+});
+acknowledgement.addEventListener("change",function(){enterChatButton.disabled=!chatUnlocked||!acknowledgement.checked;});
 enterChatButton.addEventListener("click",function(){
- if(!acknowledgement.checked)return;
+ if(!chatUnlocked||!acknowledgement.checked)return;
  welcomeOverlay.classList.add("hidden");
  document.body.classList.remove("modal-open");
  history.replaceState(null,"",location.pathname+"#"+token);
  input.focus();
+ load();
 });
 function escapeText(value){return String(value==null?"":value);}
 function formatDate(value){const d=new Date(String(value||"").replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(d);}
 function showClosed(text){closed=true;form.classList.add("hidden");messages.innerHTML="";const box=document.createElement("div");box.className="status";const strong=document.createElement("strong");strong.textContent="Чат завершён";const p=document.createElement("p");p.textContent=text||"Это обращение больше недоступно. Если тебе снова понадобится помощь, ты можешь создать новое обращение через Ящик доверия.";box.append(strong,p);messages.append(box);}
-async function request(action,message){
- const response=await fetch(API,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({action,token,message})});
+async function request(action,message,secretOverride){
+ const payload={action,token,message};
+ const secret=typeof secretOverride==="string"?secretOverride:chatSecret;
+ if(secret)payload.secret_word=secret;
+ const response=await fetch(API,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});
  const data=await response.json().catch(()=>null);
  if(!response.ok||!data||!data.ok){const e=new Error(data?.error||"request_failed");e.status=response.status;throw e;}
  return data;
@@ -120,14 +151,13 @@ async function load(){if(!token){showClosed("Ссылка на чат непол
  try{const data=await request("read");render(data);}
  catch(e){showClosed(e.message==="chat_unavailable"?"Психолог завершил обращение или ссылка больше не действует.":"Не удалось открыть чат. Проверь ссылку и попробуй позже.");}}
 form.addEventListener("submit",async event=>{
- event.preventDefault();const value=input.value.trim();if(!value||busy||closed)return;
+ event.preventDefault();const value=input.value.trim();if(!value||busy||closed||!chatUnlocked)return;
  busy=true;send.disabled=true;
  try{const data=await request("send",value);input.value="";render(data);}
  catch(e){if(e.message==="chat_unavailable")showClosed("Психолог завершил обращение. Страница чата больше не действует.");else alert("Не удалось отправить сообщение. Попробуй ещё раз.");}
  finally{busy=false;send.disabled=false;}
 });
-load();
-window.setInterval(function(){if(!closed)load();},10000);
+window.setInterval(function(){if(!closed&&chatUnlocked)load();},10000);
 })();
 </script>
 </body>
