@@ -223,6 +223,134 @@ function cok_set_cell(DOMDocument $dom, DOMElement $row, string $column, int $ro
     $cell->appendChild($inline);
 }
 
+/** Настраивает ширину столбцов и высоту строк по фактическому содержимому листа. */
+function cok_autofit_worksheet(string $sheetXml, string $sharedStringsXml = ''): string {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($sheetXml, LIBXML_NONET)) throw new RuntimeException('Invalid worksheet XML for auto-fit');
+    $shared = [];
+    if ($sharedStringsXml !== '') {
+        $sharedDom = new DOMDocument();
+        if ($sharedDom->loadXML($sharedStringsXml, LIBXML_NONET)) {
+            foreach ($sharedDom->getElementsByTagNameNS($ns, 'si') as $item) {
+                $value = '';
+                foreach ($item->getElementsByTagNameNS($ns, 't') as $text) $value .= $text->textContent;
+                $shared[] = $value;
+            }
+        }
+    }
+
+    $widths = [];
+    $rowLines = [];
+    $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
+    if (!$sheetData) throw new RuntimeException('Worksheet data not found during auto-fit');
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
+        if (!$row instanceof DOMElement) continue;
+        $rowNumber = (int)$row->getAttribute('r');
+        $maxLines = 1;
+        foreach ($row->getElementsByTagNameNS($ns, 'c') as $cell) {
+            if (!$cell instanceof DOMElement || !preg_match('/^([A-Z]+)\\d+$/', $cell->getAttribute('r'), $m)) continue;
+            $column = $m[1];
+            $value = '';
+            $inline = $cell->getElementsByTagNameNS($ns, 'is')->item(0);
+            if ($inline) {
+                foreach ($inline->getElementsByTagNameNS($ns, 't') as $text) $value .= $text->textContent;
+            } else {
+                $v = $cell->getElementsByTagNameNS($ns, 'v')->item(0);
+                if ($v) {
+                    $raw = $v->textContent;
+                    $value = $cell->getAttribute('t') === 's' ? (string)($shared[(int)$raw] ?? '') : $raw;
+                }
+            }
+            if ($value === '') continue;
+            $length = mb_strlen($value, 'UTF-8');
+            $widths[$column] = max($widths[$column] ?? 0, $length);
+        }
+    }
+
+    $columns = [];
+    foreach ($widths as $column => $length) {
+        $index = 0;
+        foreach (str_split($column) as $letter) $index = $index * 26 + ord($letter) - 64;
+        $preferred = $index === 1 ? 6.5 : ($index === 2 ? 22.0 : 13.0);
+        $columns[$index] = max($preferred, min(34.0, $length + 2.5));
+    }
+    if (!$columns) return $dom->saveXML();
+    ksort($columns);
+
+    $cols = $dom->getElementsByTagNameNS($ns, 'cols')->item(0);
+    if (!$cols) {
+        $cols = $dom->createElementNS($ns, 'cols');
+        $sheetData->parentNode->insertBefore($cols, $sheetData);
+    } else {
+        while ($cols->firstChild) $cols->removeChild($cols->firstChild);
+    }
+    foreach ($columns as $index => $width) {
+        $col = $dom->createElementNS($ns, 'col');
+        $col->setAttribute('min', (string)$index);
+        $col->setAttribute('max', (string)$index);
+        $col->setAttribute('width', number_format($width, 2, '.', ''));
+        $col->setAttribute('customWidth', '1');
+        $cols->appendChild($col);
+    }
+
+    foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
+        if (!$row instanceof DOMElement) continue;
+        $maxLines = 1;
+        foreach ($row->getElementsByTagNameNS($ns, 'c') as $cell) {
+            if (!$cell instanceof DOMElement || !preg_match('/^([A-Z]+)\\d+$/', $cell->getAttribute('r'), $m)) continue;
+            $column = $m[1];
+            $value = '';
+            $inline = $cell->getElementsByTagNameNS($ns, 'is')->item(0);
+            if ($inline) {
+                foreach ($inline->getElementsByTagNameNS($ns, 't') as $text) $value .= $text->textContent;
+            } else {
+                $v = $cell->getElementsByTagNameNS($ns, 'v')->item(0);
+                if ($v) $value = $cell->getAttribute('t') === 's' ? (string)($shared[(int)$v->textContent] ?? '') : $v->textContent;
+            }
+            if ($value === '') continue;
+            $index = 0;
+            foreach (str_split($column) as $letter) $index = $index * 26 + ord($letter) - 64;
+            $width = $columns[$index] ?? 13.0;
+            $lineCount = 0;
+            foreach (preg_split('/\\R/u', $value) ?: [$value] as $line) {
+                $lineCount += max(1, (int)ceil(mb_strlen($line, 'UTF-8') / max(1, $width - 2)));
+            }
+            $maxLines = max($maxLines, $lineCount);
+        }
+        $height = min(180.0, max(22.0, $maxLines * 15.0 + 7.0));
+        $row->setAttribute('ht', number_format($height, 2, '.', ''));
+        $row->setAttribute('customHeight', '1');
+    }
+    return $dom->saveXML();
+}
+
+/** Включает перенос текста и вертикальное выравнивание для стилей ячеек шаблона. */
+function cok_enable_wrap_text(string $stylesXml): string {
+    $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = false;
+    if (!$dom->loadXML($stylesXml, LIBXML_NONET)) throw new RuntimeException('Invalid Excel styles XML');
+    $cellXfs = $dom->getElementsByTagNameNS($ns, 'cellXfs')->item(0);
+    if (!$cellXfs) return $stylesXml;
+    foreach ($cellXfs->getElementsByTagNameNS($ns, 'xf') as $xf) {
+        if (!$xf instanceof DOMElement) continue;
+        $alignment = null;
+        foreach ($xf->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->localName === 'alignment') { $alignment = $child; break; }
+        }
+        if (!$alignment) {
+            $alignment = $dom->createElementNS($ns, 'alignment');
+            $xf->appendChild($alignment);
+        }
+        $alignment->setAttribute('wrapText', '1');
+        if (!$alignment->hasAttribute('vertical')) $alignment->setAttribute('vertical', 'center');
+        $xf->setAttribute('applyAlignment', '1');
+    }
+    return $dom->saveXML();
+}
+
 function cok_clean_template_sheet(string $xml, string $className, array $roster, array $valuesByStudent): string {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     $dom = new DOMDocument();
@@ -599,7 +727,9 @@ try {
     $relsXml = $inputZip->getFromName('xl/_rels/workbook.xml.rels');
     $typesXml = $inputZip->getFromName('[Content_Types].xml');
     $sheetXml = $inputZip->getFromName('xl/worksheets/sheet1.xml');
-    if ($workbookXml === false || $relsXml === false || $typesXml === false || $sheetXml === false) {
+    $stylesXml = $inputZip->getFromName('xl/styles.xml');
+    $sharedStringsXml = $inputZip->getFromName('xl/sharedStrings.xml');
+    if ($workbookXml === false || $relsXml === false || $typesXml === false || $sheetXml === false || $stylesXml === false) {
         $inputZip->close();
         throw new RuntimeException('KOK template structure is incomplete');
     }
@@ -612,6 +742,8 @@ try {
     $keepRelationshipId = $sheetNode->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
 
     $updatedSheet = cok_clean_template_sheet($sheetXml, $className, $roster, $valuesByStudent);
+    $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
+    $updatedStyles = cok_enable_wrap_text($stylesXml);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
@@ -628,6 +760,7 @@ try {
         $contents = $inputZip->getFromIndex($i);
         if ($contents === false) continue;
         if ($name === 'xl/worksheets/sheet1.xml') $contents = $updatedSheet;
+        elseif ($name === 'xl/styles.xml') $contents = $updatedStyles;
         elseif ($name === 'xl/workbook.xml') $contents = $updatedWorkbook;
         elseif ($name === 'xl/_rels/workbook.xml.rels') $contents = $updatedRels;
         elseif ($name === '[Content_Types].xml') $contents = $updatedTypes;
