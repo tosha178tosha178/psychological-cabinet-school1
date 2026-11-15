@@ -647,9 +647,12 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
 }
 
 /**
- * Добавляет под таблицей легенду, объясняющую все применённые цветовые маркеры.
- * Легенда добавляется после авто-подбора ширины столбцов, чтобы длинные пояснения
- * не меняли ширину рабочих колонок таблицы.
+ * Добавляет под таблицей интерпретации в виде двухколоночной таблицы:
+ * цветная отметка слева, пояснение справа. Фразы «зелёная отметка» и
+ * «красная отметка» выводятся полужирным rich-text форматированием Excel.
+ *
+ * Важно: mergeCells вставляется в предусмотренную OOXML позицию, а не сразу
+ * после sheetData — нарушение порядка элементов делает XLSX повреждённым.
  */
 function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): array {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -682,21 +685,23 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
         throw new RuntimeException('Highlight fills are missing for interpretation legend');
     }
 
-    $fontId = $fonts->getElementsByTagNameNS($ns, 'font')->length;
-    $boldFont = $fonts->getElementsByTagNameNS($ns, 'font')->item(0);
-    if (!$boldFont instanceof DOMElement) throw new RuntimeException('Base Excel font is missing');
-    $boldFont = $boldFont->cloneNode(true);
+    $fontsList = $fonts->getElementsByTagNameNS($ns, 'font');
+    $fontId = $fontsList->length;
+    $baseFont = $fontsList->item(0);
+    if (!$baseFont instanceof DOMElement) throw new RuntimeException('Base Excel font is missing');
+    $boldFont = $baseFont->cloneNode(true);
     if (!$boldFont->getElementsByTagNameNS($ns, 'b')->length) {
-        $boldFont->insertBefore($styles->createElementNS($ns, 'b'), $boldFont->firstChild);
+        $bold = $styles->createElementNS($ns, 'b');
+        $boldFont->insertBefore($bold, $boldFont->firstChild);
     }
     $fonts->appendChild($boldFont);
     $fonts->setAttribute('count', (string)$fonts->getElementsByTagNameNS($ns, 'font')->length);
 
-    $addStyle = static function(int $fillId, bool $bold = false) use ($styles, $cellXfs, $ns, $fontId): int {
+    $addStyle = static function(?int $fillId = null, bool $bold = false) use ($styles, $cellXfs, $ns, $fontId): int {
         $base = $cellXfs->getElementsByTagNameNS($ns, 'xf')->item(0);
         if (!$base instanceof DOMElement) throw new RuntimeException('Base Excel style is missing');
         $xf = $base->cloneNode(true);
-        if ($fillId >= 0) {
+        if ($fillId !== null) {
             $xf->setAttribute('fillId', (string)$fillId);
             $xf->setAttribute('applyFill', '1');
         }
@@ -715,8 +720,7 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
         return $cellXfs->getElementsByTagNameNS($ns, 'xf')->length - 1;
     };
 
-    $titleStyle = $addStyle(-1, true);
-    $textStyle = $addStyle(-1, false);
+    $textStyle = $addStyle();
     $greenStyle = $addStyle((int)$fillIds['green']);
     $redStyle = $addStyle((int)$fillIds['red']);
     $yellowStyle = $addStyle((int)$fillIds['yellow']);
@@ -726,78 +730,130 @@ function cok_append_interpretation_legend(string $sheetXml, string $stylesXml): 
     foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
         if ($row instanceof DOMElement) $lastRow = max($lastRow, (int)$row->getAttribute('r'));
     }
+
+    // По спецификации SpreadsheetML mergeCells располагается после customSheetViews
+    // и перед phoneticPr/conditionalFormatting/dataValidations и остальными блоками.
     $mergeCells = $dom->getElementsByTagNameNS($ns, 'mergeCells')->item(0);
     if (!$mergeCells) {
         $mergeCells = $dom->createElementNS($ns, 'mergeCells');
-        if ($sheetData->nextSibling) $sheetData->parentNode->insertBefore($mergeCells, $sheetData->nextSibling);
-        else $sheetData->parentNode->appendChild($mergeCells);
+        $order = [
+            'sheetPr'=>0, 'dimension'=>1, 'sheetViews'=>2, 'sheetFormatPr'=>3,
+            'cols'=>4, 'sheetData'=>5, 'sheetCalcPr'=>6, 'sheetProtection'=>7,
+            'protectedRanges'=>8, 'scenarios'=>9, 'autoFilter'=>10, 'sortState'=>11,
+            'dataConsolidate'=>12, 'customSheetViews'=>13, 'mergeCells'=>14,
+            'phoneticPr'=>15, 'conditionalFormatting'=>16, 'dataValidations'=>17,
+            'hyperlinks'=>18, 'printOptions'=>19, 'pageMargins'=>20, 'pageSetup'=>21,
+            'headerFooter'=>22, 'rowBreaks'=>23, 'colBreaks'=>24, 'customProperties'=>25,
+            'cellWatches'=>26, 'ignoredErrors'=>27, 'smartTags'=>28, 'drawing'=>29,
+            'legacyDrawing'=>30, 'legacyDrawingHF'=>31, 'picture'=>32, 'oleObjects'=>33,
+            'controls'=>34, 'webPublishItems'=>35, 'tableParts'=>36, 'extLst'=>37
+        ];
+        $insertBefore = null;
+        foreach ($dom->documentElement->childNodes as $child) {
+            if (!$child instanceof DOMElement) continue;
+            $rank = $order[$child->localName] ?? 999;
+            if ($rank > 14) { $insertBefore = $child; break; }
+        }
+        if ($insertBefore) $dom->documentElement->insertBefore($mergeCells, $insertBefore);
+        else $dom->documentElement->appendChild($mergeCells);
     }
 
-    $appendInlineCell = static function(DOMElement $row, string $reference, string $value, int $styleId) use ($dom, $ns): void {
+    $appendTextNode = static function(DOMElement $parent, string $value) use ($dom, $ns): void {
+        $text = $dom->createElementNS($ns, 't');
+        if (preg_match('/^\s|\s$/u', $value)) {
+            $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        }
+        $text->appendChild($dom->createTextNode($value));
+        $parent->appendChild($text);
+    };
+
+    $appendInlineCell = static function(DOMElement $row, string $reference, string $value, int $styleId, bool $boldKeywords = false) use ($dom, $ns, $appendTextNode): void {
         $cell = $dom->createElementNS($ns, 'c');
         $cell->setAttribute('r', $reference);
         $cell->setAttribute('s', (string)$styleId);
         $cell->setAttribute('t', 'inlineStr');
         $inline = $dom->createElementNS($ns, 'is');
-        $text = $dom->createElementNS($ns, 't');
-        $text->appendChild($dom->createTextNode($value));
-        $inline->appendChild($text);
+
+        if ($boldKeywords && preg_match_all('/зелёная отметка|красная отметка/iu', $value, $matches, PREG_OFFSET_CAPTURE)) {
+            $offset = 0;
+            foreach ($matches[0] as [$phrase, $position]) {
+                $before = substr($value, $offset, $position - $offset);
+                if ($before !== '') {
+                    $run = $dom->createElementNS($ns, 'r');
+                    $appendTextNode($run, $before);
+                    $inline->appendChild($run);
+                }
+                $run = $dom->createElementNS($ns, 'r');
+                $runProperties = $dom->createElementNS($ns, 'rPr');
+                $runProperties->appendChild($dom->createElementNS($ns, 'b'));
+                $run->appendChild($runProperties);
+                $appendTextNode($run, $phrase);
+                $inline->appendChild($run);
+                $offset = $position + strlen($phrase);
+            }
+            $tail = substr($value, $offset);
+            if ($tail !== '') {
+                $run = $dom->createElementNS($ns, 'r');
+                $appendTextNode($run, $tail);
+                $inline->appendChild($run);
+            }
+        } else {
+            $appendTextNode($inline, $value);
+        }
+
         $cell->appendChild($inline);
         $row->appendChild($cell);
     };
 
     $entries = [
-        ['title' => true, 'text' => 'КАК ЧИТАТЬ ЦВЕТОВУЮ ПОДСВЕТКУ В ТАБЛИЦЕ'],
-        ['marker' => 'yellow', 'text' => 'Жёлтая отметка в столбце «Ученик»: нет ответа ученика ни по одной методике, включённой в это фронтальное тестирование.'],
-        ['marker' => 'green', 'text' => 'Социометрия: AK — три наибольших значения положительных выборов в классе (больше входящих симпатий); зелёный показывает относительное положение, а не норматив.'],
-        ['marker' => 'red', 'text' => 'Социометрия: AL — три наибольших значения отрицательных выборов в классе (больше входящих отрицательных выборов); это повод проверить контекст, не ярлык ребёнка.'],
-        ['marker' => 'green', 'text' => 'Тест Равена, H (только 10–11 классы): зелёный — 75% и более правильных ответов из 48 заданий; красный — 24% и менее; промежуточные значения без заливки.'],
-        ['marker' => 'green', 'text' => 'Мотивация учения Андреевой, N: зелёный — интегральный показатель 29–60 (высокий/очень высокий); 13–28 — средний диапазон без заливки.'],
-        ['marker' => 'red', 'text' => 'Мотивация учения Андреевой, N: красный — показатель от −60 до 12 (низкий/очень низкий по используемой шкале).'],
-        ['marker' => 'green', 'text' => 'Ситуативная тревожность Спилбергера, O: зелёный — 20–30 (низкий уровень); 31–45 — умеренный диапазон без заливки.'],
-        ['marker' => 'red', 'text' => 'Ситуативная тревожность Спилбергера, O: красный — 46–80 (высокий уровень по используемой шкале).'],
-        ['marker' => 'green', 'text' => 'МИПТ Хван—Зайцева, T: зелёный — 0–21 балл (до 24% от максимума); красный — 68–90 баллов (от 75%). Подсветка только при наличии всех 30 ответов; границы условные, не официальные нормы.'],
-        ['marker' => 'green', 'text' => 'Тест Люшера, W: зелёный — вегетативный коэффициент 1,0–1,5, условная зона оптимальной мобилизованности в принятом алгоритме обработки.'],
-        ['marker' => 'red', 'text' => 'Тест Люшера, W: красный — коэффициент ниже 0,5 или выше 1,5; крайние значения требуют осторожной контекстной оценки.'],
-        ['marker' => 'red', 'text' => 'Тест Люшера, U/V: U красный, если среди двух первых цветов есть серый или чёрный; V красный, если оба последних цвета не серый и не чёрный. Это ориентир для беседы, не диагноз.'],
-        ['marker' => 'green', 'text' => '«Дерево с человечками», AM — настоящее, AN — желаемое: зелёный — позиции 1, 2, 3, 6, 7, 10, 11, 12, 15, 18, 19 (ресурсы, активность, комфорт или общение по ключу).'],
-        ['marker' => 'red', 'text' => '«Дерево с человечками», AM — настоящее, AN — желаемое: красный — позиции 5, 8, 13, 14, 21 (возможные сигналы утомления, отстранённости или тревоги; требуют уточнения у ребёнка).'],
-        ['marker' => null, 'text' => 'В «Дереве с человечками» позиции 4, 9, 16, 17 и 20 оставлены без заливки: их трактовка неоднозначна или зависит от контекста.'],
-        ['marker' => null, 'text' => 'Важно: цвета помогают быстро заметить результаты для дополнительного внимания. Они не являются диагнозом и не заменяют беседу, наблюдение и комплексную оценку психолога.'],
+        ['marker'=>'yellow', 'text'=>'Жёлтая отметка в столбце «ФИО»: нет ответа ученика ни по одной методике, включённой в это фронтальное тестирование.'],
+        ['marker'=>'green', 'text'=>'Социометрия: Итог (+) зелёная отметка — три наибольших значения положительных выборов в классе (больше входящих симпатий); зелёный показывает относительное положение, а не норматив.'],
+        ['marker'=>'red', 'text'=>'Социометрия: Итог (-) красная отметка — три наибольших значения отрицательных выборов в классе (больше входящих отрицательных выборов); это повод проверить контекст, не ярлык ребёнка.'],
+        ['marker'=>null, 'text'=>'Тест Равена, столбец Сумма баллов: зелёная отметка — 75% и более правильных ответов из 48 заданий; красная отметка — 24% и менее; промежуточные значения без заливки.'],
+        ['marker'=>'green', 'text'=>'Мотивация учения Андреевой, N: зелёная отметка — интегральный показатель 29–60 (высокий/очень высокий); 13–28 — средний диапазон без заливки.'],
+        ['marker'=>'red', 'text'=>'Мотивация учения Андреевой, N: красная отметка — показатель от −60 до 12 (низкий/очень низкий по используемой шкале).'],
+        ['marker'=>'green', 'text'=>'Ситуативная тревожность Спилбергера, O: зелёная отметка — 20–30 (низкий уровень); 31–45 — умеренный диапазон без заливки.'],
+        ['marker'=>'red', 'text'=>'Ситуативная тревожность Спилбергера, O: красная отметка — 46–80 (высокий уровень по используемой шкале).'],
+        ['marker'=>null, 'text'=>'МИПТ Хван—Зайцева, T: зелёная отметка — 0–21 балл (до 24% от максимума); красная отметка — 68–90 баллов (от 75%). Подсветка только при наличии всех 30 ответов; границы условные, не официальные нормы.'],
+        ['marker'=>'green', 'text'=>'Тест Люшера, W: зелёная отметка — вегетативный коэффициент 1,0–1,5, условная зона оптимальной мобилизованности в принятом алгоритме обработки.'],
+        ['marker'=>'red', 'text'=>'Тест Люшера, W: красная отметка — коэффициент ниже 0,5 или выше 1,5; крайние значения требуют осторожной контекстной оценки.'],
+        ['marker'=>'red', 'text'=>'Тест Люшера, U/V: U красная отметка, если среди двух первых цветов есть серый или чёрный; V красный, если оба последних цвета не серый и не чёрный. Это ориентир для беседы, не диагноз.'],
+        ['marker'=>'green', 'text'=>'«Дерево с человечками», AM — настоящее, AN — желаемое: зелёная отметка — позиции 1, 2, 3, 6, 7, 10, 11, 12, 15, 18, 19 (ресурсы, активность, комфорт или общение по ключу).'],
+        ['marker'=>'red', 'text'=>'«Дерево с человечками», AM — настоящее, AN — желаемое: красная отметка — позиции 5, 8, 13, 14, 21 (возможные сигналы утомления, отстранённости или тревоги; требуют уточнения у ребёнка).'],
+        ['marker'=>null, 'text'=>'В «Дереве с человечками» позиции 4, 9, 16, 17 и 20 оставлены без заливки: их трактовка неоднозначна или зависит от контекста.'],
+        ['marker'=>null, 'text'=>'Важно: цвета помогают быстро заметить результаты для дополнительного внимания. Они не являются диагнозом и не заменяют беседу, наблюдение и комплексную оценку психолога.'],
     ];
 
     foreach ($entries as $entry) {
         $lastRow++;
         $row = $dom->createElementNS($ns, 'row');
         $row->setAttribute('r', (string)$lastRow);
-        $row->setAttribute('ht', !empty($entry['title']) ? '26' : '30');
+        $row->setAttribute('ht', '36');
         $row->setAttribute('customHeight', '1');
-        if (!empty($entry['title'])) {
-            $appendInlineCell($row, 'A' . $lastRow, $entry['text'], $titleStyle);
-            $merge = $dom->createElementNS($ns, 'mergeCell');
-            $merge->setAttribute('ref', 'A' . $lastRow . ':AQ' . $lastRow);
-            $mergeCells->appendChild($merge);
-        } else {
-            $markerStyle = match ($entry['marker'] ?? null) {
-                'green' => $greenStyle,
-                'red' => $redStyle,
-                'yellow' => $yellowStyle,
-                default => $textStyle,
-            };
-            $appendInlineCell($row, 'A' . $lastRow, ($entry['marker'] ?? null) === null ? '' : ' ', $markerStyle);
-            $appendInlineCell($row, 'B' . $lastRow, $entry['text'], $textStyle);
-            $merge = $dom->createElementNS($ns, 'mergeCell');
-            $merge->setAttribute('ref', 'B' . $lastRow . ':AQ' . $lastRow);
-            $mergeCells->appendChild($merge);
-        }
+
+        $markerStyle = match ($entry['marker']) {
+            'green' => $greenStyle,
+            'red' => $redStyle,
+            'yellow' => $yellowStyle,
+            default => $textStyle,
+        };
+        $appendInlineCell($row, 'A' . $lastRow, $entry['marker'] === null ? '' : ' ', $markerStyle);
+        $appendInlineCell($row, 'B' . $lastRow, $entry['text'], $textStyle, true);
         $sheetData->appendChild($row);
+
+        $merge = $dom->createElementNS($ns, 'mergeCell');
+        $merge->setAttribute('ref', 'B' . $lastRow . ':AQ' . $lastRow);
+        $mergeCells->appendChild($merge);
     }
 
     $mergeCells->setAttribute('count', (string)$mergeCells->getElementsByTagNameNS($ns, 'mergeCell')->length);
     $dimension = $dom->getElementsByTagNameNS($ns, 'dimension')->item(0);
     if ($dimension instanceof DOMElement) $dimension->setAttribute('ref', 'A1:AQ' . $lastRow);
 
-    return [$dom->saveXML(), $styles->saveXML()];
+    $result = $dom->saveXML();
+    $check = new DOMDocument();
+    if (!$check->loadXML($result, LIBXML_NONET)) throw new RuntimeException('Generated interpretation legend XML is invalid');
+    return [$result, $styles->saveXML()];
 }
 
 function cok_clean_template_sheet(string $xml, string $className, array $roster, array $valuesByStudent, array $participatedStudents = []): string {
@@ -1235,7 +1291,34 @@ try {
         elseif ($name === '[Content_Types].xml') $contents = $updatedTypes;
         $outputZip->addFromString($name, $contents);
     }
-    $outputZip->close();
+    if (!$outputZip->close()) {
+        $inputZip->close();
+        throw new RuntimeException('Could not finalize exported XLSX archive');
+    }
+
+    $verifyZip = new ZipArchive();
+    $verifyResult = $verifyZip->open($tempOut, ZipArchive::CHECKCONS);
+    if ($verifyResult !== true) {
+        $inputZip->close();
+        throw new RuntimeException('Generated XLSX archive failed ZIP consistency check: ' . (string)$verifyResult);
+    }
+    for ($entryIndex = 0; $entryIndex < $verifyZip->numFiles; $entryIndex++) {
+        $entryName = $verifyZip->getNameIndex($entryIndex);
+        if (!is_string($entryName) || !preg_match('/\\.xml$/i', $entryName)) continue;
+        $entryXml = $verifyZip->getFromIndex($entryIndex);
+        if (!is_string($entryXml)) {
+            $verifyZip->close();
+            $inputZip->close();
+            throw new RuntimeException('Could not read XML entry in generated XLSX: ' . $entryName);
+        }
+        $xmlCheck = new DOMDocument();
+        if (!$xmlCheck->loadXML($entryXml, LIBXML_NONET)) {
+            $verifyZip->close();
+            $inputZip->close();
+            throw new RuntimeException('Invalid XML in generated XLSX: ' . $entryName);
+        }
+    }
+    $verifyZip->close();
     $inputZip->close();
     @unlink($tempIn);
 
