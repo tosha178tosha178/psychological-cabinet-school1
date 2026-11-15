@@ -306,6 +306,9 @@ try {
         if (!$childCheck->fetchColumn()) continue;
 
         if ($key === 'sociometry') {
+            $responseCountQuery = $pdo->prepare('SELECT COUNT(*) FROM sociometry_responses WHERE session_id=:id');
+            $responseCountQuery->execute(['id'=>$childId]);
+            $hasSociometryResponses = (int)$responseCountQuery->fetchColumn() > 0;
             $choiceQuery = $pdo->prepare('SELECT ch.question_code,ch.chosen_student_id FROM sociometry_choices ch INNER JOIN sociometry_responses r ON r.id=ch.response_id WHERE r.session_id=:id');
             $choiceQuery->execute(['id'=>$childId]);
             $questionMap = ['seat_positive'=>'AG','seat_negative'=>'AH','birthday_positive'=>'AI','birthday_negative'=>'AJ'];
@@ -317,14 +320,14 @@ try {
                 $column = $questionMap[$questionCode];
                 $counts[$targetId][$column] = ($counts[$targetId][$column] ?? 0) + 1;
             }
-            foreach ($valuesByStudent as $studentId => &$values) {
-                foreach (['AG','AH','AI','AJ'] as $column) if (isset($counts[$studentId][$column])) $values[$column] = $counts[$studentId][$column];
-                $positive = (int)($values['AG'] ?? 0) + (int)($values['AI'] ?? 0);
-                $negative = (int)($values['AH'] ?? 0) + (int)($values['AJ'] ?? 0);
-                if (isset($values['AG']) || isset($values['AI'])) $values['AK'] = $positive;
-                if (isset($values['AH']) || isset($values['AJ'])) $values['AL'] = $negative;
+            if ($hasSociometryResponses) {
+                foreach ($valuesByStudent as $studentId => &$values) {
+                    foreach (['AG','AH','AI','AJ'] as $column) $values[$column] = (int)($counts[$studentId][$column] ?? 0);
+                    $values['AK'] = $values['AG'] + $values['AI'];
+                    $values['AL'] = $values['AH'] + $values['AJ'];
+                }
+                unset($values);
             }
-            unset($values);
             continue;
         }
 
