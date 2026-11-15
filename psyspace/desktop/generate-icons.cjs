@@ -14,15 +14,26 @@ async function main() {
     throw new Error("Не найден фирменный файл psyspace/favicon.svg");
   }
 
-  const png = await sharp(source, { density: 384 })
-    .resize(512, 512, { fit: "contain" })
+  // Windows taskbar and Explorer may request different icon sizes.
+  // Embed a complete set instead of relying on a single 512px image.
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
+  const iconBuffers = [];
+  for (const size of sizes) {
+    const buffer = await sharp(source, { density: 384 })
+      .resize(size, size, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
+      .png()
+      .toBuffer();
+    iconBuffers.push(buffer);
+  }
+
+  const preview = await sharp(source, { density: 384 })
+    .resize(512, 512, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
     .png()
     .toBuffer();
 
-  fs.writeFileSync(pngPath, png);
-  const ico = await pngToIco(png);
-  fs.writeFileSync(icoPath, ico);
-  console.log("Созданы assets/app-icon.png и assets/app-icon.ico");
+  fs.writeFileSync(pngPath, preview);
+  fs.writeFileSync(icoPath, await pngToIco(iconBuffers));
+  console.log("Созданы многоразмерные assets/app-icon.ico и assets/app-icon.png");
 }
 
 main().catch((error) => {
