@@ -242,13 +242,10 @@ function cok_autofit_worksheet(string $sheetXml, string $sharedStringsXml = ''):
     }
 
     $widths = [];
-    $rowLines = [];
     $sheetData = $dom->getElementsByTagNameNS($ns, 'sheetData')->item(0);
     if (!$sheetData) throw new RuntimeException('Worksheet data not found during auto-fit');
     foreach ($sheetData->getElementsByTagNameNS($ns, 'row') as $row) {
         if (!$row instanceof DOMElement) continue;
-        $rowNumber = (int)$row->getAttribute('r');
-        $maxLines = 1;
         foreach ($row->getElementsByTagNameNS($ns, 'c') as $cell) {
             if (!$cell instanceof DOMElement || !preg_match('/^([A-Z]+)\\d+$/', $cell->getAttribute('r'), $m)) continue;
             $column = $m[1];
@@ -319,7 +316,7 @@ function cok_autofit_worksheet(string $sheetXml, string $sharedStringsXml = ''):
             }
             $maxLines = max($maxLines, $lineCount);
         }
-        $height = min(180.0, max(22.0, $maxLines * 15.0 + 7.0));
+        $height = min(409.0, max(22.0, $maxLines * 15.0 + 7.0));
         $row->setAttribute('ht', number_format($height, 2, '.', ''));
         $row->setAttribute('customHeight', '1');
     }
