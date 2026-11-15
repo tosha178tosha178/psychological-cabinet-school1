@@ -1485,8 +1485,8 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
       if (!control) return;
 
       var href = control.getAttribute("href") || "";
-      var text = (control.innerText || control.textContent || "").replace(/\\s+/g, " ").trim().toLowerCase();
-      var posterLink = /trust[-_]box[-_]poster(?:\\.html)?/i.test(href);
+      var text = (control.innerText || control.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      var posterLink = /trust[-_]box[-_]poster(?:\.html)?/i.test(href);
       var posterAction = /(qr|qr-код)/i.test(text) && /(печат|плакат|открыть|код)/i.test(text);
       if (!posterLink && !posterAction && control.id !== "trustBoxPosterOpen") return;
 
