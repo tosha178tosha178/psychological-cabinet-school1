@@ -102,7 +102,14 @@ function notificationCategory(item) {
 }
 
 function showSystemNotification(item) {
-  if (!settings.notificationsEnabled || !Notification.isSupported()) return;
+  if (!settings.notificationsEnabled) {
+    console.info("[PsySpace desktop] Системные уведомления отключены в меню приложения.");
+    return;
+  }
+  if (!Notification.isSupported()) {
+    console.warn("[PsySpace desktop] Electron Notification API недоступен в этой среде.");
+    return;
+  }
   const category = notificationCategory(item);
   if (!settings.categories[category]) return;
 
@@ -121,7 +128,35 @@ function showSystemNotification(item) {
       mainWindow.webContents.send("psyspace:notification-click", Number(item.id));
     }
   });
+  notification.on("failed", (_event, error) => {
+    console.error("[PsySpace desktop] Windows не смогла показать системное уведомление:", error);
+  });
+  notification.on("show", () => {
+    console.info("[PsySpace desktop] Системное уведомление показано:", title);
+  });
   notification.show();
+}
+
+function showTestSystemNotification() {
+  if (!Notification.isSupported()) {
+    dialog.showMessageBox(mainWindow || undefined, {
+      type: "warning",
+      title: APP_TITLE,
+      message: "Windows не поддерживает системные уведомления в текущем запуске приложения.",
+      detail: "Проверьте, что используется новая сборка PsySpace для Windows."
+    });
+    return;
+  }
+  const test = new Notification({
+    title: "PsySpace — проверка уведомлений",
+    body: "Системные уведомления Windows работают. Новые события PsySpace будут появляться здесь.",
+    icon: fs.existsSync(iconPath()) ? iconPath() : undefined,
+    silent: false
+  });
+  test.on("failed", (_event, error) => {
+    console.error("[PsySpace desktop] Ошибка тестового уведомления:", error);
+  });
+  test.show();
 }
 
 function processNotifications(items) {
@@ -135,6 +170,14 @@ function processNotifications(items) {
     settings.lastSeenNotificationId = maxId;
     settings.notificationBaselineReady = true;
     saveSettings();
+    if (settings.notificationsEnabled) {
+      normalized
+        .filter((item) => item.is_read !== true && item.is_read !== 1 && item.is_read !== "1")
+        .sort((a, b) => b.id - a.id)
+        .slice(0, 3)
+        .reverse()
+        .forEach(showSystemNotification);
+    }
     return;
   }
 
@@ -189,6 +232,7 @@ function updateTrayMenu() {
 
   const menu = Menu.buildFromTemplate([
     { label: "Открыть PsySpace", click: showMainWindow },
+    { label: "Проверить системное уведомление", click: showTestSystemNotification },
     { type: "separator" },
     {
       label: "Системные уведомления Windows",
@@ -254,7 +298,11 @@ function createWindow() {
     }
   });
 
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.setIcon(iconPath());
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.setIcon(iconPath());
+    mainWindow.show();
+  });
   mainWindow.on("page-title-updated", (event) => {
     event.preventDefault();
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(APP_TITLE);
