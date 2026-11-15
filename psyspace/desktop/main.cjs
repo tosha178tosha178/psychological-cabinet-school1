@@ -176,7 +176,16 @@ function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(APP_TITLE);
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (!isAllowedAppUrl(url)) openExternal(url);
+    // Ссылки на страницы самого кабинета (например, кнопка входа
+    // из презентации с target="_blank") открываем в текущем окне приложения.
+    if (isAllowedAppUrl(url)) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.loadURL(url).catch(showOfflinePage);
+      }
+    } else {
+      // Внешние сайты по-прежнему открываются в браузере Windows.
+      openExternal(url);
+    }
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
