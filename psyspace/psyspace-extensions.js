@@ -1144,3 +1144,18 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
   refresh.addEventListener("click", loadRequests);
   loadRequests();
 });
+
+
+/* Фирменная иконка PsySpace для вкладки браузера. */
+(function (document) {
+  "use strict";
+  if (!document || !document.head) return;
+  var icon = document.querySelector('link[rel~="icon"]');
+  if (!icon) {
+    icon = document.createElement("link");
+    icon.rel = "icon";
+    document.head.appendChild(icon);
+  }
+  icon.type = "image/svg+xml";
+  icon.href = "/psyspace/favicon.svg?v=1";
+})(document);
