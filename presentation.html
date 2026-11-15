@@ -17,13 +17,15 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 .entry-btn:hover{transform:translateY(-2px)}
 .entry-btn.primary{background:var(--lime);color:#0b1218;box-shadow:0 8px 30px rgba(198,255,77,.18)}
 .entry-btn.secondary{border:1px solid rgba(255,255,255,.24);color:#f4f8fb;background:rgba(255,255,255,.055)}
-.entry-instruction{margin-top:15px;font-size:11px;color:#9aabba;line-height:1.5}
-.entry-instruction b{color:var(--cyan)}
+.entry-instruction{position:relative;display:block;max-width:900px;margin-top:25px;padding:20px 24px 20px 62px;border:1px solid rgba(198,255,77,.62);border-left:5px solid var(--lime);border-radius:18px;background:linear-gradient(110deg,rgba(198,255,77,.16),rgba(83,230,226,.09));box-shadow:0 0 38px rgba(198,255,77,.12);font-size:clamp(17px,1.65vw,23px);font-weight:800;line-height:1.5;color:#f4f8fb}
+.entry-instruction:before{content:'01';position:absolute;left:20px;top:50%;transform:translateY(-50%);font-size:25px;font-weight:900;color:var(--lime)}
+.entry-instruction b{color:var(--lime);font-weight:900}
+.entry-instruction strong{color:var(--cyan)}
 .qr-demo{width:150px;height:150px;border:10px solid white;border-radius:8px;background-color:white;background-image:repeating-conic-gradient(#111 0% 25%,#fff 0% 50%);background-size:18px 18px;position:relative}
 .qr-demo:before,.qr-demo:after{content:"";position:absolute;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff;top:0;left:0}
 .qr-demo:after{left:auto;right:0}
 .qr-demo i{position:absolute;bottom:0;left:0;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff}
-@media(max-width:760px){.entry-title{font-size:clamp(34px,9vw,54px)!important}.entry-actions{gap:9px}.entry-btn{min-height:44px;padding:0 16px;font-size:12px}.entry-copy{max-width:100%}}
+@media(max-width:760px){.entry-title{font-size:clamp(34px,9vw,54px)!important}.entry-actions{gap:9px}.entry-btn{min-height:44px;padding:0 16px;font-size:12px}.entry-copy{max-width:100%}.entry-instruction{font-size:16px;padding:17px 16px 17px 52px;margin-top:20px}.entry-instruction:before{left:15px;font-size:21px}}
 .hero{position:relative}.hero .wordmark{font-size:clamp(45px,8.3vw,116px);letter-spacing:-.085em;font-weight:900;line-height:1.03;max-width:880px}.hero .wordmark span{color:var(--lime)}.hero .subtitle{font-size:clamp(17px,2vw,27px);font-weight:700;margin-top:20px;max-width:700px;line-height:1.3}.hero .meta{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap}
 .layout{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(20px,4vw,58px);align-items:center;margin-top:22px;min-height:0}.layout.wideleft{grid-template-columns:1.15fr .85fr}.layout.wideright{grid-template-columns:.85fr 1.15fr}.visual{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;min-height:280px}.visual svg{width:100%;height:auto;max-height:430px;overflow:visible}.visual.tall svg{max-height:500px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
@@ -50,8 +52,8 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <div class="wordmark entry-title reveal delay1">Добро пожаловать<br><span>в психологический кабинет</span></div>
 <div class="subtitle reveal delay2">МБОУ СОШ № 1</div>
 <p class="entry-copy reveal delay2">Единая цифровая среда школьной психологической службы: диагностика, результаты, консультации, планирование и инструменты поддержки ребёнка — в одном рабочем пространстве.</p>
-<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Войти в кабинет <span aria-hidden="true">↗</span></a><a class="entry-btn secondary" href="#" id="startPresentation">Познакомиться с кабинетом <span aria-hidden="true">→</span></a></div>
-<div class="entry-instruction reveal delay3">Хотите сначала посмотреть, как всё устроено? Презентация откроется <b>в этом окне</b>. Переключайте слайды стрелками <b>← и →</b> на клавиатуре. Также доступны кнопки внизу экрана.</div>
+<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="#" id="startPresentation">Сначала познакомиться с кабинетом <span aria-hidden="true">→</span></a><a class="entry-btn secondary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Перейти к работе в кабинете <span aria-hidden="true">↗</span></a></div>
+<div class="entry-instruction reveal delay3">Рекомендуем сначала посмотреть презентацию — так вы увидите, как устроен кабинет и какие задачи он помогает решать. <strong>Презентация откроется в этом окне.</strong> Переключайте слайды стрелками <b>← и →</b> на клавиатуре или кнопками внизу экрана.</div>
 </section>
 
 <section class="slide" data-n="02">
@@ -245,9 +247,9 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <section class="slide hero" data-n="22">
 <svg class="hero-art" viewBox="0 0 520 480" role="img" aria-label="Светящаяся иллюстрация роста и поддержки"><defs><linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#53e6e2"/><stop offset="1" stop-color="#c6ff4d"/></linearGradient></defs><circle cx="260" cy="240" r="190" fill="#c6ff4d" fill-opacity=".035"/><path d="M260 420V185M260 260q-125-5-145-115 115-4 145 115M260 220q10-125 132-155 18 117-132 155M260 335q-95 2-125-78 90-12 125 78M260 305q20-91 105-103 5 87-105 103" fill="none" stroke="url(#leaf)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M260 420q-52 18-112 0m112 0q52 18 112 0" stroke="#53e6e2" stroke-width="5" stroke-linecap="round"/><g fill="#c6ff4d"><circle cx="105" cy="80" r="5"/><circle cx="420" cy="110" r="6"/><circle cx="405" cy="360" r="4"/><circle cx="95" cy="330" r="4"/></g></svg>
 <div class="kicker reveal">Психологический кабинет МБОУ СОШ № 1</div>
-<h1 class="reveal delay1">Спасибо за<br><span class="accent">знакомство.</span></h1>
-<p class="lead reveal delay2">Вы увидели, как устроена цифровая среда школьной психологической службы. Теперь можно перейти от знакомства к работе — открыть кабинет и попробовать его возможности.</p>
-<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Войти в психологический кабинет <span aria-hidden="true">↗</span></a><a class="entry-btn secondary" href="#" id="backToStart">Вернуться на первый экран</a></div>
+<h1 class="reveal delay1">Спасибо за<br><span class="accent">внимание!</span></h1>
+<p class="lead reveal delay2">Вы познакомились с возможностями психологического кабинета МБОУ СОШ № 1. Теперь можно приступить к работе: откройте кабинет и используйте его инструменты в своей профессиональной деятельности.</p>
+<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Приступить к работе — открыть кабинет <span aria-hidden="true">↗</span></a><a class="entry-btn secondary" href="#" id="backToStart">Вернуться на первый экран</a></div>
 <div class="meta reveal delay3"><span class="tag"><i></i> Спасибо за внимание</span><span class="tag">Открыты к вопросам и сотрудничеству</span></div>
 <p class="small" style="margin-top:22px;color:#718291">Психологический кабинет МБОУ СОШ № 1 — технологии ради своевременной и профессиональной поддержки ребёнка.</p>
 </section>
