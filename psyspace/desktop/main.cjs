@@ -8,6 +8,7 @@ const ALLOWED_ORIGIN = new URL(START_URL).origin;
 let mainWindow;
 
 app.setName(APP_TITLE);
+app.setAppUserModelId("ru.psysbor1.psyspace.desktop");
 
 function iconPath() {
   return path.join(__dirname, "assets", "app-icon.ico");
@@ -68,6 +69,10 @@ function createWindow() {
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.on("page-title-updated", (event) => {
+    event.preventDefault();
+    mainWindow.setTitle(APP_TITLE);
+  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (!isAllowedAppUrl(url)) openExternal(url);
