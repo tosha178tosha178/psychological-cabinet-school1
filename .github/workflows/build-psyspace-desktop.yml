@@ -13,10 +13,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          # The repository name ends with a dot, which is not a valid
-          # Windows directory suffix. Use a safe checkout folder instead.
-          path: source
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -24,17 +20,17 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        working-directory: source/psyspace/desktop
+        working-directory: psyspace/desktop
         run: npm install
 
       - name: Build Windows portable app
-        working-directory: source/psyspace/desktop
+        working-directory: psyspace/desktop
         run: npm run dist:win
 
       - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
           name: psyspace-windows-portable
-          path: source/psyspace/desktop/dist/*.exe
+          path: psyspace/desktop/dist/*.exe
           if-no-files-found: error
           retention-days: 14
