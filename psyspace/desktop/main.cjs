@@ -113,24 +113,6 @@ function showMainWindow() {
   mainWindow.show();
   mainWindow.focus();
 }
-function createStartMenuShortcut() {
-  if (process.platform !== "win32") return;
-  try {
-    const programs = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs");
-    fs.mkdirSync(programs, { recursive: true });
-    const shortcut = path.join(programs, "PsySpace — Психологический кабинет.lnk");
-    const shortcutTarget = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
-    shell.writeShortcutLink(shortcut, "create", {
-      target: shortcutTarget,
-      description: APP_TITLE,
-      appUserModelId: APP_ID,
-      icon: hasAppIcon() ? iconPath() : process.execPath,
-      iconIndex: 0
-    });
-  } catch (error) {
-    console.warn("[PsySpace] Не удалось создать ярлык меню Пуск:", error);
-  }
-}
 function updateTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -242,9 +224,10 @@ if (!hasSingleInstanceLock) {
   app.whenReady().then(() => {
     loadSettings();
     if (process.platform === "win32") {
+      // Ярлыки рабочего стола и меню «Пуск» создаёт установщик NSIS.
+      // Не пересоздаём их при каждом запуске приложения.
       app.setAppUserModelId(APP_ID);
       app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin, path: process.execPath });
-      createStartMenuShortcut();
     }
     createTray();
     createWindow();
