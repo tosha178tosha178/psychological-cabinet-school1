@@ -65,6 +65,23 @@ try {
             psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
         }
 
+        if ($action === 'delete') {
+            // Полное удаление доступно только администратору.
+            if ((string)($user['role'] ?? '') !== 'admin') {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+            }
+            // Сообщения удаляются каскадно через FK trust_box_messages.chat_id.
+            $delete = $pdo->prepare('DELETE FROM trust_box_chats WHERE id = :id');
+            $delete->execute(['id' => $chatId]);
+            if ($delete->rowCount() !== 1) {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
+            }
+            $pdo->commit();
+            psyspace_json(['ok' => true, 'deleted' => true, 'chat_id' => $chatId]);
+        }
+
         if ($action === 'reply') {
             if ($chat['status'] !== 'open') {
                 $pdo->rollBack();
