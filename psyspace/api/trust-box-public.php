@@ -115,34 +115,59 @@ try {
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
         }
-        $stmt = $pdo->prepare(
-            "SELECT id, topic, status FROM trust_box_chats
-             WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
-             LIMIT 1"
-        );
-        $stmt->execute(['token_hash' => trust_box_token_hash($token)]);
-        $chat = $stmt->fetch();
-        if (!$chat) psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
-        $chatId = (int)$chat['id'];
-
         if ($action === 'send') {
-            $message = trim((string)($input['message'] ?? ''));
-            $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
-            if ($length < 1 || $length > 5000) psyspace_json(['ok' => false, 'error' => 'invalid_message'], 422);
-            $countStmt = $pdo->prepare(
-                "SELECT COUNT(*) FROM trust_box_messages WHERE chat_id = :chat_id AND sender = 'student'
-                 AND created_at >= UTC_TIMESTAMP() - INTERVAL 1 HOUR"
-            );
-            $countStmt->execute(['chat_id' => $chatId]);
-            if ((int)$countStmt->fetchColumn() >= 30) {
-                psyspace_json(['ok' => false, 'error' => 'message_limit'], 429);
+            // Блокируем строку чата на время отправки: психолог не сможет
+            // одновременно закрыть чат и оставить сообщение после удаления.
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare(
+                    "SELECT id, topic, status FROM trust_box_chats
+                     WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
+                     LIMIT 1 FOR UPDATE"
+                );
+                $stmt->execute(['token_hash' => trust_box_token_hash($token)]);
+                $chat = $stmt->fetch();
+                if (!$chat) {
+                    $pdo->rollBack();
+                    psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+                }
+                $chatId = (int)$chat['id'];
+                $message = trim((string)($input['message'] ?? ''));
+                $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+                if ($length < 1 || $length > 5000) {
+                    $pdo->rollBack();
+                    psyspace_json(['ok' => false, 'error' => 'invalid_message'], 422);
+                }
+                $countStmt = $pdo->prepare(
+                    "SELECT COUNT(*) FROM trust_box_messages WHERE chat_id = :chat_id AND sender = 'student'
+                     AND created_at >= UTC_TIMESTAMP() - INTERVAL 1 HOUR"
+                );
+                $countStmt->execute(['chat_id' => $chatId]);
+                if ((int)$countStmt->fetchColumn() >= 30) {
+                    $pdo->rollBack();
+                    psyspace_json(['ok' => false, 'error' => 'message_limit'], 429);
+                }
+                $insert = $pdo->prepare(
+                    "INSERT INTO trust_box_messages (chat_id, sender, user_id, message_cipher, created_at)
+                     VALUES (:chat_id, 'student', NULL, :message_cipher, UTC_TIMESTAMP())"
+                );
+                $insert->execute(['chat_id' => $chatId, 'message_cipher' => trust_box_encrypt($message)]);
+                $pdo->prepare('UPDATE trust_box_chats SET updated_at = UTC_TIMESTAMP() WHERE id = :id')->execute(['id' => $chatId]);
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
             }
-            $insert = $pdo->prepare(
-                "INSERT INTO trust_box_messages (chat_id, sender, user_id, message_cipher, created_at)
-                 VALUES (:chat_id, 'student', NULL, :message_cipher, UTC_TIMESTAMP())"
+        } else {
+            $stmt = $pdo->prepare(
+                "SELECT id, topic, status FROM trust_box_chats
+                 WHERE token_hash = :token_hash AND status = 'open' AND content_deleted = 0
+                 LIMIT 1"
             );
-            $insert->execute(['chat_id' => $chatId, 'message_cipher' => trust_box_encrypt($message)]);
-            $pdo->prepare('UPDATE trust_box_chats SET updated_at = UTC_TIMESTAMP() WHERE id = :id')->execute(['id' => $chatId]);
+            $stmt->execute(['token_hash' => trust_box_token_hash($token)]);
+            $chat = $stmt->fetch();
+            if (!$chat) psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
+            $chatId = (int)$chat['id'];
         }
 
         $messagesStmt = $pdo->prepare(
