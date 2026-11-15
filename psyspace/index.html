@@ -6560,16 +6560,24 @@
   }
   byId("mobileMenu").addEventListener("click",toggleSidebar);
   sidebarBackdrop.addEventListener("click",closeSidebar);
-  byId("brandHome").addEventListener("click",() => {
-    // При переходе по логотипу всегда открываем главную после полной перезагрузки.
-    // Сначала обновляем сохранённый маршрут, чтобы восстановление не вернуло прежний раздел.
-    savePsyspaceRoute({page:"home",view:"main",classId:null});
-    window.location.reload();
-  });
-  byId("topbarHome").addEventListener("click",() => {
-    // Верхняя кнопка Ψ возвращает на главную средствами SPA без перезагрузки документа.
-    showPage("home");
-  });
+  function returnToPsyspaceHome() {
+    // Единый безопасный SPA-переход для логотипа и верхней кнопки.
+    // Не перезагружаем документ: активная сессия остаётся в памяти,
+    // а работа кнопки не зависит от количества часов открытой вкладки.
+    try {
+      savePsyspaceRoute({page:"home",view:"main",classId:null});
+      closeSidebar();
+      showPage("home");
+      window.scrollTo(0, 0);
+      const mainContent = document.querySelector(".main");
+      if (mainContent) mainContent.scrollTop = 0;
+    } catch (error) {
+      console.error("[PsySpace] Не удалось перейти на главную:", error);
+      window.location.assign("/psyspace/index.html");
+    }
+  }
+  byId("brandHome").addEventListener("click", returnToPsyspaceHome);
+  byId("topbarHome").addEventListener("click", returnToPsyspaceHome);
   byId("today").textContent = new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 
   const profileAction = byId("profileAction");
