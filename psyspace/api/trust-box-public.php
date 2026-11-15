@@ -140,12 +140,16 @@ try {
                     $check->execute(['id' => (int)$chat['id']]);
                     $stored = (string)$check->fetchColumn();
                     if ($stored === '' || !password_verify($secretWord, $stored)) {
-                        trust_box_ip_burst($pdo);
+                        if (trust_box_ip_burst($pdo)) {
+                            psyspace_json(['ok' => false, 'error' => 'too_many_attempts'], 429);
+                        }
                         psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
                     }
                 }
             } elseif (!password_verify($secretWord, (string)$chat['secret_hash'])) {
-                trust_box_ip_burst($pdo);
+                if (trust_box_ip_burst($pdo)) {
+                    psyspace_json(['ok' => false, 'error' => 'too_many_attempts'], 429);
+                }
                 psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
             }
             psyspace_json(['ok' => true, 'unlocked' => true]);
@@ -208,7 +212,9 @@ try {
             $chat = $stmt->fetch();
             if (!$chat) psyspace_json(['ok' => false, 'error' => 'chat_unavailable'], 404);
             if (empty($chat['secret_hash']) || !password_verify($secretWord, (string)$chat['secret_hash'])) {
-                trust_box_ip_burst($pdo);
+                if (trust_box_ip_burst($pdo)) {
+                    psyspace_json(['ok' => false, 'error' => 'too_many_attempts'], 429);
+                }
                 psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
             }
             $chatId = (int)$chat['id'];
