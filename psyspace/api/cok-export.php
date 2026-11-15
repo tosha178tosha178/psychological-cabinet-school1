@@ -518,10 +518,10 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             }
 
             // Спилбергер СТ: 20–30 — низкая тревожность (зелёный),
-            // 31–44 — умеренная (без заливки), 45–80 — высокая (красный).
+            // 31–45 — умеренная (без заливки), 46–80 — высокая (красный).
             if ($column === 'O' && $score >= 20 && $score <= 80) {
                 if ($score <= 30) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
-                elseif ($score >= 45) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+                elseif ($score >= 46) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
             }
         }
     }
