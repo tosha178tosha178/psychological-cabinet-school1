@@ -161,6 +161,23 @@ function psyspace_require_auth(PDO $pdo): array
     return $user;
 }
 
+function psyspace_require_csrf_header(): void
+{
+    // Для API, которые уже прочитали JSON-тело запроса, CSRF проверяется
+    // исключительно по заголовку, чтобы не читать php://input повторно.
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $known = $_SESSION['psyspace_csrf'] ?? '';
+
+    if (
+        !is_string($provided)
+        || !is_string($known)
+        || $known === ''
+        || !hash_equals($known, $provided)
+    ) {
+        psyspace_json(['ok' => false, 'error' => 'csrf_failed'], 403);
+    }
+}
+
 function psyspace_require_csrf(): void
 {
     $input = psyspace_read_json();
