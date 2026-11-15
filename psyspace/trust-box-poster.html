@@ -44,9 +44,9 @@ h1 span{color:#1b9460}
 .qr-card:before,.qr-card:after{position:absolute;content:"";width:19px;height:19px;border-color:#2a9a63;border-style:solid}
 .qr-card:before{left:8px;top:8px;border-width:2px 0 0 2px;border-radius:7px 0 0}
 .qr-card:after{right:8px;bottom:8px;border-width:0 2px 2px 0;border-radius:0 0 7px}
-.qr-frame{display:grid;place-items:center;min-height:250px;padding:8px;border-radius:15px;background:#fff}
-#qr{display:grid;place-items:center;min-width:230px;min-height:230px}
-#qr img,#qr canvas{display:block!important;max-width:100%;height:auto!important}
+.qr-frame{display:grid;place-items:center;width:250px;height:250px;min-height:0;padding:8px;border-radius:15px;background:#fff;aspect-ratio:1/1}
+#qr{display:grid;place-items:center;width:230px;height:230px;min-width:0;min-height:0;aspect-ratio:1/1;overflow:hidden}
+#qr img,#qr canvas{display:block!important;width:230px!important;height:230px!important;max-width:230px!important;max-height:230px!important;aspect-ratio:1/1;object-fit:contain}
 .qr-caption{margin-top:8px;color:#1e6542;font-size:12px;font-weight:900;letter-spacing:.04em}
 .qr-sub{margin-top:3px;color:#819188;font-size:10px}
 .note{display:flex;align-items:flex-start;gap:13px;margin:20px auto 0;padding:15px 17px;border:1px solid #ffe4b6;border-radius:19px;background:linear-gradient(100deg,#fff8e9,#fffdf6);text-align:left}
@@ -62,16 +62,15 @@ h1 span{color:#1b9460}
 .actions button,.actions a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:11px 17px;border:0;border-radius:13px;background:#176c49;color:#fff;text-decoration:none;font-size:12px;font-weight:850;cursor:pointer;box-shadow:0 7px 16px #176c4924}
 .actions a{border:1px solid #dcebe1;background:#fff;color:#286848;box-shadow:none}
 .actions svg{width:16px;height:16px}
-.url{margin-top:12px;color:#9aa79f;font-size:9px;text-align:center;overflow-wrap:anywhere}
 @media(max-width:650px){.poster{min-height:0;padding:25px 18px 22px;border-radius:22px}.top-pill{font-size:9px;padding:8px 10px}.brand{font-size:10px}.brand-mark{width:40px;height:40px}.hero{margin-top:26px}h1{font-size:43px}.lead{font-size:14px}.art{height:125px}.art svg{height:125px}.float-tag{font-size:9px;padding:7px 9px}.main-panel{grid-template-columns:1fr;gap:17px;padding:17px}.panel-copy h2{font-size:24px}.qr-card{width:min(100%,310px);justify-self:center}.note{margin-top:15px}.bottom{align-items:flex-start}.school{max-width:115px}}
 @page{size:A4 portrait;margin:0}
-@media print{html,body{width:210mm;min-height:297mm;padding:0;background:#fff!important}.poster{width:210mm;min-height:297mm;height:297mm;margin:0;padding:12mm 13mm 9mm;border:0;border-radius:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}.actions{display:none}.url{margin-top:5mm}.hero{margin-top:7mm}.art{height:38mm}.art svg{height:38mm}.main-panel{margin-top:2mm}.note{margin-top:5mm}.bottom{margin-top:5mm}}
+@media print{html,body{width:210mm;min-height:297mm;padding:0;background:#fff!important}.poster{width:210mm;min-height:297mm;height:297mm;margin:0;padding:12mm 13mm 9mm;border:0;border-radius:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}.actions{display:none}.hero{margin-top:7mm}.art{height:38mm}.art svg{height:38mm}.main-panel{margin-top:2mm}.note{margin-top:5mm}.bottom{margin-top:5mm}}
 </style>
 </head>
 <body>
 <main class="poster">
  <div class="topline">
-  <div class="brand"><div class="brand-mark"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 4C12 4 7 10 7 17c0 6 4 10 10 11v7h6v-7c6-1 10-5 10-11C33 10 28 4 20 4Z" fill="#DDF8E8"/><path d="M20 30V16m0 8-7-7m7 3 7-7" stroke="#19744C" stroke-width="2.5" stroke-linecap="round"/></svg></div><span>ПСИХОЛОГИЧЕСКАЯ<br>СЛУЖБА ШКОЛЫ</span></div>
+  <div class="brand"><div class="brand-mark"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 4C12 4 7 10 7 17c0 6 4 10 10 11v7h6v-7c6-1 10-5 10-11C33 10 28 4 20 4Z" fill="#DDF8E8"/><path d="M20 30V16m0 8-7-7m7 3 7-7" stroke="#19744C" stroke-width="2.5" stroke-linecap="round"/></svg></div><span>ПСИХОЛОГИЧЕСКАЯ<br>СЛУЖБА МБОУ "СОШ № 1"</span></div>
   <div class="top-pill"><i></i> ТЫ НЕ ОДИН / НЕ ОДНА</div>
  </div>
 
@@ -130,7 +129,6 @@ h1 span{color:#1b9460}
   <div class="bottom-message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11Z"/></svg><span>Твои чувства важны.<br>Просить о помощи — это смело.</span></div>
   <div class="school">ЯЩИК ДОВЕРИЯ<br>Психологическая служба PsySpace</div>
  </footer>
- <div class="url" id="publicUrl"></div>
  <div class="actions">
   <button type="button" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Распечатать плакат</button>
   <a href="trust-box.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7m-1-6-9 9"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Открыть форму</a>
@@ -140,7 +138,6 @@ h1 span{color:#1b9460}
 (function(){
   "use strict";
   var url = new URL("trust-box.html", window.location.href).toString();
-  document.getElementById("publicUrl").textContent = url;
   var host = document.getElementById("qr");
   function fallbackQr() {
     var image = new Image();
