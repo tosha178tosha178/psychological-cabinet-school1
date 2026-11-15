@@ -31,6 +31,44 @@ function cok_response_score(array $response): ?float {
     return array_key_exists('score', $response) ? cok_number($response['score']) : null;
 }
 
+/** Возвращает Фамилию и первую букву имени для списка КОК. */
+function cok_student_short_name($value): string {
+    $name = trim((string)$value);
+    if ($name === '') return '';
+    $parts = preg_split('/\\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
+    if (!is_array($parts) || count($parts) < 2) return $name;
+    $firstNameInitial = mb_substr($parts[1], 0, 1, 'UTF-8');
+    return $parts[0] . ' ' . $firstNameInitial . '.';
+}
+
+/** Суммирует фактически начисленные баллы по ключу ответов методики. */
+function cok_sum_answer_scores(array $response, array $definition): ?int {
+    $answers = is_array($response['answers'] ?? null) ? $response['answers'] : [];
+    $questions = is_array($definition['questions'] ?? null) ? $definition['questions'] : [];
+    if (!$questions) return null;
+    $answered = 0;
+    $total = 0;
+    foreach ($questions as $question) {
+        if (!is_array($question)) continue;
+        $questionId = (string)($question['id'] ?? '');
+        if ($questionId === '' || !array_key_exists($questionId, $answers)) continue;
+        $answer = cok_scalar($answers[$questionId]);
+        if ($answer === null) continue;
+        foreach (($question['options'] ?? []) as $option) {
+            if (!is_array($option)) continue;
+            $optionValue = cok_scalar($option['value'] ?? null);
+            if ($optionValue === null || $optionValue !== $answer) continue;
+            $score = cok_number($option['score'] ?? null);
+            if ($score !== null) {
+                $total += (int)$score;
+                $answered++;
+            }
+            break;
+        }
+    }
+    return $answered > 0 ? $total : null;
+}
+
 /**
  * Возвращает количество правильных ответов в серии Равена.
  * Балл ответа берётся из серверного ключа методики, а не из общего score
@@ -234,7 +272,7 @@ function cok_clean_template_sheet(string $xml, string $className, array $roster,
         $studentId = (int)$student['id'];
         $values = $valuesByStudent[$studentId] ?? [];
         cok_set_cell($dom, $row, 'A', $rowNumber, $index + 1, $ns);
-        cok_set_cell($dom, $row, 'B', $rowNumber, (string)$student['display_name'], $ns);
+        cok_set_cell($dom, $row, 'B', $rowNumber, cok_student_short_name($student['display_name'] ?? ''), $ns);
         foreach ($values as $column => $value) cok_set_cell($dom, $row, (string)$column, $rowNumber, $value, $ns);
         $sheetData->appendChild($row);
         $rowNumber++;
@@ -432,7 +470,7 @@ try {
 
         if ($key === 'spielberger_state_anxiety') {
             foreach ($responses as $studentId => $response) {
-                $score = cok_response_score($response);
+                $score = cok_sum_answer_scores($response, $definition);
                 if ($score !== null) $valuesByStudent[$studentId]['O'] = $score;
             }
             continue;
