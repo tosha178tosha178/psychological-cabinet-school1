@@ -173,13 +173,13 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('psyspace/presentation.html', 'utf8');
-          const slides = [...html.matchAll(/<section\\b[\\s\\S]*?<\\/section>/g)];
+          const slides = [...html.matchAll(/<section[^>]*>[\s\S]*?<\/section>/g)];
           if (slides.length !== 22) throw new Error('Expected 22 presentation slides, found ' + slides.length);
           for (const n of [5, 9, 10, 13, 19, 20]) {
             const slide = slides[n - 1]?.[0] || '';
             if (!slide.includes('compact-slide')) throw new Error('Slide ' + n + ' was not redesigned');
           }
-          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (!scripts.length) throw new Error('Presentation script not found');
           fs.writeFileSync('/tmp/psyspace-presentation.js', scripts[scripts.length - 1][1]);
           NODE
