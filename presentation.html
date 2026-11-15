@@ -10,6 +10,20 @@
 .deck{position:relative;width:100%;height:100%;z-index:1}.slide{position:absolute;inset:0;padding:clamp(28px,4.6vw,72px) clamp(26px,6.4vw,100px) 92px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(5%) scale(.985);transition:opacity .55s ease,transform .65s cubic-bezier(.2,.75,.2,1);pointer-events:none;overflow:hidden}.slide.active{opacity:1;transform:none;pointer-events:auto}.slide:after{content:attr(data-n);position:absolute;right:5vw;top:2vh;font-size:clamp(90px,17vw,220px);font-weight:900;line-height:1;color:rgba(255,255,255,.025);pointer-events:none}
 .kicker{display:flex;align-items:center;gap:12px;color:var(--lime);font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px}.kicker:before{content:"";width:27px;height:2px;background:var(--lime);box-shadow:0 0 14px var(--lime)}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-spacing:-.075em;font-weight:900;max-width:1000px}h2{font-size:clamp(32px,4.5vw,62px);line-height:1.04;letter-spacing:-.06em;font-weight:900;max-width:1000px}h3{font-size:clamp(16px,1.55vw,22px);line-height:1.18;letter-spacing:-.035em}p{color:var(--muted);font-size:clamp(14px,1.15vw,17px);line-height:1.58}.lead{font-size:clamp(17px,1.7vw,23px);max-width:760px;margin-top:20px;color:#c6d3dc}.accent{color:var(--lime)}.cyan{color:var(--cyan)}.orange{color:var(--orange)}.blue{color:var(--blue)}.small{font-size:11px;color:var(--muted);line-height:1.5}.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:#dce8ef;font-size:11px;font-weight:800;letter-spacing:.04em}.tag i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime)}
+.entry-title{font-size:clamp(36px,5.2vw,70px)!important;line-height:1.02;max-width:780px!important;letter-spacing:-.07em!important}
+.entry-copy{font-size:clamp(14px,1.3vw,18px);line-height:1.55;color:#c6d3dc;max-width:700px;margin-top:17px}
+.entry-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+.entry-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 21px;border-radius:999px;text-decoration:none;font:900 13px Manrope,Arial,sans-serif;letter-spacing:.01em;transition:transform .2s,box-shadow .2s,background .2s}
+.entry-btn:hover{transform:translateY(-2px)}
+.entry-btn.primary{background:var(--lime);color:#0b1218;box-shadow:0 8px 30px rgba(198,255,77,.18)}
+.entry-btn.secondary{border:1px solid rgba(255,255,255,.24);color:#f4f8fb;background:rgba(255,255,255,.055)}
+.entry-instruction{margin-top:15px;font-size:11px;color:#9aabba;line-height:1.5}
+.entry-instruction b{color:var(--cyan)}
+.qr-demo{width:150px;height:150px;border:10px solid white;border-radius:8px;background-color:white;background-image:repeating-conic-gradient(#111 0% 25%,#fff 0% 50%);background-size:18px 18px;position:relative}
+.qr-demo:before,.qr-demo:after{content:"";position:absolute;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff;top:0;left:0}
+.qr-demo:after{left:auto;right:0}
+.qr-demo i{position:absolute;bottom:0;left:0;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff}
+@media(max-width:760px){.entry-title{font-size:clamp(34px,9vw,54px)!important}.entry-actions{gap:9px}.entry-btn{min-height:44px;padding:0 16px;font-size:12px}.entry-copy{max-width:100%}}
 .hero{position:relative}.hero .wordmark{font-size:clamp(45px,8.3vw,116px);letter-spacing:-.085em;font-weight:900;line-height:1.03;max-width:880px}.hero .wordmark span{color:var(--lime)}.hero .subtitle{font-size:clamp(17px,2vw,27px);font-weight:700;margin-top:20px;max-width:700px;line-height:1.3}.hero .meta{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap}
 .layout{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(20px,4vw,58px);align-items:center;margin-top:22px;min-height:0}.layout.wideleft{grid-template-columns:1.15fr .85fr}.layout.wideright{grid-template-columns:.85fr 1.15fr}.visual{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;min-height:280px}.visual svg{width:100%;height:auto;max-height:430px;overflow:visible}.visual.tall svg{max-height:500px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
@@ -33,9 +47,11 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <section class="slide active hero" data-n="01">
 <svg class="hero-art" viewBox="0 0 560 520" role="img" aria-label="Иллюстрация цифрового пространства, соединяющего людей и знания"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c6ff4d"/><stop offset="1" stop-color="#53e6e2"/></linearGradient><radialGradient id="orb"><stop stop-color="#c6ff4d" stop-opacity=".35"/><stop offset="1" stop-color="#53e6e2" stop-opacity="0"/></radialGradient></defs><circle cx="285" cy="255" r="230" fill="url(#orb)"/><circle cx="285" cy="255" r="172" fill="none" stroke="#c6ff4d" stroke-opacity=".35"/><ellipse cx="285" cy="255" rx="220" ry="82" fill="none" stroke="#53e6e2" stroke-opacity=".55" transform="rotate(-32 285 255)"/><ellipse cx="285" cy="255" rx="220" ry="82" fill="none" stroke="#c6ff4d" stroke-opacity=".35" transform="rotate(48 285 255)"/><circle cx="285" cy="255" r="85" fill="#111d28" stroke="url(#hg)" stroke-width="2"/><path d="M245 270c18-42 62-42 80 0M255 234a30 30 0 1 0 60 0" fill="none" stroke="#c6ff4d" stroke-width="7" stroke-linecap="round"/><g fill="#101a24" stroke="#53e6e2" stroke-width="2"><circle cx="130" cy="122" r="30"/><circle cx="446" cy="164" r="27"/><circle cx="151" cy="391" r="28"/><circle cx="425" cy="376" r="33"/></g><g fill="#c6ff4d"><path d="M117 124h26m-13-13v26" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/><path d="M434 165h24m-12-12v24" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/><path d="M139 393h24m-12-12v24" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/><path d="M410 376h30m-15-15v30" stroke="#c6ff4d" stroke-width="4" stroke-linecap="round"/></g><g fill="#53e6e2"><circle cx="285" cy="83" r="6"/><circle cx="492" cy="285" r="5"/><circle cx="68" cy="270" r="5"/></g></svg>
 <div class="kicker reveal">Практика · технологии · забота о ребёнке</div>
-<div class="wordmark reveal delay1">Психологический<br><span>кабинет</span></div>
-<div class="subtitle reveal delay2">МБОУ СОШ № 1<br>Единая цифровая среда школьной психологической службы</div>
-<div class="meta reveal delay3"><span class="tag"><i></i> Создано для реальной школьной практики</span><span class="tag">Инновация, которой можно пользоваться</span></div>
+<div class="wordmark entry-title reveal delay1">Добро пожаловать<br><span>в психологический кабинет</span></div>
+<div class="subtitle reveal delay2">МБОУ СОШ № 1</div>
+<p class="entry-copy reveal delay2">Единая цифровая среда школьной психологической службы: диагностика, результаты, консультации, планирование и инструменты поддержки ребёнка — в одном рабочем пространстве.</p>
+<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Войти в кабинет <span aria-hidden="true">↗</span></a><a class="entry-btn secondary" href="#" id="startPresentation">Познакомиться с кабинетом <span aria-hidden="true">→</span></a></div>
+<div class="entry-instruction reveal delay3">Хотите сначала посмотреть, как всё устроено? Презентация откроется <b>в этом окне</b>. Переключайте слайды стрелками <b>← и →</b> на клавиатуре. Также доступны кнопки внизу экрана.</div>
 </section>
 
 <section class="slide" data-n="02">
@@ -72,7 +88,52 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="06">
+ 
+<section class="slide" data-n="10">
+<div class="kicker">05 / Как проходит тестирование в классе · подготовка</div><h2>Психолог запускает тестирование —<br><span class="accent">класс подключается по QR-коду</span></h2>
+<div class="layout wideleft">
+<div><p class="lead">Перед началом занятия специалист выбирает подготовленный набор методик и открывает фронтальное тестирование. На экране появляется QR-код для подключения участников.</p>
+<ul class="list"><li>Психолог выводит экран тестирования через проектор на интерактивную доску или обычный экран.</li><li>Ученики видят QR-код и счётчик подключившихся участников.</li><li>По мере входа учеников счётчик обновляется — специалист понимает, кто уже подключился.</li></ul>
+<div class="note">QR-код — это способ быстро открыть страницу подключения. Для участия ученику также понадобится личный PIN-код.</div></div>
+<div class="visual"><div class="panel glow" style="width:min(100%,390px);padding:22px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px"><span class="tag"><i></i> Тестирование открыто</span><span class="small">Экран для проектора</span></div>
+<div style="display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap">
+<div class="qr-demo" aria-label="Декоративная иллюстрация QR-кода"><i></i></div>
+<div><div class="metric">18 / 26</div><div class="metric-label">подключились к тестированию</div><div style="height:7px;background:#263744;border-radius:9px;margin-top:14px;overflow:hidden"><div style="height:100%;width:69%;background:linear-gradient(90deg,var(--lime),var(--cyan));border-radius:9px"></div></div><p class="small" style="margin-top:10px">Пример отображения счётчика</p></div>
+</div></div></div>
+</div>
+</section>
+
+<section class="slide" data-n="11">
+<div class="kicker">06 / Как проходит тестирование в классе · подключение</div><h2>У каждого ученика —<br><span class="cyan">свой личный PIN-код</span></h2>
+<div class="layout">
+<div><p class="lead">После перехода по QR-коду ученик открывает форму подключения и вводит выданный ему персональный PIN-код. Это позволяет связать прохождение с нужным участником в рамках организованного тестирования.</p>
+<div class="grid2"><div class="panel"><div class="icon">①</div><h3>Открыть форму</h3><p>Ученик сканирует QR-код камерой телефона или открывает страницу другим доступным способом.</p></div><div class="panel glow"><div class="icon">⌁</div><h3>Ввести PIN</h3><p>Каждый участник использует свой личный код, а не общий код на весь класс.</p></div></div>
+<div class="note">Психолог заранее организует выдачу личных PIN-кодов участникам и объясняет порядок подключения.</div></div>
+<div class="visual"><svg viewBox="0 0 520 360" role="img" aria-label="Иллюстрация ученика, вводящего личный PIN-код на телефоне"><rect x="170" y="18" width="180" height="324" rx="28" fill="#101a24" stroke="#53e6e2" stroke-width="3"/><rect x="185" y="49" width="150" height="258" rx="15" fill="#172735"/><rect x="228" y="31" width="64" height="6" rx="3" fill="#526574"/><text x="260" y="88" text-anchor="middle" fill="#f4f8fb" font-size="14" font-weight="800">ВХОД В ТЕСТ</text><text x="260" y="117" text-anchor="middle" fill="#9aabba" font-size="10">Введите личный PIN-код</text><g fill="#101a24" stroke="#c6ff4d" stroke-width="2"><rect x="204" y="139" width="28" height="34" rx="7"/><rect x="244" y="139" width="28" height="34" rx="7"/><rect x="284" y="139" width="28" height="34" rx="7"/></g><g fill="#c6ff4d"><circle cx="218" cy="156" r="4"/><circle cx="258" cy="156" r="4"/><circle cx="298" cy="156" r="4"/></g><rect x="205" y="195" width="110" height="37" rx="10" fill="#c6ff4d"/><text x="260" y="219" text-anchor="middle" fill="#101a24" font-size="12" font-weight="900">ПОДКЛЮЧИТЬСЯ</text><g fill="#263949"><circle cx="220" cy="260" r="12"/><circle cx="260" cy="260" r="12"/><circle cx="300" cy="260" r="12"/></g><path d="M220 288h80" stroke="#53e6e2" stroke-width="4" stroke-linecap="round"/></svg></div>
+</div>
+</section>
+
+<section class="slide" data-n="12">
+<div class="kicker">07 / Как проходит тестирование в классе · ответы</div><h2>Ученики проходят методики.<br><span class="accent">Психолог видит ход работы.</span></h2>
+<div class="layout wideleft">
+<div><p class="lead">После подключения участники переходят к формам тестирования и отвечают на вопросы выбранных методик. Работа проходит на устройствах учеников, а психолог контролирует общий ход тестирования.</p>
+<ul class="list"><li>Каждый ученик работает со своей формой и отвечает самостоятельно.</li><li>В одном фронтальном сценарии могут быть объединены несколько методик.</li><li>Счётчик подключившихся помогает ориентироваться в составе группы.</li><li>После завершения участниками тестирование можно закрыть и перейти к обработке данных.</li></ul>
+<div class="note">Цифровой формат организует сбор ответов, но не подменяет инструктаж, наблюдение и профессиональную ответственность психолога.</div></div>
+<div class="visual"><svg viewBox="0 0 520 360" role="img" aria-label="Иллюстрация нескольких учеников, проходящих тестирование на устройствах"><g><rect x="22" y="65" width="145" height="215" rx="18" fill="#172735" stroke="#53e6e2" stroke-opacity=".6"/><rect x="188" y="30" width="145" height="250" rx="18" fill="#172735" stroke="#c6ff4d" stroke-opacity=".7"/><rect x="354" y="65" width="145" height="215" rx="18" fill="#172735" stroke="#688cff" stroke-opacity=".7"/></g><g fill="#f4f8fb" font-size="11" font-weight="800" text-anchor="middle"><text x="94" y="98">МЕТОДИКА 1</text><text x="260" y="65">МЕТОДИКА 2</text><text x="426" y="98">МЕТОДИКА 3</text></g><g stroke="#9aabba" stroke-width="5" stroke-linecap="round"><path d="M48 122h92M48 144h70M48 184h92M48 206h62M214 91h92M214 113h72M214 153h92M214 175h62M380 122h92M380 144h70M380 184h92M380 206h62"/></g><g fill="#c6ff4d"><circle cx="54" cy="245" r="8"/><circle cx="220" cy="245" r="8"/><circle cx="386" cy="245" r="8"/></g><g fill="#53e6e2" font-size="11" font-weight="800"><text x="70" y="249">Ответы</text><text x="236" y="249">Ответы</text><text x="402" y="249">Ответы</text></g><path d="M95 298h330" stroke="#53e6e2" stroke-width="2" stroke-dasharray="5 7"/><circle cx="260" cy="298" r="7" fill="#c6ff4d"/></svg></div>
+</div>
+</section>
+
+<section class="slide" data-n="13">
+<div class="kicker">08 / Как проходит тестирование в классе · завершение</div><h2>После занятия —<br><span class="cyan">переход к результатам</span></h2>
+<div class="layout">
+<div><p class="lead">Когда участники завершили работу, психолог завершает тестирование и открывает результаты в кабинете. Система выполняет предусмотренную обработку, после чего данные становятся доступны для профессионального анализа.</p>
+<div class="flow" style="flex-direction:column"><div class="step"><div class="num">ШАГ 01</div><b>Завершить тестирование</b><span>Психолог проверяет ход работы и закрывает тестирование.</span></div><div class="arrow">↓</div><div class="step"><div class="num">ШАГ 02</div><b>Получить обработанные результаты</b><span>Ответы обрабатываются по правилам подключённых методик.</span></div><div class="arrow">↓</div><div class="step"><div class="num">ШАГ 03</div><b>Перейти к анализу и КОК</b><span>Специалист изучает данные, сопоставляет их и планирует дальнейшую работу.</span></div></div></div>
+<div class="visual"><svg viewBox="0 0 520 370" role="img" aria-label="Иллюстрация результатов тестирования и обобщённого отчёта"><rect x="42" y="25" width="436" height="310" rx="20" fill="#101a24" stroke="#53e6e2" stroke-width="2"/><text x="72" y="65" fill="#f4f8fb" font-size="16" font-weight="900">РЕЗУЛЬТАТЫ ТЕСТИРОВАНИЯ</text><rect x="72" y="88" width="376" height="52" rx="10" fill="#172735"/><circle cx="98" cy="114" r="10" fill="#c6ff4d"/><path d="M120 108h180M120 122h120" stroke="#9aabba" stroke-width="5" stroke-linecap="round"/><g fill="#172735"><rect x="72" y="158" width="175" height="135" rx="12"/><rect x="263" y="158" width="185" height="135" rx="12"/></g><g stroke-linecap="round" stroke-width="9"><path d="M95 264v-35M128 264v-65M161 264v-48M194 264v-82" stroke="#53e6e2"/><path d="M287 190h132M287 216h104M287 242h120M287 268h82" stroke="#c6ff4d"/></g><path d="M88 275h125" stroke="#718291" stroke-width="2"/><rect x="72" y="307" width="376" height="9" rx="4" fill="#263949"/><rect x="72" y="307" width="292" height="9" rx="4" fill="#c6ff4d"/></svg></div>
+</div>
+<p class="small">Результаты не являются автоматическим диагнозом или готовым заключением. Их интерпретирует психолог с учётом методики, контекста и профессиональных задач.</p>
+</section>
+<section class="slide" data-n="10">
 <div class="kicker">05 / Результаты тестирования</div><h2>Данные готовы к работе.<br><span class="accent">Специалист — к анализу.</span></h2>
 <div class="layout wideleft">
 <div><p class="lead">После системной обработки результаты доступны в кабинете. Психолог может открыть их сразу после занятия, не откладывая знакомство с данными на отдельный этап ручной подготовки.</p><div class="flow" style="flex-direction:column"><div class="step"><b>Тестирование завершено</b><span>Получены ответы участников</span></div><div class="arrow">↓</div><div class="step"><b>Система обрабатывает данные</b><span>Выполняется предусмотренная обработка</span></div><div class="arrow">↓</div><div class="step" style="border-color:rgba(198,255,77,.45)"><b class="accent">Результаты доступны</b><span>Психолог переходит к профессиональному анализу</span></div></div></div>
@@ -81,7 +142,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <p class="small">Речь о доступности обработанных результатов, а не об автоматическом психологическом заключении. Выводы делает специалист с учётом контекста и методики.</p>
 </section>
 
-<section class="slide" data-n="07">
+<section class="slide" data-n="11">
 <div class="kicker">06 / Классно-обобщающий контроль</div><h2>КОК — увидеть не только<br><span class="cyan">отдельные ответы, но и картину класса</span></h2>
 <div class="layout">
 <div><p class="lead">На основе результатов фронтального тестирования формируется документ классно-обобщающего контроля.</p><ul class="list"><li>Сведение результатов подключённых методик.</li><li>Представление обобщённой информации по классу.</li><li>Возможность увидеть зоны затруднений и сильные стороны.</li><li>Материал для профессионального обсуждения и планирования дальнейшей работы.</li></ul><div class="note">КОК систематизирует данные. Он не ставит диагноз и не заменяет психологическую интерпретацию.</div></div>
@@ -89,7 +150,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="08">
+<section class="slide" data-n="12">
 <div class="kicker">07 / Консультирование</div><h2>Помощь должна быть<br><span class="accent">доступной и понятной по маршруту</span></h2>
 <div class="layout wideleft">
 <div><p class="lead">В психологическом кабинете предусмотрена организация очных и онлайн-консультаций через MAX.</p><div class="grid2"><div class="panel"><div class="icon">⌂</div><h3>Очная встреча</h3><p>Запись и планирование консультации в школьном расписании.</p></div><div class="panel"><div class="icon">◎</div><h3>Онлайн через MAX</h3><p>Возможность организовать дистанционное взаимодействие.</p></div></div><div class="note">Если свободных слотов нет, предусмотрен альтернативный маршрут к федеральному сервису «Цифровой психолог».</div></div>
@@ -97,7 +158,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="09">
+<section class="slide" data-n="13">
 <div class="kicker">08 / Дополнительный маршрут помощи</div><h2>Если школьное расписание заполнено,<br><span class="cyan">человек не остаётся без ориентира</span></h2>
 <div class="layout">
 <div><p class="lead">Когда в расписании школьного психолога нет свободного времени, кабинет помогает направить родителя или ученика к федеральному сервису «Цифровой психолог».</p><div class="flow" style="flex-direction:column"><div class="step"><b>Нет свободного слота</b><span>В школьном расписании нет доступного времени</span></div><div class="arrow">↓</div><div class="step"><b>Классный руководитель</b><span>Может отправить сообщение в MAX</span></div><div class="arrow">↓</div><div class="step" style="border-color:rgba(198,255,77,.45)"><b class="accent">Ссылка и инструкция</b><span>Родитель или ученик получает понятный следующий шаг</span></div></div></div>
@@ -106,7 +167,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <p class="small">Это маршрут перенаправления к федеральному сервису, а не заявление о прямой технической интеграции или гарантии доступности его записи.</p>
 </section>
 
-<section class="slide" data-n="10">
+<section class="slide" data-n="14">
 <div class="kicker">09 / Ящик доверия</div><h2>Возможность обратиться.<br><span class="accent">Возможность быть услышанным.</span></h2>
 <div class="layout">
 <div><p class="lead">«Ящик доверия» — отдельный сценарий анонимного обращения с возможностью двустороннего диалога с психологом.</p><div class="flow" style="flex-direction:column"><div class="step"><b>QR-код</b><span>Простой вход в пространство обращений</span></div><div class="arrow">↓</div><div class="step"><b>Сообщение</b><span>Человек отправляет обращение анонимно</span></div><div class="arrow">↓</div><div class="step"><b>Диалог</b><span>Психолог может продолжить взаимодействие</span></div><div class="arrow">↓</div><div class="step"><b>Работа с обращением</b><span>Рассмотрение и завершение по установленному порядку</span></div></div></div>
@@ -115,7 +176,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <div class="note">Анонимность интерфейса должна сопровождаться продуманным регламентом реагирования, оценкой рисков и ответственным обращением с информацией.</div>
 </section>
 
-<section class="slide" data-n="11">
+<section class="slide" data-n="15">
 <div class="kicker">10 / Календарь и планирование</div><h2>Когда рабочие события<br><span class="cyan">не теряются в потоке дел</span></h2>
 <div class="layout wideleft">
 <div><p class="lead">Календарь помогает собирать организационную сторону психологической службы в одном рабочем пространстве.</p><ul class="list"><li>Планирование консультаций и мероприятий.</li><li>Просмотр предстоящих событий.</li><li>Работа с карточками событий и деталями записи.</li><li>Связь планирования с повседневными задачами специалистов.</li></ul><div class="note">Цифровой календарь не заменяет профессиональное планирование — он помогает сделать его нагляднее и организованнее.</div></div>
@@ -123,7 +184,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="12">
+<section class="slide" data-n="16">
 <div class="kicker">11 / Методическая библиотека и команда</div><h2>Инструменты для работы.<br><span class="accent">Порядок в команде.</span></h2>
 <div class="grid3">
 <div class="panel"><div class="icon">▤</div><h3>Методическая библиотека</h3><p>Рабочие материалы и методические ресурсы собраны в цифровом пространстве.</p></div>
@@ -136,7 +197,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="13">
+<section class="slide" data-n="17">
 <div class="kicker">12 / Настольное приложение</div><h2>Кабинет — не только вкладка<br><span class="cyan">в браузере</span></h2>
 <div class="layout">
 <div><p class="lead">Для работы на школьных компьютерах предусмотрено отдельное настольное приложение для Windows.</p><div class="grid2"><div class="panel"><div class="icon">▣</div><h3>Отдельный запуск</h3><p>Психологический кабинет можно открывать как привычное приложение.</p></div><div class="panel"><div class="icon">⌘</div><h3>Рабочее место</h3><p>Приложение доступно на компьютерах, где оно установлено.</p></div></div><div class="note">Настольное приложение дополняет веб-версию и не меняет профессиональные правила работы с данными.</div></div>
@@ -144,7 +205,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 </div>
 </section>
 
-<section class="slide" data-n="14">
+<section class="slide" data-n="18">
 <div class="kicker">13 / Ответственная цифровая среда</div><h2>Инновации должны идти<br><span class="accent">вместе с ответственностью</span></h2>
 <div class="layout wideleft">
 <div><p class="lead">Работа с информацией о детях требует не только удобного интерфейса, но и продуманной организационной и технической защиты.</p><div class="grid2"><div class="panel"><h3>Основа уже есть</h3><ul class="list"><li>Инфраструктура REG.RU для сайта и базы данных.</li><li>Ролевое разграничение доступа.</li><li>Учёт согласий на индивидуальную и групповую работу.</li></ul></div><div class="panel"><h3>Что требует контроля</h3><ul class="list"><li>Доступ и защита учётных записей.</li><li>Резервные копии и восстановление.</li><li>Внешние сервисы и передача данных.</li><li>Регламенты и изоляция данных школ.</li></ul></div></div></div>
@@ -153,7 +214,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <p class="small">Российское размещение — важная основа, но само по себе не подтверждает автоматическое соответствие всем требованиям законодательства о персональных данных. При подключении других школ необходима отдельная проверка модели доступа и изоляции данных.</p>
 </section>
 
-<section class="slide" data-n="15">
+<section class="slide" data-n="19">
 <div class="kicker">14 / Что меняется в работе специалиста</div><h2>Технологии не заменяют психолога.<br><span class="cyan">Они освобождают пространство для его работы.</span></h2>
 <div class="layout">
 <div><div class="panel glow"><div class="metric">Меньше</div><h3 style="margin-top:10px">рутинных переходов между разрозненными процессами</h3><p>Организация тестирований, результатов, документов и событий в одной среде.</p></div><div class="panel" style="margin-top:12px"><div class="metric cyan">Больше</div><h3 style="margin-top:10px">возможностей сосредоточиться на профессиональной задаче</h3><p>Анализировать, обсуждать, планировать, сопровождать.</p></div></div>
@@ -162,7 +223,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <p class="small">Это смысловая модель изменений, а не количественное исследование экономии времени. Эффект можно измерять на реальных процессах школы.</p>
 </section>
 
-<section class="slide" data-n="16">
+<section class="slide" data-n="20">
 <div class="kicker">15 / Инициатива МБОУ СОШ № 1</div><div class="quote reveal">Мы создали этот кабинет для своей школы.<br><strong>И хотим, чтобы полезный опыт мог стать доступен другим.</strong></div>
 <div class="layout">
 <div><p class="lead">Это не коммерческая презентация и не предложение купить программный продукт. Это приглашение познакомиться с работающим инструментом школьной психологической службы.</p><div class="grid2"><div class="panel"><div class="icon">♡</div><h3>Бесплатное использование</h3><p>Готовы обсуждать предоставление кабинета заинтересованным школам без платы за использование.</p></div><div class="panel glow"><div class="icon">↗</div><h3>Совместное развитие</h3><p>Обратная связь специалистов поможет определить полезные направления развития.</p></div></div></div>
@@ -171,7 +232,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <div class="note">Подключение новых организаций — после согласования технической модели, ответственности за данные, прав доступа и необходимых мер защиты.</div>
 </section>
 
-<section class="slide" data-n="17">
+<section class="slide" data-n="21">
 <div class="kicker">16 / Следующий шаг</div><h2>Начать можно с простого:<br><span class="accent">посмотреть, обсудить, попробовать.</span></h2>
 <div class="grid3">
 <div class="panel"><div class="metric">01</div><h3 style="margin-top:12px">Знакомство</h3><p>Показать реальные рабочие сценарии психологического кабинета.</p></div>
@@ -181,13 +242,14 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 <p class="lead">Инновация становится настоящей не тогда, когда о ней говорят, а когда она помогает специалисту в ежедневной работе.</p>
 </section>
 
-<section class="slide hero" data-n="18">
+<section class="slide hero" data-n="22">
 <svg class="hero-art" viewBox="0 0 520 480" role="img" aria-label="Светящаяся иллюстрация роста и поддержки"><defs><linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#53e6e2"/><stop offset="1" stop-color="#c6ff4d"/></linearGradient></defs><circle cx="260" cy="240" r="190" fill="#c6ff4d" fill-opacity=".035"/><path d="M260 420V185M260 260q-125-5-145-115 115-4 145 115M260 220q10-125 132-155 18 117-132 155M260 335q-95 2-125-78 90-12 125 78M260 305q20-91 105-103 5 87-105 103" fill="none" stroke="url(#leaf)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M260 420q-52 18-112 0m112 0q52 18 112 0" stroke="#53e6e2" stroke-width="5" stroke-linecap="round"/><g fill="#c6ff4d"><circle cx="105" cy="80" r="5"/><circle cx="420" cy="110" r="6"/><circle cx="405" cy="360" r="4"/><circle cx="95" cy="330" r="4"/></g></svg>
 <div class="kicker reveal">Психологический кабинет МБОУ СОШ № 1</div>
-<h1 class="reveal delay1">Инновации —<br>ради <span class="accent">человека.</span></h1>
-<p class="lead reveal delay2">Пусть технологии помогают нам замечать важное, лучше понимать ситуацию и вовремя поддерживать ребёнка.</p>
+<h1 class="reveal delay1">Спасибо за<br><span class="accent">знакомство.</span></h1>
+<p class="lead reveal delay2">Вы увидели, как устроена цифровая среда школьной психологической службы. Теперь можно перейти от знакомства к работе — открыть кабинет и попробовать его возможности.</p>
+<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener">Войти в психологический кабинет <span aria-hidden="true">↗</span></a><a class="entry-btn secondary" href="#" id="backToStart">Вернуться на первый экран</a></div>
 <div class="meta reveal delay3"><span class="tag"><i></i> Спасибо за внимание</span><span class="tag">Открыты к вопросам и сотрудничеству</span></div>
-<p class="small" style="margin-top:28px;color:#718291">Сильная психологическая служба начинается с профессионала. Хорошие инструменты помогают ему раскрыть свои возможности.</p>
+<p class="small" style="margin-top:22px;color:#718291">Психологический кабинет МБОУ СОШ № 1 — технологии ради своевременной и профессиональной поддержки ребёнка.</p>
 </section>
 </main>
 <div class="footer"><div class="brandmini">ПСИХОЛОГИЧЕСКИЙ КАБИНЕТ <b>МБОУ СОШ № 1</b></div><div class="controls"><button class="ctrl" id="prev" aria-label="Предыдущий слайд">←</button><span class="counter" id="counter">01 / 18</span><button class="ctrl" id="next" aria-label="Следующий слайд">→</button><button class="ctrl" id="full" aria-label="Полноэкранный режим">⛶</button></div></div>
@@ -197,6 +259,8 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-
 function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('active',i===index);s.setAttribute('aria-hidden',i===index?'false':'true')});counter.textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');bar.style.width=((index+1)/slides.length*100)+'%'}
 function next(){show(index+1)}function prev(){show(index-1)}
 document.getElementById('next').addEventListener('click',next);document.getElementById('prev').addEventListener('click',prev);
+document.getElementById('startPresentation')?.addEventListener('click',e=>{e.preventDefault();show(1)});
+document.getElementById('backToStart')?.addEventListener('click',e=>{e.preventDefault();show(0)});
 document.getElementById('full').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
 document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);else if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}});
 let startX=0;document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].screenX},{passive:true});document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-startX;if(Math.abs(dx)>65)(dx<0?next:prev)()},{passive:true});show(0);
