@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, dialog, Tray, Menu, nativeImage } = require("
 const path = require("node:path");
 const fs = require("node:fs");
 
-const APP_TITLE = "PsySpace — Психологический кабинет";
+const APP_TITLE = "ППС психологический кабинет";
 const START_URL = "https://psysbor1.ru";
 const ALLOWED_ORIGIN = new URL(START_URL).origin;
 const APP_ID = "ru.psysbor1.psyspace.desktop";
@@ -163,6 +163,10 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     setWindowIcon(mainWindow);
+    // Открываем сайт в максимальном размере доступной области экрана:
+    // презентационные слайды используют 100vw/100vh и в маленьком окне
+    // могут обрезаться или визуально накладываться друг на друга.
+    mainWindow.maximize();
     mainWindow.show();
   });
   mainWindow.on("page-title-updated", (event) => {
