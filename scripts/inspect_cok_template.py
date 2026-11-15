@@ -37,7 +37,7 @@ for ws in wb.worksheets:
         values = []
         for cell in row:
             if cell.value is not None:
-                value = str(cell.value).replace("\\n", " / ")
+                value = str(cell.value).replace("\n", " / ")
                 if len(value) > 180:
                     value = value[:177] + "..."
                 values.append(
@@ -65,6 +65,6 @@ for ws in wb.worksheets:
     out(f"  print_area={ws.print_area}, print_title_rows={ws.print_title_rows}")
     out("")
 
-report = "\\n".join(lines)
+report = "\n".join(lines)
 Path("cok-template-report.txt").write_text(report, encoding="utf-8")
 print(report)
