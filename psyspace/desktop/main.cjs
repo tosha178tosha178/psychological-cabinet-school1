@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, dialog, Tray, Menu } = require("electron");
+const { app, BrowserWindow, shell, dialog, Tray, Menu, nativeImage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -11,6 +11,7 @@ const SETTINGS_FILE = "desktop-settings.json";
 let mainWindow = null;
 let tray = null;
 let isQuitting = false;
+let hasEnteredCabinet = false;
 let settings = { launchAtLogin: false };
 
 app.setName(APP_TITLE);
@@ -19,8 +20,39 @@ app.setAppUserModelId(APP_ID);
 function iconPath() {
   return path.join(__dirname, "assets", "app-icon.ico");
 }
+function windowIconPath() {
+  return path.join(__dirname, "assets", "app-icon.png");
+}
 function hasAppIcon() {
   return fs.existsSync(iconPath());
+}
+function hasWindowIcon() {
+  return fs.existsSync(windowIconPath());
+}
+function setWindowIcon(window) {
+  if (!window || window.isDestroyed() || !hasWindowIcon()) return;
+  const image = nativeImage.createFromPath(windowIconPath());
+  if (!image.isEmpty()) window.setIcon(image);
+}
+function isLoginPageUrl(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    return url.origin === ALLOWED_ORIGIN && /^\\/psyspace\\/login(?:\\.html)?\\/?$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+function rememberCabinetVisit(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    if (url.origin === ALLOWED_ORIGIN && url.pathname.startsWith("/psyspace/") && !isLoginPageUrl(rawUrl)) {
+      hasEnteredCabinet = true;
+    }
+  } catch {}
+}
+function returnToPublicHome() {
+  hasEnteredCabinet = false;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(START_URL).catch(showOfflinePage);
 }
 function settingsPath() {
   return path.join(app.getPath("userData"), SETTINGS_FILE);
@@ -130,12 +162,13 @@ function createWindow() {
       sandbox: true, spellcheck: true
     }
   };
-  if (hasAppIcon()) options.icon = iconPath();
+  if (hasWindowIcon()) options.icon = windowIconPath();
+  else if (hasAppIcon()) options.icon = iconPath();
   mainWindow = new BrowserWindow(options);
-  if (hasAppIcon()) mainWindow.setIcon(iconPath());
+  setWindowIcon(mainWindow);
   mainWindow.once("ready-to-show", () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (hasAppIcon()) mainWindow.setIcon(iconPath());
+    setWindowIcon(mainWindow);
     mainWindow.show();
   });
   mainWindow.on("page-title-updated", (event) => {
@@ -147,10 +180,27 @@ function createWindow() {
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
+    // После выхода из профиля возвращаем приложение на публичную главную,
+    // а не оставляем пользователя на форме авторизации.
+    if (hasEnteredCabinet && isLoginPageUrl(url)) {
+      event.preventDefault();
+      returnToPublicHome();
+      return;
+    }
     if (!isAllowedAppUrl(url)) {
       event.preventDefault();
       openExternal(url);
     }
+  });
+  mainWindow.webContents.on("did-navigate", (_event, url) => {
+    rememberCabinetVisit(url);
+  });
+  mainWindow.webContents.on("did-navigate-in-page", (_event, url) => {
+    if (hasEnteredCabinet && isLoginPageUrl(url)) {
+      returnToPublicHome();
+      return;
+    }
+    rememberCabinetVisit(url);
   });
   mainWindow.webContents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
     if (isMainFrame && code !== -3 && isAllowedAppUrl(url)) showOfflinePage();
