@@ -2,7 +2,7 @@
   "name": "psyspace-school-psychology-office",
   "version": "1.0.0",
   "private": true,
-  "description": "Настольное приложение МБОУ «СОШ № 1» — Психологический кабинет",
+  "description": "Настольное приложение PsySpace — Психологический кабинет",
   "author": "МБОУ «СОШ № 1»",
   "main": "main.cjs",
   "scripts": {
@@ -18,30 +18,33 @@
   },
   "build": {
     "appId": "ru.psysbor1.psyspace.desktop",
-    "productName": "МБОУ СОШ № 1 — Психологический кабинет",
+    "productName": "PsySpace — Психологический кабинет",
     "directories": {
       "output": "dist",
       "buildResources": "assets"
     },
     "files": [
       "main.cjs",
-      "preload.cjs",
       "offline.html",
       "assets/app-icon.ico",
       "package.json"
     ],
     "win": {
       "icon": "assets/app-icon.ico",
+      "signAndEditExecutable": true,
+      "requestedExecutionLevel": "asInvoker",
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
-      "artifactName": "МБОУ-СОШ-1-Психологический-кабинет-${version}-portable.${ext}"
+      "artifactName": "PsySpace-${version}-Windows-portable.${ext}"
     },
     "portable": {
-      "artifactName": "МБОУ-СОШ-1-Психологический-кабинет-${version}-portable.${ext}"
+      "artifactName": "PsySpace-${version}-Windows-portable.${ext}"
     }
   }
 }
