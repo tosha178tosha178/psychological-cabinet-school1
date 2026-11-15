@@ -219,7 +219,18 @@ function createWindow() {
     }
   });
   mainWindow.on("closed", () => { mainWindow = null; });
-  mainWindow.loadURL(START_URL).catch(showOfflinePage);
+  // Приложение всегда получает актуальную версию сайта с сервера,
+  // а не устаревшую HTML/CSS/JS-копию из локального кэша Electron.
+  (async () => {
+    try {
+      await mainWindow.webContents.session.clearCache();
+    } catch (error) {
+      console.warn("[PPS] Не удалось очистить кэш перед загрузкой:", error);
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.loadURL(START_URL).catch(showOfflinePage);
+    }
+  })();
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
