@@ -122,7 +122,7 @@ try {
         }
         if ($action === 'unlock') {
             $secretLength = function_exists('mb_strlen') ? mb_strlen($secretWord, 'UTF-8') : strlen($secretWord);
-            if ($secretLength < 8 || $secretLength > 64) {
+            if ($secretLength < 3 || $secretLength > 100 || strlen($secretWord) > 72) {
                 psyspace_json(['ok' => false, 'error' => 'secret_invalid'], 403);
             }
             $stmt = $pdo->prepare(
