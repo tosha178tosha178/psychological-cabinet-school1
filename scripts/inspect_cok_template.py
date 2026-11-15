@@ -1,7 +1,5 @@
 from pathlib import Path
 from openpyxl import load_workbook
-from openpyxl.utils import get_column_letter
-import json
 
 source = Path("Дфронталка.xlsx")
 if not source.exists():
