@@ -441,7 +441,7 @@ function cok_enable_wrap_text(string $stylesXml): string {
  * зелёный/красный — только итоговые баллы с известными критериями интерпретации.
  * Средние результаты и показатели без подтверждённых порогов остаются без заливки.
  */
-function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster, array $valuesByStudent, string $className): array {
+function cok_style_participation_and_results(string $sheetXml, string $stylesXml, array $participatedStudents, array $roster, array $valuesByStudent, string $className, array $miptCompleteStudents = []): array {
     $ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = false;
@@ -585,7 +585,7 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             // до 24% включительно (0–21) — ниже выраженность тревожности;
             // от 75% (68–90) — выше выраженность; середина остаётся без заливки.
             // Это наглядное сравнение в рамках класса, не нормативные границы методики.
-            if ($column === 'T' && !empty($valuesByStudent[$studentId]['_mipt_complete']) && $score >= 0 && $score <= 90) {
+            if ($column === 'T' && isset($miptCompleteStudents[$studentId]) && $score >= 0 && $score <= 90) {
                 $miptPercent = ($score / 90) * 100;
                 if ($miptPercent >= 75) {
                     $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
@@ -784,6 +784,7 @@ try {
 
     $valuesByStudent = [];
     $participatedStudents = [];
+    $miptCompleteStudents = [];
     foreach ($roster as $student) $valuesByStudent[(int)$student['id']] = [];
 
     $linksQuery = $pdo->prepare('SELECT fm.method_key,fm.method_session_id,COALESCE(ss.title,ms.title) AS session_title FROM front_test_methods fm LEFT JOIN sociometry_sessions ss ON fm.method_key=\'sociometry\' AND ss.id=fm.method_session_id LEFT JOIN method_test_sessions ms ON fm.method_key<>\'sociometry\' AND ms.id=fm.method_session_id WHERE fm.front_session_id=:id ORDER BY fm.sort_order');
@@ -898,8 +899,8 @@ try {
                 $calculated = cok_calculate_mipt($response['answers']);
                 foreach (['P','Q','R','S'] as $index => $column) $valuesByStudent[$studentId][$column] = $calculated['scores'][$index];
                 $valuesByStudent[$studentId]['T'] = $calculated['overall'];
-                // Цветовая оценка общего результата допустима только при всех 30 ответах.
-                $valuesByStudent[$studentId]['_mipt_complete'] = ($calculated['answered'] ?? 0) === 30;
+                // Отдельно храним полноту ответов: служебный флаг нельзя записывать в ячейку Excel.
+                if (($calculated['answered'] ?? 0) === 30) $miptCompleteStudents[$studentId] = true;
             }
             continue;
         }
@@ -1039,7 +1040,7 @@ try {
     $updatedSheet = cok_autofit_worksheet($updatedSheet, is_string($sharedStringsXml) ? $sharedStringsXml : '');
     $updatedStyles = cok_enable_wrap_text($stylesXml);
     [$updatedSheet, $updatedStyles] = cok_style_sociometry_totals($updatedSheet, $updatedStyles);
-    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent, $className);
+    [$updatedSheet, $updatedStyles] = cok_style_participation_and_results($updatedSheet, $updatedStyles, $participatedStudents, $roster, $valuesByStudent, $className, $miptCompleteStudents);
     $updatedWorkbook = cok_keep_first_worksheet($workbookXml);
     $updatedRels = cok_keep_first_sheet_relationship($relsXml, $keepRelationshipId);
     $updatedTypes = cok_remove_extra_sheet_content_types($typesXml);
