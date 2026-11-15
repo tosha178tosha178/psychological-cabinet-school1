@@ -1,4 +1,4 @@
-name: Build PsySpace desktop app (Windows portable)
+name: Build PsySpace desktop app (Windows installer)
 
 on:
   workflow_dispatch:
@@ -23,14 +23,14 @@ jobs:
         working-directory: psyspace/desktop
         run: npm install
 
-      - name: Build Windows portable app
+      - name: Build Windows installer
         working-directory: psyspace/desktop
         run: npm run dist:win
 
-      - name: Upload portable application
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: psyspace-windows-portable
-          path: psyspace/desktop/dist/*.exe
+          name: psyspace-windows-installer
+          path: psyspace/desktop/dist/*-Windows-Setup.exe
           if-no-files-found: error
           retention-days: 14
