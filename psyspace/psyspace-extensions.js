@@ -1355,6 +1355,8 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
 
   function setDetailMode(chat) {
     var isOpen = chat.status === "open";
+    var deleteButton = app.byId("trustBoxDeleteHistory");
+    if (deleteButton) deleteButton.hidden = user.role !== "admin";
     app.byId("trustBoxReplyForm").hidden = !isOpen;
     app.byId("trustBoxCloseActions").hidden = !isOpen;
     app.byId("trustBoxClosedNotice").hidden = isOpen;
@@ -1401,6 +1403,39 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
 
   app.byId("trustBoxRefresh").addEventListener("click", loadList);
   app.byId("trustBoxBack").addEventListener("click", showList);
+
+  var historyDeleteButton = app.byId("trustBoxDeleteHistory");
+  if (historyDeleteButton) {
+    historyDeleteButton.hidden = user.role !== "admin";
+    historyDeleteButton.addEventListener("click", async function () {
+      if (user.role !== "admin" || !activeChatId || !activeChat) return;
+      var confirmed = window.confirm(
+        "Удалить обращение из истории Ящика доверия навсегда?\\n\\n" +
+        "Будут безвозвратно удалены карточка обращения и вся переписка. " +
+        "Секретная ссылка ученика перестанет работать. Восстановить данные из интерфейса будет нельзя."
+      );
+      if (!confirmed) return;
+      historyDeleteButton.disabled = true;
+      historyDeleteButton.textContent = "Удаляем…";
+      try {
+        await request(API, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", chat_id: activeChatId })
+        });
+        activeChatId = 0;
+        activeChat = null;
+        detail.hidden = true;
+        list.hidden = false;
+        showError("");
+        await loadList();
+      } catch (error) {
+        showError("Не удалось удалить обращение. Обновите страницу и попробуйте ещё раз.");
+      } finally {
+        historyDeleteButton.disabled = false;
+        historyDeleteButton.textContent = "Удалить из истории";
+      }
+    });
+  }
 
   app.byId("trustBoxReplyForm").addEventListener("submit", async function (event) {
     event.preventDefault();
