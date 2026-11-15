@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#173d30">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Анонимный чат · PsySpace</title>
+<style>
+:root{color-scheme:light;--green:#26764f;--dark:#173d30;--ink:#20332a;--muted:#718078;--line:#e1eae3;--bg:#f2f7f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100vh}.shell{max-width:760px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 40px #173d300b}.head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:#fff;position:sticky;top:0;z-index:2}.mark{width:42px;height:42px;border-radius:14px;background:var(--dark);color:#d8f2df;display:grid;place-items:center;font-size:22px}.head strong{display:block;color:var(--dark)}.head small{color:var(--muted)}.secure{margin-left:auto;font-size:11px;color:#397650;background:#edf7ef;padding:6px 9px;border-radius:20px}.topic{padding:10px 20px;background:#f8fbf8;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}.messages{flex:1;padding:22px 16px;display:flex;flex-direction:column;gap:13px;min-height:300px}.bubble{max-width:min(88%,560px);padding:12px 14px;border-radius:17px;white-space:pre-wrap;overflow-wrap:anywhere}.student{align-self:flex-start;background:#f0f4f0;border:1px solid #e6ece6;border-bottom-left-radius:5px}.psychologist{align-self:flex-end;background:#e9f5ed;border:1px solid #d7eadc;border-bottom-right-radius:5px}.sender{font-size:10px;font-weight:800;color:#64816d;margin-bottom:4px}.time{font-size:10px;color:#87938b;margin-top:6px;text-align:right}.composer{padding:14px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:9px;background:#fff;position:sticky;bottom:0}.composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid #d8e3da;border-radius:13px;padding:12px;font:inherit;outline:none}.composer button{border:0;border-radius:13px;background:var(--green);color:white;font-weight:700;padding:0 17px}.composer button:disabled{opacity:.5}.status{padding:30px 20px;text-align:center;color:var(--muted);margin:auto}.status strong{display:block;color:var(--dark);font-size:18px;margin-bottom:7px}.warning{padding:9px 16px;background:#fff8ed;color:#74552b;font-size:11px;text-align:center}.hidden{display:none!important}@media(min-width:760px){body{padding:22px}.shell{min-height:calc(100vh - 44px);border:1px solid var(--line);border-radius:22px;overflow:hidden}.head{padding:18px 24px}}
+</style>
+</head>
+<body>
+<main class="shell">
+ <header class="head"><div class="mark">Ψ</div><div><strong>Психологическая служба школы</strong><small id="chatSubtitle">Анонимное обращение</small></div><span class="secure">Защищённый чат</span></header>
+ <div class="topic" id="topic">Загружаем обращение…</div>
+ <div class="messages" id="messages"><div class="status">Подключаем защищённый чат…</div></div>
+ <div class="warning">Не отправляй в чат пароли и данные банковских карт. Если опасность существует прямо сейчас, обратись к взрослому, которому доверяешь, или позвони 112.</div>
+ <form class="composer" id="composer"><textarea id="message" maxlength="5000" placeholder="Напиши сообщение…" aria-label="Сообщение"></textarea><button id="send" type="submit">Отправить</button></form>
+</main>
+<script>
+(function(){
+"use strict";
+const API="api/trust-box-public.php",token=location.hash.replace(/^#/,"");
+const messages=document.getElementById("messages"),topic=document.getElementById("topic"),form=document.getElementById("composer"),input=document.getElementById("message"),send=document.getElementById("send");
+let busy=false,closed=false;
+history.replaceState(null,"",location.pathname+location.search+"#"+token);
+function escapeText(value){return String(value==null?"":value);}
+function formatDate(value){const d=new Date(String(value||"").replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(d);}
+function showClosed(text){closed=true;form.classList.add("hidden");messages.innerHTML="";const box=document.createElement("div");box.className="status";const strong=document.createElement("strong");strong.textContent="Чат завершён";const p=document.createElement("p");p.textContent=text||"Это обращение больше недоступно. Если тебе снова понадобится помощь, ты можешь создать новое обращение через Ящик доверия.";box.append(strong,p);messages.append(box);}
+async function request(action,message){
+ const response=await fetch(API,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({action,token,message})});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data||!data.ok){const e=new Error(data?.error||"request_failed");e.status=response.status;throw e;}
+ return data;
+}
+function render(data){
+ topic.textContent=data.topic||"Анонимное обращение";messages.replaceChildren();
+ if(!Array.isArray(data.messages)||!data.messages.length){const empty=document.createElement("div");empty.className="status";empty.textContent="Сообщений пока нет.";messages.append(empty);return;}
+ data.messages.forEach(item=>{
+  const bubble=document.createElement("article");bubble.className="bubble "+(item.sender==="psychologist"?"psychologist":"student");
+  const sender=document.createElement("div");sender.className="sender";sender.textContent=item.sender==="psychologist"?"Психологическая служба":"Вы";
+  const body=document.createElement("div");body.textContent=escapeText(item.message);
+  const time=document.createElement("div");time.className="time";time.textContent=formatDate(item.created_at);
+  bubble.append(sender,body,time);messages.append(bubble);
+ });
+ messages.scrollTop=messages.scrollHeight;
+}
+async function load(){if(!token){showClosed("Ссылка на чат неполная. Открой сохранённую ссылку целиком.");return;}
+ try{const data=await request("read");render(data);}
+ catch(e){showClosed(e.message==="chat_unavailable"?"Психолог завершил обращение или ссылка больше не действует.":"Не удалось открыть чат. Проверь ссылку и попробуй позже.");}}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();const value=input.value.trim();if(!value||busy||closed)return;
+ busy=true;send.disabled=true;
+ try{const data=await request("send",value);input.value="";render(data);}
+ catch(e){if(e.message==="chat_unavailable")showClosed("Психолог завершил обращение. Страница чата больше не действует.");else alert("Не удалось отправить сообщение. Попробуй ещё раз.");}
+ finally{busy=false;send.disabled=false;}
+});
+load();
+window.setInterval(function(){if(!closed)load();},10000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#173d30">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Ящик доверия · PsySpace</title>
+<style>
+:root{color-scheme:light;--green:#26764f;--dark:#173d30;--ink:#20332a;--muted:#718078;--line:#e1eae3;--bg:#f2f7f3}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#e4f3e8,transparent 34%),var(--bg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);padding:24px 14px}
+.shell{width:min(100%,620px);margin:0 auto}.brand{display:flex;align-items:center;gap:12px;margin:8px 0 20px}.mark{width:48px;height:48px;border-radius:16px;background:var(--dark);color:#d8f2df;display:grid;place-items:center;font-size:25px}.brand strong{display:block;color:var(--dark);font-size:15px}.brand small{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,34px);box-shadow:0 16px 48px #183d3010}.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--green)}h1{font-size:clamp(25px,6vw,34px);line-height:1.15;color:var(--dark);margin:9px 0 12px}p{margin:0 0 16px}.lead{color:var(--muted)}label{display:block;font-weight:700;font-size:13px;margin:18px 0 7px}select,textarea,input{font:inherit;width:100%;border:1px solid #d8e3da;border-radius:13px;padding:13px 14px;background:#fbfdfb;color:var(--ink);outline:none}select:focus,textarea:focus{border-color:#64a47a;box-shadow:0 0 0 3px #64a47a20}textarea{min-height:170px;resize:vertical}button{font:inherit;cursor:pointer}.primary{width:100%;border:0;border-radius:13px;padding:14px 18px;background:linear-gradient(120deg,#26764f,#195b3c);color:#fff;font-weight:750;margin-top:18px;box-shadow:0 8px 20px #26764f25}.primary:disabled{opacity:.55;cursor:wait}.note{font-size:12px;color:var(--muted);margin-top:14px}.urgent{background:#fff8ed;border:1px solid #f1dfbd;border-radius:13px;padding:13px 14px;color:#74552b;font-size:12px;margin-top:17px}.status{padding:13px;border-radius:12px;background:#f2f7f3;color:#3d684c;margin-top:15px;font-size:13px}.status.error{background:#fff1ef;color:#9b3e35}.honeypot{position:absolute;left:-10000px;opacity:0;height:1px;width:1px;overflow:hidden}.footer{text-align:center;color:#87938b;font-size:11px;margin:17px 0}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="brand"><div class="mark">Ψ</div><div><strong>Психологическая служба школы</strong><small>PsySpace · Ящик доверия</small></div></div>
+  <section class="card">
+    <div class="eyebrow">ТЫ МОЖЕШЬ РАССКАЗАТЬ</div>
+    <h1>Тебя готовы выслушать</h1>
+    <p class="lead">Если тебя обижают, травят, пугают или у тебя возникла другая трудная ситуация — расскажи об этом психологической службе. Можно не указывать своё имя.</p>
+    <form id="trustForm">
+      <label for="topic">О чём ты хочешь рассказать?</label>
+      <select id="topic" required>
+        <option value="bullying">Буллинг и травля</option>
+        <option value="conflict">Конфликты с одноклассниками</option>
+        <option value="teacher">Проблемы с учителями</option>
+        <option value="emotional">Тревога и эмоциональные трудности</option>
+        <option value="family">Семейные проблемы</option>
+        <option value="safety">Безопасность и угроза</option>
+        <option value="other">Другое</option>
+      </select>
+      <label for="message">Расскажи, что произошло</label>
+      <textarea id="message" maxlength="5000" minlength="5" required placeholder="Можешь написать своими словами. Не обязательно указывать своё имя."></textarea>
+      <label class="honeypot" aria-hidden="true">Оставьте это поле пустым<input id="website" tabindex="-1" autocomplete="off"></label>
+      <button class="primary" id="submitButton" type="submit">Отправить обращение</button>
+      <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+    </form>
+    <div id="activeChat" class="status hidden">
+      <strong>У тебя уже есть активный чат.</strong>
+      <p>Продолжи разговор в нём. Новое обращение можно будет создать после завершения текущего.</p>
+      <button class="primary" id="continueChat" type="button">Перейти к своему чату</button>
+    </div>
+    <div class="urgent"><strong>Важно.</strong> Ящик доверия не является экстренной службой: сообщение может быть прочитано не сразу. Если тебе или кому-то ещё прямо сейчас угрожает опасность, немедленно обратись к взрослому, которому доверяешь, или позвони по номеру 112.</div>
+    <p class="note">После отправки появится личная ссылка на анонимный чат. Сохрани её, чтобы вернуться к разговору. Не передавай ссылку другим людям. Для защиты от спама используется случайный идентификатор браузера. IP-адрес не показывается специалистам и не сохраняется в открытом виде: система кратковременно использует его защищённый хеш только для выявления массовых отправок.</p>
+  </section>
+  <div class="footer">Защищённое обращение · PsySpace</div>
+</main>
+<script>
+(function(){
+"use strict";
+const API="api/trust-box-public.php";
+const form=document.getElementById("trustForm"),statusBox=document.getElementById("status"),submit=document.getElementById("submitButton"),active=document.getElementById("activeChat"),continueButton=document.getElementById("continueChat");
+let activeUrl="";
+function showStatus(message,error){statusBox.textContent=message;statusBox.classList.remove("hidden");statusBox.classList.toggle("error",!!error);}
+async function api(payload,method){
+ const response=await fetch(API+(method==="GET"?"?action=bootstrap":""),{method:method||"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/json"},body:method==="GET"?undefined:JSON.stringify(payload||{})});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data||!data.ok)throw new Error(data?.error||"request_failed");
+ return data;
+}
+function openChat(url){if(!url)return;window.location.href=url;}
+continueButton.addEventListener("click",()=>openChat(activeUrl));
+api(null,"GET").then(data=>{
+ if(data.has_active_chat&&data.active_chat_url){
+  activeUrl=data.active_chat_url;form.classList.add("hidden");active.classList.remove("hidden");
+ }
+}).catch(()=>showStatus("Не удалось подготовить защищённую форму. Обнови страницу или попробуй позже.",true));
+form.addEventListener("submit",async event=>{
+ event.preventDefault();if(submit.disabled)return;
+ submit.disabled=true;showStatus("Отправляем обращение…",false);
+ try{
+  const data=await api({action:"create",topic:document.getElementById("topic").value,message:document.getElementById("message").value,website:document.getElementById("website").value});
+  if(data.chat_url){openChat(data.chat_url);return;}
+  if(data.already_active&&data.chat_url){activeUrl=data.chat_url;form.classList.add("hidden");active.classList.remove("hidden");return;}
+  showStatus("Обращение принято. Если ты не видишь ссылку на чат, обнови страницу.",false);
+ }catch(error){showStatus(error.message==="invalid_input"?"Проверь текст обращения: он должен содержать от 5 до 5000 символов.":"Не удалось отправить обращение. Попробуй ещё раз чуть позже.",true);}
+ finally{submit.disabled=false;}
+});
+})();
+</script>
+</body>
+</html>

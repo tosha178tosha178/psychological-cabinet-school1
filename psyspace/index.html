@@ -4877,6 +4877,7 @@
       <button data-page="consultations"><span class="nav-icon">☏</span>Консультирование</button>
       <button data-page="development"><span class="nav-icon">✳</span>Коррекционная работа</button>
       <button data-page="prevention"><span class="nav-icon">♡</span>Профилактика</button>
+      <button data-page="trust-box"><span class="nav-icon">✉</span>Ящик доверия <span class="trust-box-nav-badge" id="trustBoxNavBadge" hidden></span></button>
       <button data-page="events"><span class="nav-icon">▦</span>Занятия и мероприятия</button>
     </nav>
     <div class="nav-label">Организация деятельности</div>
@@ -5439,6 +5440,48 @@
         </section>
       </section>
 
+
+      <section class="page-view" id="page-trust-box">
+        <div class="page-intro"><h2>Ящик доверия</h2><p>Анонимные обращения учеников и защищённая переписка с психологической службой.</p><a class="secondary-btn" href="trust-box-poster.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:10px;text-decoration:none">▦ Открыть QR-код для печати</a></div>
+        <div class="trust-box-toolbar">
+          <div><strong id="trustBoxOpenCount">Загрузка обращений…</strong><small>Доступ только администратору и психологам</small></div>
+          <button type="button" class="secondary-btn" id="trustBoxRefresh">↻ Обновить</button>
+        </div>
+        <div class="trust-box-error" id="trustBoxError" hidden role="alert"></div>
+        <div id="trustBoxList" class="trust-box-list"></div>
+        <section id="trustBoxDetail" class="trust-box-detail" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" id="trustBoxBack">← К обращениям</button></div>
+          <div class="trust-box-detail-head">
+            <div><span class="trust-box-kicker">АНОНИМНОЕ ОБРАЩЕНИЕ</span><h3 id="trustBoxDetailTitle">Обращение</h3><p id="trustBoxDetailMeta"></p></div>
+            <span id="trustBoxDetailStatus" class="trust-box-status"></span>
+          </div>
+          <div id="trustBoxRiskNotice" class="trust-box-risk" hidden>Система отметила повышенную активность с IP-адреса за короткий период. Это только технический сигнал: несколько учеников могут пользоваться одной школьной сетью.</div>
+          <div id="trustBoxTranscript" class="trust-box-transcript"></div>
+          <form id="trustBoxReplyForm" class="trust-box-reply">
+            <label for="trustBoxReply">Ответ психологической службы</label>
+            <textarea id="trustBoxReply" maxlength="5000" rows="3" placeholder="Напишите ответ ученику…" required></textarea>
+            <button type="submit" class="primary-btn" id="trustBoxReplySend">Отправить ответ</button>
+          </form>
+          <div id="trustBoxClosedNotice" class="trust-box-closed-notice" hidden></div>
+          <div class="trust-box-close-actions" id="trustBoxCloseActions">
+            <button type="button" class="secondary-btn" id="trustBoxCloseSave">Завершить и сохранить диалог</button>
+            <button type="button" class="danger-btn" id="trustBoxCloseDelete">Завершить без сохранения</button>
+          </div>
+        </section>
+      </section>
+
+
+<div id="trustBoxConfirmDelete" class="overlay" hidden style="z-index:1800">
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="trustBoxConfirmDeleteTitle" style="max-width:480px">
+    <h2 id="trustBoxConfirmDeleteTitle">Завершить без сохранения?</h2>
+    <p>Переписка будет удалена из рабочей базы PsySpace. Страница анонимного чата и секретная ссылка перестанут работать. Резервные копии и технические журналы могут храниться отдельно в течение установленных сроков.</p>
+    <div style="display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px">
+      <button type="button" class="secondary-btn" id="trustBoxCancelDelete">Отмена</button>
+      <button type="button" class="danger-btn" id="trustBoxConfirmDeleteAction">Удалить и завершить</button>
+    </div>
+  </section>
+</div>
+
       <section class="page-view" id="page-events"><div class="page-intro"><h2>Занятия и школьные мероприятия</h2><p>Общее пространство для подготовки классных часов, тренингов, тематических недель, встреч, игр и групповых занятий.</p></div><div class="planned-grid"><div class="planned-item"><strong>Конструктор занятия</strong><span>Тема, возраст, цель, продолжительность, этапы и необходимые материалы.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Банк упражнений</strong><span>Разминки, рефлексия, командные упражнения и практики саморегуляции.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Проведённые мероприятия</strong><span>Дата, аудитория, тема, формат и краткие итоги.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Материалы для печати</strong><span>Карточки, раздаточные материалы, презентации и памятки.</span><i class="status">Запланировано</i></div></div></section>
 
       <section class="page-view" id="page-calendar">
@@ -5664,7 +5707,32 @@
  </section>
 </div>
 <script src="intellectual-lability-processor.js?v=20261111-2"></script>
-<script src="psyspace-extensions.js?v=20261113-4"></script>
+
+<style id="trustBoxStyles">
+.trust-box-nav-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#b9473f;color:#fff;font-size:10px;font-weight:800;margin-left:auto}
+.trust-box-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:15px}
+.trust-box-toolbar strong,.trust-box-toolbar small{display:block}.trust-box-toolbar strong{font-size:14px}.trust-box-toolbar small{font-size:11px;color:var(--muted);margin-top:4px}
+.trust-box-error{padding:12px 14px;border-radius:12px;background:#fff1ef;color:#9b3e35;margin:12px 0;font-size:12px}
+.trust-box-list{display:grid;gap:11px}
+.trust-box-card{width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:17px 18px;background:#fff;border:1px solid #e2eae3;border-radius:16px;box-shadow:0 5px 18px rgba(25,61,43,.045);cursor:pointer;color:var(--ink)}
+.trust-box-card:hover{border-color:#9ac7a5;box-shadow:0 8px 24px rgba(36,122,85,.10)}
+.trust-box-card h3{font-size:14px;margin:0 0 6px}.trust-box-card p{font-size:11px;color:var(--muted);margin:0}.trust-box-card-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.trust-box-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:750;background:#eef3ef;color:#617269;white-space:nowrap}
+.trust-box-status.is-open{background:#e8f5eb;color:#28754a}.trust-box-status.is-saved{background:#edf1fa;color:#52678f}
+.trust-box-risk{margin:12px 0;padding:11px 13px;background:#fff8ed;border:1px solid #f0dfbd;border-radius:12px;color:#795b2d;font-size:11px;line-height:1.5}
+.trust-box-detail{margin-top:8px}.trust-box-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+.trust-box-detail-head h3{font-size:18px;color:#246b47;margin:5px 0}.trust-box-detail-head p{font-size:11px;color:var(--muted);margin:0}.trust-box-kicker{font-size:10px;letter-spacing:.12em;color:#6b9475;font-weight:800}
+.trust-box-transcript{display:flex;flex-direction:column;gap:10px;padding:17px;background:#f8fbf8;border:1px solid var(--line);border-radius:16px;min-height:140px}
+.trust-box-message{max-width:88%;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #e3eae4;white-space:pre-wrap;overflow-wrap:anywhere}
+.trust-box-message.is-staff{align-self:flex-end;background:#e9f5ed;border-color:#d6eadc}.trust-box-message small{display:block;font-size:10px;color:#829087;margin-bottom:5px}.trust-box-message time{display:block;font-size:9px;color:#87938b;text-align:right;margin-top:6px}
+.trust-box-reply{display:grid;gap:9px;padding:15px 0}.trust-box-reply label{font-size:12px;font-weight:700}.trust-box-reply textarea{width:100%;resize:vertical;border:1px solid #d8e3da;border-radius:12px;padding:12px;font:inherit;font-size:13px}
+.trust-box-close-actions{display:flex;gap:10px;flex-wrap:wrap;padding:13px 0 20px}.danger-btn{border:1px solid #e7c4c0;border-radius:11px;padding:10px 14px;background:#fff7f6;color:#a43f36;font-weight:700;font-size:12px;cursor:pointer}
+.trust-box-closed-notice{padding:13px 15px;background:#f1f5f1;border-radius:12px;color:#66746a;font-size:12px;margin:12px 0}
+.trust-box-empty{padding:42px 20px;text-align:center;background:#fff;border:1px dashed #d6e3d8;border-radius:16px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.trust-box-toolbar{align-items:flex-start}.trust-box-card{padding:14px}.trust-box-detail-head{flex-direction:column}.trust-box-message{max-width:96%}.trust-box-close-actions>*{width:100%}}
+</style>
+
+<script src="psyspace-extensions.js?v=20261115-1"></script>
 <script>
   // Дополнительная защита от масштабирования жестами в iOS Safari.
   document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
@@ -5679,7 +5747,7 @@
     "class-list":"Списки учеников", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
     "student-support":"Индивидуальное сопровождение", "student-support-add":"Добавление на сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
     diagnostics:"Психодиагностика", consultations:"Консультирование",
-    development:"Коррекционная работа", prevention:"Профилактика", events:"Занятия и мероприятия",
+    development:"Коррекционная работа", prevention:"Профилактика", "trust-box":"Ящик доверия", events:"Занятия и мероприятия",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
     library:"Методическая библиотека", assistant:"ИИ-помощник", audit:"Журнал действий", security:"Защита информации", settings:"Настройки кабинета"
   };
@@ -5692,7 +5760,7 @@
   let psyspaceSelectedClass = null;
   let psyspaceActiveStudent = null;
   let psyspaceAdminData = null;
-  const psyspaceMenuPageCodes = ["home","students","diagnostics","consultations","development","prevention","events","calendar","documents","reports","audit","library","assistant"];
+  const psyspaceMenuPageCodes = ["home","students","diagnostics","consultations","development","prevention","trust-box","events","calendar","documents","reports","audit","library","assistant"];
   function renderSidebarMenuChecks(containerId, selectedPages = psyspaceMenuPageCodes) {
     const wrap = byId(containerId);
     if (!wrap) return;
@@ -5724,6 +5792,7 @@
     // в этом случае сохраняем прежнее стандартное меню.
     const allowed = new Set(Array.isArray(pages) ? pages : psyspaceMenuPageCodes);
     allowed.add("calendar");
+    if (psyspaceCurrentUser.role === "psychologist") allowed.add("trust-box");
     return allowed;
   }
   function hasSidebarMenuPage(name) {
@@ -5741,6 +5810,7 @@
       if (code === "students") permissionAllowed = hasPermission("classes.view") && hasPermission("students.view");
       else if (code === "diagnostics") permissionAllowed = hasPermission("diagnostics.view") || hasPermission("diagnostics.manage");
       else if (code === "audit") permissionAllowed = hasPermission("audit.view");
+      else if (code === "trust-box") permissionAllowed = ["admin","psychologist"].includes(psyspaceCurrentUser?.role);
       else if (code === "settings") permissionAllowed = isAdmin;
       el.hidden = !allowed.has(code) || !permissionAllowed;
     });
@@ -5968,6 +6038,7 @@
     if (!pageNames[name]) return;
     if (!hasSidebarMenuPage(name)) { showPage("home"); return; }
     if (name === "audit" && !hasPermission("audit.view")) return;
+    if (name === "trust-box" && !["admin","psychologist"].includes(psyspaceCurrentUser?.role)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-add","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;

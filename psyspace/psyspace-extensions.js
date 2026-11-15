@@ -1187,3 +1187,228 @@ window.PsySpaceExtensions.register("consultation-requests-inbox", function (app)
   icon.type = "image/svg+xml";
   icon.href = "/psyspace/favicon.svg?v=1";
 })(document);
+
+
+/* Анонимный Ящик доверия: доступ только администраторам и психологам. */
+window.PsySpaceExtensions.register("trust-box", function (app) {
+  "use strict";
+
+  var user = app.getCurrentUser ? app.getCurrentUser() : null;
+  if (!user || !["admin", "psychologist"].includes(user.role)) return;
+
+  var API = "api/trust-box-admin.php";
+  var list = app.byId("trustBoxList");
+  var detail = app.byId("trustBoxDetail");
+  var badge = app.byId("trustBoxNavBadge");
+  var openCount = app.byId("trustBoxOpenCount");
+  var errorBox = app.byId("trustBoxError");
+  var chats = [];
+  var activeChatId = 0;
+  var activeChat = null;
+  var refreshTimer = null;
+
+  if (!list || !detail) return;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+
+  function dateLabel(value) {
+    if (!value) return "—";
+    var date = new Date(String(value).replace(" ", "T") + "Z");
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("ru-RU", {
+      day: "2-digit", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    }).format(date);
+  }
+
+  function request(url, options) {
+    return app.apiRequest(url, options || {});
+  }
+
+  function showError(message) {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.hidden = !message;
+  }
+
+  function updateBadge(count) {
+    if (!badge) return;
+    var value = Math.max(0, Number(count) || 0);
+    badge.textContent = value > 99 ? "99+" : String(value);
+    badge.hidden = value < 1;
+  }
+
+  function renderList() {
+    list.replaceChildren();
+    var open = chats.filter(function (chat) { return chat.status === "open"; }).length;
+    if (openCount) openCount.textContent = open ? open + " активных обращений · " + chats.length + " всего" : "Активных обращений нет";
+    updateBadge(open);
+
+    if (!chats.length) {
+      list.append(el("div", "trust-box-empty", "Обращений пока нет. Когда ученик отправит сообщение через QR-код, оно появится здесь."));
+      return;
+    }
+
+    chats.forEach(function (chat) {
+      var button = el("button", "trust-box-card");
+      button.type = "button";
+      var copy = el("div");
+      copy.append(el("h3", "", chat.topic || "Другое"));
+      copy.append(el("p", "", "Создано: " + dateLabel(chat.created_at) + (chat.closed_at ? " · Завершено: " + dateLabel(chat.closed_at) : "")));
+      var meta = el("div", "trust-box-card-meta");
+      var status = el("span", "trust-box-status " + (chat.status === "open" ? "is-open" : (Number(chat.saved) === 1 ? "is-saved" : "")),
+        chat.status === "open" ? "Активное обращение" : (Number(chat.saved) === 1 ? "Завершено · диалог сохранён" : "Завершено · без переписки"));
+      meta.append(status);
+      if (Number(chat.risk_flag) === 1) meta.append(el("span", "trust-box-status", "Повышенная IP-активность"));
+      copy.append(meta);
+      var arrow = el("span", "", "›");
+      arrow.style.cssText = "font-size:25px;color:#78a184;align-self:center";
+      button.append(copy, arrow);
+      button.addEventListener("click", function () { openChat(Number(chat.id)); });
+      list.append(button);
+    });
+  }
+
+  async function loadList() {
+    try {
+      var data = await request(API);
+      chats = Array.isArray(data.chats) ? data.chats : [];
+      showError("");
+      renderList();
+    } catch (error) {
+      showError("Не удалось загрузить обращения. Обновите страницу или повторите попытку.");
+    }
+  }
+
+  function renderTranscript(messages) {
+    var transcript = app.byId("trustBoxTranscript");
+    transcript.replaceChildren();
+    if (!messages || !messages.length) {
+      transcript.append(el("div", "trust-box-empty", "В этом обращении нет сохранённой переписки."));
+      return;
+    }
+    messages.forEach(function (message) {
+      var bubble = el("article", "trust-box-message" + (message.sender === "psychologist" ? " is-staff" : ""));
+      bubble.append(el("small", "", message.sender === "psychologist" ? "Психологическая служба" : "Ученик"));
+      bubble.append(el("div", "", message.message));
+      bubble.append(el("time", "", dateLabel(message.created_at)));
+      transcript.append(bubble);
+    });
+  }
+
+  function setDetailMode(chat) {
+    var isOpen = chat.status === "open";
+    app.byId("trustBoxReplyForm").hidden = !isOpen;
+    app.byId("trustBoxCloseActions").hidden = !isOpen;
+    app.byId("trustBoxClosedNotice").hidden = isOpen;
+    app.byId("trustBoxClosedNotice").textContent = Number(chat.content_deleted) === 1
+      ? "Обращение завершено. Психолог выбрал не сохранять переписку: содержимое сообщений удалено из рабочей базы. Публичная ссылка и страница чата отозваны."
+      : "Обращение завершено. Диалог сохранён в PsySpace и доступен только администраторам и психологам. Публичная ссылка и страница чата отозваны.";
+  }
+
+  async function openChat(id) {
+    activeChatId = id;
+    list.hidden = true;
+    detail.hidden = false;
+    showError("");
+    app.byId("trustBoxDetailTitle").textContent = "Загружаем обращение…";
+    app.byId("trustBoxTranscript").replaceChildren();
+    try {
+      var data = await request(API + "?id=" + encodeURIComponent(id));
+      activeChat = data.chat;
+      app.byId("trustBoxDetailTitle").textContent = activeChat.topic || "Обращение";
+      app.byId("trustBoxDetailMeta").textContent = "Создано: " + dateLabel(activeChat.created_at) +
+        (activeChat.closed_at ? " · Завершено: " + dateLabel(activeChat.closed_at) : "");
+      var status = app.byId("trustBoxDetailStatus");
+      status.textContent = activeChat.status === "open" ? "Активное" : "Завершено";
+      status.className = "trust-box-status " + (activeChat.status === "open" ? "is-open" : "");
+      app.byId("trustBoxRiskNotice").hidden = Number(activeChat.risk_flag) !== 1;
+      renderTranscript(data.messages || []);
+      setDetailMode(activeChat);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      showError("Не удалось открыть обращение. Возможно, оно уже удалено.");
+    }
+  }
+
+  function showList() {
+    activeChatId = 0;
+    activeChat = null;
+    detail.hidden = true;
+    list.hidden = false;
+    loadList();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  app.byId("trustBoxRefresh").addEventListener("click", loadList);
+  app.byId("trustBoxBack").addEventListener("click", showList);
+
+  app.byId("trustBoxReplyForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!activeChatId || !activeChat || activeChat.status !== "open") return;
+    var field = app.byId("trustBoxReply");
+    var button = app.byId("trustBoxReplySend");
+    var message = field.value.trim();
+    if (!message) return;
+    button.disabled = true;
+    try {
+      await request(API, { method: "POST", body: JSON.stringify({ action: "reply", chat_id: activeChatId, message: message }) });
+      field.value = "";
+      await openChat(activeChatId);
+      await loadList();
+    } catch (error) {
+      showError("Не удалось отправить ответ. Проверьте соединение и повторите попытку.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function closeChat(saveDialog) {
+    if (!activeChatId || !activeChat || activeChat.status !== "open") return;
+    var buttons = [app.byId("trustBoxCloseSave"), app.byId("trustBoxCloseDelete")];
+    buttons.forEach(function (button) { button.disabled = true; });
+    try {
+      await request(API, { method: "POST", body: JSON.stringify({ action: "close", chat_id: activeChatId, save_dialog: !!saveDialog }) });
+      await loadList();
+      await openChat(activeChatId);
+    } catch (error) {
+      showError("Не удалось завершить обращение. Оно осталось активным.");
+    } finally {
+      buttons.forEach(function (button) { button.disabled = false; });
+    }
+  }
+
+  app.byId("trustBoxCloseSave").addEventListener("click", function () {
+    closeChat(true);
+  });
+  var deleteOverlay = document.getElementById("trustBoxConfirmDelete");
+  app.byId("trustBoxCloseDelete").addEventListener("click", function () {
+    if (deleteOverlay) deleteOverlay.hidden = false;
+  });
+  app.byId("trustBoxCancelDelete").addEventListener("click", function () {
+    if (deleteOverlay) deleteOverlay.hidden = true;
+  });
+  app.byId("trustBoxConfirmDeleteAction").addEventListener("click", function () {
+    if (deleteOverlay) deleteOverlay.hidden = true;
+    closeChat(false);
+  });
+
+  var observer = new MutationObserver(function () {
+    var page = app.byId("page-trust-box");
+    if (page && page.classList.contains("active")) loadList();
+  });
+  observer.observe(app.byId("page-trust-box"), { attributes: true, attributeFilter: ["class"] });
+
+  if (window.__psyspaceTrustBoxRefreshTimer) window.clearInterval(window.__psyspaceTrustBoxRefreshTimer);
+  window.__psyspaceTrustBoxRefreshTimer = window.setInterval(function () {
+    if (!detail.hidden && activeChatId) openChat(activeChatId);
+    else loadList();
+  }, 30000);
+
+  loadList();
+});
