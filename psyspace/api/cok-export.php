@@ -166,11 +166,15 @@ function cok_calculate_mipt(array $answers): array {
         $scores[] = (float)$sum;
     }
     $all = 0;
+    $answered = 0;
     for ($i = 1; $i <= 30; $i++) {
         $value = cok_number($answers['q'.$i] ?? null);
-        if ($value !== null && floor($value) === $value && $value >= 0 && $value <= 3) $all += (int)$value;
+        if ($value !== null && floor($value) === $value && $value >= 0 && $value <= 3) {
+            $all += (int)$value;
+            $answered++;
+        }
     }
-    return ['scores'=>$scores, 'overall'=>(float)$all];
+    return ['scores'=>$scores, 'overall'=>(float)$all, 'answered'=>$answered];
 }
 
 function cok_set_cell(DOMDocument $dom, DOMElement $row, string $column, int $rowNumber, $value, string $ns): void {
@@ -575,6 +579,20 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
                 if ($score <= 30) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
                 elseif ($score >= 46) $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
             }
+
+            // МИПТ Хван—Зайцева: условная процентная маркировка общего балла
+            // (30 вопросов × 3 балла = 90). Цвет ставится только при всех 30 ответах:
+            // до 24% включительно (0–21) — ниже выраженность тревожности;
+            // от 75% (68–90) — выше выраженность; середина остаётся без заливки.
+            // Это наглядное сравнение в рамках класса, не нормативные границы методики.
+            if ($column === 'T' && !empty($valuesByStudent[$studentId]['_mipt_complete']) && $score >= 0 && $score <= 90) {
+                $miptPercent = ($score / 90) * 100;
+                if ($miptPercent >= 75) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+                } elseif ($miptPercent <= 24) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                }
+            }
             // Люшер: первые две позиции неблагоприятны при наличии серого
             // или чёрного; последние две — если обе заняты цветами, отличными
             // от серого и чёрного. Это маркер для обсуждения, не диагноз.
@@ -880,6 +898,8 @@ try {
                 $calculated = cok_calculate_mipt($response['answers']);
                 foreach (['P','Q','R','S'] as $index => $column) $valuesByStudent[$studentId][$column] = $calculated['scores'][$index];
                 $valuesByStudent[$studentId]['T'] = $calculated['overall'];
+                // Цветовая оценка общего результата допустима только при всех 30 ответах.
+                $valuesByStudent[$studentId]['_mipt_complete'] = ($calculated['answered'] ?? 0) === 30;
             }
             continue;
         }
