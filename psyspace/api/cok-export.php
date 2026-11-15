@@ -532,6 +532,23 @@ function cok_style_participation_and_results(string $sheetXml, string $stylesXml
             $score = cok_number($valueNode->textContent);
             if ($score === null) continue;
 
+            // «Дерево с человечками» (Д. Лампен, адаптация Л. П. Пономаренко):
+            // подсвечиваем только позиции с относительно однозначной трактовкой.
+            // Зелёный — ресурсы/комфорт/общительность; красный — возможные сигналы
+            // для дополнительного внимания. Это визуальные ориентиры, не диагноз.
+            // Позиции 4, 9, 16, 17 и 20 оставляем без заливки из-за неоднозначности
+            // или необходимости индивидуального контекста.
+            if (($column === 'AM' || $column === 'AN') && $score >= 1 && $score <= 21 && floor($score) === $score) {
+                $treePosition = (int)$score;
+                $treeGreenPositions = [1, 2, 3, 6, 7, 10, 11, 12, 15, 18, 19];
+                $treeRedPositions = [5, 8, 13, 14, 21];
+                if (in_array($treePosition, $treeGreenPositions, true)) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['green']));
+                } elseif (in_array($treePosition, $treeRedPositions, true)) {
+                    $cell->setAttribute('s', (string)$styleFor($styles, $cellXfs, $baseStyle, $fillIds['red']));
+                }
+            }
+
             // Вегетативный коэффициент Люшера: 1,0–1,5 — условная зона
             // оптимальной мобилизованности; <0,5 и >1,5 — крайние значения.
             if ($column === 'W' && $score >= 0) {
