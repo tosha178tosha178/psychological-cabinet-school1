@@ -161,11 +161,11 @@ jobs:
           fs.writeFileSync('/tmp/psyspace-method-test.js', methodScripts[0][1]);
           NODE
           const trustBoxHtml = fs.readFileSync('psyspace/trust-box.html', 'utf8');
-          const trustBoxScripts = [...trustBoxHtml.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          const trustBoxScripts = [...trustBoxHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (trustBoxScripts.length !== 1) throw new Error('Expected one trust-box form script');
           fs.writeFileSync('/tmp/psyspace-trust-box.js', trustBoxScripts[0][1]);
           const trustChatHtml = fs.readFileSync('psyspace/trust-chat.html', 'utf8');
-          const trustChatScripts = [...trustChatHtml.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+          const trustChatScripts = [...trustChatHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
           if (trustChatScripts.length !== 1) throw new Error('Expected one trust-chat script');
           fs.writeFileSync('/tmp/psyspace-trust-chat.js', trustChatScripts[0][1]);
           node --check /tmp/psyspace-inline.js
