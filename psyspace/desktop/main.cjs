@@ -37,7 +37,16 @@ function setWindowIcon(window) {
 function isLoginPageUrl(rawUrl) {
   try {
     const url = new URL(rawUrl);
-    return url.origin === ALLOWED_ORIGIN && ["/psyspace/login.html", "/psyspace/login", "/psyspace/login/"].includes(url.pathname.toLowerCase());
+    // /psyspace и /psyspace/ — штатная страница входа в кабинет.
+    // После авторизованной работы переход на любой из этих адресов
+    // означает выход и должен вернуть пользователя на публичную главную.
+    return url.origin === ALLOWED_ORIGIN && [
+      "/psyspace",
+      "/psyspace/",
+      "/psyspace/login.html",
+      "/psyspace/login",
+      "/psyspace/login/"
+    ].includes(url.pathname.toLowerCase());
   } catch {
     return false;
   }
@@ -45,7 +54,8 @@ function isLoginPageUrl(rawUrl) {
 function rememberCabinetVisit(rawUrl) {
   try {
     const url = new URL(rawUrl);
-    if (url.origin === ALLOWED_ORIGIN && url.pathname.startsWith("/psyspace/") && !isLoginPageUrl(rawUrl)) {
+    const isCabinetPath = url.pathname === "/psyspace" || url.pathname.startsWith("/psyspace/");
+    if (url.origin === ALLOWED_ORIGIN && isCabinetPath && !isLoginPageUrl(rawUrl)) {
       hasEnteredCabinet = true;
     }
   } catch {}
