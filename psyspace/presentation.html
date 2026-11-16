@@ -1,436 +1,708 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d13">
-<title>Психологический кабинет МБОУ СОШ № 1 — цифровая среда психологической службы</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071411">
+<meta name="description" content="PsySpace — цифровое пространство школьной психологической службы: от психодиагностики и анализа результатов до сопровождения учащихся и взаимодействия с педагогами.">
+<title>PsySpace — от диагностики к своевременной помощи</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap');
-:root{--bg:#080d13;--panel:#101a24;--ink:#f4f8fb;--muted:#9aabba;--lime:#c6ff4d;--cyan:#53e6e2;--blue:#688cff;--orange:#ff9c59;--line:rgba(255,255,255,.12)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Manrope,Arial,sans-serif}body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 10%,rgba(83,230,226,.09),transparent 35%),radial-gradient(ellipse at 10% 90%,rgba(104,140,255,.11),transparent 40%);z-index:0}
-.deck{position:relative;width:100%;height:100%;z-index:1}.slide{position:absolute;inset:0;padding:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(5%) scale(.985);transition:opacity .55s ease,transform .65s cubic-bezier(.2,.75,.2,1);pointer-events:none;overflow:hidden}.slide-content{position:absolute;left:clamp(26px,6.4vw,100px);right:clamp(26px,6.4vw,100px);top:50%;width:auto;display:flex;flex-direction:column;justify-content:center;transform:translateY(-50%) scale(var(--fit-scale,1));transform-origin:center center;will-change:transform;max-height:calc(100% - 112px)}.slide.active{opacity:1;transform:none;pointer-events:auto}.slide:after{content:attr(data-n);position:absolute;right:5vw;top:2vh;font-size:clamp(90px,17vw,220px);font-weight:900;line-height:1;color:rgba(255,255,255,.025);pointer-events:none}
-.kicker{display:flex;align-items:center;gap:12px;color:var(--lime);font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px}.kicker:before{content:"";width:27px;height:2px;background:var(--lime);box-shadow:0 0 14px var(--lime)}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,7.4vw,105px);line-height:.98;letter-spacing:-.075em;font-weight:900;max-width:1000px}h2{font-size:clamp(32px,4.5vw,62px);line-height:1.04;letter-spacing:-.06em;font-weight:900;max-width:1000px}h3{font-size:clamp(16px,1.55vw,22px);line-height:1.18;letter-spacing:-.035em}p{color:var(--muted);font-size:clamp(14px,1.15vw,17px);line-height:1.58}.lead{font-size:clamp(17px,1.7vw,23px);max-width:760px;margin-top:20px;color:#c6d3dc}.accent{color:var(--lime)}.cyan{color:var(--cyan)}.orange{color:var(--orange)}.blue{color:var(--blue)}.small{font-size:11px;color:var(--muted);line-height:1.5}.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:#dce8ef;font-size:11px;font-weight:800;letter-spacing:.04em}.tag i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime)}
-.entry-title{font-size:clamp(36px,5.2vw,70px)!important;line-height:1.02;max-width:780px!important;letter-spacing:-.07em!important}
-.entry-copy{font-size:clamp(14px,1.3vw,18px);line-height:1.5;color:#c6d3dc;max-width:700px;margin-top:14px}
-.entry-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
-.entry-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 21px;border-radius:999px;text-decoration:none;font:900 13px Manrope,Arial,sans-serif;letter-spacing:.01em;transition:transform .2s,box-shadow .2s,background .2s}
-.entry-btn:hover{transform:translateY(-2px)}
-.entry-btn.primary{background:var(--lime);color:#0b1218;box-shadow:0 8px 30px rgba(198,255,77,.18)}
-.entry-btn.secondary{border:1px solid rgba(255,255,255,.24);color:#f4f8fb;background:rgba(255,255,255,.055)}
-.entry-instruction{position:relative;display:block;max-width:780px;margin-top:11px;padding:9px 14px 9px 42px;border:1px solid rgba(198,255,77,.18);border-left:2px solid rgba(198,255,77,.48);border-radius:11px;background:linear-gradient(110deg,rgba(198,255,77,.035),rgba(83,230,226,.018));box-shadow:0 3px 12px rgba(0,0,0,.1);font-size:clamp(12px,1vw,14px);font-weight:600;line-height:1.38;color:#aebdc7}
-.entry-instruction:before{content:'01';position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;font-weight:900;color:#c6e98a}
-.entry-instruction b{color:var(--lime);font-weight:900}
-.entry-instruction strong{color:var(--cyan)}
-.qr-demo{width:150px;height:150px;border:10px solid white;border-radius:8px;background-color:white;background-image:repeating-conic-gradient(#111 0% 25%,#fff 0% 50%);background-size:18px 18px;position:relative}
-.qr-demo:before,.qr-demo:after{content:"";position:absolute;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff;top:0;left:0}
-.qr-demo:after{left:auto;right:0}
-.qr-demo i{position:absolute;bottom:0;left:0;width:38px;height:38px;background:#fff;border:8px solid #111;box-shadow:inset 0 0 0 7px #fff}
-@media(max-width:760px){.entry-title{font-size:clamp(34px,9vw,54px)!important}.entry-actions{gap:9px}.entry-btn{min-height:44px;padding:0 16px;font-size:12px}.entry-copy{max-width:100%}.entry-instruction{font-size:14px;padding:10px 12px 10px 42px;margin-top:11px;line-height:1.4}.entry-instruction:before{left:12px;font-size:16px}}
-.hero{position:relative}.slide.hero{position:absolute;inset:0}.hero .wordmark{font-size:clamp(45px,8.3vw,116px);letter-spacing:-.085em;font-weight:900;line-height:1.03;max-width:880px}.hero .wordmark span{color:var(--lime)}.hero .subtitle{font-size:clamp(17px,2vw,27px);font-weight:700;margin-top:20px;max-width:700px;line-height:1.3}.hero .meta{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap}
-.layout{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(20px,4vw,58px);align-items:center;margin-top:22px;min-height:0}.layout.wideleft{grid-template-columns:1.15fr .85fr}.layout.wideright{grid-template-columns:.85fr 1.15fr}.visual{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;min-height:280px}.visual svg{width:100%;height:auto;max-height:430px;overflow:visible}.visual.tall svg{max-height:500px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
-.panel{background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:20px;padding:20px;backdrop-filter:blur(12px);min-width:0}.panel.glow{border-color:rgba(198,255,77,.35);box-shadow:0 0 45px rgba(198,255,77,.07)}.panel p{font-size:13px;margin-top:8px}.icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(198,255,77,.12);color:var(--lime);font-size:19px;margin-bottom:13px}.metric{font-size:clamp(32px,3.6vw,54px);font-weight:900;letter-spacing:-.07em;color:var(--lime);line-height:1}.metric-label{font-size:12px;color:var(--muted);margin-top:8px}
-.quote{font-size:clamp(26px,3.8vw,50px);line-height:1.15;letter-spacing:-.05em;font-weight:800;max-width:950px}.quote strong{color:var(--lime)}
-.flow{display:flex;align-items:stretch;gap:9px;margin-top:25px}.step{flex:1;min-width:0;padding:17px 15px;border-radius:16px;background:var(--panel);border:1px solid var(--line);position:relative}.step b{display:block;font-size:13px;margin-bottom:7px}.step span{display:block;color:var(--muted);font-size:11px;line-height:1.45}.step .num{font-size:10px;color:var(--lime);font-weight:900;letter-spacing:.12em;margin-bottom:11px}.arrow{align-self:center;color:var(--lime);font-size:21px;flex:0 0 auto}
-.list{list-style:none;padding:0;margin:15px 0 0;display:grid;gap:10px}.list li{display:flex;gap:10px;align-items:flex-start;color:#d7e2e9;font-size:13px;line-height:1.4}.list li:before{content:"";flex:0 0 7px;height:7px;border-radius:50%;margin-top:5px;background:var(--lime)}
-.pill{padding:14px 17px;border-radius:14px;border:1px solid var(--line);background:#111d28;font-weight:800;font-size:12px;text-align:center}.pill.hot{background:rgba(198,255,77,.12);border-color:rgba(198,255,77,.5);color:var(--lime)}.pipeline{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:22px;flex-wrap:wrap}.plus{color:var(--cyan);font-size:20px;font-weight:900}
-.role{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.035)}.role .icon{margin:0;flex:0 0 38px}.role p{margin:3px 0 0;font-size:11px}
-.note{border-left:2px solid var(--lime);padding:9px 14px;color:#c5d3dc;font-size:12px;line-height:1.5;margin-top:16px;background:rgba(198,255,77,.045)}
-.hero-art{position:absolute;width:min(43vw,540px);right:3vw;top:50%;transform:translateY(-50%);opacity:.94;filter:drop-shadow(0 25px 60px rgba(0,0,0,.3));animation:float 7s ease-in-out infinite}@keyframes float{50%{transform:translateY(-53%) rotate(1deg)}}
-.footer{position:fixed;left:clamp(26px,6.4vw,100px);right:clamp(26px,6.4vw,100px);bottom:19px;display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:30;isolation:isolate;pointer-events:auto}.brandmini{font-size:11px;font-weight:900;letter-spacing:.1em;color:#9aabba;pointer-events:none}.brandmini b{color:var(--lime)}.footer-entry{position:relative;z-index:31;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 14px;border:1px solid rgba(198,255,77,.34);border-radius:999px;background:rgba(198,255,77,.075);color:#dff5b2;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:.02em;pointer-events:auto;cursor:pointer;touch-action:manipulation;transition:background .2s,border-color .2s,transform .2s}.footer-entry:hover{background:rgba(198,255,77,.16);border-color:var(--lime);transform:translateY(-1px)}body.is-closing .footer-entry{display:none}.closing-slide{justify-content:center;align-items:center;text-align:center;overflow:hidden}.closing-slide .slide-content{left:clamp(22px,6.4vw,100px);right:clamp(22px,6.4vw,100px);align-items:center}.closing-slide .hero-art{right:50%;width:min(48vw,500px);transform:translate(50%,-50%);opacity:.13}.closing-content{position:relative;z-index:1;width:min(100%,920px);display:flex;flex-direction:column;align-items:center}.closing-content .kicker{justify-content:center;margin-bottom:24px}.closing-content h1{max-width:1000px;font-size:clamp(36px,4.8vw,66px);line-height:1.08;letter-spacing:-.06em}.closing-copy{max-width:700px;margin-top:25px;color:#d3dfe6;font-size:clamp(18px,2vw,25px);line-height:1.5}.closing-content .entry-actions{justify-content:center;margin-top:32px}.closing-entry{min-height:68px;padding:0 38px;font-size:16px;font-weight:900;border:1px solid var(--lime)!important;background:var(--lime)!important;color:#0b1218!important;box-shadow:0 12px 42px rgba(198,255,77,.24)}.closing-entry:hover{background:#d7ff83!important;box-shadow:0 14px 48px rgba(198,255,77,.34)}.closing-note{margin-top:15px;font-size:12px;color:#93a5b3}.closing-back{display:inline-flex;margin-top:28px;color:#aab9c4;font-size:12px;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:3px}.closing-back:hover{color:var(--lime);border-color:var(--lime)}.controls{display:flex;align-items:center;gap:8px;pointer-events:auto}.ctrl{width:39px;height:39px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:white;font-size:17px;cursor:pointer;transition:.2s}.ctrl:hover{background:var(--lime);color:#091018;border-color:var(--lime)}.counter{font-size:11px;color:var(--muted);min-width:54px;text-align:center;font-variant-numeric:tabular-nums}.progress{position:fixed;bottom:0;left:0;height:3px;background:rgba(255,255,255,.08);width:100%;z-index:20}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));box-shadow:0 0 15px var(--lime);transition:width .4s}.hint{position:fixed;right:clamp(26px,6.4vw,100px);bottom:70px;color:#627382;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
-.reveal{animation:rise .7s both}@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}.delay1{animation-delay:.12s}.delay2{animation-delay:.24s}.delay3{animation-delay:.36s}
-@media(max-width:760px){.slide{padding:0;justify-content:center}.slide-content{left:22px;right:22px}.slide:after{font-size:95px;top:8px}.layout,.layout.wideleft,.layout.wideright{grid-template-columns:1fr;gap:12px}.visual{min-height:190px;max-height:260px}.visual svg{max-height:250px}.grid2,.grid3,.grid4{grid-template-columns:1fr}.flow{flex-direction:column}.arrow{transform:rotate(90deg);align-self:center}.panel{padding:17px}.footer{left:12px;right:12px;bottom:10px;gap:8px;justify-content:center}.brandmini{display:none}.footer-entry{min-height:32px;padding:0 11px;font-size:9px;white-space:nowrap}.controls{gap:5px}.ctrl{width:34px;height:34px}.counter{min-width:44px;font-size:10px}.hint{display:none}.hero-art{width:68vw;right:-20vw;top:24%;opacity:.4}.hero{padding-top:10vh}.grid4{gap:9px}.closing-slide{justify-content:center;padding:0}.closing-slide .slide-content{left:20px;right:20px}.closing-slide .hero-art{width:82vw;right:50%;top:50%;opacity:.1}.closing-content .kicker{font-size:9px;letter-spacing:.13em;margin-bottom:18px}.closing-content h1{font-size:clamp(34px,8.5vw,54px)!important;line-height:1.1}.closing-copy{font-size:17px;margin-top:18px}.closing-content .entry-actions{margin-top:25px}.closing-entry{min-height:58px;padding:0 22px;font-size:14px}.closing-back{margin-top:20px}}
-@media(max-height:700px) and (min-width:761px){.slide{padding-top:25px;padding-bottom:78px}.visual svg{max-height:300px}.layout{margin-top:10px}.panel{padding:15px}.grid3,.grid2{margin-top:15px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-
-/* PRESENTATION VIEWPORT REWORK: one measured canvas per slide */
-.slide-content{
-  position:absolute!important;
-  left:50%!important;
-  right:auto!important;
-  top:50%!important;
-  bottom:auto!important;
-  width:var(--slide-content-width, calc(100% - 12vw))!important;
-  max-width:1600px!important;
-  max-height:none!important;
-  height:auto!important;
-  margin:0!important;
-  overflow:visible!important;
-  transform:translate(-50%,-50%) scale(var(--fit-scale,1))!important;
-  transform-origin:center center!important;
-  will-change:transform;
+:root{
+  color-scheme:dark;
+  --bg:#071411;
+  --bg-soft:#0b1c18;
+  --panel:#10231e;
+  --panel-2:#142c25;
+  --ink:#f2f8f4;
+  --muted:#a8bcb2;
+  --green:#a9e5b2;
+  --lime:#d2f58b;
+  --mint:#b9f1de;
+  --cyan:#77d9cc;
+  --amber:#ffc17e;
+  --line:rgba(222,247,231,.14);
+  --shadow:0 22px 70px rgba(0,0,0,.24);
+  --radius:22px;
+  --font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
 }
-.slide-content>*{flex-shrink:0}
-.slide{overflow:hidden!important}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{overflow:hidden;background:
+  radial-gradient(ellipse at 82% 8%,rgba(119,217,204,.13),transparent 32%),
+  radial-gradient(ellipse at 8% 92%,rgba(169,229,178,.10),transparent 35%),var(--bg)}
+a{color:inherit}
+button{font:inherit}
+.deck{position:relative;width:100%;height:100%;height:100dvh;z-index:1}
+.slide{display:none;position:absolute;inset:0;padding:0 0 78px;overflow:hidden}
+.slide.active{display:flex;align-items:center;justify-content:center}
+.slide:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.018),transparent 42%,rgba(119,217,204,.025))}
+.slide:after{content:attr(data-n);position:absolute;right:5vw;top:3vh;font-size:clamp(78px,15vw,190px);font-weight:900;line-height:1;color:rgba(220,248,229,.035);pointer-events:none}
+.slide-content{position:relative;z-index:1;width:min(1260px,calc(100% - 132px));max-height:calc(100% - 116px);margin:auto;padding:34px 0 28px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(169,229,178,.45) transparent}
+.slide-content::-webkit-scrollbar{width:6px}
+.slide-content::-webkit-scrollbar-thumb{background:rgba(169,229,178,.35);border-radius:9px}
+.kicker{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:var(--green);font-size:11px;line-height:1.3;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+.kicker:before{content:"";width:24px;height:2px;flex:0 0 24px;background:var(--green);box-shadow:0 0 14px rgba(169,229,178,.5)}
+h1,h2,h3,p{margin:0}
+h1{max-width:1000px;font-size:clamp(48px,6.5vw,88px);line-height:.99;letter-spacing:-.065em;font-weight:900}
+h2{max-width:1020px;font-size:clamp(32px,4.1vw,56px);line-height:1.05;letter-spacing:-.052em;font-weight:850}
+h3{font-size:clamp(17px,1.55vw,21px);line-height:1.2;letter-spacing:-.025em;font-weight:800}
+p{color:var(--muted);font-size:15px;line-height:1.58}
+.lead{max-width:900px;margin-top:16px;color:#d0e0d7;font-size:clamp(16px,1.45vw,20px);line-height:1.48}
+.accent{color:var(--lime)}
+.mint{color:var(--mint)}
+.amber{color:var(--amber)}
+.small{font-size:12px;line-height:1.48;color:#93aa9e}
+.note{margin-top:18px;padding:12px 15px;border-left:3px solid var(--green);border-radius:0 12px 12px 0;background:rgba(169,229,178,.07);color:#c9dcd1;font-size:12px;line-height:1.5}
+.note strong,.note b{color:var(--lime)}
+.card-grid{display:grid;gap:14px;margin-top:25px;align-items:stretch}
+.card-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:var(--shadow)}
+.card.featured{border-color:rgba(210,245,139,.42);background:linear-gradient(145deg,rgba(210,245,139,.11),rgba(119,217,204,.035))}
+.card.warn{border-color:rgba(255,193,126,.34);background:linear-gradient(145deg,rgba(255,193,126,.075),rgba(255,255,255,.025))}
+.card p{margin-top:9px;font-size:13px;line-height:1.48}
+.icon{display:grid;place-items:center;width:38px;height:38px;margin-bottom:13px;border-radius:13px;background:rgba(169,229,178,.13);color:var(--lime);font-size:19px;font-weight:800}
+.eyebrow{font-size:10px;letter-spacing:.14em;font-weight:900;color:var(--green);margin-bottom:10px}
+.number{font-size:11px;letter-spacing:.12em;font-weight:900;color:var(--green);margin-bottom:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:clamp(24px,4vw,58px);align-items:center;margin-top:24px}
+.layout.reverse{grid-template-columns:minmax(300px,.92fr) minmax(0,1.08fr)}
+.visual{min-width:0;padding:24px;border-radius:26px;border:1px solid var(--line);background:radial-gradient(circle at 50% 0,rgba(119,217,204,.12),transparent 60%),rgba(255,255,255,.025)}
+.visual-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:900;margin-bottom:15px}
+.list{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.list li{display:flex;gap:10px;align-items:flex-start;color:#d8e7de;font-size:13px;line-height:1.45}
+.list li:before{content:"";width:7px;height:7px;flex:0 0 7px;margin-top:6px;border-radius:50%;background:var(--green)}
+.timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:25px}
+.timeline-item{position:relative;min-width:0;padding:20px;border:1px solid var(--line);border-radius:19px;background:rgba(255,255,255,.045)}
+.timeline-item:before{content:"";position:absolute;left:20px;top:0;width:35px;height:3px;background:var(--amber)}
+.timeline-item:last-child:before{background:var(--green)}
+.timeline-time{font-size:10px;letter-spacing:.13em;color:var(--amber);font-weight:900;margin-bottom:14px}
+.timeline-item:last-child .timeline-time{color:var(--green)}
+.timeline-item h3{font-size:17px}
+.timeline-item p{margin-top:8px;font-size:13px}
+.quote{max-width:1020px;font-size:clamp(30px,4.4vw,58px);line-height:1.12;letter-spacing:-.05em;font-weight:850}
+.quote strong{color:var(--lime)}
+.before-after{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.process{padding:22px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.04)}
+.process.old{border-color:rgba(255,193,126,.35)}
+.process.new{border-color:rgba(210,245,139,.4);background:rgba(210,245,139,.045)}
+.process-label{font-size:10px;letter-spacing:.14em;font-weight:900;color:var(--amber);margin-bottom:13px}
+.process.new .process-label{color:var(--green)}
+.process h3{font-size:20px}
+.process .list{gap:8px}
+.process .list li{font-size:12px}
+.process-arrow{display:none}
+.flow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:25px}
+.flow-card{position:relative;padding:18px 16px;border-radius:17px;border:1px solid var(--line);background:rgba(255,255,255,.045);min-width:0}
+.flow-card .step{font-size:10px;color:var(--green);letter-spacing:.12em;font-weight:900;margin-bottom:10px}
+.flow-card h3{font-size:15px}
+.flow-card p{margin-top:7px;font-size:12px}
+.pill-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.pill{padding:10px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.045);font-size:12px;font-weight:750;color:#d8e7de}
+.pill.green{border-color:rgba(169,229,178,.4);background:rgba(169,229,178,.09);color:var(--lime)}
+.mini-ui{padding:19px;border:1px solid rgba(169,229,178,.24);border-radius:19px;background:#0b1a16}
+.mini-ui-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:800;color:var(--lime)}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.mini-ui-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.mini-tile{padding:12px;border-radius:12px;background:rgba(255,255,255,.045)}
+.mini-tile b{display:block;font-size:13px}
+.mini-tile span{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.35}
+.bar{height:7px;margin-top:9px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar span{display:block;width:var(--bar,68%);height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--cyan))}
+.privacy{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px 14px;border:1px solid rgba(169,229,178,.2);border-radius:14px;background:rgba(169,229,178,.05);font-size:12px;color:#c5d8cd;line-height:1.45}
+.privacy b{color:var(--lime)}
+.cover .slide-content{width:min(1260px,calc(100% - 132px))}
+.cover .cover-title{max-width:850px;font-size:clamp(54px,8vw,106px);line-height:.96;letter-spacing:-.075em}
+.cover .cover-title span{display:block;color:var(--lime)}
+.cover .cover-subtitle{max-width:730px;margin-top:22px;font-size:clamp(18px,2vw,26px);line-height:1.35;color:#d7e7de;font-weight:650}
+.cover .cover-tagline{display:flex;align-items:center;gap:11px;margin-top:30px;color:var(--green);font-size:11px;letter-spacing:.16em;font-weight:900;text-transform:uppercase}
+.cover .cover-tagline:before{content:"";width:30px;height:2px;background:var(--green)}
+.cover .cover-mark{position:absolute;right:3%;top:50%;width:min(34vw,400px);aspect-ratio:1;transform:translateY(-50%);border:1px solid rgba(169,229,178,.24);border-radius:50%;display:grid;place-items:center;opacity:.88;background:radial-gradient(circle,rgba(169,229,178,.1),transparent 65%)}
+.cover .cover-mark:before,.cover .cover-mark:after{content:"";position:absolute;inset:12%;border:1px solid rgba(119,217,204,.25);border-radius:50%;transform:rotate(35deg) scaleX(.48)}
+.cover .cover-mark:after{transform:rotate(-35deg) scaleX(.48)}
+.cover .cover-mark span{display:grid;place-items:center;width:42%;aspect-ratio:1;border-radius:42% 58% 45% 55%;background:linear-gradient(145deg,rgba(210,245,139,.22),rgba(119,217,204,.12));border:1px solid rgba(210,245,139,.55);color:var(--lime);font-size:clamp(44px,6vw,80px);font-weight:900}
+.final-slide{text-align:center}
+.final-slide .slide-content{display:flex;flex-direction:column;align-items:center}
+.final-slide .kicker{justify-content:center}
+.final-slide h1{font-size:clamp(43px,6vw,76px)}
+.final-slide p{max-width:760px;margin-top:20px;font-size:clamp(16px,1.7vw,22px);color:#d2e3d9}
+.final-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:28px;padding:0 22px;border:1px solid rgba(210,245,139,.4);border-radius:999px;color:var(--lime);font-size:13px;font-weight:800;text-decoration:none}
+.footer{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:11px clamp(22px,5vw,72px) calc(11px + env(safe-area-inset-bottom));border-top:1px solid rgba(220,248,229,.12);background:rgba(5,17,13,.9);backdrop-filter:blur(18px)}
+.brandmini{font-size:10px;letter-spacing:.1em;font-weight:850;color:#93aa9e;white-space:nowrap}
+.brandmini b{color:var(--green)}
+.footer-entry{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 15px;border:1px solid rgba(210,245,139,.38);border-radius:999px;background:rgba(210,245,139,.09);color:var(--lime);font-size:11px;font-weight:850;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s}
+.footer-entry:hover{background:rgba(210,245,139,.18);border-color:var(--lime)}
+.controls{display:flex;align-items:center;gap:7px}
+.ctrl{display:grid;place-items:center;width:39px;height:39px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.055);color:var(--ink);font-size:17px;cursor:pointer;touch-action:manipulation}
+.ctrl:hover,.ctrl:focus-visible{background:var(--lime);border-color:var(--lime);color:#0a1711}
+.ctrl:focus-visible,.footer-entry:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.counter{min-width:58px;text-align:center;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.progress{position:fixed;left:0;right:0;bottom:0;z-index:35;height:3px;background:rgba(255,255,255,.08)}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .25s}
+.hint{position:fixed;right:5vw;bottom:78px;z-index:15;color:#779087;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+.slide.active .animate-in{animation:rise .55s both}
+.slide.active .delay-1{animation-delay:.1s}
+.slide.active .delay-2{animation-delay:.2s}
+.slide.active .delay-3{animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:980px){
+ .slide-content{width:calc(100% - 76px)}
+ .layout,.layout.reverse{grid-template-columns:1fr;gap:16px}
+ .visual{padding:17px}
+ .card-grid.four,.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cover .cover-mark{right:0;width:30vw;opacity:.42}
+ .hint{display:none}
+}
 @media(max-width:760px){
-  .slide-content{width:calc(100% - 36px)!important}
-  .footer{bottom:8px!important}
+ html,body{height:100%;overflow:hidden}
+ .deck{height:100%;height:100dvh}
+ .slide{inset:0;padding:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+ .slide.active{display:block}
+ .slide:after{right:17px;top:12px;font-size:76px}
+ .slide-content,.cover .slide-content{position:relative;width:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:34px 18px 122px;transform:none}
+ .kicker{font-size:9px;letter-spacing:.12em;margin-bottom:13px}
+ h1{font-size:clamp(42px,11vw,58px)}
+ h2{font-size:clamp(29px,7.5vw,38px);line-height:1.08}
+ h3{font-size:17px}
+ p{font-size:14px}
+ .lead{font-size:16px;line-height:1.5;margin-top:12px}
+ .card-grid,.card-grid.two,.card-grid.three,.card-grid.four{grid-template-columns:1fr;gap:10px;margin-top:17px}
+ .card{padding:16px;border-radius:17px}
+ .card p{font-size:13px}
+ .icon{width:34px;height:34px;margin-bottom:10px}
+ .layout,.layout.reverse{display:grid;grid-template-columns:1fr;gap:15px;margin-top:16px}
+ .visual{padding:15px;border-radius:18px}
+ .timeline{grid-template-columns:1fr;gap:9px;margin-top:17px}
+ .timeline-item{padding:16px}
+ .timeline-item:before{left:16px}
+ .timeline-time{margin-bottom:9px}
+ .timeline-item p{font-size:13px}
+ .before-after{grid-template-columns:1fr;gap:10px;margin-top:16px}
+ .process{padding:16px;border-radius:17px}
+ .process h3{font-size:18px}
+ .process .list{gap:7px;margin-top:10px}
+ .process .list li{font-size:13px}
+ .flow-grid{grid-template-columns:1fr;gap:9px;margin-top:17px}
+ .flow-card{padding:15px}
+ .flow-card h3{font-size:16px}
+ .flow-card p{font-size:13px}
+ .pill-row{gap:7px;margin-top:14px}
+ .pill{font-size:11px;padding:9px 11px}
+ .quote{font-size:clamp(30px,8vw,42px)}
+ .note{margin-top:14px;padding:11px 12px;font-size:12px}
+ .small{font-size:11px}
+ .cover .cover-title{font-size:clamp(47px,13vw,68px)}
+ .cover .cover-subtitle{font-size:18px;margin-top:17px;max-width:100%}
+ .cover .cover-mark{position:relative;top:auto;right:auto;width:145px;margin:27px 0 0;transform:none;opacity:.7}
+ .cover .cover-mark span{font-size:42px}
+ .cover .cover-tagline{font-size:9px;line-height:1.5;margin-top:24px}
+ .final-slide .slide-content{min-height:calc(100dvh - 70px);justify-content:center}
+ .final-slide h1{font-size:clamp(42px,11vw,58px)}
+ .final-slide p{font-size:16px}
+ .footer{justify-content:space-between;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+ .brandmini{display:none}
+ .footer-entry{min-height:36px;padding:0 11px;font-size:10px}
+ .controls{gap:4px}
+ .ctrl{width:34px;height:34px;font-size:15px}
+ .counter{min-width:47px;font-size:10px}
+ .hint{display:none}
+ .progress{bottom:0}
 }
-
-
-/* Compact, footer-safe redesign for dense informational slides */
-.compact-slide{gap:0}
-.compact-slide>.kicker{margin-bottom:12px}
-.compact-slide>h2{font-size:clamp(30px,3.7vw,52px);line-height:1.04}
-.compact-slide>.lead{font-size:clamp(14px,1.2vw,17px);line-height:1.42;margin-top:12px;max-width:980px}
-.compact-flow{display:grid;gap:12px;margin-top:20px;align-items:stretch}
-.compact-flow.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-.compact-flow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.compact-flow.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.compact-flow .panel{padding:15px 16px;border-radius:16px}
-.compact-flow .icon{width:32px;height:32px;font-size:16px;margin:0 0 9px}
-.compact-flow .num{font-size:10px;font-weight:900;letter-spacing:.12em;margin-bottom:9px}
-.compact-flow h3{font-size:clamp(14px,1.2vw,18px);line-height:1.18}
-.compact-flow p{font-size:12px;line-height:1.42;margin-top:7px}
-.compact-slide .note{margin-top:15px;font-size:11px;line-height:1.4;padding:8px 12px}
-.result-journey{display:grid;grid-template-columns:1fr;gap:6px;margin-top:17px;max-width:1000px}
-.result-node{display:flex;align-items:center;gap:15px;padding:11px 16px;border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:14px}
-.result-node>span{flex:0 0 38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(83,230,226,.12);color:var(--cyan);font-weight:900}
-.result-node.active{border-color:rgba(198,255,77,.5);background:rgba(198,255,77,.06)}
-.result-node.active>span{background:rgba(198,255,77,.16);color:var(--lime)}
-.result-node h3{font-size:16px}
-.result-node p{font-size:12px;margin-top:3px;line-height:1.35}
-.journey-arrow{text-align:center;color:var(--lime);font-size:17px;line-height:1}
-.shift-layout{display:grid;grid-template-columns:1fr 150px 1fr;gap:16px;align-items:center;margin-top:24px}
-.shift-card{padding:22px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.045);min-width:0}
-.shift-card.old{border-color:rgba(255,156,89,.35)}
-.shift-card.new{border-color:rgba(198,255,77,.4);background:rgba(198,255,77,.045)}
-.shift-label{font-size:10px;font-weight:900;letter-spacing:.16em;color:var(--orange);margin-bottom:13px}
-.shift-card.new .shift-label{color:var(--lime)}
-.shift-card h3{font-size:clamp(16px,1.5vw,21px);line-height:1.2}
-.shift-card .list{margin-top:14px;gap:9px}
-.shift-card .list li{font-size:12px}
-.shift-center{text-align:center;color:var(--lime)}
-.shift-center span{display:block;font-size:54px;font-weight:300;line-height:1}
-.shift-center small{display:block;color:var(--muted);font-size:10px;line-height:1.35;margin-top:8px}
-.compact-slide>.small{margin-top:13px;line-height:1.4}
-@media(max-width:760px){
- .compact-slide>.kicker{margin-bottom:9px}
- .compact-slide>h2{font-size:clamp(25px,6vw,36px)}
- .compact-slide>.lead{font-size:13px;line-height:1.38;margin-top:9px}
- .compact-flow.four,.compact-flow.three,.compact-flow.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
- .compact-flow .panel{padding:11px;border-radius:13px}
- .compact-flow .icon{width:27px;height:27px;margin-bottom:6px}
- .compact-flow h3{font-size:13px}
- .compact-flow p{font-size:11px;line-height:1.32}
- .compact-slide .note{font-size:10px;margin-top:10px}
- .result-journey{margin-top:12px}
- .result-node{padding:9px 11px;gap:10px}
- .result-node>span{flex-basis:32px;height:32px}
- .result-node h3{font-size:13px}
- .result-node p{font-size:10px}
- .shift-layout{grid-template-columns:1fr;gap:9px;margin-top:14px}
- .shift-card{padding:13px}
- .shift-center{display:flex;align-items:center;justify-content:center;gap:10px}
- .shift-center span{font-size:26px;transform:rotate(90deg)}
- .shift-center small{margin:0}
- .shift-card .list{margin-top:8px;gap:5px}
- .shift-card .list li{font-size:10px}
+@media(max-width:370px){
+ .footer-entry{font-size:9px;padding:0 8px}
+ .ctrl{width:31px;height:31px}
+ .counter{min-width:42px}
 }
-@media(max-height:760px) and (min-width:761px){
- .compact-slide>.kicker{margin-bottom:8px}
- .compact-slide>.lead{margin-top:8px}
- .compact-flow{margin-top:12px;gap:9px}
- .compact-flow .panel{padding:11px 13px}
- .compact-slide .note{margin-top:9px}
- .shift-layout{margin-top:14px}
- .shift-card{padding:15px}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-
 </style>
 </head>
 <body>
-<main class="deck" id="deck">
-<section class="slide active hero" data-n="01"><svg class="hero-art" viewBox="0 0 560 520" role="img" aria-label="Иллюстрация психологической поддержки"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c6ff4d"/><stop offset="1" stop-color="#53e6e2"/></linearGradient><radialGradient id="orb"><stop stop-color="#c6ff4d" stop-opacity=".35"/><stop offset="1" stop-color="#53e6e2" stop-opacity="0"/></radialGradient></defs><circle cx="285" cy="255" r="230" fill="url(#orb)"/><circle cx="285" cy="255" r="172" fill="none" stroke="#c6ff4d" stroke-opacity=".35"/><ellipse cx="285" cy="255" rx="220" ry="82" fill="none" stroke="#53e6e2" stroke-opacity=".55" transform="rotate(-32 285 255)"/><ellipse cx="285" cy="255" rx="220" ry="82" fill="none" stroke="#c6ff4d" stroke-opacity=".35" transform="rotate(48 285 255)"/><circle cx="285" cy="255" r="85" fill="#111d28" stroke="url(#hg)" stroke-width="2"/><path d="M245 270c18-42 62-42 80 0M255 234a30 30 0 1 0 60 0" fill="none" stroke="#c6ff4d" stroke-width="7" stroke-linecap="round"/></svg>
-<div class="slide-content">
-<div class="kicker reveal">Практический опыт школьной службы</div>
-<div class="wordmark entry-title reveal delay1">Психологический<br><span>кабинет</span></div>
-<div class="subtitle reveal delay2">МБОУ СОШ № 1</div>
-<p class="entry-copy reveal delay2">Как мы организовали диагностику, сопровождение и повседневную работу педагога-психолога.</p>
-<div class="entry-actions reveal delay3"><a class="entry-btn primary" href="#" id="startPresentation">Смотреть презентацию <span aria-hidden="true">→</span></a></div>
-</div></section>
+<main class="deck" id="deck" aria-label="Презентация PsySpace">
+<section class="slide cover active" data-n="01" aria-label="Титульный слайд">
+  <div class="slide-content">
+    <div class="kicker animate-in">Практический опыт школьной психологической службы</div>
+    <h1 class="cover-title animate-in delay-1">PsySpace<span>Психологическая помощь — вовремя.</span></h1>
+    <p class="cover-subtitle animate-in delay-2">Цифровое пространство, которое помогает связать диагностику, анализ результатов, взаимодействие с педагогами и сопровождение учащихся.</p>
+    <div class="cover-tagline animate-in delay-3">Опыт МБОУ «СОШ № 1»</div>
+    <div class="cover-mark" aria-hidden="true"><span>Ψ</span></div>
+  </div>
+</section>
 
-<section class="slide" data-n="02"><div class="slide-content">
-<div class="kicker">01 / Повседневная работа психолога</div>
-<div class="quote reveal">Работа педагога-психолога —<br><strong>это гораздо больше, чем диагностика.</strong></div>
-<div class="layout">
-<div><p class="lead reveal delay1">За каждой диагностикой стоят консультации, беседы, взаимодействие с педагогами и родителями, планирование и сопровождение детей.</p>
-<ul class="list reveal delay2"><li>Проведение индивидуальных и фронтальных обследований.</li><li>Обработка и анализ результатов, подготовка материалов.</li><li>Индивидуальные и групповые консультации.</li><li>Взаимодействие с классными руководителями и семьями.</li><li>Документация, планирование и отчётность.</li></ul></div>
-<div class="grid2 reveal delay2"><div class="panel"><div class="icon">◉</div><h3>Много направлений</h3><p>Одновременно приходится решать диагностические, консультативные и организационные задачи.</p></div><div class="panel glow"><div class="icon">◷</div><h3>Ограниченное время</h3><p>Чем больше сил уходит на ручную обработку и учёт, тем меньше остаётся на непосредственную работу с детьми.</p></div></div>
-</div></div></section>
+<section class="slide" data-n="02">
+  <div class="slide-content">
+    <div class="kicker">01 / С чего начинается проблема</div>
+    <div class="quote animate-in">У школьного психолога много задач. <strong>Но время ребёнка нельзя поставить в очередь.</strong></div>
+    <p class="lead animate-in delay-1">Диагностика — только одна часть работы. За ней стоят беседы, консультации, взаимодействие с классными руководителями и родителями, планирование и документация.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">⌕</div><h3>Диагностика и анализ</h3><p>Организация обследований, обработка ответов, подготовка сводных материалов и выводов.</p></article>
+      <article class="card"><div class="icon">♡</div><h3>Работа с детьми</h3><p>Индивидуальные и групповые консультации, профилактика, сопровождение и повторная оценка ситуации.</p></article>
+      <article class="card"><div class="icon">↔</div><h3>Взаимодействие</h3><p>Обсуждение наблюдений с педагогами и семьями, согласование дальнейших действий, отчётность.</p></article>
+    </div>
+    <div class="note">Когда много времени уходит на ручную обработку и сбор отчётности, на непосредственную работу с детьми его остаётся меньше.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="03"><div class="slide-content compact-slide">
-<div class="kicker">02 / Ребёнок не всегда попросит о помощи</div>
-<h2>Трудности могут быть рядом,<br><span class="accent">но оставаться незамеченными.</span></h2>
-<p class="lead">Не каждый ребёнок расскажет взрослым, что ему тяжело. Иногда изменения видны только по поведению, общению и отношению к учёбе.</p>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">◇</div><h3>Тревога и неуверенность</h3><p>Ученик перестаёт отвечать у доски, боится ошибиться, избегает ситуаций, в которых может не справиться.</p></div>
-<div class="panel"><div class="icon">◎</div><h3>Изоляция и травля</h3><p>Подростка исключают из общения, высмеивают или не принимают в коллективе. Сам он может не обращаться за помощью.</p></div>
-<div class="panel"><div class="icon">⌁</div><h3>Изменения в поведении</h3><p>Появляются замкнутость, пропуски, конфликты, снижение активности или резкие изменения привычного поведения.</p></div>
-</div>
-<div class="note">Это собирательные примеры типичных ситуаций, а не истории конкретных учеников. Они показывают, почему важно замечать не только прямые просьбы о помощи.</div>
-</div></section>
+<section class="slide" data-n="03">
+  <div class="slide-content">
+    <div class="kicker">02 / Почему важно заметить раньше</div>
+    <h2 class="animate-in">Ребёнок не всегда говорит,<br><span class="accent">что ему нужна помощь.</span></h2>
+    <p class="lead animate-in delay-1">Трудности могут проявляться в поведении, общении и отношении к учёбе. Внешне ребёнок может выглядеть так, будто всё в порядке.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">◇</div><h3>Тревога и неуверенность</h3><p>Ученик избегает ответов, боится ошибиться, отказывается от непривычных задач или перестаёт проявлять инициативу.</p></article>
+      <article class="card"><div class="icon">◎</div><h3>Одиночество и отвержение</h3><p>Ребёнок оказывается на периферии общения, не находит поддержки в коллективе или сталкивается с конфликтами.</p></article>
+      <article class="card"><div class="icon">⌁</div><h3>Изменения в поведении</h3><p>Могут появиться замкнутость, раздражительность, пропуски, снижение активности или резкие изменения привычного поведения.</p></article>
+    </div>
+    <p class="small" style="margin-top:14px">Это примеры возможных сигналов, а не диагнозы и не описание конкретных учащихся. Их значение оценивает специалист с учётом контекста.</p>
+  </div>
+</section>
 
-<section class="slide" data-n="04"><div class="slide-content compact-slide">
-<div class="kicker">03 / Риски несвоевременной помощи</div>
-<h2>Если трудность остаётся без внимания,<br><span class="orange">она может нарастать.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="num orange">01 / СНАЧАЛА</div><h3>Ребёнок справляется сам</h3><p>Скрывает переживания, избегает сложных ситуаций, старается не привлекать внимания.</p></div>
-<div class="panel"><div class="num orange">02 / СО ВРЕМЕНЕМ</div><h3>Трудность влияет на жизнь</h3><p>Могут усиливаться тревога и одиночество, снижаться мотивация, ухудшаться отношения со сверстниками и учебная активность.</p></div>
-<div class="panel glow"><div class="num orange">03 / ЕСЛИ ПОМОЩЬ НЕ ОРГАНИЗОВАНА</div><h3>Последствия могут быть серьёзнее</h3><p>Проблема может закрепляться, затрагивать обучение, семью и дальнейшее развитие. В тяжёлых случаях возрастают риски для психологического и физического благополучия.</p></div>
-</div>
-<p class="small">Это возможные риски, а не неизбежный сценарий для каждого ребёнка. Своевременная профессиональная оценка помогает не оставлять трудности без внимания и определить необходимую поддержку.</p>
-<div class="note">Важно не обвинять специалистов: задержки часто возникают из-за высокой нагрузки, разрозненных процессов и ограниченного времени.</div>
-</div></section>
+<section class="slide" data-n="04">
+  <div class="slide-content">
+    <div class="kicker">03 / Знакомый рабочий цикл</div>
+    <h2 class="animate-in">Иногда две недели до педсовета<br><span class="amber">уходят на обработку результатов.</span></h2>
+    <p class="lead animate-in delay-1">Сначала объявляют о предстоящем педагогическом совете и запускают фронтальное тестирование. Затем начинается большая работа по обработке и подготовке материалов.</p>
+    <div class="timeline animate-in delay-2">
+      <article class="timeline-item"><div class="timeline-time">СТАРТ</div><h3>Объявляют педсовет</h3><p>Нужно обследовать классы и собрать результаты по выбранным методикам.</p></article>
+      <article class="timeline-item"><div class="timeline-time">СЛЕДУЮЩИЕ ДНИ</div><h3>Идёт обработка</h3><p>Подсчёты, сведение показателей, проверка, таблицы и подготовка классно-обобщающих материалов.</p></article>
+      <article class="timeline-item"><div class="timeline-time">ПОСЛЕДНИЕ ДНИ</div><h3>Материалы ещё дорабатываются</h3><p>Бывает, что обработка продолжается вплоть до последнего дня, а часть результатов к педсовету ещё не готова.</p></article>
+    </div>
+    <div class="note"><b>Это не проблема старания конкретного специалиста.</b> Часто так складывается сам процесс: много данных, несколько методик, ручные операции и ограниченное время.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="05"><div class="slide-content compact-slide">
-<div class="kicker">04 / Две недели до педагогического совета</div>
-<h2>Когда подготовка отчёта<br><span class="orange">вытесняет работу с детьми.</span></h2>
-<p class="lead">Во многих школьных циклах всё начинается с объявления о предстоящем педсовете — и запускается срочная подготовка диагностических материалов.</p>
-<div class="compact-flow three">
-<div class="panel"><div class="num orange">НАЧАЛО ЦИКЛА</div><h3>Фронтальное тестирование</h3><p>Психолог проводит обследования классов, организует прохождение методик и собирает ответы.</p></div>
-<div class="panel"><div class="num orange">СЛЕДУЮЩИЕ ДНИ</div><h3>Обработка и подготовка</h3><p>Ручные подсчёты, сведение данных, проверка, таблицы и аналитические материалы. Работа продолжается вплоть до последних дней.</p></div>
-<div class="panel"><div class="num orange">ПЕДСОВЕТ</div><h3>Новые задачи — новый цикл</h3><p>Иногда материалы ещё доделываются к заседанию. На педсовете обозначают новые задачи, и вскоре нужно готовиться к следующему циклу.</p></div>
-</div>
-<div class="note"><b>Главный вопрос:</b> сколько времени между диагностикой и следующим педсоветом остаётся на индивидуальную и групповую работу с детьми, чьи трудности уже выявлены?</div>
-</div></section>
+<section class="slide" data-n="05">
+  <div class="slide-content">
+    <div class="kicker">04 / Что теряется во время ожидания</div>
+    <h2 class="animate-in">Пока готовится отчёт,<br><span class="amber">жизнь ребёнка продолжается.</span></h2>
+    <div class="card-grid three animate-in delay-1">
+      <article class="card warn"><div class="number">01 / СИГНАЛ ЕЩЁ НЕ РАЗОБРАН</div><h3>Трудность может остаться без внимания</h3><p>Ответы уже собраны, но пока их не обработали и не проанализировали, важная информация может не стать основанием для действий.</p></article>
+      <article class="card"><div class="number">02 / ИНФОРМАЦИЯ НЕ ДОШЛА</div><h3>Педагог может не знать, что происходит</h3><p>Классный руководитель не всегда своевременно получает ту часть сведений, которая нужна для понимания ситуации в классе.</p></article>
+      <article class="card"><div class="number">03 / ПОМОЩЬ ОТКЛАДЫВАЕТСЯ</div><h3>Начало работы сдвигается</h3><p>Время уходит на подготовку сводных материалов, хотя отдельным учащимся может требоваться внимание уже сейчас.</p></article>
+    </div>
+    <div class="note">Диагностика ценна не сама по себе. Её практический смысл — помочь специалисту вовремя заметить возможную трудность, проверить её и определить подходящие действия.</div>
+  </div>
+</section>
 
- 
-<section class="slide" data-n="06"><div class="slide-content compact-slide">
-<div class="kicker">05 / Как мы изменили организацию работы</div>
-<h2>Педсовет — не начало работы,<br><span class="accent">а подведение её промежуточных итогов.</span></h2>
-<div class="shift-layout">
-<div class="shift-card old"><div class="shift-label">ПРЕЖНИЙ РАБОЧИЙ ЦИКЛ</div><h3>Время уходит на подготовку данных</h3><ul class="list"><li>Фронтальное тестирование</li><li>Длительная ручная обработка</li><li>Подготовка КОК к педсовету</li><li>Новые задачи и следующий цикл</li></ul></div>
-<div class="shift-center"><span>→</span><small>изменение организации процесса</small></div>
-<div class="shift-card new"><div class="shift-label">С ПСИХОЛОГИЧЕСКИМ КАБИНЕТОМ</div><h3>Время до педсовета — для работы с детьми</h3><ul class="list"><li>Фронтальное тестирование</li><li>Автоматизированная обработка</li><li>КОК формируется сразу после обработки данных</li><li>Анализ и работа с учениками до педсовета</li></ul></div>
-</div>
-<div class="note"><b>Раньше:</b> две недели могли уходить на подготовку результатов к педсовету. <b>Теперь:</b> эти две недели можно использовать для работы с учениками и прийти на педсовет уже не только с диагностикой, но и с результатами проделанной работы.</div>
-<p class="small">Система ускоряет подготовку данных и КОК, но профессиональный анализ, выбор методов помощи и оценка изменений остаются за психологом.</p>
-</div></section>
+<section class="slide" data-n="06">
+  <div class="slide-content">
+    <div class="kicker">05 / Изменение логики работы</div>
+    <h2 class="animate-in">Не просто быстрее подготовить отчёт.<br><span class="accent">Раньше перейти к помощи.</span></h2>
+    <div class="before-after animate-in delay-1">
+      <article class="process old">
+        <div class="process-label">ПРИ ПРЕЖНЕМ ПОРЯДКЕ</div>
+        <h3>Сначала собрать и обработать всё</h3>
+        <ul class="list">
+          <li>Фронтальное тестирование</li>
+          <li>Ручная обработка и сведение данных</li>
+          <li>Подготовка КОК к педагогическому совету</li>
+          <li>Работа с результатами часто сдвигается к концу цикла</li>
+        </ul>
+      </article>
+      <article class="process new">
+        <div class="process-label">С PSYSPACE</div>
+        <h3>Использовать время до педсовета для работы</h3>
+        <ul class="list">
+          <li>Организовать тестирование в цифровом процессе</li>
+          <li>Получить автоматизированную обработку предусмотренных показателей</li>
+          <li>Сформировать КОК после обработки данных</li>
+          <li>Раньше перейти к анализу и сопровождению учащихся</li>
+        </ul>
+      </article>
+    </div>
+    <div class="note"><b>Главное изменение:</b> две недели между тестированием и педсоветом можно использовать не только на подготовку документов, но и на профессиональный анализ и работу с детьми.</div>
+    <p class="small" style="margin-top:12px">Система сокращает ручные операции, но не отменяет проверку данных, интерпретацию результатов и профессиональные решения психолога.</p>
+  </div>
+</section>
 
-<section class="slide" data-n="07"><div class="slide-content compact-slide">
-<div class="kicker">06 / Каталог психодиагностических методик</div>
-<h2>Методики — в одном<br><span class="accent">организованном пространстве.</span></h2>
-<p class="lead">Каталог помогает специалисту выбирать диагностические инструменты и организовывать индивидуальное или фронтальное тестирование.</p>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">▤</div><h3>Выбор методик</h3><p>Доступные диагностические инструменты собраны в общем каталоге.</p></div>
-<div class="panel"><div class="icon">◉</div><h3>Формат работы</h3><p>Можно организовать индивидуальное или фронтальное тестирование.</p></div>
-<div class="panel glow"><div class="icon">⌕</div><h3>История и результаты</h3><p>Проведённые тестирования и их результаты доступны в рабочем пространстве.</p></div>
-</div>
-<div class="note">Выбор методики, условия проведения и интерпретация результатов остаются профессиональной задачей педагога-психолога.</div>
-</div></section>
+<section class="slide" data-n="07">
+  <div class="slide-content">
+    <div class="kicker">06 / Что такое PsySpace</div>
+    <h2 class="animate-in">Единый путь —<br><span class="accent">от диагностического сигнала к действию.</span></h2>
+    <p class="lead animate-in delay-1">PsySpace объединяет не только проведение тестирований, но и рабочие этапы, которые следуют за ними: получение результатов, анализ, взаимодействие и сопровождение.</p>
+    <div class="flow-grid animate-in delay-2">
+      <article class="flow-card"><div class="step">01 / СОБРАТЬ ДАННЫЕ</div><h3>Диагностика</h3><p>Индивидуальные и фронтальные тестирования по выбранным методикам.</p></article>
+      <article class="flow-card"><div class="step">02 / ПОДГОТОВИТЬ</div><h3>Обработка</h3><p>Автоматизированные подсчёты по предусмотренным правилам методик и сводные материалы.</p></article>
+      <article class="flow-card"><div class="step">03 / ПОНЯТЬ</div><h3>Профессиональный анализ</h3><p>Психолог рассматривает данные в контексте конкретного ребёнка и класса.</p></article>
+      <article class="flow-card"><div class="step">04 / ПОМОЧЬ</div><h3>Сопровождение</h3><p>Консультации, взаимодействие с педагогом и дальнейшие действия.</p></article>
+    </div>
+    <div class="privacy"><span>✦</span><span><b>Принцип:</b> PsySpace помогает организовать процесс и увидеть данные. Диагностические выводы и решение о помощи остаются за специалистом.</span></div>
+  </div>
+</section>
 
-<section class="slide" data-n="08"><div class="slide-content compact-slide">
-<div class="kicker">07 / Фронтальное тестирование</div>
-<h2>Несколько методик.<br><span class="cyan">Один организованный процесс.</span></h2>
-<p class="lead">В одном фронтальном тестировании можно объединить несколько методик и организовать работу целого класса.</p>
-<div class="compact-flow four">
-<div class="panel"><div class="num accent">01</div><div class="icon">▤</div><h3>Подбор</h3><p>Выбрать методики под диагностическую задачу.</p></div>
-<div class="panel"><div class="num accent">02</div><div class="icon">⚙</div><h3>Настройка</h3><p>Подготовить единый набор и параметры.</p></div>
-<div class="panel"><div class="num accent">03</div><div class="icon">◉</div><h3>Подключение</h3><p>Организовать участие учеников класса.</p></div>
-<div class="panel glow"><div class="num accent">04</div><div class="icon">✓</div><h3>Результаты</h3><p>Перейти к обработанным данным и анализу.</p></div>
-</div>
-<div class="note">Фронтальный формат помогает организовать сбор ответов, но не заменяет инструктаж и наблюдение психолога.</div>
-</div></section>
+<section class="slide" data-n="08">
+  <div class="slide-content">
+    <div class="kicker">07 / Единая рабочая среда</div>
+    <h2 class="animate-in">Основные процессы службы<br><span class="mint">собраны в одном пространстве.</span></h2>
+    <p class="lead animate-in delay-1">Вместо разрозненных таблиц, отдельных записей и множества ручных переходов — общая цифровая среда с доступом по ролям.</p>
+    <div class="card-grid four animate-in delay-2">
+      <article class="card"><div class="icon">⌕</div><h3>Психодиагностика</h3><p>Каталог методик, индивидуальные и фронтальные тестирования.</p></article>
+      <article class="card"><div class="icon">▤</div><h3>Результаты и аналитика</h3><p>Результаты тестов, сводные материалы и КОК.</p></article>
+      <article class="card"><div class="icon">♡</div><h3>Сопровождение</h3><p>Организация последующей работы с учащимися.</p></article>
+      <article class="card"><div class="icon">↔</div><h3>Взаимодействие</h3><p>Работа с классными руководителями, консультациями и обращениями.</p></article>
+    </div>
+    <div class="pill-row animate-in delay-3">
+      <span class="pill">Календарь</span><span class="pill">Методические материалы</span><span class="pill">Учёт консультаций</span><span class="pill">Роли и права доступа</span><span class="pill">Настольное приложение Windows</span>
+    </div>
+  </div>
+</section>
 
-<section class="slide" data-n="09"><div class="slide-content">
-<div class="kicker">08 / Подключение класса</div>
-<h2>Психолог запускает тестирование —<br><span class="accent">ученики подключаются по QR-коду.</span></h2>
-<div class="layout">
-<div><p class="lead">Перед началом тестирования специалист открывает подготовленный сценарий и выводит QR-код на экран или интерактивную доску.</p>
-<ul class="list"><li>Ученики сканируют QR-код камерой телефона.</li><li>На экране отображается количество подключившихся участников.</li><li>Психолог видит ход подключения класса.</li></ul>
-<div class="note">QR-код открывает страницу подключения. Для участия каждому ученику также нужен личный PIN-код.</div></div>
-<div class="visual"><div class="panel glow" style="width:min(100%,390px);padding:22px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px"><span class="tag"><i></i> Тестирование открыто</span><span class="small">Экран для класса</span></div>
-<div style="display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap"><div class="qr-demo" aria-label="Декоративная иллюстрация QR-кода"><i></i></div><div><div class="metric">18 / 26</div><div class="metric-label">подключились к тестированию</div><p class="small" style="margin-top:10px">Пример счётчика участников</p></div></div>
-</div></div>
-</div></div></section>
-<section class="slide" data-n="10"><div class="slide-content compact-slide">
-<div class="kicker">09 / Личное подключение ученика</div>
-<h2>У каждого участника —<br><span class="cyan">свой личный PIN-код.</span></h2>
-<p class="lead">После перехода по QR-коду ученик вводит персональный код, который позволяет связать прохождение тестирования с нужным участником.</p>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">①</div><h3>Открыть форму</h3><p>Перейти на страницу подключения по QR-коду.</p></div>
-<div class="panel"><div class="icon">⌁</div><h3>Ввести PIN</h3><p>Использовать личный код, а не общий код для всего класса.</p></div>
-<div class="panel glow"><div class="icon">✓</div><h3>Начать работу</h3><p>Открыть назначенные методики и самостоятельно ответить на вопросы.</p></div>
-</div>
-<div class="note">Психолог заранее организует выдачу личных PIN-кодов и объясняет ученикам порядок подключения.</div>
-</div></section>
+<section class="slide" data-n="09">
+  <div class="slide-content">
+    <div class="kicker">08 / Каталог методик</div>
+    <h2 class="animate-in">Методики — в одном<br><span class="accent">организованном каталоге.</span></h2>
+    <div class="layout">
+      <div>
+        <p class="lead animate-in delay-1">Специалист выбирает диагностические инструменты под конкретную задачу и организует индивидуальное либо фронтальное тестирование.</p>
+        <ul class="list animate-in delay-2">
+          <li>Единое место для доступных методик.</li>
+          <li>Возможность формировать фронтальные наборы.</li>
+          <li>История проведённых тестирований и переход к их результатам.</li>
+          <li>Поддержка разных форматов диагностической работы.</li>
+        </ul>
+        <div class="note">Выбор методики, корректность условий проведения и интерпретация результатов — профессиональная ответственность педагога-психолога.</div>
+      </div>
+      <div class="visual animate-in delay-2">
+        <div class="visual-title">Пример организации каталога</div>
+        <div class="mini-ui">
+          <div class="mini-ui-head"><span>Каталог методик</span><span class="status">Рабочее пространство</span></div>
+          <div class="mini-ui-grid">
+            <div class="mini-tile"><b>Личностные особенности</b><span>Выбор диагностического инструмента</span></div>
+            <div class="mini-tile"><b>Межличностные отношения</b><span>Социометрические методики</span></div>
+            <div class="mini-tile"><b>Психологический климат</b><span>Оценка особенностей коллектива</span></div>
+            <div class="mini-tile"><b>Авторские материалы</b><span>Методики и формы, доступные специалисту</span></div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:10px">Схематичная иллюстрация принципа организации, не снимок интерфейса.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section class="slide" data-n="11"><div class="slide-content compact-slide">
-<div class="kicker">10 / Проведение тестирования</div>
-<h2>Ученики проходят методики.<br><span class="accent">Психолог видит ход работы.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">▣</div><h3>Самостоятельные ответы</h3><p>Каждый ученик работает со своей формой на доступном устройстве.</p></div>
-<div class="panel"><div class="icon">▥</div><h3>Несколько методик</h3><p>В одном фронтальном сценарии могут быть объединены разные инструменты.</p></div>
-<div class="panel glow"><div class="icon">◉</div><h3>Контроль процесса</h3><p>Психолог ориентируется в подключении и ходе тестирования класса.</p></div>
-</div>
-<div class="note">Цифровой формат организует сбор ответов, но не подменяет инструктаж, наблюдение и профессиональную ответственность специалиста.</div>
-</div></section>
+<section class="slide" data-n="10">
+  <div class="slide-content">
+    <div class="kicker">09 / Фронтальное тестирование</div>
+    <h2 class="animate-in">Несколько методик.<br><span class="mint">Один организованный процесс.</span></h2>
+    <p class="lead animate-in delay-1">В одном фронтальном тестировании можно объединить несколько методик и организовать прохождение для целого класса.</p>
+    <div class="flow-grid animate-in delay-2">
+      <article class="flow-card"><div class="step">01 / ПОДБОР</div><h3>Выбрать методики</h3><p>Определить инструменты под диагностическую задачу.</p></article>
+      <article class="flow-card"><div class="step">02 / НАСТРОЙКА</div><h3>Собрать сценарий</h3><p>Подготовить общий набор методик и параметры тестирования.</p></article>
+      <article class="flow-card"><div class="step">03 / ЗАПУСК</div><h3>Подключить класс</h3><p>Организовать участие учащихся в одном процессе.</p></article>
+      <article class="flow-card"><div class="step">04 / РЕЗУЛЬТАТЫ</div><h3>Перейти к анализу</h3><p>Получить собранные ответы и предусмотренную обработку.</p></article>
+    </div>
+    <div class="note">Фронтальный формат упорядочивает сбор ответов, но не отменяет инструктаж, наблюдение и контроль условий проведения.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="12"><div class="slide-content compact-slide">
-<div class="kicker">11 / Обработка результатов</div>
-<h2>После тестирования —<br><span class="cyan">к результатам, а не к ручным подсчётам.</span></h2>
-<div class="result-journey">
-<div class="result-node"><span>01</span><div><h3>Тестирование завершено</h3><p>Ответы участников собраны в рамках выбранных методик.</p></div></div>
-<div class="journey-arrow">↓</div>
-<div class="result-node"><span>02</span><div><h3>Автоматизированная обработка</h3><p>Применяются предусмотренные правила подсчёта каждой методики.</p></div></div>
-<div class="journey-arrow">↓</div>
-<div class="result-node active"><span>03</span><div><h3>Результаты доступны психологу</h3><p>Специалист может перейти к анализу и определению дальнейших действий.</p></div></div>
-</div>
-<p class="small">Система подготавливает данные, но не ставит диагноз и не формирует вместо психолога профессиональное заключение.</p>
-</div></section>
+<section class="slide" data-n="11">
+  <div class="slide-content">
+    <div class="kicker">10 / Подключение учащихся</div>
+    <h2 class="animate-in">Простой вход в тестирование.<br><span class="accent">Личный код — у каждого ученика.</span></h2>
+    <div class="layout">
+      <div>
+        <p class="lead animate-in delay-1">Психолог открывает подготовленное тестирование и показывает QR-код для перехода на страницу подключения. Для участия ученик использует свой PIN-код.</p>
+        <ul class="list animate-in delay-2">
+          <li>Ученик сканирует QR-код и открывает форму.</li>
+          <li>Вводит персональный PIN-код.</li>
+          <li>Получает доступ к назначенным методикам.</li>
+          <li>Психолог заранее объясняет порядок участия и выдаёт коды.</li>
+        </ul>
+      </div>
+      <div class="visual animate-in delay-2">
+        <div class="visual-title">Последовательность подключения</div>
+        <div class="mini-ui">
+          <div class="mini-ui-head"><span>Подключение к тестированию</span><span class="status">Схема процесса</span></div>
+          <div class="mini-ui-grid">
+            <div class="mini-tile"><b>1. QR-код</b><span>Переход на страницу участия</span></div>
+            <div class="mini-tile"><b>2. Личный PIN</b><span>Идентификатор участника</span></div>
+            <div class="mini-tile"><b>3. Методики</b><span>Ответы на назначенные вопросы</span></div>
+            <div class="mini-tile"><b>4. Отправка</b><span>Ответы поступают в тестирование</span></div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:10px">Иллюстрация схемы, не действующий QR-код и не данные реального тестирования.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section class="slide" data-n="13"><div class="slide-content compact-slide">
-<div class="kicker">12 / КОК и время до педсовета</div>
-<h2>КОК формируется сразу после обработки данных.<br><span class="accent">Не нужно ждать две недели.</span></h2>
-<p class="lead">После предусмотренной обработки результатов классно-обобщающий контроль формируется в кабинете. Психолог может использовать его для анализа, не откладывая начало работы до последних дней перед педсоветом.</p>
-<div class="compact-flow two">
-<div class="panel"><div class="num orange">БЕЗ АВТОМАТИЗАЦИИ</div><h3>Подготовка затягивается</h3><p>Ручное сведение результатов и оформление КОК могут занимать значительную часть периода между тестированием и педсоветом.</p></div>
-<div class="panel glow"><div class="num accent">С ПСИХОЛОГИЧЕСКИМ КАБИНЕТОМ</div><h3>Можно раньше перейти к работе</h3><p>После обработки КОК уже доступен для анализа. Время до педсовета можно посвятить работе с учениками.</p></div>
-</div>
-<div class="note">Именно это меняет смысл двух недель: вместо ожидания готового отчёта психолог получает возможность раньше анализировать данные и проводить работу.</div>
-</div></section>
+<section class="slide" data-n="12">
+  <div class="slide-content">
+    <div class="kicker">11 / Ход тестирования</div>
+    <h2 class="animate-in">Психолог видит ход работы,<br><span class="mint">а не только итоговый файл.</span></h2>
+    <div class="card-grid three animate-in delay-1">
+      <article class="card"><div class="icon">▣</div><h3>Самостоятельные ответы</h3><p>Каждый учащийся проходит назначенные методики со своего устройства.</p></article>
+      <article class="card"><div class="icon">▥</div><h3>Несколько методик</h3><p>В одном фронтальном сценарии могут быть объединены разные диагностические инструменты.</p></article>
+      <article class="card featured"><div class="icon">◉</div><h3>Контроль прохождения</h3><p>Специалист ориентируется в подключении участников и ходе тестирования класса.</p></article>
+    </div>
+    <div class="layout reverse">
+      <div class="visual">
+        <div class="visual-title">Схема карточки тестирования</div>
+        <div class="mini-ui">
+          <div class="mini-ui-head"><span>Тестирование класса</span><span class="status">В работе</span></div>
+          <div class="mini-ui-grid">
+            <div class="mini-tile"><b>Участники</b><span>Список класса и статусы прохождения</span></div>
+            <div class="mini-tile"><b>Методики</b><span>Объединённый набор диагностик</span></div>
+          </div>
+          <div class="mini-tile" style="margin-top:9px"><b>Ход прохождения</b><span>Отслеживание завершения участниками</span><div class="bar"><span style="--bar:72%"></span></div></div>
+        </div>
+        <p class="small" style="margin-top:9px">Обобщённая иллюстрация, не реальные показатели учащихся.</p>
+      </div>
+      <div>
+        <p class="lead">Цифровой процесс помогает организовать проведение тестирования и переход к результатам без повторного ручного сбора ответов из разных источников.</p>
+        <div class="note">Технология не заменяет инструктаж, наблюдение за состоянием детей и профессиональную ответственность психолога во время диагностики.</div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section class="slide" data-n="14"><div class="slide-content compact-slide">
-<div class="kicker">13 / Классно-обобщающий контроль</div>
-<h2>КОК — увидеть не только отдельные ответы,<br><span class="cyan">но и общую картину класса.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">▤</div><h3>Обобщение</h3><p>Результаты подключённых методик сводятся в общий материал по классу.</p></div>
-<div class="panel"><div class="icon">⌕</div><h3>Анализ</h3><p>Психолог может увидеть зоны затруднений, особенности и сильные стороны группы.</p></div>
-<div class="panel glow"><div class="icon">↗</div><h3>Планирование</h3><p>КОК становится основой для профессионального обсуждения и выбора дальнейших действий.</p></div>
-</div>
-<div class="note">КОК систематизирует диагностические данные. Он не ставит диагноз и не заменяет интерпретацию специалиста.</div>
-</div></section>
+<section class="slide" data-n="13">
+  <div class="slide-content">
+    <div class="kicker">12 / Обработка результатов</div>
+    <h2 class="animate-in">После тестирования —<br><span class="accent">к данным и анализу.</span></h2>
+    <p class="lead animate-in delay-1">Предусмотренные для методик правила подсчёта применяются автоматически. Психолог получает подготовленные результаты и может перейти к профессиональной интерпретации.</p>
+    <div class="flow-grid animate-in delay-2">
+      <article class="flow-card"><div class="step">01 / ОТВЕТЫ</div><h3>Тестирование завершено</h3><p>Ответы участников собраны в рамках выбранных методик.</p></article>
+      <article class="flow-card"><div class="step">02 / ПОДСЧЁТ</div><h3>Автоматизированная обработка</h3><p>Система выполняет предусмотренные расчёты и формирует показатели.</p></article>
+      <article class="flow-card"><div class="step">03 / РЕЗУЛЬТАТ</div><h3>Данные доступны специалисту</h3><p>Можно перейти к отдельным результатам и сводной информации.</p></article>
+      <article class="flow-card"><div class="step">04 / РЕШЕНИЕ</div><h3>Анализ и действия</h3><p>Психолог оценивает ситуацию и определяет дальнейшую работу.</p></article>
+    </div>
+    <div class="note"><b>Важно:</b> автоматическая обработка — это подсчёт и систематизация данных. Система не ставит диагноз и не выносит вместо специалиста заключение о ребёнке.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="15"><div class="slide-content compact-slide">
-<div class="kicker">14 / Консультации и учёт бесед</div>
-<h2>Проведённая работа фиксируется.<br><span class="accent">Не нужно восстанавливать её по памяти.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">✓</div><h3>Автоматическая фиксация</h3><p>Факт проведённых бесед и консультаций отражается в психологическом кабинете.</p></div>
-<div class="panel"><div class="icon">▤</div><h3>Количественный учёт</h3><p>В конце четверти или года не нужно поднимать разрозненные записи, чтобы вспомнить количество обращений.</p></div>
-<div class="panel glow"><div class="icon">◎</div><h3>Очные и онлайн-встречи</h3><p>В кабинете также организована работа с консультациями, включая дистанционный формат через MAX.</p></div>
-</div>
-<div class="note">Автоматическая фиксация факта работы не заменяет содержательный протокол беседы. Содержание и профессиональные выводы специалист оформляет в соответствии с задачей и установленным порядком.</div>
-</div></section>
+<section class="slide" data-n="14">
+  <div class="slide-content">
+    <div class="kicker">13 / Классно-обобщающий контроль</div>
+    <h2 class="animate-in">КОК — увидеть не только ответы,<br><span class="accent">но и общую картину класса.</span></h2>
+    <p class="lead animate-in delay-1">После обработки результатов PsySpace формирует классно-обобщающий материал по подключённым методикам. Психолог получает основу для профессионального анализа и обсуждения.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">▤</div><h3>Обобщение</h3><p>Результаты подключённых методик собираются в общий материал по классу.</p></article>
+      <article class="card"><div class="icon">⌕</div><h3>Анализ</h3><p>Специалист видит показатели, особенности и возможные зоны внимания.</p></article>
+      <article class="card featured"><div class="icon">↗</div><h3>Планирование</h3><p>Сводная информация помогает определить, какие вопросы требуют дополнительного изучения и действий.</p></article>
+    </div>
+    <div class="note">КОК становится доступен после предусмотренной обработки данных. Он систематизирует результаты, но не заменяет профессиональную интерпретацию.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="16"><div class="slide-content compact-slide">
-<div class="kicker">15 / Дополнительный маршрут помощи</div>
-<h2>Если школьный психолог недоступен,<br><span class="cyan">важно понимать, куда обратиться дальше.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">◷</div><h3>Нет свободного времени</h3><p>В расписании школьного специалиста сейчас нет подходящего слота.</p></div>
-<div class="panel"><div class="icon">✉</div><h3>Информация о маршруте</h3><p>Родителю или ученику можно направить сообщение с инструкцией через MAX.</p></div>
-<div class="panel glow"><div class="icon">↗</div><h3>«Цифровой психолог»</h3><p>Человек получает информацию о возможности обратиться к федеральному сервису.</p></div>
-</div>
-<div class="note">Это маршрут перенаправления к федеральному сервису, а не заявление о прямой технической интеграции или гарантии доступности записи.</div>
-</div></section>
+<section class="slide" data-n="15">
+  <div class="slide-content">
+    <div class="kicker">14 / Социометрия</div>
+    <h2 class="animate-in">Важно понимать не только отдельного ученика,<br><span class="mint">но и его место в коллективе.</span></h2>
+    <p class="lead animate-in delay-1">Социометрические методики помогают изучать структуру межличностных отношений в классе и видеть особенности взаимодействия учащихся.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">◎</div><h3>Социальные связи</h3><p>Понять, как распределяются выборы и взаимные предпочтения внутри группы.</p></article>
+      <article class="card"><div class="icon">↔</div><h3>Положение в группе</h3><p>Обратить внимание на учащихся с небольшим количеством взаимных выборов или нестабильными связями.</p></article>
+      <article class="card featured"><div class="icon">♡</div><h3>Основа для разговора</h3><p>Выделить вопросы, которые стоит дополнительно проверить беседой, наблюдением и другими методами.</p></article>
+    </div>
+    <div class="note">Социометрические результаты — не ярлык и не окончательная характеристика ребёнка. Они требуют осторожной интерпретации и сопоставления с другими источниками информации.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="17"><div class="slide-content compact-slide">
-<div class="kicker">16 / Ящик доверия</div>
-<h2>У ребёнка должна быть возможность<br><span class="accent">обратиться и быть услышанным.</span></h2>
-<div class="compact-flow four">
-<div class="panel"><div class="icon">▦</div><h3>Вход по QR-коду</h3><p>Доступ к пространству обращений.</p></div>
-<div class="panel"><div class="icon">✎</div><h3>Сообщение</h3><p>Возможность отправить обращение анонимно.</p></div>
-<div class="panel"><div class="icon">↔</div><h3>Диалог</h3><p>Психолог может продолжить двустороннее общение.</p></div>
-<div class="panel glow"><div class="icon">♡</div><h3>Работа с обращением</h3><p>Рассмотрение и дальнейшие действия по установленному порядку.</p></div>
-</div>
-<div class="note">Анонимный формат требует понятного регламента реагирования, оценки рисков и ответственного обращения с информацией.</div>
-</div></section>
+<section class="slide" data-n="16">
+  <div class="slide-content">
+    <div class="kicker">15 / Психологический климат</div>
+    <h2 class="animate-in">Увидеть сигналы о состоянии класса<br><span class="accent">до того, как конфликт станет очевидным.</span></h2>
+    <p class="lead animate-in delay-1">Результаты методик по психологическому климату помогают оценить восприятие учащимися отношений, эмоциональной атмосферы и взаимодействия в коллективе.</p>
+    <div class="layout">
+      <div class="card-grid two" style="margin-top:0">
+        <article class="card"><div class="icon">◌</div><h3>Общая атмосфера</h3><p>Как ученики воспринимают отношения и эмоциональный фон в классе.</p></article>
+        <article class="card"><div class="icon">⌁</div><h3>Зоны внимания</h3><p>Какие показатели требуют уточнения, наблюдения или дополнительного обсуждения.</p></article>
+        <article class="card"><div class="icon">↗</div><h3>Сопоставление</h3><p>Возможность рассматривать данные вместе с другими диагностическими материалами.</p></article>
+        <article class="card featured"><div class="icon">♡</div><h3>Профилактика</h3><p>Основа для планирования групповой работы и обсуждения с педагогами.</p></article>
+      </div>
+      <div class="visual">
+        <div class="visual-title">Что может стать поводом для внимания</div>
+        <div class="mini-ui">
+          <div class="mini-ui-head"><span>Показатели класса</span><span class="status">Пример структуры</span></div>
+          <div class="mini-tile"><b>Эмоциональная атмосфера</b><span>Результат методики и его интерпретация</span><div class="bar"><span style="--bar:62%"></span></div></div>
+          <div class="mini-tile" style="margin-top:9px"><b>Взаимодействие и поддержка</b><span>Динамика ответов и возможные вопросы</span><div class="bar"><span style="--bar:76%"></span></div></div>
+          <p class="small" style="margin-top:10px">Шкалы условные — это не реальные данные и не нормативная оценка.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section class="slide" data-n="18"><div class="slide-content compact-slide">
-<div class="kicker">17 / Организация повседневной работы</div>
-<h2>Не только диагностика:<br><span class="cyan">рабочие инструменты в одном месте.</span></h2>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">▦</div><h3>Календарь</h3><p>Планирование консультаций, мероприятий и рабочих событий.</p></div>
-<div class="panel"><div class="icon">▤</div><h3>Методическая библиотека</h3><p>Рабочие материалы и методические ресурсы в цифровом пространстве.</p></div>
-<div class="panel glow"><div class="icon">♙</div><h3>Сотрудники и роли</h3><p>Учётные записи, настройки сотрудников и разграничение доступных разделов.</p></div>
-</div>
-<div class="note">Набор доступных функций зависит от роли и предоставленных пользователю прав.</div>
-</div></section>
+<section class="slide" data-n="17">
+  <div class="slide-content">
+    <div class="kicker">16 / Взаимодействие с классным руководителем</div>
+    <h2 class="animate-in">Психолог не должен оставаться<br><span class="mint">единственным человеком, который видит сигнал.</span></h2>
+    <p class="lead animate-in delay-1">Классный руководитель ежедневно наблюдает за жизнью коллектива. PsySpace помогает организовать передачу той информации, которая необходима ему для дальнейшей работы и находится в пределах назначенных прав.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">⌕</div><h3>Психолог анализирует</h3><p>Сопоставляет диагностические сведения, наблюдения и контекст ситуации.</p></article>
+      <article class="card"><div class="icon">↔</div><h3>Передаёт нужное</h3><p>Организует взаимодействие с классным руководителем без избыточного раскрытия чувствительной информации.</p></article>
+      <article class="card featured"><div class="icon">◎</div><h3>Педагог действует</h3><p>Может внимательнее наблюдать за динамикой и участвовать в согласованных мерах поддержки.</p></article>
+    </div>
+    <div class="note">Классный руководитель не получает автоматически все психологические данные. Доступ зависит от роли, прав и правил взаимодействия в школе.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="19"><div class="slide-content compact-slide">
-<div class="kicker">18 / Настольное приложение</div>
-<h2>Психологический кабинет —<br><span class="accent">не только вкладка в браузере.</span></h2>
-<div class="layout">
-<div><p class="lead">Для работы на школьных компьютерах предусмотрено отдельное настольное приложение для Windows.</p>
-<div class="compact-flow two">
-<div class="panel"><div class="icon">▣</div><h3>Отдельный запуск</h3><p>Кабинет можно открывать как привычное приложение.</p></div>
-<div class="panel glow"><div class="icon">⌘</div><h3>Рабочее место</h3><p>Приложение доступно на компьютерах, где оно установлено.</p></div>
-</div>
-<div class="note">Настольное приложение дополняет веб-версию и не меняет профессиональные правила работы с данными.</div></div>
-<div class="visual"><svg viewBox="0 0 520 360" role="img" aria-label="Иллюстрация настольного приложения на мониторе"><rect x="42" y="25" width="436" height="270" rx="20" fill="#101a24" stroke="#53e6e2" stroke-width="2"/><path d="M42 72h436" stroke="#ffffff" stroke-opacity=".12"/><circle cx="68" cy="49" r="6" fill="#ff9c59"/><circle cx="88" cy="49" r="6" fill="#c6ff4d"/><circle cx="108" cy="49" r="6" fill="#53e6e2"/><rect x="68" y="94" width="112" height="175" rx="10" fill="#172735"/><g fill="#9aabba"><rect x="84" y="115" width="78" height="7" rx="3"/><rect x="84" y="140" width="62" height="7" rx="3"/><rect x="84" y="165" width="70" height="7" rx="3"/></g><rect x="198" y="94" width="252" height="77" rx="12" fill="#172735"/><path d="M220 120h190M220 142h130" stroke="#53e6e2" stroke-width="6" stroke-linecap="round"/><rect x="198" y="187" width="115" height="82" rx="12" fill="#172735"/><rect x="330" y="187" width="120" height="82" rx="12" fill="#172735"/><path d="M260 295v35m-55 0h110" stroke="#53e6e2" stroke-width="7" stroke-linecap="round"/><rect x="220" y="334" width="80" height="12" rx="6" fill="#c6ff4d"/></svg></div>
-</div>
-</div></section>
+<section class="slide" data-n="18">
+  <div class="slide-content">
+    <div class="kicker">17 / Сопровождение учащихся</div>
+    <h2 class="animate-in">Диагностический результат —<br><span class="accent">начало профессиональной работы.</span></h2>
+    <p class="lead animate-in delay-1">Когда данные подготовлены и проанализированы, специалист может перейти к конкретным действиям: уточнить ситуацию, поговорить с ребёнком, подключить семью или организовать дальнейшее сопровождение.</p>
+    <div class="flow-grid animate-in delay-2">
+      <article class="flow-card"><div class="step">01 / УТОЧНИТЬ</div><h3>Проверить сигнал</h3><p>Беседа, наблюдение, сопоставление с другими сведениями.</p></article>
+      <article class="flow-card"><div class="step">02 / ОБСУДИТЬ</div><h3>Определить участников</h3><p>При необходимости — взаимодействие с классным руководителем и родителями.</p></article>
+      <article class="flow-card"><div class="step">03 / ПОДДЕРЖАТЬ</div><h3>Выбрать меры</h3><p>Индивидуальная или групповая работа, консультация, профилактика.</p></article>
+      <article class="flow-card"><div class="step">04 / ВЕРНУТЬСЯ</div><h3>Оценить изменения</h3><p>Продолжить наблюдение и при необходимости пересмотреть план работы.</p></article>
+    </div>
+    <div class="note">Не каждый диагностический сигнал означает наличие проблемы. Он может стать поводом для уточнения ситуации и выбора адекватной поддержки.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="20"><div class="slide-content compact-slide">
-<div class="kicker">19 / Ответственная цифровая среда</div>
-<h2>Работа с данными детей требует<br><span class="accent">особой ответственности.</span></h2>
-<div class="compact-flow two">
-<div class="panel"><div class="icon">✓</div><h3>Организационная основа</h3><p>Ролевое разграничение доступа, учёт согласий и определение ответственных за работу с информацией.</p></div>
-<div class="panel"><div class="icon">⌑</div><h3>Постоянный контроль</h3><p>Защита учётных записей, резервное копирование, внешние сервисы, порядок хранения и обработки данных.</p></div>
-</div>
-<div class="note">Размещение на российской инфраструктуре само по себе не доказывает полного соответствия всем требованиям законодательства. Любое расширение использования требует отдельной проверки доступа, регламентов и защиты данных.</div>
-</div></section>
+<section class="slide" data-n="19">
+  <div class="slide-content">
+    <div class="kicker">18 / Консультации и MAX</div>
+    <h2 class="animate-in">Поддержка не должна зависеть<br><span class="mint">только от возможности встретиться очно.</span></h2>
+    <p class="lead animate-in delay-1">В психологическом кабинете организован учёт консультационной работы. Для дистанционного общения можно использовать MAX — когда такой формат подходит ситуации и участникам.</p>
+    <div class="card-grid three animate-in delay-2">
+      <article class="card"><div class="icon">◷</div><h3>Планирование</h3><p>Организовать консультации и рабочие встречи, не теряя их в разрозненных записях.</p></article>
+      <article class="card"><div class="icon">▤</div><h3>Учёт проведённой работы</h3><p>Факт бесед и консультаций фиксируется, что облегчает количественный учёт за период.</p></article>
+      <article class="card featured"><div class="icon">↗</div><h3>Дистанционный формат</h3><p>Использовать MAX для организации онлайн-консультаций и связи в подходящих случаях.</p></article>
+    </div>
+    <div class="note">MAX используется как канал дистанционного общения. Это не означает, что видеосвязь встроена в PsySpace. Содержание консультации и профессиональные выводы оформляются специалистом по установленным правилам.</div>
+  </div>
+</section>
 
-<section class="slide" data-n="21"><div class="slide-content compact-slide">
-<div class="kicker">20 / Опыт МБОУ СОШ № 1</div>
-<div class="quote">Главное изменение —<br><strong>время снова работает на ребёнка.</strong></div>
-<div class="compact-flow three">
-<div class="panel"><div class="icon">◷</div><h3>Раньше доступен анализ</h3><p>КОК формируется после обработки данных, а не в последние часы перед педсоветом.</p></div>
-<div class="panel"><div class="icon">◎</div><h3>Можно раньше начать работу</h3><p>Период между тестированием и педсоветом используется для профессионального анализа и работы с учениками.</p></div>
-<div class="panel glow"><div class="icon">▤</div><h3>Учёт не держится на памяти</h3><p>Фиксация консультаций и бесед помогает организовать количественную отчётность.</p></div>
-</div>
-<p class="lead">Кабинет создавался практикующим педагогом-психологом для решения задач собственной школы. Этим опытом мы и делимся с коллегами.</p>
-<p class="small">Это описание организационных изменений, а не количественное исследование эффективности или гарантия одинакового результата в каждой школе.</p>
-</div></section>
+<section class="slide" data-n="20">
+  <div class="slide-content">
+    <div class="kicker">19 / Ящик доверия</div>
+    <h2 class="animate-in">У ребёнка должна быть возможность<br><span class="accent">обратиться и быть услышанным.</span></h2>
+    <p class="lead animate-in delay-1">Ящик доверия создаёт дополнительный канал обращения к психологу — в том числе для тех, кому сложно начать разговор лично.</p>
+    <div class="flow-grid animate-in delay-2">
+      <article class="flow-card"><div class="step">01 / ДОСТУП</div><h3>QR-код</h3><p>Ученик открывает страницу для обращения.</p></article>
+      <article class="flow-card"><div class="step">02 / СООБЩЕНИЕ</div><h3>Обратиться</h3><p>Можно отправить сообщение, в том числе анонимно.</p></article>
+      <article class="flow-card"><div class="step">03 / ДИАЛОГ</div><h3>Продолжить общение</h3><p>Психолог может организовать дальнейший диалог по доступному каналу.</p></article>
+      <article class="flow-card"><div class="step">04 / РЕАГИРОВАНИЕ</div><h3>Рассмотреть обращение</h3><p>Оценить содержание и определить необходимые действия по регламенту.</p></article>
+    </div>
+    <div class="note">Анонимный канал требует понятного порядка реагирования, оценки рисков и ответственного обращения с информацией. Наличие формы само по себе не заменяет экстренную помощь.</div>
+  </div>
+</section>
 
-<section class="slide hero closing-slide" data-n="22"><div class="slide-content">
-<div class="closing-content">
-<div class="kicker reveal">Психологический кабинет МБОУ СОШ № 1</div>
-<h1 class="reveal delay1">Спасибо<br><span class="accent">за внимание!</span></h1>
-<p class="closing-copy reveal delay2">За интерес к нашему опыту и за работу, которую каждый день вы делаете ради детей.</p>
-<a class="closing-back reveal delay3" href="#" id="backToStart">Вернуться к началу презентации</a>
-</div>
-</div></section>
+<section class="slide" data-n="21">
+  <div class="slide-content">
+    <div class="kicker">20 / Дополнительные инструменты и ответственность</div>
+    <h2 class="animate-in">Важно не только выявить трудность,<br><span class="mint">но и знать дальнейший маршрут.</span></h2>
+    <div class="card-grid three animate-in delay-1">
+      <article class="card"><div class="icon">↗</div><h3>«Цифровой психолог»</h3><p>При необходимости можно сообщить семье или учащемуся о федеральном сервисе онлайн-психологической поддержки. Это отдельный маршрут обращения, а не встроенная интеграция PsySpace.</p></article>
+      <article class="card"><div class="icon">▣</div><h3>Рабочее место</h3><p>Для школьных компьютеров предусмотрено отдельное настольное приложение Windows. Также доступны календарь и методические материалы.</p></article>
+      <article class="card featured"><div class="icon">⌑</div><h3>Роли и доступ</h3><p>Разделы и данные открываются в соответствии с ролью и назначенными разрешениями пользователя.</p></article>
+    </div>
+    <div class="privacy"><span>◆</span><span><b>Работа с данными детей требует отдельного регламента.</b> Важны законные основания и согласия, ограничение доступа, защита учётных записей, резервное копирование и проверка порядка хранения и передачи информации. Презентация не является заключением о полном соответствии системы законодательству.</span></div>
+  </div>
+</section>
+
+<section class="slide final-slide" data-n="22">
+  <div class="slide-content">
+    <div class="kicker">Практический опыт МБОУ «СОШ № 1»</div>
+    <h1>Время снова<br><span class="accent">работает на ребёнка.</span></h1>
+    <p>Смысл PsySpace — не просто провести тестирование и получить отчёт. Важно раньше увидеть сигнал, разобраться в нём и организовать необходимую поддержку.</p>
+    <a class="final-link" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener noreferrer">Открыть психологический кабинет ↗</a>
+  </div>
+</section>
 </main>
-<div class="footer"><div class="brandmini">ПСИХОЛОГИЧЕСКИЙ КАБИНЕТ <b>МБОУ СОШ № 1</b></div><a class="footer-entry" href="https://psysbor1.ru/psyspace" target="_self" aria-label="Войти в психологический кабинет" title="Перейти в психологический кабинет">Войти в кабинет <span aria-hidden="true">↗</span></a><div class="controls"><button class="ctrl" id="prev" aria-label="Предыдущий слайд">←</button><span class="counter" id="counter">01 / 22</span><button class="ctrl" id="next" aria-label="Следующий слайд">→</button><button class="ctrl" id="full" aria-label="Полноэкранный режим">⛶</button></div></div>
-<div class="hint">← → листать · F — экран · Home / End</div><div class="progress"><span id="bar"></span></div>
+
+<footer class="footer" aria-label="Управление презентацией">
+  <div class="brandmini">PSYSPACE <b>· МБОУ «СОШ № 1»</b></div>
+  <a class="footer-entry" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener noreferrer" aria-label="Открыть психологический кабинет в новой вкладке">Войти в кабинет <span aria-hidden="true">↗</span></a>
+  <div class="controls">
+    <button class="ctrl" id="prev" type="button" aria-label="Предыдущий слайд" title="Предыдущий слайд">←</button>
+    <span class="counter" id="counter" aria-live="polite">01 / 22</span>
+    <button class="ctrl" id="next" type="button" aria-label="Следующий слайд" title="Следующий слайд">→</button>
+    <button class="ctrl" id="full" type="button" aria-label="Полноэкранный режим" title="Полноэкранный режим">⛶</button>
+  </div>
+</footer>
+<div class="hint" aria-hidden="true">← → листать · F — экран · Home / End</div>
+<div class="progress" aria-hidden="true"><span id="bar"></span></div>
+
 <script>
-(()=>{const clampPx=(min,value,max)=>Math.min(max,Math.max(min,value));const slides=[...document.querySelectorAll('.slide')],counter=document.getElementById('counter'),bar=document.getElementById('bar');let index=0;
-function fitSlides(){
-  const vw=document.documentElement.clientWidth||window.innerWidth;
-  const vh=document.documentElement.clientHeight||window.innerHeight;
-  const mobile=vw<=760;
-  const side=mobile?18:Math.max(34,Math.min(100,vw*.064));
-  const footer=mobile?62:82;
-  const topSafe=mobile?18:28;
-  const width=Math.max(180,vw-side*2);
-  const height=Math.max(120,vh-footer-topSafe);
-  slides.forEach(slide=>{
-    const content=slide.querySelector('.slide-content');
-    if(!content)return;
-    content.style.setProperty('--fit-scale','1');
-    content.style.setProperty('--slide-content-width',width+'px');
-    content.style.transform='none';
-    content.style.maxHeight='none';
-    content.style.height='auto';
-    content.style.top='0';
-    content.style.left='50%';
-    content.style.right='auto';
-    const naturalH=Math.max(content.scrollHeight,content.getBoundingClientRect().height,1);
-    const naturalW=Math.max(content.scrollWidth,1);
-    const scale=Math.min(1,width/naturalW,height/naturalH);
-    content.style.setProperty('--fit-scale',String(Math.max(.28,scale)));
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var counter = document.getElementById("counter");
+  var bar = document.getElementById("bar");
+  var index = 0;
+
+  function show(nextIndex){
+    index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+    slides.forEach(function(slide, i){
+      var active = i === index;
+      slide.classList.toggle("active", active);
+      slide.setAttribute("aria-hidden", active ? "false" : "true");
+      if(active && window.matchMedia("(max-width: 760px)").matches){
+        slide.scrollTop = 0;
+      }
+    });
+    counter.textContent = String(index + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+    bar.style.width = ((index + 1) / slides.length * 100) + "%";
+  }
+
+  function next(){ show(index + 1); }
+  function prev(){ show(index - 1); }
+
+  document.getElementById("next").addEventListener("click", next);
+  document.getElementById("prev").addEventListener("click", prev);
+  document.getElementById("full").addEventListener("click", function(){
+    if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(function(){});
+    }else if(document.exitFullscreen){
+      document.exitFullscreen().catch(function(){});
+    }
   });
-}
-function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('active',i===index);s.setAttribute('aria-hidden',i===index?'false':'true')});document.body.classList.toggle('is-closing',index===slides.length-1);fitSlides();counter.textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');bar.style.width=((index+1)/slides.length*100)+'%'}
-function next(){show(index+1)}function prev(){show(index-1)}
-document.getElementById('next').addEventListener('click',next);document.getElementById('prev').addEventListener('click',prev);
-document.getElementById('startPresentation')?.addEventListener('click',e=>{e.preventDefault();show(1)});
-document.getElementById('backToStart')?.addEventListener('click',e=>{e.preventDefault();show(0)});
-document.getElementById('full').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
-document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);else if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}});
-let startX=0;document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].screenX},{passive:true});document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-startX;if(Math.abs(dx)>65)(dx<0?next:prev)()},{passive:true});window.addEventListener('resize',fitSlides,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(fitSlides,120),{passive:true});document.fonts?.ready?.then(fitSlides);show(0);
+
+  document.addEventListener("keydown", function(event){
+    var target = event.target;
+    if(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+    if(["ArrowRight", "PageDown", " "].indexOf(event.key) !== -1){
+      event.preventDefault(); next();
+    }else if(["ArrowLeft", "PageUp", "Backspace"].indexOf(event.key) !== -1){
+      event.preventDefault(); prev();
+    }else if(event.key === "Home"){
+      event.preventDefault(); show(0);
+    }else if(event.key === "End"){
+      event.preventDefault(); show(slides.length - 1);
+    }else if(event.key.toLowerCase() === "f"){
+      event.preventDefault();
+      if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+        document.documentElement.requestFullscreen().catch(function(){});
+      }else if(document.exitFullscreen){
+        document.exitFullscreen().catch(function(){});
+      }
+    }
+  });
+
+  var startX = 0;
+  var startY = 0;
+  var startTarget = null;
+  document.addEventListener("touchstart", function(event){
+    if(!event.changedTouches || !event.changedTouches.length) return;
+    startX = event.changedTouches[0].clientX;
+    startY = event.changedTouches[0].clientY;
+    startTarget = event.target;
+  }, {passive:true});
+
+  document.addEventListener("touchend", function(event){
+    if(!event.changedTouches || !event.changedTouches.length) return;
+    if(startTarget && startTarget.closest && startTarget.closest("a,button")) return;
+    var dx = event.changedTouches[0].clientX - startX;
+    var dy = event.changedTouches[0].clientY - startY;
+    if(Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25){
+      if(dx < 0) next(); else prev();
+    }
+  }, {passive:true});
+
+  window.addEventListener("resize", function(){
+    document.querySelectorAll(".slide.active").forEach(function(slide){
+      if(window.matchMedia("(max-width: 760px)").matches) slide.scrollTop = 0;
+    });
+  }, {passive:true});
+
+  show(0);
 })();
 </script>
-</body></html>
+</body>
+</html>
