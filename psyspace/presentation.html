@@ -227,6 +227,31 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 @media(max-width:980px) and (min-width:761px){.slide-art{right:24px;width:22vw;opacity:.72}.slide:not(.cover) .slide-content{padding-right:24vw}}
 @media(max-width:760px){.slide-art{position:relative;top:auto;right:auto;transform:none;width:min(62vw,210px);margin:18px auto 0;opacity:.9}.slide-art.art-school,.slide-art.art-group{width:min(68vw,225px)}.slide-art.art-trust,.slide-art.art-heart{width:min(58vw,190px)}.slide:not(.cover) .slide-content{padding-right:18px}}
 
+ 
+/* Дополнительная редакторская визуальная система */
+.impact-ribbon{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px;border:1px solid rgba(255,193,126,.25);border-radius:22px;overflow:hidden;background:linear-gradient(135deg,rgba(255,193,126,.07),rgba(255,255,255,.018))}
+.impact-stage{padding:22px;min-width:0}.impact-stage+.impact-stage{border-left:1px solid var(--line)}
+.impact-stage span{display:block;color:var(--amber);font-size:9px;font-weight:900;letter-spacing:.15em;margin-bottom:12px}
+.impact-stage b{display:block;font-size:clamp(17px,1.8vw,23px);line-height:1.2;color:var(--ink)}
+.impact-stage p{font-size:12px;margin-top:8px}
+.kok-layout{grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:24px;align-items:center}
+.kok-copy .card-grid{margin-top:0;gap:10px}.kok-copy .card{padding:15px}.kok-copy .card p{font-size:12px}
+.report-board{padding:16px;border:1px solid rgba(169,229,178,.2);border-radius:17px;background:#0b1a16}
+.report-head{display:flex;justify-content:space-between;gap:10px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.report-head b,.report-row b{display:block;font-size:13px}.report-head small,.report-row small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.report-tag,.report-chip{padding:6px 8px;border-radius:7px;font-size:8px;font-weight:900;letter-spacing:.1em;white-space:nowrap;background:rgba(169,229,178,.1);color:var(--green);align-self:center}
+.report-row{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid rgba(222,247,231,.08)}
+.report-row:last-child{border:0;padding-bottom:0}.report-row:nth-child(3) .report-chip{color:var(--mint);background:rgba(119,217,204,.1)}
+.report-row:nth-child(4) .report-chip{color:var(--amber);background:rgba(255,193,126,.1)}
+.report-disclaimer{margin-top:9px}
+.slide[data-n="04"] .slide-content,.slide[data-n="08"] .slide-content,.slide[data-n="11"] .slide-content{padding-right:0}
+.slide[data-n="04"] .slide-art,.slide[data-n="08"] .slide-art,.slide[data-n="11"] .slide-art{display:none}
+.slide[data-n="02"] .slide-art{top:54%;right:4%;width:min(23vw,275px)}
+.slide[data-n="15"] .slide-art{top:58%;right:4%;width:min(23vw,270px)}
+.card{transition:transform .2s,border-color .2s}.card.featured{box-shadow:inset 0 1px rgba(210,245,139,.08),var(--shadow)}
+@media(max-width:760px){.impact-ribbon{grid-template-columns:1fr;margin-top:16px}.impact-stage{padding:15px}.impact-stage+.impact-stage{border-left:0;border-top:1px solid var(--line)}.kok-layout{grid-template-columns:1fr;gap:14px}.kok-copy .card-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.kok-copy .card-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -243,8 +268,8 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 
 <section class="slide" data-n="02">
   <div class="slide-content">
-    <div class="kicker">01 / С чего начинается проблема</div>
-    <div class="quote animate-in">У школьного психолога много задач. <strong>Но время ребёнка нельзя поставить в очередь.</strong></div>
+    <div class="kicker">01 / Задача проекта</div>
+    <div class="quote animate-in">Цифровой кабинет нужен не ради тестирования. <strong>Он нужен, чтобы быстрее переходить к работе с ребёнком.</strong></div>
     <p class="lead animate-in delay-1">Диагностика — только одна часть работы. За ней стоят беседы, консультации, взаимодействие с классными руководителями и родителями, планирование и документация.</p>
     <div class="card-grid three animate-in delay-2">
       <article class="card"><div class="icon">⌕</div><h3>Диагностика и анализ</h3><p>Организация обследований, обработка ответов, подготовка сводных материалов и выводов.</p></article>
@@ -274,7 +299,7 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 <section class="slide" data-n="04">
   <div class="slide-content">
     <div class="kicker">03 / Знакомый рабочий цикл</div>
-    <h2 class="animate-in">Иногда две недели до педсовета<br><span class="amber">уходят на обработку результатов.</span></h2>
+    <h2 class="animate-in">Подготовка к педсовету может занимать около двух недель.<br><span class="amber">Иногда результаты дорабатывают до последнего дня.</span></h2>
     <p class="lead animate-in delay-1">Сначала объявляют о предстоящем педагогическом совете и запускают фронтальное тестирование. Затем начинается большая работа по обработке и подготовке материалов.</p>
     <div class="timeline animate-in delay-2">
       <article class="timeline-item"><div class="timeline-time">СТАРТ</div><h3>Объявляют педсовет</h3><p>Нужно обследовать классы и собрать результаты по выбранным методикам.</p></article>
@@ -289,13 +314,18 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 <section class="slide" data-n="05">
   <div class="slide-content compact-slide">
     <div class="kicker">04 / Что теряется во время ожидания</div>
-    <h2 class="animate-in">Пока готовится отчёт,<br><span class="amber">жизнь ребёнка продолжается.</span></h2>
+    <h2 class="animate-in">Пока данные ждут обработки,<br><span class="amber">ситуация ребёнка не стоит на паузе.</span></h2>
     <div class="card-grid three animate-in delay-1">
       <article class="card warn"><div class="number">01 / СИГНАЛ ЕЩЁ НЕ РАЗОБРАН</div><h3>Трудность может остаться без внимания</h3><p>Ответы уже собраны, но пока их не обработали и не проанализировали, важная информация может не стать основанием для действий.</p></article>
       <article class="card"><div class="number">02 / ИНФОРМАЦИЯ НЕ ДОШЛА</div><h3>Педагог может не знать, что происходит</h3><p>Классный руководитель не всегда своевременно получает ту часть сведений, которая нужна для понимания ситуации в классе.</p></article>
       <article class="card"><div class="number">03 / ПОМОЩЬ ОТКЛАДЫВАЕТСЯ</div><h3>Начало работы сдвигается</h3><p>Время уходит на подготовку сводных материалов, хотя отдельным учащимся может требоваться внимание уже сейчас.</p></article>
     </div>
-    <div class="note">Диагностика ценна не сама по себе. Её практический смысл — помочь специалисту вовремя заметить возможную трудность, проверить её и определить подходящие действия.</div>
+    <div class="impact-ribbon animate-in delay-2">
+      <article class="impact-stage"><span>01 / ДАННЫЕ</span><b>Ответы собраны</b><p>Информация уже есть, но её ещё нужно проверить и обработать.</p></article>
+      <article class="impact-stage"><span>02 / ОЖИДАНИЕ</span><b>Идёт ручная работа</b><p>Подсчёты, сверка и подготовка материалов занимают время.</p></article>
+      <article class="impact-stage"><span>03 / ПОЗЖЕ</span><b>Начинается разбор</b><p>К беседе и сопровождению переходят после подготовки результатов.</p></article>
+    </div>
+    <div class="note"><b>Главный риск задержки:</b> важный сигнал может дольше оставаться без профессионального внимания. Цифровой процесс призван сократить техническую паузу, а не заменить оценку ситуации специалистом.</div>
   </div>
 </section>
 
@@ -492,12 +522,27 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
     <div class="kicker">13 / Классно-обобщающий контроль</div>
     <h2 class="animate-in">КОК — увидеть не только ответы,<br><span class="accent">но и общую картину класса.</span></h2>
     <p class="lead animate-in delay-1">После обработки результатов психологический кабинет формирует классно-обобщающий материал по подключённым методикам. Психолог получает основу для профессионального анализа и обсуждения.</p>
-    <div class="card-grid three animate-in delay-2">
-      <article class="card"><div class="icon">▤</div><h3>Обобщение</h3><p>Результаты подключённых методик собираются в общий материал по классу.</p></article>
-      <article class="card"><div class="icon">⌕</div><h3>Анализ</h3><p>Специалист видит показатели, особенности и возможные зоны внимания.</p></article>
-      <article class="card featured"><div class="icon">↗</div><h3>Планирование</h3><p>Сводная информация помогает определить, какие вопросы требуют дополнительного изучения и действий.</p></article>
+    <div class="layout kok-layout animate-in delay-2">
+      <div class="kok-copy">
+        <div class="card-grid two">
+          <article class="card"><div class="icon">▤</div><h3>Обобщение</h3><p>Результаты подключённых методик собираются в общий материал по классу.</p></article>
+          <article class="card"><div class="icon">⌕</div><h3>Анализ</h3><p>Специалист рассматривает показатели и возможные зоны внимания.</p></article>
+          <article class="card featured"><div class="icon">↗</div><h3>Планирование</h3><p>Сводная картина помогает определить, что требует дополнительного изучения.</p></article>
+          <article class="card"><div class="icon">✓</div><h3>Следующий шаг</h3><p>По итогам анализа выбираются подходящие действия и способы поддержки.</p></article>
+        </div>
+        <div class="note">КОК систематизирует результаты после предусмотренной обработки. Он не заменяет профессиональную интерпретацию.</div>
+      </div>
+      <div class="visual kok-visual">
+        <div class="visual-title">Структура классно-обобщающего материала</div>
+        <div class="report-board">
+          <div class="report-head"><div><b>Результаты по классу</b><small>После обработки выбранных методик</small></div><span class="report-tag">СХЕМА</span></div>
+          <div class="report-row"><div><b>Отдельные методики</b><small>Подсчёты и показатели</small></div><span class="report-chip">СВЕДЕНО</span></div>
+          <div class="report-row"><div><b>Общая картина</b><small>Сопоставление результатов</small></div><span class="report-chip">ДЛЯ АНАЛИЗА</span></div>
+          <div class="report-row"><div><b>Вопросы для внимания</b><small>Требуют проверки специалистом</small></div><span class="report-chip">УТОЧНИТЬ</span></div>
+        </div>
+        <p class="small report-disclaimer">Схематическая визуализация, не реальный отчёт и не данные учащихся.</p>
+      </div>
     </div>
-    <div class="note">КОК становится доступен после предусмотренной обработки данных. Он систематизирует результаты, но не заменяет профессиональную интерпретацию.</div>
   </div>
 </section>
 
@@ -505,7 +550,7 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
   <div class="slide-content">
     <div class="kicker">14 / Социометрия</div>
     <h2 class="animate-in">Важно понимать не только отдельного ученика,<br><span class="mint">но и его место в коллективе.</span></h2>
-    <p class="lead animate-in delay-1">Социометрические методики помогают изучать структуру межличностных отношений в классе и видеть особенности взаимодействия учащихся.</p>
+    <p class="lead animate-in delay-1">Социометрические методики помогают изучать взаимные выборы и структуру взаимодействия в классе. Это один из источников информации о положении ребёнка в коллективе.</p>
     <div class="card-grid three animate-in delay-2">
       <article class="card"><div class="icon">◎</div><h3>Социальные связи</h3><p>Понять, как распределяются выборы и взаимные предпочтения внутри группы.</p></article>
       <article class="card"><div class="icon">↔</div><h3>Положение в группе</h3><p>Обратить внимание на учащихся с небольшим количеством взаимных выборов или нестабильными связями.</p></article>
@@ -519,8 +564,8 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 <section class="slide" data-n="16">
   <div class="slide-content">
     <div class="kicker">15 / Психологический климат</div>
-    <h2 class="animate-in">Увидеть сигналы о состоянии класса<br><span class="accent">до того, как конфликт станет очевидным.</span></h2>
-    <p class="lead animate-in delay-1">Результаты методик по психологическому климату помогают оценить восприятие учащимися отношений, эмоциональной атмосферы и взаимодействия в коллективе.</p>
+    <h2 class="animate-in">Психологический климат —<br><span class="accent">важная часть общей картины класса.</span></h2>
+    <p class="lead animate-in delay-1">Методики по психологическому климату помогают изучать, как учащиеся воспринимают отношения, эмоциональную атмосферу и поддержку в коллективе.</p>
     <div class="layout">
       <div class="card-grid two" style="margin-top:0">
         <article class="card"><div class="icon">◌</div><h3>Общая атмосфера</h3><p>Как ученики воспринимают отношения и эмоциональный фон в классе.</p></article>
@@ -576,8 +621,8 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
 <section class="slide" data-n="19">
   <div class="slide-content compact-slide">
     <div class="kicker">18 / Консультации и MAX</div>
-    <h2 class="animate-in">Поддержка не должна зависеть<br><span class="mint">только от возможности встретиться очно.</span></h2>
-    <p class="lead animate-in delay-1">В психологическом кабинете организован учёт консультационной работы. Для дистанционного общения можно использовать MAX — когда такой формат подходит ситуации и участникам.</p>
+    <h2 class="animate-in">Очная встреча —<br><span class="mint">не единственный формат поддержки.</span></h2>
+    <p class="lead animate-in delay-1">В психологическом кабинете организован учёт консультационной работы. Для дистанционного общения и организации онлайн-консультаций можно использовать MAX — когда такой формат подходит ситуации и участникам.</p>
     <div class="card-grid three animate-in delay-2">
       <article class="card"><div class="icon">◷</div><h3>Планирование</h3><p>Организовать консультации и рабочие встречи, не теряя их в разрозненных записях.</p></article>
       <article class="card"><div class="icon">▤</div><h3>Учёт проведённой работы</h3><p>Факт бесед и консультаций фиксируется, что облегчает количественный учёт за период.</p></article>
@@ -622,7 +667,7 @@ p{color:var(--muted);font-size:15px;line-height:1.58}
   <div class="slide-content">
     <div class="kicker">Психологический кабинет МБОУ «СОШ № 1»</div>
     <h1>Время снова<br><span class="accent">работает на ребёнка.</span></h1>
-    <p>Смысл психологического кабинета — не просто провести тестирование и получить отчёт. Важно раньше увидеть сигнал, разобраться в нём и организовать необходимую поддержку.</p>
+    <p>Результат диагностики — не последняя точка в отчёте. Это повод внимательнее разобраться в ситуации и своевременно организовать профессиональную поддержку.</p>
     <a class="final-link" href="https://psysbor1.ru/psyspace" target="_blank" rel="noopener noreferrer">Открыть психологический кабинет ↗</a>
   </div>
 </section>
