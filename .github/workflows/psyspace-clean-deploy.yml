@@ -175,7 +175,7 @@ jobs:
           const html = fs.readFileSync('psyspace/presentation.html', 'utf8');
           const slides = [...html.matchAll(/<section[^>]*>[\s\S]*?<\/section>/g)];
           if (slides.length !== 26) throw new Error('Expected 26 presentation slides, found ' + slides.length);
-          for (const n of [5, 9, 10, 13, 19, 20]) {
+          for (const n of [5, 9, 10, 16, 22, 23]) {
             const slide = slides[n - 1]?.[0] || '';
             if (!slide.includes('compact-slide')) throw new Error('Slide ' + n + ' was not redesigned');
           }
