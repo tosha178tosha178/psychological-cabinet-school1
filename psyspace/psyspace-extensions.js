@@ -1588,10 +1588,11 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
       if (!control) return;
 
       var href = control.getAttribute("href") || "";
-      var text = (control.innerText || control.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      // Перехватываем только явную ссылку на плакат Ящика доверия
+      // или выделенную кнопку плаката. Не определяем назначение по словам
+      // «QR-код»: такие кнопки есть и у активных тестирований.
       var posterLink = /trust[-_]box[-_]poster(?:\.html)?/i.test(href);
-      var posterAction = /(qr|qr-код)/i.test(text) && /(печат|плакат|открыть|код)/i.test(text);
-      if (!posterLink && !posterAction && control.id !== "trustBoxPosterOpen") return;
+      if (!posterLink && control.id !== "trustBoxPosterOpen") return;
 
       event.preventDefault();
       event.stopPropagation();
