@@ -1,42 +1,30 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32">
-<title>Психологический кабинет МБОУ «СОШ № 1» — путеводитель</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173d32"><title>Психологический кабинет МБОУ «СОШ № 1» — путеводитель</title>
 <style>
 html,body{margin:0;min-height:100%;font-family:Segoe UI,Arial,sans-serif;background:#f3f7f3;color:#173d32}
 .boot{max-width:620px;margin:12vh auto;padding:28px;border:1px solid #dbe9dd;border-radius:20px;background:#fff;box-shadow:0 16px 44px #173d321c}
 .boot h1{font-size:24px}.boot p{line-height:1.6;color:#607568}
 .spinner{width:34px;height:34px;border:3px solid #dbece0;border-top-color:#28764f;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-</style>
-</head>
-<body>
+</style></head><body>
 <main class="boot" id="boot"><div class="spinner"></div><h1>Открываем путеводитель</h1><p>Загружается интерактивная презентация психологического кабинета МБОУ «СОШ № 1».</p></main>
 <script>
 (async function(){
-  const files=[
-    "guide-payload/deck-01.txt","guide-payload/deck-02.txt","guide-payload/deck-03.txt",
-    "guide-payload/art-01.txt","guide-payload/art-02.txt","guide-payload/art-03.txt","guide-payload/art-04.txt"
-  ];
-  const root=document.getElementById("boot");
-  try{
-    if(!("DecompressionStream" in window)) throw new Error("Откройте презентацию в актуальной версии Edge, Chrome или Яндекс Браузера.");
-    const responses=await Promise.all(files.map(path=>fetch(path,{cache:"no-store"})));
-    for(let i=0;i<responses.length;i++) if(!responses[i].ok) throw new Error("Не найден файл презентации: "+files[i]);
-    const parts=await Promise.all(responses.map(r=>r.text()));
-    const deck64=parts.slice(0,3).join("").trim();
-    const art64=parts.slice(3).join("").trim();
-    const binary=atob(deck64),bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
-    let markup=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    if(!markup.includes('assets/presentation-guide/illustrations.webp')) throw new Error("В презентации не найден путь к набору иллюстраций.");
-    markup=markup.replaceAll("assets/presentation-guide/illustrations.webp","data:image/webp;base64,"+art64);
-    document.open();document.write(markup);document.close();
-  }catch(error){
-    root.innerHTML="<h1>Не удалось открыть путеводитель</h1><p>"+String(error&&error.message||error)+"</p><p>Проверьте, что файл guide.html и папка guide-payload загружены вместе.</p>";
-  }
+ const root=document.getElementById("boot");
+ try{
+  if(!("DecompressionStream" in window))throw new Error("Откройте презентацию в актуальном Edge, Chrome или Яндекс Браузере.");
+  const paths=[];
+  for(let i=1;i<=5;i++)paths.push("guide-payload/deck-0"+i+".txt");
+  for(let i=1;i<=5;i++)paths.push("guide-payload/art-0"+i+".txt");
+  const responses=await Promise.all(paths.map(path=>fetch(path,{cache:"no-store"})));
+  for(let i=0;i<responses.length;i++)if(!responses[i].ok)throw new Error("Не найден файл презентации: "+paths[i]);
+  const chunks=await Promise.all(responses.map(r=>r.text()));
+  const deck64=chunks.slice(0,5).join("").trim(),art64=chunks.slice(5).join("").trim();
+  const binary=atob(deck64),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  let markup=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  markup=markup.replaceAll("assets/presentation-guide/illustrations.webp","data:image/webp;base64,"+art64);
+  document.open();document.write(markup);document.close();
+ }catch(error){root.innerHTML="<h1>Не удалось открыть путеводитель</h1><p>"+String(error&&error.message||error)+"</p><p>Проверьте, что guide.html и папка guide-payload загружены вместе.</p>";}
 })();
-</script>
-</body>
-</html>
+</script></body></html>
