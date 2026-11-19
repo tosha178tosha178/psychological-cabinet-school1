@@ -30,6 +30,14 @@ try {
             psyspace_audit($pdo,$user,'correction.case.view','correction_case',(int)$caseId);
             psyspace_json(['ok'=>true,'case'=>$case,'entries'=>$entries->fetchAll(),'plans'=>$plans->fetchAll(),'metrics'=>$metrics->fetchAll(),'members'=>$members->fetchAll()]);
         }
+        $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);
+        if ($classId && in_array($direction,['ovz','individual'],true)) {
+            psyspace_require_class_access($pdo,$user,(int)$classId);
+            $stmt=$pdo->prepare("SELECT s.id AS student_id,s.display_name,c.id,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL INNER JOIN classes cl ON cl.id=h.class_id AND cl.is_active=1 LEFT JOIN correction_cases c ON c.student_id=s.id AND c.direction=:direction AND c.status IN ('active','paused') AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) LEFT JOIN users u ON u.id=c.responsible_user_id WHERE s.is_active=1 AND h.class_id=:class ORDER BY s.display_name,c.created_at DESC");
+            $stmt->execute(['direction'=>$direction,'user'=>(int)$user['id'],'class'=>(int)$classId]);
+            psyspace_audit($pdo,$user,'correction.class.list','class',(int)$classId);
+            psyspace_json(['ok'=>true,'students'=>$stmt->fetchAll()]);
+        }
         if (!$studentId || !in_array($direction,['ovz','individual'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_filter'],400);
         psyspace_require_student_access($pdo,$user,(int)$studentId);
         $stmt=$pdo->prepare('SELECT c.id,c.student_id,c.direction,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name,c.created_at FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.student_id=:student AND c.direction=:direction AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) ORDER BY c.created_at DESC');
