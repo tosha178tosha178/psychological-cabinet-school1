@@ -5885,6 +5885,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .trust-box-closed-notice{padding:13px 15px;background:#f1f5f1;border-radius:12px;color:#66746a;font-size:12px;margin:12px 0}
 .trust-box-empty{padding:42px 20px;text-align:center;background:#fff;border:1px dashed #d6e3d8;border-radius:16px;color:var(--muted);font-size:12px}
 @media(max-width:760px){.trust-box-toolbar{align-items:flex-start}.trust-box-card{padding:14px}.trust-box-detail-head{flex-direction:column}.trust-box-message{max-width:96%}.trust-box-close-actions>*{width:100%}}
+
+    /* FINAL mobile override: keep the consultations header and chevron on one row */
+    @media(max-width:700px){
+      #page-home .home-upcoming-panel{
+        min-height:0!important;height:auto!important;padding:0!important;
+        overflow:hidden!important;border-radius:22px!important;
+      }
+      #page-home .home-upcoming-head{
+        display:flex!important;flex-direction:row!important;align-items:center!important;
+        justify-content:space-between!important;gap:12px!important;
+        margin:0!important;padding:18px 16px!important;
+      }
+      #page-home .home-upcoming-head>div:first-child{
+        display:block!important;min-width:0!important;flex:1 1 auto!important;
+      }
+      #page-home .home-upcoming-head h3{
+        display:flex!important;align-items:center!important;gap:9px!important;
+        margin:0!important;font-size:15px!important;line-height:1.25!important;
+      }
+      #page-home .home-upcoming-head h3:before{
+        flex:0 0 42px!important;width:42px!important;height:42px!important;
+      }
+      #page-home .home-upcoming-head .panel-intro{
+        margin:6px 0 0 51px!important;font-size:12px!important;line-height:1.45!important;
+      }
+      #page-home .home-upcoming-actions{
+        display:flex!important;flex:0 0 48px!important;width:48px!important;
+        align-items:center!important;justify-content:center!important;
+        margin:0!important;padding:0!important;
+      }
+      #page-home .home-upcoming-toggle{
+        display:grid!important;flex:0 0 48px!important;width:48px!important;height:48px!important;
+        min-width:48px!important;min-height:48px!important;margin:0!important;padding:0!important;
+      }
+      #page-home #homeUpcomingContent{padding:0 16px 16px!important;margin:0!important}
+    }
+    @media(max-width:380px){
+      #page-home .home-upcoming-head{gap:8px!important;padding:16px 12px!important}
+      #page-home .home-upcoming-head h3{font-size:14px!important}
+      #page-home .home-upcoming-head h3:before{flex-basis:38px!important;width:38px!important;height:38px!important}
+      #page-home .home-upcoming-head .panel-intro{margin-left:47px!important;font-size:11px!important}
+      #page-home .home-upcoming-actions,#page-home .home-upcoming-toggle{flex-basis:44px!important;width:44px!important}
+      #page-home .home-upcoming-toggle{height:44px!important;min-width:44px!important;min-height:44px!important}
+    }
+
 </style>
 
 <script src="psyspace-extensions.js?v=20261115-4"></script>
