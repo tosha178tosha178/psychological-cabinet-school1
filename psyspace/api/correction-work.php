@@ -67,6 +67,7 @@ try {
     $caseId=(int)($in['case_id']??0);
     if ($caseId<1) psyspace_json(['ok'=>false,'error'=>'invalid_case'],400);
     $case=correction_case_access($pdo,$user,$caseId);
+    if (in_array($action,['save_plan','add_member','add_metric'],true) && empty($case['can_manage'])) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
     if ($action==='save_plan') {
         $title=trim((string)($in['title']??'')); $type=(string)($in['plan_type']??'individual');
         if ($title==='' || psyspace_text_length($title)>200 || !in_array($type,['individual','program'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
@@ -108,7 +109,7 @@ try {
 }
 
 function correction_case_access(PDO $pdo,array $user,int $caseId): array {
-    $stmt=$pdo->prepare('SELECT c.*,u.full_name AS responsible_name FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.id=:id AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) LIMIT 1');
+    $stmt=$pdo->prepare('SELECT c.*,u.full_name AS responsible_name,CASE WHEN c.responsible_user_id=:user THEN 1 WHEN EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user AND m.access_level='full') THEN 1 ELSE 0 END AS can_manage FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.id=:id AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) LIMIT 1');
     $stmt->execute(['id'=>$caseId,'user'=>(int)$user['id']]);
     $case=$stmt->fetch();
     if (!$case) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
