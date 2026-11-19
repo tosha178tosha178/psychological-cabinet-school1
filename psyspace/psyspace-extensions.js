@@ -1990,26 +1990,33 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   if(!user||!["psychologist","admin"].includes(user.role)) return;
   var page=app.byId("page-development"), landing=app.byId("developmentLanding");
   if(!page||!landing||page.querySelector("#correctionWorkspace")) return;
+  var legacyIntro=page.querySelector(":scope > .page-intro");
+  if(legacyIntro) legacyIntro.hidden=true;
 
   var style=document.createElement("style");
   style.textContent=[
     ".correction-workspace{margin-top:18px}",
-    ".correction-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}",
-    ".correction-entry{min-height:150px;text-align:left;position:relative}",
-    ".correction-backbar{display:flex;gap:10px;margin:14px 0;position:sticky;top:82px;z-index:4;background:var(--page-bg,#fff);padding:8px 0}",
-    ".correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
-    ".correction-student-list{display:grid;gap:12px}",
-    ".correction-student,.correction-case{border:1px solid var(--border-color,#dce7df);border-radius:15px;padding:15px;background:var(--card-bg,#fff)}",
+    ".correction-workspace .page-intro{margin-bottom:16px}",
+    ".correction-entry-grid,.correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}",
+    ".correction-entry{min-height:126px;text-align:left;position:relative}",
+    ".correction-backbar{display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:0 0 13px;border-bottom:1px solid var(--line);background:transparent}",
+    ".correction-student-list{display:grid;gap:13px}",
+    ".correction-student,.correction-case{min-width:0;border:1px solid var(--line);border-radius:15px;padding:16px;background:var(--surface);box-shadow:0 3px 14px #183d2808}",
     ".correction-student h4,.correction-case h4{margin:0 0 8px}",
-    ".correction-meta{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted,#718078);font-size:12px;margin:7px 0}",
+    ".correction-meta{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:12px;margin:7px 0}",
     ".correction-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}",
-    ".correction-form{display:grid;gap:10px;max-width:760px;margin:14px 0;padding:16px;border:1px solid var(--border-color,#dce7df);border-radius:15px;background:var(--card-bg,#fff)}",
-    ".correction-form label{display:grid;gap:5px;font-size:13px;color:var(--text,#344)}",
-    ".correction-form input,.correction-form select,.correction-form textarea{width:100%;padding:10px;border:1px solid var(--border-color,#ccd8cf);border-radius:9px;background:var(--input-bg,#fff);color:inherit;font:inherit}",
-    ".correction-chips{display:flex;gap:8px;flex-wrap:wrap}",
-    ".correction-chips label{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:6px;border:1px solid var(--border-color,#dce7df);padding:7px 10px;border-radius:9px}",
-    ".correction-muted{color:var(--muted,#718078);font-size:13px}",
-    "@media(max-width:620px){.correction-entry-grid,.correction-levels,.correction-classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.correction-entry{padding:13px;min-height:145px}.correction-student,.correction-case{padding:12px}}"
+    ".correction-form{display:grid;gap:14px;width:100%;max-width:760px;min-width:0;box-sizing:border-box;margin:14px 0;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 3px 14px #183d2808}",
+    ".correction-form h3{margin:0 0 4px;font-size:19px;color:var(--ink)}",
+    ".correction-form>label{display:grid;gap:7px;min-width:0;font-size:14px;color:var(--ink);font-weight:650}",
+    ".correction-form input:not([type=checkbox]),.correction-form select,.correction-form textarea{display:block;width:100%;min-width:0;box-sizing:border-box;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit}",
+    ".correction-form textarea{min-height:94px;resize:vertical}",
+    ".correction-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}",
+    ".correction-chips label{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:54px;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;line-height:1.4;overflow-wrap:anywhere}",
+    ".correction-chips input[type=checkbox]{width:20px;min-width:20px;height:20px;flex:0 0 20px;margin:1px 0 0;padding:0;accent-color:var(--green)}",
+    ".correction-muted{color:var(--muted);font-size:13px}",
+    ".correction-workspace .class-card{min-width:0}",
+    "@media(max-width:760px){.correction-entry-grid,.correction-levels,.correction-classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.correction-entry{min-height:126px;padding:16px}.correction-form{padding:16px}.correction-student,.correction-case{padding:13px}}",
+    "@media(max-width:430px){.correction-entry-grid,.correction-levels,.correction-classes,.correction-chips{grid-template-columns:minmax(0,1fr)}.correction-backbar{gap:8px;flex-wrap:wrap}.correction-backbar .secondary-btn{min-height:40px}.correction-form{padding:13px}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -2038,10 +2045,11 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   var classRows=[];
   function node(tag,cls,txt){var el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
   function state(container,msg){container.replaceChildren(node("div","correction-muted",msg));}
-  function levelOf(name){var m=String(name).match(/\d+/);var n=m?Number(m[0]):0;return n<=4?"Начальная школа":n<=9?"Основная школа":"Средняя школа";}
+  function levelOf(name){var m=String(name).match(/\d+/);var n=m?Number(m[0]):0;return n>=1&&n<=4?"Начальная школа":n>=5&&n<=9?"Средняя школа":n>=10&&n<=11?"Старшая школа":"";}
   function setScreen(next){
     screen=next; entries.hidden=next!=="root"; levels.hidden=next!=="levels"; classes.hidden=next!=="classes"; students.hidden=next!=="students"; details.hidden=next!=="detail";
-    stepBack.hidden=next==="root";
+    rootBack.hidden=next==="root";
+    stepBack.hidden=next==="root"||next==="levels";
     heading.hidden=next==="detail";
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -2053,9 +2061,9 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
     state(levels,"Загружаем классы…");setScreen("levels");
     app.apiRequest("api/classes-list.php").then(function(data){
       classRows=Array.isArray(data.classes)?data.classes:[];
-      var names=["Начальная школа","Основная школа","Средняя школа"];
+      var names=[["Начальная школа","🌱"],["Средняя школа","📚"],["Старшая школа","🎓"]];
       levels.replaceChildren();
-      names.forEach(function(n){var list=classRows.filter(function(c){return levelOf(c.name)===n;});if(!list.length)return;levels.append(cardButton(n,list.length+" классов","🏫",function(){openClasses(n);}));});
+      names.forEach(function(item){var n=item[0],list=classRows.filter(function(c){return levelOf(c.name)===n;});if(!list.length)return;levels.append(cardButton(n,list.length+" классов",item[1],function(){openClasses(n);}));});
       if(!levels.children.length)state(levels,"Нет доступных классов.");
     }).catch(function(){state(levels,"Не удалось загрузить классы.");});
   }
@@ -2118,7 +2126,7 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   }
   function showRoot(){setScreen("root");heading.querySelector("h2").textContent="Коррекционная работа";heading.querySelector("p").textContent="Выберите направление сопровождения.";}
   entries.append(cardButton("Коррекционно-развивающая работа","Сопровождение учащихся с ОВЗ","🧩",function(){openDirection("ovz");}),cardButton("Индивидуальное сопровождение","Группа особого внимания, профилактическая работа","🛡️",function(){openDirection("individual");}));
-  rootBack.addEventListener("click",function(){root.hidden=true;landing.hidden=false;});
+  rootBack.addEventListener("click",function(){showRoot();});
   stepBack.addEventListener("click",function(){if(screen==="detail"){if(currentCase){openStudents(currentClass);}else openStudents(currentClass);}else if(screen==="students")openClasses(currentLevel);else if(screen==="classes")openDirection(currentDirection);else showRoot();});
   /* Корневой экран раздела сразу показывает оба направления. */
   landing.hidden=true;
