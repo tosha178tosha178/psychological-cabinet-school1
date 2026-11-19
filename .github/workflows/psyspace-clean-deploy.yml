@@ -45,6 +45,20 @@ jobs:
           done
           test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
 
+      - name: Install the guide illustration package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s psyspace/guide-illustrations-package-final.zip
+          rm -rf /tmp/guide-illustrations-package
+          mkdir -p /tmp/guide-illustrations-package
+          unzip -q psyspace/guide-illustrations-package-final.zip -d /tmp/guide-illustrations-package
+          test -f /tmp/guide-illustrations-package/apply-guide-images.py
+          test -f /tmp/guide-illustrations-package/psyspace/assets/presentation-guide/scenes/cover.webp
+          cp -a /tmp/guide-illustrations-package/psyspace/assets/presentation-guide/scenes psyspace/assets/presentation-guide/
+          python3 /tmp/guide-illustrations-package/apply-guide-images.py
+          test "$(find psyspace/assets/presentation-guide/scenes -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 17
+
       - name: Verify source files
         shell: bash
         run: |
@@ -223,6 +237,20 @@ jobs:
             cp "/tmp/raven-pages/$filename" "psyspace/assets/raven/$filename"
           done
           test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
+
+      - name: Install the guide illustration package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s psyspace/guide-illustrations-package-final.zip
+          rm -rf /tmp/guide-illustrations-package
+          mkdir -p /tmp/guide-illustrations-package
+          unzip -q psyspace/guide-illustrations-package-final.zip -d /tmp/guide-illustrations-package
+          test -f /tmp/guide-illustrations-package/apply-guide-images.py
+          test -f /tmp/guide-illustrations-package/psyspace/assets/presentation-guide/scenes/cover.webp
+          cp -a /tmp/guide-illustrations-package/psyspace/assets/presentation-guide/scenes psyspace/assets/presentation-guide/
+          python3 /tmp/guide-illustrations-package/apply-guide-images.py
+          test "$(find psyspace/assets/presentation-guide/scenes -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 17
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
