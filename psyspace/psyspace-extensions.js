@@ -1650,7 +1650,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-section strong{display:block;margin-bottom:4px;color:#315a3e;font-size:11px}",
     ".consultation-journal-state{padding:24px 16px;border:1px dashed #cbdccf;border-radius:14px;background:#fbfefb;color:#718078;text-align:center;font-size:13px;line-height:1.6}",
     "@media(max-width:620px){.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}"
-  ].join("\\n");
+  ].join("\n");
   document.head.appendChild(style);
 
   var entry = document.createElement("button");
