@@ -1990,12 +1990,14 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   if(!user||!["psychologist","admin"].includes(user.role)) return;
   var page=app.byId("page-development"), landing=app.byId("developmentLanding");
   if(!page||!landing||page.querySelector("#correctionWorkspace")) return;
-  var legacyIntro=page.querySelector(":scope > .page-intro");
-  if(legacyIntro) legacyIntro.hidden=true;
+  page.querySelectorAll(".page-intro").forEach(function(el){
+    if(el.textContent.includes("Направление коррекционно-развивающей деятельности")) el.remove();
+  });
 
   var style=document.createElement("style");
   style.textContent=[
     ".correction-workspace{margin-top:18px}",
+    "#correctionWorkspace .page-intro[hidden]{display:none!important}",
     ".correction-workspace .page-intro{margin-bottom:16px}",
     ".correction-entry-grid,.correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}",
     ".correction-entry{min-height:126px;text-align:left;position:relative}",
