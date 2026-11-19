@@ -1645,6 +1645,10 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-head h3{margin:0;color:#294b37;font-size:20px}",
     ".consultation-journal-head p{margin:5px 0 0;color:#718078;font-size:12px;line-height:1.5}",
     ".consultation-journal-list{display:grid;gap:12px}",
+    ".consultation-journal-card{display:block;width:100%;text-align:left;cursor:pointer;font:inherit}",
+    ".consultation-journal-card:hover{border-color:#b9d8c2;box-shadow:0 8px 22px rgba(35,75,50,.09)}",
+    ".consultation-journal-detail{margin-top:18px}",
+    ".consultation-journal-detail h3{margin:0 0 14px;color:#294b37;font-size:22px}",
     ".consultation-journal-card{padding:17px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 5px 18px rgba(35,75,50,.055)}",
     ".consultation-journal-card h4{margin:0;color:#294b37;font-size:15px;line-height:1.4}",
     ".consultation-journal-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}",
@@ -1738,7 +1742,17 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
 
   var list = document.createElement("div");
   list.className = "consultation-journal-list";
-  folder.append(rootBackbar, stepBackbar, levelHead, levels, classesHead, classes, recordsHead, list);
+
+  var detailScreen = document.createElement("section");
+  detailScreen.className = "consultation-journal-detail";
+  detailScreen.hidden = true;
+  var detailHeading = document.createElement("h3");
+  detailHeading.textContent = "Карточка консультации";
+  var detailContent = document.createElement("div");
+  detailContent.className = "consultation-journal-card";
+  detailScreen.append(detailHeading, detailContent);
+
+  folder.append(rootBackbar, stepBackbar, levelHead, levels, classesHead, classes, recordsHead, list, detailScreen);
   landing.parentNode.insertBefore(folder, classFolders);
 
   var allClasses = [];
@@ -1853,14 +1867,43 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     section.append(caption, content);
     card.append(section);
   }
+  function showRecordDetail(row) {
+    recordsHead.hidden = true;
+    list.hidden = true;
+    detailScreen.hidden = false;
+    stepBackbar.hidden = false;
+    stepBack.textContent = "← К списку консультаций";
+    detailContent.replaceChildren();
+    var participant = document.createElement("h4");
+    participant.textContent = row.participant_label || row.student_name || row.subject_name || "Участник консультации";
+    detailContent.append(participant);
+    var metadata = document.createElement("div");
+    metadata.className = "consultation-journal-meta";
+    appendMeta(metadata, "Дата", dateText(row.consultation_date || row.desired_datetime));
+    appendMeta(metadata, "Специалист", row.provider_name);
+    appendMeta(metadata, "Формат", row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная");
+    detailContent.append(metadata);
+    addSection(detailContent, "Запрос", row.request_text);
+    addSection(detailContent, "Результаты и рекомендации", row.result_text);
+  }
+  function showRecordsList() {
+    detailScreen.hidden = true;
+    recordsHead.hidden = false;
+    list.hidden = false;
+    stepBackbar.hidden = false;
+    stepBack.textContent = "← Все классы";
+  }
   function renderRecords(rows) {
     list.replaceChildren();
+    list.hidden = false;
+    detailScreen.hidden = true;
     if (!rows.length) {
       showState(list, "В этом классе пока нет оформленных завершённых консультаций.");
       return;
     }
     rows.forEach(function (row) {
-      var card = document.createElement("article");
+      var card = document.createElement("button");
+      card.type = "button";
       card.className = "consultation-journal-card";
       var title = document.createElement("h4");
       title.textContent = row.participant_label || row.student_name || row.subject_name || "Участник консультации";
@@ -1871,8 +1914,11 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
       appendMeta(metadata, "Специалист", row.provider_name);
       appendMeta(metadata, "Формат", row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная");
       card.append(metadata);
-      addSection(card, "Запрос", row.request_text);
-      addSection(card, "Результаты и рекомендации", row.result_text);
+      var hint = document.createElement("div");
+      hint.className = "consultation-journal-section";
+      hint.textContent = "Открыть карточку консультации ↗";
+      card.append(hint);
+      card.addEventListener("click", function () { showRecordDetail(row); });
       list.append(card);
     });
   }
@@ -1885,6 +1931,8 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     classesHead.hidden = true;
     classes.hidden = true;
     recordsHead.hidden = false;
+    list.hidden = false;
+    detailScreen.hidden = true;
     recordsHeading.textContent = classItem.name;
     recordsSubtitle.textContent = "Завершённые консультации";
     showState(list, "Загружаем карточки консультаций…");
@@ -1923,7 +1971,9 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   entry.addEventListener("click", openFolder);
   rootBack.addEventListener("click", closeFolder);
   stepBack.addEventListener("click", function () {
-    if (!recordsHead.hidden) {
+    if (!detailScreen.hidden) {
+      showRecordsList();
+    } else if (!recordsHead.hidden) {
       if (currentLevel) showClasses(currentLevel);
       else showLevels();
     } else {
