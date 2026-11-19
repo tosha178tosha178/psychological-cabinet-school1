@@ -1997,6 +1997,8 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   var style=document.createElement("style");
   style.textContent=[
     ".correction-workspace{margin-top:18px}",
+    "#developmentLanding[hidden],#developmentClassesDropdown[hidden]{display:none!important}",
+    "#page-development #correctionWorkspace{margin-top:18px!important;padding-top:0!important}",
     "#correctionWorkspace .page-intro[hidden]{display:none!important}",
     ".correction-workspace .page-intro{margin-bottom:16px}",
     ".correction-entry-grid,.correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}",
@@ -2024,8 +2026,10 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
 
   var oldEntry=app.byId("openDevelopmentFolders");
   if(oldEntry) oldEntry.hidden=true;
+  landing.hidden=true;
+  landing.style.display="none";
   var oldDropdown=app.byId("developmentClassesDropdown");
-  if(oldDropdown) oldDropdown.hidden=true;
+  if(oldDropdown){oldDropdown.hidden=true;oldDropdown.style.display="none";}
 
   var root=document.createElement("section"); root.id="correctionWorkspace"; root.className="correction-workspace"; root.hidden=true;
   var backbar=document.createElement("div"); backbar.className="folder-backbar";
@@ -2042,7 +2046,8 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   var students=document.createElement("div"); students.className="correction-student-list"; students.hidden=true;
   var details=document.createElement("div"); details.hidden=true;
   root.append(backbar,heading,entries,levels,classes,students,details);
-  landing.parentNode.append(root);
+  root.style.marginTop="18px";
+  landing.parentNode.insertBefore(root,landing);
 
   var currentDirection="ovz",currentLevel="",currentClass=null,currentCase=null,currentStudent=null,screen="root";
   var classRows=[];
