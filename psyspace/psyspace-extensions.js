@@ -1617,7 +1617,7 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
 })();
 
 
-/* Журнал проведённых консультаций: отдельная папка для психологов и администратора. */
+/* Журнал проведённых консультаций: навигация и карточки в едином стиле кабинета. */
 window.PsySpaceExtensions.register("consultation-journal", function (app) {
   "use strict";
 
@@ -1635,12 +1635,14 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-entry:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4a9b65,#267344)}",
     ".consultation-journal-entry .class-card-icon{background:linear-gradient(145deg,#e3f1e8,#d1e8d9);color:#27643c}",
     ".consultation-journal-page{margin-top:18px}",
+    ".consultation-journal-levels,.consultation-journal-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}",
+    ".consultation-journal-page .class-card{width:100%;min-width:0;text-align:left;cursor:pointer}",
+    ".consultation-journal-page .class-card:focus-visible{outline:3px solid #9ed7ad;outline-offset:3px}",
+    ".consultation-journal-page .class-card-icon{display:grid;place-items:center}",
+    ".consultation-journal-page .class-card-arrow{display:grid;place-items:center}",
     ".consultation-journal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 16px}",
     ".consultation-journal-head h3{margin:0;color:#294b37;font-size:20px}",
     ".consultation-journal-head p{margin:5px 0 0;color:#718078;font-size:12px;line-height:1.5}",
-    ".consultation-journal-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px}",
-    ".consultation-journal-class{min-height:64px;padding:14px;border:1px solid #dce9df;border-radius:14px;background:#fff;color:#294b37;text-align:left;font:inherit;font-weight:750;box-shadow:0 4px 14px rgba(35,75,50,.045)}",
-    ".consultation-journal-class:active{transform:scale(.99)}",
     ".consultation-journal-list{display:grid;gap:12px}",
     ".consultation-journal-card{padding:17px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 5px 18px rgba(35,75,50,.055)}",
     ".consultation-journal-card h4{margin:0;color:#294b37;font-size:15px;line-height:1.4}",
@@ -1649,7 +1651,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-section{margin-top:13px;padding:11px 12px;border-radius:10px;background:#f4faf5;color:#53685a;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}",
     ".consultation-journal-section strong{display:block;margin-bottom:4px;color:#315a3e;font-size:11px}",
     ".consultation-journal-state{padding:24px 16px;border:1px dashed #cbdccf;border-radius:14px;background:#fbfefb;color:#718078;text-align:center;font-size:13px;line-height:1.6}",
-    "@media(max-width:620px){.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}"
+    "@media(max-width:620px){.consultation-journal-levels,.consultation-journal-classes{grid-template-columns:1fr}.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -1657,17 +1659,17 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   entry.type = "button";
   entry.className = "class-card consultation-journal-entry";
   entry.id = "openConsultationJournal";
-  var icon = document.createElement("span");
-  icon.className = "class-card-icon";
-  icon.textContent = "📚";
-  var title = document.createElement("strong");
-  title.textContent = "Журнал консультаций";
-  var description = document.createElement("span");
-  description.textContent = "Карточки проведённых консультаций по классам";
-  var arrow = document.createElement("span");
-  arrow.className = "class-card-arrow";
-  arrow.textContent = "↗";
-  entry.append(icon, title, description, arrow);
+  var entryIcon = document.createElement("span");
+  entryIcon.className = "class-card-icon";
+  entryIcon.textContent = "📚";
+  var entryTitle = document.createElement("strong");
+  entryTitle.textContent = "Журнал консультаций";
+  var entryDescription = document.createElement("span");
+  entryDescription.textContent = "Карточки проведённых консультаций по классам";
+  var entryArrow = document.createElement("span");
+  entryArrow.className = "class-card-arrow";
+  entryArrow.textContent = "↗";
+  entry.append(entryIcon, entryTitle, entryDescription, entryArrow);
   landing.append(entry);
 
   var folder = document.createElement("section");
@@ -1675,30 +1677,63 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   folder.id = "consultationJournalFolder";
   folder.hidden = true;
 
-  var backbar = document.createElement("div");
-  backbar.className = "folder-backbar";
-  var back = document.createElement("button");
-  back.type = "button";
-  back.className = "secondary-btn";
-  back.textContent = "← Консультирование";
-  backbar.append(back);
+  var rootBackbar = document.createElement("div");
+  rootBackbar.className = "folder-backbar";
+  var rootBack = document.createElement("button");
+  rootBack.type = "button";
+  rootBack.className = "secondary-btn";
+  rootBack.textContent = "← Консультирование";
+  rootBackbar.append(rootBack);
 
-  var head = document.createElement("div");
-  head.className = "consultation-journal-head";
-  var copy = document.createElement("div");
-  var heading = document.createElement("h3");
-  heading.textContent = "Журнал консультаций";
-  var subtitle = document.createElement("p");
-  subtitle.textContent = "Выберите класс, чтобы просмотреть карточки завершённых консультаций.";
-  copy.append(heading, subtitle);
+  var levelBackbar = document.createElement("div");
+  levelBackbar.className = "folder-backbar";
+  levelBackbar.hidden = true;
+  var levelBack = document.createElement("button");
+  levelBack.type = "button";
+  levelBack.className = "secondary-btn";
+  levelBack.textContent = "← Все уровни обучения";
+  levelBackbar.append(levelBack);
+
+  var classBackbar = document.createElement("div");
+  classBackbar.className = "folder-backbar";
+  classBackbar.hidden = true;
+  var classBack = document.createElement("button");
+  classBack.type = "button";
+  classBack.className = "secondary-btn";
+  classBack.textContent = "← Все классы";
+  classBackbar.append(classBack);
+
+  var levelHead = document.createElement("div");
+  levelHead.className = "consultation-journal-head";
+  var levelHeadCopy = document.createElement("div");
+  var levelHeading = document.createElement("h3");
+  levelHeading.textContent = "Журнал консультаций";
+  var levelSubtitle = document.createElement("p");
+  levelSubtitle.textContent = "Сначала выберите уровень обучения, затем нужный класс.";
+  levelHeadCopy.append(levelHeading, levelSubtitle);
   var refresh = document.createElement("button");
   refresh.type = "button";
   refresh.className = "secondary-btn";
-  refresh.textContent = "↻ Обновить классы";
-  head.append(copy, refresh);
+  refresh.textContent = "↻ Обновить";
+  levelHead.append(levelHeadCopy, refresh);
+
+  var levels = document.createElement("div");
+  levels.className = "consultation-journal-levels";
+
+  var classesHead = document.createElement("div");
+  classesHead.className = "consultation-journal-head";
+  classesHead.hidden = true;
+  var classesTitle = document.createElement("div");
+  var classesHeading = document.createElement("h3");
+  var classesSubtitle = document.createElement("p");
+  classesSubtitle.textContent = "Выберите класс для просмотра проведённых консультаций.";
+  classesTitle.append(classesHeading, classesSubtitle);
+  classesHead.append(classesTitle);
 
   var classes = document.createElement("div");
   classes.className = "consultation-journal-classes";
+  classes.hidden = true;
+
   var recordsHead = document.createElement("div");
   recordsHead.className = "consultation-journal-head";
   recordsHead.hidden = true;
@@ -1707,23 +1742,99 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   var recordsSubtitle = document.createElement("p");
   recordsSubtitle.textContent = "Завершённые консультации";
   recordsTitle.append(recordsHeading, recordsSubtitle);
-  var backToClasses = document.createElement("button");
-  backToClasses.type = "button";
-  backToClasses.className = "secondary-btn";
-  backToClasses.textContent = "← Все классы";
-  recordsHead.append(recordsTitle, backToClasses);
+  recordsHead.append(recordsTitle);
 
   var list = document.createElement("div");
   list.className = "consultation-journal-list";
-  folder.append(backbar, head, classes, recordsHead, list);
+  folder.append(rootBackbar, levelBackbar, classBackbar, levelHead, levels, classesHead, classes, recordsHead, list);
   landing.parentNode.insertBefore(folder, classFolders);
 
-  function state(container, message) {
+  var allClasses = [];
+  var currentLevel = null;
+
+  function showState(container, message) {
     container.replaceChildren();
     var node = document.createElement("div");
     node.className = "consultation-journal-state";
     node.textContent = message;
     container.append(node);
+  }
+  function makeFolderCard(iconText, titleText, descriptionText, className) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "class-card " + (className || "");
+    var icon = document.createElement("span");
+    icon.className = "class-card-icon";
+    icon.textContent = iconText;
+    var title = document.createElement("strong");
+    title.textContent = titleText;
+    var description = document.createElement("span");
+    description.textContent = descriptionText;
+    var arrow = document.createElement("span");
+    arrow.className = "class-card-arrow";
+    arrow.textContent = "↗";
+    button.append(icon, title, description, arrow);
+    return button;
+  }
+  function gradeOf(item) {
+    var match = String(item.name || "").match(/^\s*(\d{1,2})/);
+    return match ? Number(match[1]) : 0;
+  }
+  function levelOf(item) {
+    var grade = gradeOf(item);
+    if (grade >= 1 && grade <= 4) return "primary";
+    if (grade >= 5 && grade <= 9) return "middle";
+    if (grade >= 10 && grade <= 11) return "senior";
+    return "other";
+  }
+  var levelDefinitions = [
+    {id:"primary", title:"Начальная школа", icon:"🌱", description:"1–4 классы"},
+    {id:"middle", title:"Средняя школа", icon:"📚", description:"5–9 классы"},
+    {id:"senior", title:"Старшая школа", icon:"🎓", description:"10–11 классы"}
+  ];
+
+  function showLevels() {
+    currentLevel = null;
+    rootBackbar.hidden = false;
+    levelBackbar.hidden = true;
+    classBackbar.hidden = true;
+    levelHead.hidden = false;
+    levels.hidden = false;
+    classesHead.hidden = true;
+    classes.hidden = true;
+    recordsHead.hidden = true;
+    list.replaceChildren();
+    levels.replaceChildren();
+    levelDefinitions.forEach(function (definition) {
+      var count = allClasses.filter(function (item) { return levelOf(item) === definition.id; }).length;
+      var card = makeFolderCard(definition.icon, definition.title, count + (count === 1 ? " класс" : " классов"), "consultation-journal-level-card");
+      card.addEventListener("click", function () { showClasses(definition); });
+      levels.append(card);
+    });
+  }
+  function showClasses(definition) {
+    currentLevel = definition;
+    rootBackbar.hidden = true;
+    levelBackbar.hidden = false;
+    classBackbar.hidden = true;
+    levelHead.hidden = true;
+    levels.hidden = true;
+    classesHead.hidden = false;
+    classes.hidden = false;
+    recordsHead.hidden = true;
+    list.replaceChildren();
+    classesHeading.textContent = definition.title;
+    classes.replaceChildren();
+    var rows = allClasses.filter(function (item) { return levelOf(item) === definition.id; });
+    if (!rows.length) {
+      showState(classes, "В этом уровне обучения пока нет доступных классов.");
+      return;
+    }
+    rows.forEach(function (item) {
+      var card = makeFolderCard("📁", item.name, "Открыть журнал консультаций класса", "consultation-journal-class-card");
+      card.addEventListener("click", function () { loadClassRecords(item); });
+      classes.append(card);
+    });
   }
   function dateText(value) {
     if (!value) return "Дата не указана";
@@ -1734,7 +1845,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
       hour: "2-digit", minute: "2-digit"
     }).format(date);
   }
-  function meta(container, label, value) {
+  function appendMeta(container, label, value) {
     if (!value) return;
     var node = document.createElement("span");
     node.textContent = label + ": " + value;
@@ -1754,7 +1865,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   function renderRecords(rows) {
     list.replaceChildren();
     if (!rows.length) {
-      state(list, "В этом классе пока нет оформленных завершённых консультаций.");
+      showState(list, "В этом классе пока нет оформленных завершённых консультаций.");
       return;
     }
     rows.forEach(function (row) {
@@ -1765,9 +1876,9 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
       card.append(title);
       var metadata = document.createElement("div");
       metadata.className = "consultation-journal-meta";
-      meta(metadata, "Дата", dateText(row.consultation_date || row.desired_datetime));
-      meta(metadata, "Специалист", row.provider_name);
-      meta(metadata, "Формат", row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная");
+      appendMeta(metadata, "Дата", dateText(row.consultation_date || row.desired_datetime));
+      appendMeta(metadata, "Специалист", row.provider_name);
+      appendMeta(metadata, "Формат", row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная");
       card.append(metadata);
       addSection(card, "Запрос", row.request_text);
       addSection(card, "Результаты и рекомендации", row.result_text);
@@ -1775,61 +1886,55 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     });
   }
   async function loadClassRecords(classItem) {
+    rootBackbar.hidden = true;
+    levelBackbar.hidden = true;
+    classBackbar.hidden = false;
+    levelHead.hidden = true;
+    levels.hidden = true;
+    classesHead.hidden = true;
     classes.hidden = true;
-    head.hidden = true;
     recordsHead.hidden = false;
     recordsHeading.textContent = classItem.name;
-    state(list, "Загружаем карточки консультаций…");
+    recordsSubtitle.textContent = "Завершённые консультации";
+    showState(list, "Загружаем карточки консультаций…");
     try {
       var data = await app.apiRequest("api/consultations.php?class_id=" + encodeURIComponent(classItem.id));
       var rows = Array.isArray(data.consultations) ? data.consultations : [];
       renderRecords(rows.filter(function (row) { return row.status === "completed"; }));
     } catch (error) {
-      state(list, "Не удалось загрузить журнал. Попробуйте обновить страницу.");
+      showState(list, "Не удалось загрузить журнал. Попробуйте обновить страницу.");
     }
   }
   async function loadClasses() {
-    state(classes, "Загружаем список классов…");
-    classes.hidden = false;
-    head.hidden = false;
-    recordsHead.hidden = true;
-    list.replaceChildren();
+    showState(levels, "Загружаем уровни обучения…");
     try {
       var data = await app.apiRequest("api/classes-list.php");
-      var rows = Array.isArray(data.classes) ? data.classes : [];
-      classes.replaceChildren();
-      if (!rows.length) {
-        state(classes, "Нет доступных классов.");
-        return;
-      }
-      rows.forEach(function (item) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "consultation-journal-class";
-        button.textContent = "🏫  " + item.name;
-        button.addEventListener("click", function () { loadClassRecords(item); });
-        classes.append(button);
-      });
+      allClasses = Array.isArray(data.classes) ? data.classes : [];
+      showLevels();
     } catch (error) {
-      state(classes, "Не удалось загрузить список классов. Попробуйте ещё раз.");
+      showState(levels, "Не удалось загрузить список классов. Попробуйте ещё раз.");
     }
   }
   function openFolder() {
     landing.hidden = true;
     classFolders.hidden = true;
     folder.hidden = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({top:0, behavior:"smooth"});
     loadClasses();
   }
   function closeFolder() {
     folder.hidden = true;
     landing.hidden = false;
     classFolders.hidden = true;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({top:0, behavior:"smooth"});
   }
 
   entry.addEventListener("click", openFolder);
-  back.addEventListener("click", closeFolder);
-  backToClasses.addEventListener("click", loadClasses);
+  rootBack.addEventListener("click", closeFolder);
+  levelBack.addEventListener("click", showLevels);
+  classBack.addEventListener("click", function () {
+    if (currentLevel) showClasses(currentLevel);
+    else showLevels();
+  });
   refresh.addEventListener("click", loadClasses);
 });
