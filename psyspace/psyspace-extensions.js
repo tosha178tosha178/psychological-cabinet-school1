@@ -1987,7 +1987,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
 window.PsySpaceExtensions.register("correction-workspace", function (app) {
   "use strict";
   var user=app.getCurrentUser&&app.getCurrentUser();
-  if(!user||user.role!=="psychologist") return;
+  if(!user||!["psychologist","admin"].includes(user.role)) return;
   var page=app.byId("page-development"), landing=app.byId("developmentLanding");
   if(!page||!landing||page.querySelector("#correctionWorkspace")) return;
 
