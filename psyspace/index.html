@@ -12729,7 +12729,13 @@ function openExtraMethodDetail(key){
  const group=psyspaceExtraMethodGroups.find(g=>g.key===psyspaceSelectedExtraGroup);const item=group?.items.find(x=>x[0]===key);if(!item||!psyspaceMethodIsVisible(key))return;
  if(key==="sociometry"){openDiagnosticsSociometry();return;}
  if(!hasPermission("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
- psyspaceSelectedExtraMethod=key;byId("methodCategoryScreen").hidden=true;byId("methodDetailScreen").hidden=false;
+ psyspaceSelectedExtraMethod=key;
+ // Экран подготовки тестирования открывается отдельно: каталог и список методик
+ // скрываются, чтобы форма не оказывалась внизу длинного перечня.
+ byId("diagnosticsMethodsDropdown").hidden=true;
+ byId("methodCategoryScreen").hidden=true;
+ byId("diagnosticsMethodScreen").hidden=true;
+ byId("methodDetailScreen").hidden=false;
  setMethodBackButton("backOneFromMethodDetail",true);
  const info=psyspaceMethodPresentation[key]||{questions:8,description:item[2]};
  byId("methodDetailTitle").textContent=item[1];
