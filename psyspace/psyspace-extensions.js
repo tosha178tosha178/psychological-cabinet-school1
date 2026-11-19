@@ -1635,7 +1635,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-entry:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4a9b65,#267344)}",
     ".consultation-journal-entry .class-card-icon{background:linear-gradient(145deg,#e3f1e8,#d1e8d9);color:#27643c}",
     ".consultation-journal-page{margin-top:18px}",
-    ".consultation-journal-levels,.consultation-journal-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}",
+    ".consultation-journal-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}",\n    ".consultation-journal-classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}",
     ".consultation-journal-page .class-card{width:100%;min-width:0;text-align:left;cursor:pointer}",
     ".consultation-journal-page .class-card:focus-visible{outline:3px solid #9ed7ad;outline-offset:3px}",
     ".consultation-journal-page .class-card-icon{display:grid;place-items:center}",
@@ -1651,7 +1651,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     ".consultation-journal-section{margin-top:13px;padding:11px 12px;border-radius:10px;background:#f4faf5;color:#53685a;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}",
     ".consultation-journal-section strong{display:block;margin-bottom:4px;color:#315a3e;font-size:11px}",
     ".consultation-journal-state{padding:24px 16px;border:1px dashed #cbdccf;border-radius:14px;background:#fbfefb;color:#718078;text-align:center;font-size:13px;line-height:1.6}",
-    "@media(max-width:620px){.consultation-journal-levels,.consultation-journal-classes{grid-template-columns:1fr}.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}"
+    "@media(max-width:620px){.consultation-journal-classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.consultation-journal-page .class-card{min-height:150px;padding:16px}.consultation-journal-page .class-card strong{padding-right:35px}.consultation-journal-page .class-card>span:not(.class-card-icon):not(.class-card-arrow){font-size:12px;line-height:1.4}.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}@media(max-width:360px){.consultation-journal-classes{gap:8px}.consultation-journal-page .class-card{padding:12px;min-height:140px}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -1685,23 +1685,14 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   rootBack.textContent = "← Консультирование";
   rootBackbar.append(rootBack);
 
-  var levelBackbar = document.createElement("div");
-  levelBackbar.className = "folder-backbar";
-  levelBackbar.hidden = true;
-  var levelBack = document.createElement("button");
-  levelBack.type = "button";
-  levelBack.className = "secondary-btn";
-  levelBack.textContent = "← Все уровни обучения";
-  levelBackbar.append(levelBack);
-
-  var classBackbar = document.createElement("div");
-  classBackbar.className = "folder-backbar";
-  classBackbar.hidden = true;
-  var classBack = document.createElement("button");
-  classBack.type = "button";
-  classBack.className = "secondary-btn";
-  classBack.textContent = "← Все классы";
-  classBackbar.append(classBack);
+  var stepBackbar = document.createElement("div");
+  stepBackbar.className = "folder-backbar";
+  stepBackbar.hidden = true;
+  var stepBack = document.createElement("button");
+  stepBack.type = "button";
+  stepBack.className = "secondary-btn";
+  stepBack.textContent = "← Все уровни обучения";
+  stepBackbar.append(stepBack);
 
   var levelHead = document.createElement("div");
   levelHead.className = "consultation-journal-head";
@@ -1746,7 +1737,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
 
   var list = document.createElement("div");
   list.className = "consultation-journal-list";
-  folder.append(rootBackbar, levelBackbar, classBackbar, levelHead, levels, classesHead, classes, recordsHead, list);
+  folder.append(rootBackbar, stepBackbar, levelHead, levels, classesHead, classes, recordsHead, list);
   landing.parentNode.insertBefore(folder, classFolders);
 
   var allClasses = [];
@@ -1796,8 +1787,7 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   function showLevels() {
     currentLevel = null;
     rootBackbar.hidden = false;
-    levelBackbar.hidden = true;
-    classBackbar.hidden = true;
+    stepBackbar.hidden = true;
     levelHead.hidden = false;
     levels.hidden = false;
     classesHead.hidden = true;
@@ -1814,9 +1804,9 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   }
   function showClasses(definition) {
     currentLevel = definition;
-    rootBackbar.hidden = true;
-    levelBackbar.hidden = false;
-    classBackbar.hidden = true;
+    rootBackbar.hidden = false;
+    stepBackbar.hidden = false;
+    stepBack.textContent = "← Все уровни обучения";
     levelHead.hidden = true;
     levels.hidden = true;
     classesHead.hidden = false;
@@ -1886,9 +1876,9 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
     });
   }
   async function loadClassRecords(classItem) {
-    rootBackbar.hidden = true;
-    levelBackbar.hidden = true;
-    classBackbar.hidden = false;
+    rootBackbar.hidden = false;
+    stepBackbar.hidden = false;
+    stepBack.textContent = "← Все классы";
     levelHead.hidden = true;
     levels.hidden = true;
     classesHead.hidden = true;
@@ -1931,10 +1921,13 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
 
   entry.addEventListener("click", openFolder);
   rootBack.addEventListener("click", closeFolder);
-  levelBack.addEventListener("click", showLevels);
-  classBack.addEventListener("click", function () {
-    if (currentLevel) showClasses(currentLevel);
-    else showLevels();
+  stepBack.addEventListener("click", function () {
+    if (!recordsHead.hidden) {
+      if (currentLevel) showClasses(currentLevel);
+      else showLevels();
+    } else {
+      showLevels();
+    }
   });
   refresh.addEventListener("click", loadClasses);
 });
