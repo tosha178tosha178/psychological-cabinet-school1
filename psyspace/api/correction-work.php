@@ -33,15 +33,15 @@ try {
         $classId=filter_var($_GET['class_id']??null,FILTER_VALIDATE_INT);
         if ($classId && in_array($direction,['ovz','individual'],true)) {
             psyspace_require_class_access($pdo,$user,(int)$classId);
-            $stmt=$pdo->prepare("SELECT s.id AS student_id,s.display_name,c.id,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL INNER JOIN classes cl ON cl.id=h.class_id AND cl.is_active=1 LEFT JOIN correction_cases c ON c.student_id=s.id AND c.direction=:direction AND c.status IN ('active','paused') AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) LEFT JOIN users u ON u.id=c.responsible_user_id WHERE s.is_active=1 AND h.class_id=:class ORDER BY s.display_name,c.created_at DESC");
-            $stmt->execute(['direction'=>$direction,'user'=>(int)$user['id'],'class'=>(int)$classId]);
+            $stmt=$pdo->prepare("SELECT s.id AS student_id,s.display_name,c.id,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL INNER JOIN classes cl ON cl.id=h.class_id AND cl.is_active=1 LEFT JOIN correction_cases c ON c.student_id=s.id AND c.direction=:direction AND c.status IN ('active','paused') AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user_member)) LEFT JOIN users u ON u.id=c.responsible_user_id WHERE s.is_active=1 AND h.class_id=:class ORDER BY s.display_name,c.created_at DESC");
+            $stmt->execute(['direction'=>$direction,'user'=>(int)$user['id'],'user_member'=>(int)$user['id'],'class'=>(int)$classId]);
             psyspace_audit($pdo,$user,'correction.class.list','class',(int)$classId);
             psyspace_json(['ok'=>true,'students'=>$stmt->fetchAll()]);
         }
         if (!$studentId || !in_array($direction,['ovz','individual'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_filter'],400);
         psyspace_require_student_access($pdo,$user,(int)$studentId);
-        $stmt=$pdo->prepare('SELECT c.id,c.student_id,c.direction,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name,c.created_at FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.student_id=:student AND c.direction=:direction AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) ORDER BY c.created_at DESC');
-        $stmt->execute(['student'=>(int)$studentId,'direction'=>$direction,'user'=>(int)$user['id']]);
+        $stmt=$pdo->prepare('SELECT c.id,c.student_id,c.direction,c.status,c.start_date,c.end_date,c.basis_json,c.goals,c.responsible_user_id,u.full_name AS responsible_name,c.created_at FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.student_id=:student AND c.direction=:direction AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user_member)) ORDER BY c.created_at DESC');
+        $stmt->execute(['student'=>(int)$studentId,'direction'=>$direction,'user'=>(int)$user['id'],'user_member'=>(int)$user['id']]);
         psyspace_audit($pdo,$user,'correction.cases.list','student',(int)$studentId);
         psyspace_json(['ok'=>true,'cases'=>$stmt->fetchAll()]);
     }
@@ -57,10 +57,10 @@ try {
         $basis=$in['basis']??[]; if (!is_array($basis)) psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
         $allowed=$direction==='ovz'?['pmpk_recommendations','adaptation','cognitive','emotional','communication','self_regulation','other']:['school_register','pdn','behavior','academic','emotional','adaptation','absences','family'];
         if (array_diff($basis,$allowed)) psyspace_json(['ok'=>false,'error'=>'invalid_basis'],400);
-        $stmt=$pdo->prepare("INSERT INTO correction_cases(student_id,direction,status,start_date,basis_json,goals,responsible_user_id,created_by) VALUES(:student,:direction,'active',:start,:basis,:goals,:user,:user)");
-        $stmt->execute(['student'=>$student,'direction'=>$direction,'start'=>$start,'basis'=>json_encode(array_values(array_unique($basis)),JSON_UNESCAPED_UNICODE),'goals'=>trim((string)($in['goals']??'')) ?: null,'user'=>(int)$user['id']]);
+        $stmt=$pdo->prepare("INSERT INTO correction_cases(student_id,direction,status,start_date,basis_json,goals,responsible_user_id,created_by) VALUES(:student,:direction,'active',:start,:basis,:goals,:owner,:creator)");
+        $stmt->execute(['student'=>$student,'direction'=>$direction,'start'=>$start,'basis'=>json_encode(array_values(array_unique($basis)),JSON_UNESCAPED_UNICODE),'goals'=>trim((string)($in['goals']??'')) ?: null,'owner'=>(int)$user['id'],'creator'=>(int)$user['id']]);
         $id=(int)$pdo->lastInsertId();
-        $pdo->prepare("INSERT INTO correction_case_members(case_id,user_id,access_level,assigned_by) VALUES(:case,:user,'full',:user)")->execute(['case'=>$id,'user'=>(int)$user['id']]);
+        $pdo->prepare("INSERT INTO correction_case_members(case_id,user_id,access_level,assigned_by) VALUES(:case,:member,'full',:assigned)")->execute(['case'=>$id,'member'=>(int)$user['id'],'assigned'=>(int)$user['id']]);
         psyspace_audit($pdo,$user,'correction.case.create','correction_case',$id);
         psyspace_json(['ok'=>true,'case_id'=>$id]);
     }
@@ -109,8 +109,8 @@ try {
 }
 
 function correction_case_access(PDO $pdo,array $user,int $caseId): array {
-    $stmt=$pdo->prepare('SELECT c.*,u.full_name AS responsible_name,CASE WHEN c.responsible_user_id=:user THEN 1 WHEN EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user AND m.access_level='full') THEN 1 ELSE 0 END AS can_manage FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.id=:id AND (c.responsible_user_id=:user OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:user)) LIMIT 1');
-    $stmt->execute(['id'=>$caseId,'user'=>(int)$user['id']]);
+    $stmt=$pdo->prepare("SELECT c.*,u.full_name AS responsible_name,CASE WHEN c.responsible_user_id=:owner_check THEN 1 WHEN EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:member_check AND m.access_level='full') THEN 1 ELSE 0 END AS can_manage FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.id=:id AND (c.responsible_user_id=:owner_filter OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:member_filter)) LIMIT 1");
+    $stmt->execute(['id'=>$caseId,'owner_check'=>(int)$user['id'],'member_check'=>(int)$user['id'],'owner_filter'=>(int)$user['id'],'member_filter'=>(int)$user['id']]);
     $case=$stmt->fetch();
     if (!$case) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
     psyspace_require_student_access($pdo,$user,(int)$case['student_id']);
