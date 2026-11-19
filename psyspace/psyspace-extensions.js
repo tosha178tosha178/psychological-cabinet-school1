@@ -1615,3 +1615,221 @@ window.PsySpaceExtensions.register("trust-box", function (app) {
     install();
   }
 })();
+
+
+/* Журнал проведённых консультаций: отдельная папка для психологов и администратора. */
+window.PsySpaceExtensions.register("consultation-journal", function (app) {
+  "use strict";
+
+  var user = app.getCurrentUser && app.getCurrentUser();
+  if (!user || !["admin", "psychologist"].includes(String(user.role || ""))) return;
+
+  var page = app.byId("page-consultations");
+  var landing = app.byId("consultationsLanding");
+  var classFolders = app.byId("consultationsClassesDropdown");
+  if (!page || !landing || !classFolders || page.querySelector("#consultationJournalFolder")) return;
+
+  var style = document.createElement("style");
+  style.textContent = [
+    ".consultation-journal-entry{position:relative;overflow:hidden;border-color:#c9dfcf;background:linear-gradient(145deg,#fff 0%,#f5fbf6 58%,#eaf5ed 100%)}",
+    ".consultation-journal-entry:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#4a9b65,#267344)}",
+    ".consultation-journal-entry .class-card-icon{background:linear-gradient(145deg,#e3f1e8,#d1e8d9);color:#27643c}",
+    ".consultation-journal-page{margin-top:18px}",
+    ".consultation-journal-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 16px}",
+    ".consultation-journal-head h3{margin:0;color:#294b37;font-size:20px}",
+    ".consultation-journal-head p{margin:5px 0 0;color:#718078;font-size:12px;line-height:1.5}",
+    ".consultation-journal-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px}",
+    ".consultation-journal-class{min-height:64px;padding:14px;border:1px solid #dce9df;border-radius:14px;background:#fff;color:#294b37;text-align:left;font:inherit;font-weight:750;box-shadow:0 4px 14px rgba(35,75,50,.045)}",
+    ".consultation-journal-class:active{transform:scale(.99)}",
+    ".consultation-journal-list{display:grid;gap:12px}",
+    ".consultation-journal-card{padding:17px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 5px 18px rgba(35,75,50,.055)}",
+    ".consultation-journal-card h4{margin:0;color:#294b37;font-size:15px;line-height:1.4}",
+    ".consultation-journal-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}",
+    ".consultation-journal-meta span{padding:6px 9px;border-radius:8px;background:#f0f5f1;color:#52685a;font-size:11px}",
+    ".consultation-journal-section{margin-top:13px;padding:11px 12px;border-radius:10px;background:#f4faf5;color:#53685a;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}",
+    ".consultation-journal-section strong{display:block;margin-bottom:4px;color:#315a3e;font-size:11px}",
+    ".consultation-journal-state{padding:24px 16px;border:1px dashed #cbdccf;border-radius:14px;background:#fbfefb;color:#718078;text-align:center;font-size:13px;line-height:1.6}",
+    "@media(max-width:620px){.consultation-journal-head{align-items:flex-start;flex-direction:column}.consultation-journal-card{padding:14px}}"
+  ].join("\\n");
+  document.head.appendChild(style);
+
+  var entry = document.createElement("button");
+  entry.type = "button";
+  entry.className = "class-card consultation-journal-entry";
+  entry.id = "openConsultationJournal";
+  var icon = document.createElement("span");
+  icon.className = "class-card-icon";
+  icon.textContent = "📚";
+  var title = document.createElement("strong");
+  title.textContent = "Журнал консультаций";
+  var description = document.createElement("span");
+  description.textContent = "Карточки проведённых консультаций по классам";
+  var arrow = document.createElement("span");
+  arrow.className = "class-card-arrow";
+  arrow.textContent = "↗";
+  entry.append(icon, title, description, arrow);
+  landing.append(entry);
+
+  var folder = document.createElement("section");
+  folder.className = "work-classes-page consultation-journal-page";
+  folder.id = "consultationJournalFolder";
+  folder.hidden = true;
+
+  var backbar = document.createElement("div");
+  backbar.className = "folder-backbar";
+  var back = document.createElement("button");
+  back.type = "button";
+  back.className = "secondary-btn";
+  back.textContent = "← Консультирование";
+  backbar.append(back);
+
+  var head = document.createElement("div");
+  head.className = "consultation-journal-head";
+  var copy = document.createElement("div");
+  var heading = document.createElement("h3");
+  heading.textContent = "Журнал консультаций";
+  var subtitle = document.createElement("p");
+  subtitle.textContent = "Выберите класс, чтобы просмотреть карточки завершённых консультаций.";
+  copy.append(heading, subtitle);
+  var refresh = document.createElement("button");
+  refresh.type = "button";
+  refresh.className = "secondary-btn";
+  refresh.textContent = "↻ Обновить классы";
+  head.append(copy, refresh);
+
+  var classes = document.createElement("div");
+  classes.className = "consultation-journal-classes";
+  var recordsHead = document.createElement("div");
+  recordsHead.className = "consultation-journal-head";
+  recordsHead.hidden = true;
+  var recordsTitle = document.createElement("div");
+  var recordsHeading = document.createElement("h3");
+  var recordsSubtitle = document.createElement("p");
+  recordsSubtitle.textContent = "Завершённые консультации";
+  recordsTitle.append(recordsHeading, recordsSubtitle);
+  var backToClasses = document.createElement("button");
+  backToClasses.type = "button";
+  backToClasses.className = "secondary-btn";
+  backToClasses.textContent = "← Все классы";
+  recordsHead.append(recordsTitle, backToClasses);
+
+  var list = document.createElement("div");
+  list.className = "consultation-journal-list";
+  folder.append(backbar, head, classes, recordsHead, list);
+  landing.parentNode.insertBefore(folder, classFolders);
+
+  function state(container, message) {
+    container.replaceChildren();
+    var node = document.createElement("div");
+    node.className = "consultation-journal-state";
+    node.textContent = message;
+    container.append(node);
+  }
+  function dateText(value) {
+    if (!value) return "Дата не указана";
+    var date = new Date(String(value).replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat("ru-RU", {
+      day: "2-digit", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    }).format(date);
+  }
+  function meta(container, label, value) {
+    if (!value) return;
+    var node = document.createElement("span");
+    node.textContent = label + ": " + value;
+    container.append(node);
+  }
+  function addSection(card, label, value) {
+    if (!value) return;
+    var section = document.createElement("div");
+    section.className = "consultation-journal-section";
+    var caption = document.createElement("strong");
+    caption.textContent = label;
+    var content = document.createElement("div");
+    content.textContent = value;
+    section.append(caption, content);
+    card.append(section);
+  }
+  function renderRecords(rows) {
+    list.replaceChildren();
+    if (!rows.length) {
+      state(list, "В этом классе пока нет оформленных завершённых консультаций.");
+      return;
+    }
+    rows.forEach(function (row) {
+      var card = document.createElement("article");
+      card.className = "consultation-journal-card";
+      var title = document.createElement("h4");
+      title.textContent = row.participant_label || row.student_name || row.subject_name || "Участник консультации";
+      card.append(title);
+      var metadata = document.createElement("div");
+      metadata.className = "consultation-journal-meta";
+      meta(metadata, "Дата", dateText(row.consultation_date || row.desired_datetime));
+      meta(metadata, "Специалист", row.provider_name);
+      meta(metadata, "Формат", row.consultation_mode === "online" ? "Онлайн · MAX" : "Очная");
+      card.append(metadata);
+      addSection(card, "Запрос", row.request_text);
+      addSection(card, "Результаты и рекомендации", row.result_text);
+      list.append(card);
+    });
+  }
+  async function loadClassRecords(classItem) {
+    classes.hidden = true;
+    head.hidden = true;
+    recordsHead.hidden = false;
+    recordsHeading.textContent = classItem.name;
+    state(list, "Загружаем карточки консультаций…");
+    try {
+      var data = await app.apiRequest("api/consultations.php?class_id=" + encodeURIComponent(classItem.id));
+      var rows = Array.isArray(data.consultations) ? data.consultations : [];
+      renderRecords(rows.filter(function (row) { return row.status === "completed"; }));
+    } catch (error) {
+      state(list, "Не удалось загрузить журнал. Попробуйте обновить страницу.");
+    }
+  }
+  async function loadClasses() {
+    state(classes, "Загружаем список классов…");
+    classes.hidden = false;
+    head.hidden = false;
+    recordsHead.hidden = true;
+    list.replaceChildren();
+    try {
+      var data = await app.apiRequest("api/classes-list.php");
+      var rows = Array.isArray(data.classes) ? data.classes : [];
+      classes.replaceChildren();
+      if (!rows.length) {
+        state(classes, "Нет доступных классов.");
+        return;
+      }
+      rows.forEach(function (item) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "consultation-journal-class";
+        button.textContent = "🏫  " + item.name;
+        button.addEventListener("click", function () { loadClassRecords(item); });
+        classes.append(button);
+      });
+    } catch (error) {
+      state(classes, "Не удалось загрузить список классов. Попробуйте ещё раз.");
+    }
+  }
+  function openFolder() {
+    landing.hidden = true;
+    classFolders.hidden = true;
+    folder.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    loadClasses();
+  }
+  function closeFolder() {
+    folder.hidden = true;
+    landing.hidden = false;
+    classFolders.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  entry.addEventListener("click", openFolder);
+  back.addEventListener("click", closeFolder);
+  backToClasses.addEventListener("click", loadClasses);
+  refresh.addEventListener("click", loadClasses);
+});
