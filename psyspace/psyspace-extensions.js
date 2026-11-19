@@ -2033,6 +2033,7 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   var h=document.createElement("h2"); h.textContent="Коррекционная работа";
   var sub=document.createElement("p"); sub.textContent="Выберите направление сопровождения.";
   heading.append(h,sub);
+  page.querySelectorAll(".page-intro").forEach(function(el){if(el!==heading)el.hidden=true;});
   var entries=document.createElement("div"); entries.className="correction-entry-grid";
   var levels=document.createElement("div"); levels.className="correction-levels"; levels.hidden=true;
   var classes=document.createElement("div"); classes.className="correction-classes"; classes.hidden=true;
