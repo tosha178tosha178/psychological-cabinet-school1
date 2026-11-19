@@ -1958,6 +1958,52 @@
     }
 
   
+
+    /* Home dashboard: consistent accordion cards and clear security navigation */
+    #page-home .home-upcoming-panel{
+      min-height:0!important;height:auto!important;padding:18px 20px!important;
+      border:1px solid #d8e8df!important;border-radius:22px!important;
+      background:linear-gradient(135deg,#fff 0%,#f7fbf7 65%,#eef7f0 100%)!important;
+      box-shadow:0 12px 30px rgba(31,82,51,.075)!important;
+      display:block!important;
+    }
+    #page-home .home-upcoming-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;min-height:0!important}
+    #page-home .home-upcoming-head>div:first-child{min-width:0;flex:1}
+    #page-home .home-upcoming-actions{flex:0 0 auto;align-items:center!important;justify-content:center!important}
+    #page-home .home-upcoming-toggle{
+      width:58px!important;height:58px!important;min-width:58px!important;padding:0!important;
+      display:grid!important;place-items:center!important;border:1px solid #cfe4d5!important;
+      border-radius:18px!important;background:linear-gradient(145deg,#4aa66d,#24794d)!important;
+      color:#fff!important;box-shadow:0 8px 18px rgba(35,105,70,.2)!important;
+    }
+    #page-home .home-upcoming-toggle-icon{font-size:0!important;width:14px;height:14px;border-right:4px solid #fff;border-bottom:4px solid #fff;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s!important}
+    #page-home .home-upcoming-toggle[aria-expanded="true"] .home-upcoming-toggle-icon{transform:rotate(225deg) translate(-2px,-2px)!important}
+    #page-home .home-upcoming-panel #homeUpcomingContent{margin-top:16px}
+    #page-home .home-active-testing,#page-home .home-mini-calendar{border-radius:22px!important}
+    #page-home .home-bottom-stack>.security-folder-card{
+      position:relative!important;width:100%!important;min-height:132px!important;margin:0!important;
+      display:grid!important;grid-template-columns:64px minmax(0,1fr) 44px!important;
+      grid-template-rows:auto auto!important;align-items:center!important;column-gap:16px!important;row-gap:8px!important;
+      padding:20px 22px!important;text-align:left!important;white-space:normal!important;
+      border:1px solid #d8e8df!important;border-radius:22px!important;
+      background:linear-gradient(135deg,#fff 0%,#f8fbf8 58%,#edf6ef 100%)!important;
+      box-shadow:0 12px 30px rgba(31,82,51,.075)!important;color:#234b35!important;
+      cursor:pointer!important;transition:transform .18s,box-shadow .18s,border-color .18s!important;
+    }
+    #page-home .home-bottom-stack>.security-folder-card:hover{transform:translateY(-2px)!important;border-color:#b9d9c2!important;box-shadow:0 16px 34px rgba(31,82,51,.12)!important}
+    #page-home .security-folder-card .class-card-icon{grid-column:1;grid-row:1/3;width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#e4f2e7;font-size:27px}
+    #page-home .security-folder-card strong{grid-column:2;grid-row:1;align-self:end;font-size:18px!important;color:#245d3d!important}
+    #page-home .security-folder-card>span:not(.class-card-icon):not(.class-card-arrow){grid-column:2;grid-row:2;font-size:13px!important;line-height:1.5!important;color:#718078!important}
+    #page-home .security-folder-card .class-card-arrow{grid-column:3;grid-row:1/3;justify-self:end;align-self:start;width:44px;height:44px;display:grid;place-items:center;border:1px solid #cfe4d5;border-radius:14px;background:#e8f4eb;color:#28764f;font-size:22px!important}
+    @media(max-width:560px){
+      #page-home .home-upcoming-panel{padding:16px!important}
+      #page-home .home-upcoming-toggle{width:52px!important;height:52px!important;min-width:52px!important}
+      #page-home .home-bottom-stack>.security-folder-card{grid-template-columns:52px minmax(0,1fr) 38px!important;column-gap:12px!important;padding:16px!important}
+      #page-home .security-folder-card .class-card-icon{width:52px;height:52px}
+      #page-home .security-folder-card strong{font-size:16px!important}
+      #page-home .security-folder-card .class-card-arrow{width:38px;height:38px}
+    }
+
     /* Психологический кабинет МБОУ СОШ 1 home dashboard refinement: clear hierarchy and quick navigation */
     .home-upcoming-panel{margin-top:16px;margin-bottom:16px;padding:20px}
     #page-home .home-active-testing{margin:0 0 16px}
@@ -7192,6 +7238,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     }
   }
   function initHomeCalendarControls(){
+    initHomeDashboardAccordion();
     const panel=document.querySelector("#page-home .home-upcoming-panel");
     const toggle=byId("homeUpcomingToggle"),content=byId("homeUpcomingContent");
     const setUpcomingExpanded=expanded=>{
@@ -7220,6 +7267,43 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     bind("homeMiniCalendarPrev",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()-1,1);loadHomeMiniCalendar();});
     bind("homeMiniCalendarNext",()=>{homeMiniCalendarMonth=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,1);loadHomeMiniCalendar();});
     bind("homeMiniCalendarToday",()=>{const now=new Date();homeMiniCalendarMonth=new Date(now.getFullYear(),now.getMonth(),1);homeMiniCalendarSelectedDay=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");loadHomeMiniCalendar();});
+  }
+  function initHomeDashboardAccordion(){
+    const home=byId("page-home");
+    if(!home||home.dataset.singleAccordionBound)return;
+    home.dataset.singleAccordionBound="1";
+    const upcoming=home.querySelector(".home-upcoming-panel");
+    const upcomingToggle=byId("homeUpcomingToggle");
+    const upcomingContent=byId("homeUpcomingContent");
+    const detailPanels=[...home.querySelectorAll("details.home-active-testing,details.home-mini-calendar")];
+    const closeUpcoming=()=>{
+      if(!upcomingToggle||!upcomingContent)return;
+      upcomingToggle.setAttribute("aria-expanded","false");
+      upcomingToggle.setAttribute("aria-label","Раскрыть запланированные консультации");
+      upcomingContent.hidden=true;
+    };
+    const closeDetails=except=>detailPanels.forEach(item=>{if(item!==except)item.open=false;});
+    detailPanels.forEach(item=>item.addEventListener("toggle",()=>{
+      if(item.open){closeUpcoming();closeDetails(item);}
+    }));
+    if(upcomingToggle&&upcomingContent){
+      upcomingToggle.addEventListener("click",()=>{
+        if(upcomingToggle.getAttribute("aria-expanded")==="true")return;
+        closeDetails(null);
+      });
+      upcoming?.addEventListener("toggle",()=>{});
+      const originalClick=upcomingToggle.onclick;
+    }
+    if(upcoming){
+      upcoming.addEventListener("click",event=>{
+        if(event.target.closest("button,a,input,select,textarea,[role='button']"))return;
+        if(upcomingToggle?.getAttribute("aria-expanded")==="true")closeDetails(null);
+      });
+    }
+    const observer=new MutationObserver(()=>{
+      if(upcomingToggle?.getAttribute("aria-expanded")==="true")closeDetails(null);
+    });
+    if(upcomingToggle)observer.observe(upcomingToggle,{attributes:true,attributeFilter:["aria-expanded"]});
   }
   let homeActiveTestingRequestSequence=0;
   async function loadHomeActiveTestings(){
