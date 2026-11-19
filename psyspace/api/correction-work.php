@@ -110,7 +110,7 @@ try {
 
 function correction_case_access(PDO $pdo,array $user,int $caseId): array {
     $stmt=$pdo->prepare("SELECT c.*,u.full_name AS responsible_name,CASE WHEN :is_admin_manage=1 OR c.responsible_user_id=:owner_check THEN 1 WHEN EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:member_check AND m.access_level='full') THEN 1 ELSE 0 END AS can_manage FROM correction_cases c INNER JOIN users u ON u.id=c.responsible_user_id WHERE c.id=:id AND (:is_admin_filter=1 OR c.responsible_user_id=:owner_filter OR EXISTS(SELECT 1 FROM correction_case_members m WHERE m.case_id=c.id AND m.user_id=:member_filter)) LIMIT 1");
-    $stmt->execute(['id'=>$caseId,'is_admin_manage'=>(($user['role']??'')==='admin'?1:0),'is_admin_filter'=>(($user['role']??'')==='admin'?1:0),'owner_check=>(int)$user['id'],'member_check'=>(int)$user['id'],'owner_filter'=>(int)$user['id'],'member_filter'=>(int)$user['id']]);
+    $stmt->execute(['id'=>$caseId,'is_admin_manage'=>(($user['role']??'')==='admin'?1:0),'is_admin_filter'=>(($user['role']??'')==='admin'?1:0),'owner_check'=>(int)$user['id'],'member_check'=>(int)$user['id'],'owner_filter'=>(int)$user['id'],'member_filter'=>(int)$user['id']]);
     $case=$stmt->fetch();
     if (!$case) psyspace_json(['ok'=>false,'error'=>'not_found'],404);
     psyspace_require_student_access($pdo,$user,(int)$case['student_id']);
