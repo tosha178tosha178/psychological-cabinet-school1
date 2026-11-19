@@ -1982,3 +1982,144 @@ window.PsySpaceExtensions.register("consultation-journal", function (app) {
   });
   refresh.addEventListener("click", loadClasses);
 });
+
+/* Новая подсистема коррекционной работы и индивидуального сопровождения. */
+window.PsySpaceExtensions.register("correction-workspace", function (app) {
+  "use strict";
+  var user=app.getCurrentUser&&app.getCurrentUser();
+  if(!user||user.role!=="psychologist") return;
+  var page=app.byId("page-development"), landing=app.byId("developmentLanding");
+  if(!page||!landing||page.querySelector("#correctionWorkspace")) return;
+
+  var style=document.createElement("style");
+  style.textContent=[
+    ".correction-workspace{margin-top:18px}",
+    ".correction-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}",
+    ".correction-entry{min-height:150px;text-align:left;position:relative}",
+    ".correction-backbar{display:flex;gap:10px;margin:14px 0;position:sticky;top:82px;z-index:4;background:var(--page-bg,#fff);padding:8px 0}",
+    ".correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+    ".correction-student-list{display:grid;gap:12px}",
+    ".correction-student,.correction-case{border:1px solid var(--border-color,#dce7df);border-radius:15px;padding:15px;background:var(--card-bg,#fff)}",
+    ".correction-student h4,.correction-case h4{margin:0 0 8px}",
+    ".correction-meta{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted,#718078);font-size:12px;margin:7px 0}",
+    ".correction-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}",
+    ".correction-form{display:grid;gap:10px;max-width:760px;margin:14px 0;padding:16px;border:1px solid var(--border-color,#dce7df);border-radius:15px;background:var(--card-bg,#fff)}",
+    ".correction-form label{display:grid;gap:5px;font-size:13px;color:var(--text,#344)}",
+    ".correction-form input,.correction-form select,.correction-form textarea{width:100%;padding:10px;border:1px solid var(--border-color,#ccd8cf);border-radius:9px;background:var(--input-bg,#fff);color:inherit;font:inherit}",
+    ".correction-chips{display:flex;gap:8px;flex-wrap:wrap}",
+    ".correction-chips label{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:6px;border:1px solid var(--border-color,#dce7df);padding:7px 10px;border-radius:9px}",
+    ".correction-muted{color:var(--muted,#718078);font-size:13px}",
+    "@media(max-width:620px){.correction-entry-grid,.correction-levels,.correction-classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.correction-entry{padding:13px;min-height:145px}.correction-student,.correction-case{padding:12px}}"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  var oldEntry=app.byId("openDevelopmentFolders");
+  if(oldEntry) oldEntry.hidden=true;
+  var oldDropdown=app.byId("developmentClassesDropdown");
+  if(oldDropdown) oldDropdown.hidden=true;
+
+  var root=document.createElement("section"); root.id="correctionWorkspace"; root.className="correction-workspace"; root.hidden=true;
+  var backbar=document.createElement("div"); backbar.className="correction-backbar";
+  var rootBack=document.createElement("button"); rootBack.type="button"; rootBack.className="secondary-btn"; rootBack.textContent="← Коррекционная работа";
+  var stepBack=document.createElement("button"); stepBack.type="button"; stepBack.className="secondary-btn"; stepBack.textContent="← Назад"; backbar.append(rootBack,stepBack);
+  var heading=document.createElement("div"); heading.className="page-intro";
+  var h=document.createElement("h2"); h.textContent="Коррекционная работа";
+  var sub=document.createElement("p"); sub.textContent="Выберите направление сопровождения.";
+  heading.append(h,sub);
+  var entries=document.createElement("div"); entries.className="correction-entry-grid";
+  var levels=document.createElement("div"); levels.className="correction-levels"; levels.hidden=true;
+  var classes=document.createElement("div"); classes.className="correction-classes"; classes.hidden=true;
+  var students=document.createElement("div"); students.className="correction-student-list"; students.hidden=true;
+  var details=document.createElement("div"); details.hidden=true;
+  root.append(backbar,heading,entries,levels,classes,students,details);
+  landing.parentNode.append(root);
+
+  var currentDirection="ovz",currentLevel="",currentClass=null,currentCase=null,currentStudent=null,screen="root";
+  var classRows=[];
+  function node(tag,cls,txt){var el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+  function state(container,msg){container.replaceChildren(node("div","correction-muted",msg));}
+  function levelOf(name){var m=String(name).match(/\d+/);var n=m?Number(m[0]):0;return n<=4?"Начальная школа":n<=9?"Основная школа":"Средняя школа";}
+  function setScreen(next){
+    screen=next; entries.hidden=next!=="root"; levels.hidden=next!=="levels"; classes.hidden=next!=="classes"; students.hidden=next!=="students"; details.hidden=next!=="detail";
+    stepBack.hidden=next==="root";
+    heading.hidden=next==="detail";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function cardButton(title,desc,icon,fn){var b=node("button","class-card correction-entry");b.type="button";b.append(node("span","class-card-icon",icon),node("strong","",title),node("span","",desc),node("span","class-card-arrow","↗"));b.addEventListener("click",fn);return b;}
+  function openDirection(direction){
+    currentDirection=direction; levels.replaceChildren(); classes.replaceChildren(); students.replaceChildren(); details.replaceChildren();
+    heading.querySelector("h2").textContent=direction==="ovz"?"Коррекционно-развивающая работа":"Индивидуальное сопровождение";
+    heading.querySelector("p").textContent="Выберите уровень обучения.";
+    state(levels,"Загружаем классы…");setScreen("levels");
+    app.apiRequest("api/classes-list.php").then(function(data){
+      classRows=Array.isArray(data.classes)?data.classes:[];
+      var names=["Начальная школа","Основная школа","Средняя школа"];
+      levels.replaceChildren();
+      names.forEach(function(n){var list=classRows.filter(function(c){return levelOf(c.name)===n;});if(!list.length)return;levels.append(cardButton(n,list.length+" классов","🏫",function(){openClasses(n);}));});
+      if(!levels.children.length)state(levels,"Нет доступных классов.");
+    }).catch(function(){state(levels,"Не удалось загрузить классы.");});
+  }
+  function openClasses(level){
+    currentLevel=level;heading.querySelector("p").textContent="Выберите класс.";
+    classes.replaceChildren();classRows.filter(function(c){return levelOf(c.name)===level;}).forEach(function(c){classes.append(cardButton(c.name,"Открыть список учащихся","📁",function(){openStudents(c);}));});
+    setScreen("classes");
+  }
+  function openStudents(cls){
+    currentClass=cls;heading.querySelector("p").textContent=cls.name+" · список учащихся";
+    state(students,"Загружаем список учащихся…");setScreen("students");
+    app.apiRequest("api/correction-work.php?direction="+encodeURIComponent(currentDirection)+"&class_id="+encodeURIComponent(cls.id)).then(function(data){
+      students.replaceChildren();
+      var grouped=new Map();(data.students||[]).forEach(function(r){if(!grouped.has(r.student_id))grouped.set(r.student_id,[]);if(r.id)grouped.get(r.student_id).push(r);else if(!grouped.has(r.student_id))grouped.set(r.student_id,[]);});
+      (data.students||[]).forEach(function(r){if(!grouped.has(r.student_id))grouped.set(r.student_id,[]);});
+      grouped.forEach(function(rows,id){
+        var row=(data.students||[]).find(function(x){return Number(x.student_id)===Number(id);});
+        var box=node("article","correction-student");box.append(node("h4","",row.display_name));
+        var active=rows.filter(function(x){return x.id;});
+        if(active.length)active.forEach(function(c){var line=node("div","correction-case");line.append(node("strong","",c.status==="paused"?"Приостановлено":"Сопровождение активно"),node("div","correction-meta","Ответственный: "+(c.responsible_name||"—")+" · с "+c.start_date));var open=node("button","secondary-btn","Открыть карту");open.type="button";open.addEventListener("click",function(){openCase(c.id,row.display_name);});line.append(open);box.append(line);});
+        else box.append(node("div","correction-muted","Активной карты сопровождения нет."));
+        var add=node("button","secondary-btn",active.length?"＋ Новая карта":"＋ Создать карту");add.type="button";add.addEventListener("click",function(){showCreateCase(Number(id),row.display_name);});box.append(add);students.append(box);
+      });
+      if(!students.children.length)state(students,"В классе нет учащихся.");
+    }).catch(function(){state(students,"Не удалось загрузить учащихся. Проверьте доступ и применённую миграцию.");});
+  }
+  function field(form,label,type,name,placeholder){var wrap=node("label","",label);var input=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")input.type=type||"text";input.name=name;input.placeholder=placeholder||"";wrap.append(input);form.append(wrap);return input;}
+  function showCreateCase(studentId,name){
+    currentStudent=studentId;details.replaceChildren();heading.querySelector("p").textContent="Новая карта сопровождения · "+name;
+    var form=node("form","correction-form");form.append(node("h3","", "Создание карты сопровождения"));
+    var start=field(form,"Дата начала","date","start_date");start.value=new Date().toISOString().slice(0,10);
+    var goal=field(form,"Цели сопровождения","textarea","goals","Опишите цель работы");
+    var basis=node("div","correction-chips");
+    var options=currentDirection==="ovz"?[["pmpk_recommendations","Рекомендации ПМПК"],["adaptation","Адаптация"],["cognitive","Познавательные процессы"],["emotional","Эмоциональная сфера"],["communication","Коммуникация"],["self_regulation","Саморегуляция"],["other","Другое"]]:[["school_register","Внутришкольный учёт"],["pdn","Учёт ПДН"],["behavior","Трудности поведения"],["academic","Трудности успеваемости"],["emotional","Эмоциональные трудности"],["adaptation","Проблемы адаптации"],["absences","Пропуски занятий"],["family","Семейные трудности"]];
+    options.forEach(function(o){var l=node("label");var cb=document.createElement("input");cb.type="checkbox";cb.value=o[0];l.append(cb,document.createTextNode(o[1]));basis.append(l);});form.append(node("label","","Основания сопровождения"),basis);
+    var save=node("button","primary-btn","Создать карту");save.type="submit";form.append(save);
+    form.addEventListener("submit",function(e){e.preventDefault();save.disabled=true;var selected=[...basis.querySelectorAll("input:checked")].map(x=>x.value);app.apiRequest("api/correction-work.php",{method:"POST",body:JSON.stringify({action:"create_case",student_id:studentId,direction:currentDirection,start_date:start.value,goals:goal.value,basis:selected})}).then(function(){openStudents(currentClass);}).catch(function(){save.disabled=false;alert("Не удалось создать карту. Проверьте права доступа и миграцию базы данных.");});});
+    details.append(form);setScreen("detail");
+  }
+  function openCase(caseId,studentName){
+    currentCase=caseId;details.replaceChildren();heading.querySelector("p").textContent="Карта сопровождения · "+studentName;
+    state(details,"Загружаем карту…");setScreen("detail");
+    app.apiRequest("api/correction-work.php?case_id="+encodeURIComponent(caseId)).then(function(data){
+      details.replaceChildren();
+      var c=data.case;var intro=node("div","correction-case");intro.append(node("h3","",studentName),node("div","correction-meta","Начало: "+c.start_date+" · Ответственный: "+c.responsible_name));
+      if(c.goals)intro.append(node("p","",c.goals));details.append(intro);
+      var planForm=node("form","correction-form");planForm.append(node("h3","","Добавить план работы"));
+      var planTitle=field(planForm,"Название плана","text","title","Например, индивидуальный план");var planGoal=field(planForm,"Цель","textarea","goal","Цель");var planTasks=field(planForm,"Задачи","textarea","tasks","Задачи");var planType=document.createElement("select");[["individual","Индивидуальный план"],["program","Общая программа"]].forEach(o=>{var op=document.createElement("option");op.value=o[0];op.textContent=o[1];planType.append(op);});planForm.append(planType);
+      var planSave=node("button","primary-btn","Сохранить план");planSave.type="submit";planForm.append(planSave);planForm.addEventListener("submit",function(e){e.preventDefault();app.apiRequest("api/correction-work.php",{method:"POST",body:JSON.stringify({action:"save_plan",case_id:caseId,title:planTitle.value,goal:planGoal.value,tasks:planTasks.value,plan_type:planType.value})}).then(()=>openCase(caseId,studentName)).catch(()=>alert("Не удалось сохранить план."));});details.append(planForm);
+      var entryForm=node("form","correction-form");entryForm.append(node("h3","","Зафиксировать мероприятие"));
+      var entryTitle=field(entryForm,"Тема / мероприятие","text","title","Название");var entryDate=field(entryForm,"Дата и время","datetime-local","event_date");entryDate.value=new Date().toISOString().slice(0,16);
+      var entryType=document.createElement("select");[["individual_session","Индивидуальное занятие"],["group_session","Групповое занятие"],["conversation","Беседа"],["observation","Наблюдение"],["parent_meeting","Встреча с родителем"],["teacher_meeting","Взаимодействие с педагогом"],["consultation","Консультация"],["council","Консилиум"],["other","Другое"]].forEach(o=>{var op=document.createElement("option");op.value=o[0];op.textContent=o[1];entryType.append(op);});entryForm.append(entryType);
+      var content=field(entryForm,"Содержание работы","textarea","content","Что проводилось");var observation=field(entryForm,"Наблюдения","textarea","observation","Наблюдения");var outcome=field(entryForm,"Результат","textarea","outcome","Результат");var next=field(entryForm,"Дальнейшие действия","textarea","next_steps","Следующие шаги");
+      var entrySave=node("button","primary-btn","Сохранить запись");entrySave.type="submit";entryForm.append(entrySave);entryForm.addEventListener("submit",function(e){e.preventDefault();app.apiRequest("api/correction-work.php",{method:"POST",body:JSON.stringify({action:"add_entry",case_id:caseId,title:entryTitle.value,event_date:entryDate.value.replace("T"," "),entry_type:entryType.value,content:content.value,observation:observation.value,outcome:outcome.value,next_steps:next.value})}).then(()=>openCase(caseId,studentName)).catch(()=>alert("Не удалось сохранить запись."));});details.append(entryForm);
+      details.append(node("h3","","История работы"));
+      (data.entries||[]).forEach(function(x){var card=node("article","correction-case");card.append(node("strong","",x.title),node("div","correction-meta",x.event_date+" · "+x.entry_type),node("p","",x.content||""),node("p","",x.observation||""),node("p","",x.outcome||""),node("p","",x.next_steps||""));details.append(card);});
+      details.append(node("h3","","Планы"));(data.plans||[]).forEach(function(x){var card=node("article","correction-case");card.append(node("strong","",x.title),node("div","correction-meta",x.plan_type+" · "+x.status),node("p","",x.goal||""),node("p","",x.tasks||""));details.append(card);});
+      details.append(node("h3","","Динамика"));(data.metrics||[]).forEach(function(x){var card=node("article","correction-case");card.append(node("strong","",x.criterion),node("div","correction-meta",x.assessed_at+" · "+x.assessment),node("p","",x.comment||""));details.append(card);});
+    }).catch(function(){state(details,"Не удалось открыть карту. Возможно, доступ к ней не назначен.");});
+  }
+  function showRoot(){setScreen("root");heading.querySelector("h2").textContent="Коррекционная работа";heading.querySelector("p").textContent="Выберите направление сопровождения.";}
+  entries.append(cardButton("Коррекционно-развивающая работа","Сопровождение учащихся с ОВЗ","🧩",function(){openDirection("ovz");}),cardButton("Индивидуальное сопровождение","Группа особого внимания, профилактическая работа","🛡️",function(){openDirection("individual");}));
+  rootBack.addEventListener("click",function(){root.hidden=true;landing.hidden=false;});
+  stepBack.addEventListener("click",function(){if(screen==="detail"){if(currentCase){openStudents(currentClass);}else openStudents(currentClass);}else if(screen==="students")openClasses(currentLevel);else if(screen==="classes")openDirection(currentDirection);else showRoot();});
+  var open=cardButton("Открыть направления","ОВЗ и индивидуальное сопровождение","🧩",function(){landing.hidden=true;root.hidden=false;showRoot();});
+  landing.append(open);
+});
