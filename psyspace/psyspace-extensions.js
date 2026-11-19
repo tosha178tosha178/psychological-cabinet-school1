@@ -2120,6 +2120,8 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   entries.append(cardButton("Коррекционно-развивающая работа","Сопровождение учащихся с ОВЗ","🧩",function(){openDirection("ovz");}),cardButton("Индивидуальное сопровождение","Группа особого внимания, профилактическая работа","🛡️",function(){openDirection("individual");}));
   rootBack.addEventListener("click",function(){root.hidden=true;landing.hidden=false;});
   stepBack.addEventListener("click",function(){if(screen==="detail"){if(currentCase){openStudents(currentClass);}else openStudents(currentClass);}else if(screen==="students")openClasses(currentLevel);else if(screen==="classes")openDirection(currentDirection);else showRoot();});
-  var open=cardButton("Открыть направления","ОВЗ и индивидуальное сопровождение","🧩",function(){landing.hidden=true;root.hidden=false;showRoot();});
-  landing.append(open);
+  /* Корневой экран раздела сразу показывает оба направления. */
+  landing.hidden=true;
+  root.hidden=false;
+  showRoot();
 });
