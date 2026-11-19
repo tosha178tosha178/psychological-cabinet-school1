@@ -1999,7 +1999,7 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
     ".correction-workspace .page-intro{margin-bottom:16px}",
     ".correction-entry-grid,.correction-levels,.correction-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}",
     ".correction-entry{min-height:126px;text-align:left;position:relative}",
-    ".correction-backbar{display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:0 0 13px;border-bottom:1px solid var(--line);background:transparent}",
+    ".correction-workspace .folder-backbar{margin:0 0 15px}",
     ".correction-student-list{display:grid;gap:13px}",
     ".correction-student,.correction-case{min-width:0;border:1px solid var(--line);border-radius:15px;padding:16px;background:var(--surface);box-shadow:0 3px 14px #183d2808}",
     ".correction-student h4,.correction-case h4{margin:0 0 8px}",
@@ -2016,7 +2016,7 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
     ".correction-muted{color:var(--muted);font-size:13px}",
     ".correction-workspace .class-card{min-width:0}",
     "@media(max-width:760px){.correction-entry-grid,.correction-levels,.correction-classes{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.correction-entry{min-height:126px;padding:16px}.correction-form{padding:16px}.correction-student,.correction-case{padding:13px}}",
-    "@media(max-width:430px){.correction-entry-grid,.correction-levels,.correction-classes,.correction-chips{grid-template-columns:minmax(0,1fr)}.correction-backbar{gap:8px;flex-wrap:wrap}.correction-backbar .secondary-btn{min-height:40px}.correction-form{padding:13px}}"
+    "@media(max-width:430px){.correction-entry-grid,.correction-levels,.correction-classes,.correction-chips{grid-template-columns:minmax(0,1fr)}.folder-backbar{gap:8px;flex-wrap:wrap}.folder-backbar .secondary-btn{min-height:40px}.correction-form{padding:13px}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -2026,9 +2026,9 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   if(oldDropdown) oldDropdown.hidden=true;
 
   var root=document.createElement("section"); root.id="correctionWorkspace"; root.className="correction-workspace"; root.hidden=true;
-  var backbar=document.createElement("div"); backbar.className="correction-backbar";
+  var backbar=document.createElement("div"); backbar.className="folder-backbar";
   var rootBack=document.createElement("button"); rootBack.type="button"; rootBack.className="secondary-btn"; rootBack.textContent="← Коррекционная работа";
-  var stepBack=document.createElement("button"); stepBack.type="button"; stepBack.className="secondary-btn"; stepBack.textContent="← Назад"; backbar.append(rootBack,stepBack);
+  var stepBack=document.createElement("button"); stepBack.type="button"; stepBack.className="secondary-btn"; stepBack.textContent="← Все уровни обучения"; backbar.append(rootBack,stepBack);
   var heading=document.createElement("div"); heading.className="page-intro";
   var h=document.createElement("h2"); h.textContent="Коррекционная работа";
   var sub=document.createElement("p"); sub.textContent="Выберите направление сопровождения.";
@@ -2050,7 +2050,10 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
     screen=next; entries.hidden=next!=="root"; levels.hidden=next!=="levels"; classes.hidden=next!=="classes"; students.hidden=next!=="students"; details.hidden=next!=="detail";
     rootBack.hidden=next==="root";
     stepBack.hidden=next==="root"||next==="levels";
-    heading.hidden=next==="detail";
+    heading.hidden=next!=="root";
+    if(next==="classes")stepBack.textContent="← Все уровни обучения";
+    else if(next==="students")stepBack.textContent="← Все классы";
+    else if(next==="detail")stepBack.textContent="← К списку учащихся";
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function cardButton(title,desc,icon,fn){var b=node("button","class-card correction-entry");b.type="button";b.append(node("span","class-card-icon",icon),node("strong","",title),node("span","",desc),node("span","class-card-arrow","↗"));b.addEventListener("click",fn);return b;}
@@ -2127,7 +2130,7 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   function showRoot(){setScreen("root");heading.querySelector("h2").textContent="Коррекционная работа";heading.querySelector("p").textContent="Выберите направление сопровождения.";}
   entries.append(cardButton("Коррекционно-развивающая работа","Сопровождение учащихся с ОВЗ","🧩",function(){openDirection("ovz");}),cardButton("Индивидуальное сопровождение","Группа особого внимания, профилактическая работа","🛡️",function(){openDirection("individual");}));
   rootBack.addEventListener("click",function(){showRoot();});
-  stepBack.addEventListener("click",function(){if(screen==="detail"){if(currentCase){openStudents(currentClass);}else openStudents(currentClass);}else if(screen==="students")openClasses(currentLevel);else if(screen==="classes")openDirection(currentDirection);else showRoot();});
+  stepBack.addEventListener("click",function(){if(screen==="detail")openStudents(currentClass);else if(screen==="students")openClasses(currentLevel);else if(screen==="classes")openDirection(currentDirection);else showRoot();});
   /* Корневой экран раздела сразу показывает оба направления. */
   landing.hidden=true;
   root.hidden=false;
