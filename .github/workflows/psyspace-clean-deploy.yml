@@ -23,6 +23,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runner-smoke:
+    name: Diagnose GitHub runner availability
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Runner diagnostic
+        shell: bash
+        run: |
+          echo "Runner started successfully"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Ref: $GITHUB_REF"
+          echo "SHA: $GITHUB_SHA"
+          uname -a
+
   validate:
     name: Validate PsySpace without deployment
     if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
