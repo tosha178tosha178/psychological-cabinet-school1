@@ -1,0 +1,175 @@
+name: ARBR targeted history cleanup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arbr-history-cleanup-feature-agent-hub
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Rewrite only the approved working branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@v4
+        with:
+          ref: feature/agent-hub-roles-tasks-balance-20261030
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Verify, rewrite, restore and force-push
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          BRANCH="feature/agent-hub-roles-tasks-balance-20261030"
+          EXPECTED_PARENT="190edc027f559e32e71aa366291937a9a8cb0820"
+          EXPECTED_BACKUP="0d82b723b209f13ff720e2e824960309e7bfc83c"
+          EXPECTED_ADMIN_BLOB="f8573f34d40b9c381eea545d8da320b00f7e3a2a"
+          EXPECTED_DB_BLOB="ae73a16f0b9e1af8ea94736d1ff6584c498acce7"
+          EXPECTED_MAINT_BLOB="991b9a5f974921a11435afa7641b6aed7468d6ee"
+          EXPECTED_PROTECTED_BLOB="5eda7dc86c0f4446dd7a44acc2aa3039091f71cb"
+
+          TARGETS=(
+            "admin-config.php"
+            "db-config.php"
+            "maintenance-state.json"
+            "arbr-private/admin-config.php"
+            "arbr-private/db-config.php"
+            "arbr-private/maintenance-state.json"
+          )
+
+          echo "=== SAFETY CHECK: BRANCH AND BASE COMMIT ==="
+          test "$(git branch --show-current)" = "$BRANCH"
+          PRE_FILTER_HEAD="$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_PARENT"
+          echo "Pre-cleanup commit: $PRE_FILTER_HEAD"
+          echo "Expected parent verified: $EXPECTED_PARENT"
+
+          echo "=== SAFETY CHECK: BACKUP BRANCH ==="
+          git fetch origin "refs/heads/backup/pre-history-cleanup-20261031:refs/remotes/origin/backup/pre-history-cleanup-20261031"
+          BACKUP_HEAD="$(git rev-parse refs/remotes/origin/backup/pre-history-cleanup-20261031)"
+          test "$BACKUP_HEAD" = "$EXPECTED_BACKUP"
+          echo "Backup branch verified and will not be modified: $BACKUP_HEAD"
+
+          echo "=== SAFETY CHECK: CURRENT FILE BLOBS ==="
+          test "$(git rev-parse "HEAD:arbr-private/admin-config.php")" = "$EXPECTED_ADMIN_BLOB"
+          test "$(git rev-parse "HEAD:arbr-private/db-config.php")" = "$EXPECTED_DB_BLOB"
+          test "$(git rev-parse "HEAD:arbr-private/maintenance-state.json")" = "$EXPECTED_MAINT_BLOB"
+          test "$(git rev-parse "HEAD:www/xn--b1addnjtebn.xn--p1ai/arbr-agents/config.php")" = "$EXPECTED_PROTECTED_BLOB"
+          echo "All three target files and the protected unrelated config match audited blobs."
+
+          echo "=== SAVE EXACT CURRENT CONFIG FILES OUTSIDE THE REPOSITORY ==="
+          SAVE_DIR="$(mktemp -d)"
+          cp --parents arbr-private/admin-config.php "$SAVE_DIR"
+          cp --parents arbr-private/db-config.php "$SAVE_DIR"
+          cp --parents arbr-private/maintenance-state.json "$SAVE_DIR"
+          sha256sum \
+            "$SAVE_DIR/arbr-private/admin-config.php" \
+            "$SAVE_DIR/arbr-private/db-config.php" \
+            "$SAVE_DIR/arbr-private/maintenance-state.json" |
+            awk '{print $1}' > "$RUNNER_TEMP/arbr-config-sha256-before.txt"
+          cat "$RUNNER_TEMP/arbr-config-sha256-before.txt"
+
+          echo "=== RECORD ALL NON-TARGET TREE ENTRIES ==="
+          git ls-tree -r --full-tree "$PRE_FILTER_HEAD" | awk '
+            $4 != "admin-config.php" &&
+            $4 != "db-config.php" &&
+            $4 != "maintenance-state.json" &&
+            $4 != "arbr-private/admin-config.php" &&
+            $4 != "arbr-private/db-config.php" &&
+            $4 != "arbr-private/maintenance-state.json"
+          ' > "$RUNNER_TEMP/arbr-tree-before.txt"
+
+          echo "=== INSTALL HISTORY FILTER ==="
+          python -m pip install --disable-pip-version-check git-filter-repo
+
+          echo "=== REWRITE ONLY THE APPROVED WORKING BRANCH ==="
+          git filter-repo --force --refs "refs/heads/$BRANCH" \
+            --path "admin-config.php" \
+            --path "db-config.php" \
+            --path "maintenance-state.json" \
+            --path "arbr-private/admin-config.php" \
+            --path "arbr-private/db-config.php" \
+            --path "arbr-private/maintenance-state.json" \
+            --invert-paths
+
+          echo "=== RESTORE THE THREE CURRENT FILES UNCHANGED ==="
+          mkdir -p arbr-private
+          cp "$SAVE_DIR/arbr-private/admin-config.php" arbr-private/admin-config.php
+          cp "$SAVE_DIR/arbr-private/db-config.php" arbr-private/db-config.php
+          cp "$SAVE_DIR/arbr-private/maintenance-state.json" arbr-private/maintenance-state.json
+
+          test "$(git hash-object arbr-private/admin-config.php)" = "$EXPECTED_ADMIN_BLOB"
+          test "$(git hash-object arbr-private/db-config.php)" = "$EXPECTED_DB_BLOB"
+          test "$(git hash-object arbr-private/maintenance-state.json)" = "$EXPECTED_MAINT_BLOB"
+          test "$(git hash-object www/xn--b1addnjtebn.xn--p1ai/arbr-agents/config.php)" = "$EXPECTED_PROTECTED_BLOB"
+
+          git add -- \
+            arbr-private/admin-config.php \
+            arbr-private/db-config.php \
+            arbr-private/maintenance-state.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Restore current private configuration files after history cleanup"
+
+          echo "=== VERIFY NO OTHER FILES CHANGED IN FINAL TREE ==="
+          git ls-tree -r --full-tree HEAD | awk '
+            $4 != "admin-config.php" &&
+            $4 != "db-config.php" &&
+            $4 != "maintenance-state.json" &&
+            $4 != "arbr-private/admin-config.php" &&
+            $4 != "arbr-private/db-config.php" &&
+            $4 != "arbr-private/maintenance-state.json"
+          ' > "$RUNNER_TEMP/arbr-tree-after.txt"
+          diff -u "$RUNNER_TEMP/arbr-tree-before.txt" "$RUNNER_TEMP/arbr-tree-after.txt"
+          echo "PASS: every non-target file has the same path, mode, type and blob."
+
+          echo "=== VERIFY PROTECTED FILE AND CONFIG BLOB IDENTITIES ==="
+          test "$(git rev-parse "HEAD:arbr-private/admin-config.php")" = "$EXPECTED_ADMIN_BLOB"
+          test "$(git rev-parse "HEAD:arbr-private/db-config.php")" = "$EXPECTED_DB_BLOB"
+          test "$(git rev-parse "HEAD:arbr-private/maintenance-state.json")" = "$EXPECTED_MAINT_BLOB"
+          test "$(git rev-parse "HEAD:www/xn--b1addnjtebn.xn--p1ai/arbr-agents/config.php")" = "$EXPECTED_PROTECTED_BLOB"
+          sha256sum \
+            arbr-private/admin-config.php \
+            arbr-private/db-config.php \
+            arbr-private/maintenance-state.json |
+            awk '{print $1}' > "$RUNNER_TEMP/arbr-config-sha256-after.txt"
+          diff -u "$RUNNER_TEMP/arbr-config-sha256-before.txt" "$RUNNER_TEMP/arbr-config-sha256-after.txt"
+          echo "PASS: current config files are byte-for-byte unchanged."
+
+          echo "=== VERIFY TARGET FILE NAMES ARE ABSENT FROM REWRITTEN BRANCH HISTORY ==="
+          if git rev-list --objects HEAD^ | awk '
+            $2 ~ /(^|\/)admin-config\.php$/ ||
+            $2 ~ /(^|\/)db-config\.php$/ ||
+            $2 ~ /(^|\/)maintenance-state\.json$/ { found=1; print }
+            END { exit(found ? 0 : 1) }
+          '; then
+            echo "ERROR: target filenames remain in rewritten branch history."
+            exit 1
+          else
+            echo "PASS: no target filename objects remain in the rewritten pre-restoration history."
+          fi
+
+          echo "=== PUSH ONLY THE APPROVED BRANCH WITH LEASE ==="
+          git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          NEW_HEAD="$(git rev-parse HEAD)"
+          git push --force-with-lease="refs/heads/$BRANCH:$PRE_FILTER_HEAD" origin "HEAD:refs/heads/$BRANCH"
+
+          echo "=== VERIFY REMOTE WORKING BRANCH AND BACKUP BRANCH ==="
+          git fetch origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          REMOTE_HEAD="$(git rev-parse "refs/remotes/origin/$BRANCH")"
+          test "$REMOTE_HEAD" = "$NEW_HEAD"
+          REMOTE_BACKUP="$(git ls-remote origin "refs/heads/backup/pre-history-cleanup-20261031" | awk '{print $1}')"
+          test "$REMOTE_BACKUP" = "$EXPECTED_BACKUP"
+          echo "Working branch now points to: $REMOTE_HEAD"
+          echo "Backup branch remains unchanged: $REMOTE_BACKUP"
+          echo "=== CLEANUP COMPLETED ==="

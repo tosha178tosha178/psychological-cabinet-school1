@@ -1,0 +1,796 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c2b">
+  <meta name="description" content="Открытый отбор в первую команду АРБР: партнёрства, развитие сообщества и программа первых участников платформы.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <title>Команда АРБР — открытый отбор</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --green-950: #102f23;
+      --green-900: #153d2b;
+      --green-800: #1c5137;
+      --green-700: #286746;
+      --green-600: #368157;
+      --green-100: #e8f2e9;
+      --green-50: #f4f8f3;
+      --ink: #18281e;
+      --muted: #64746a;
+      --line: #dce7dd;
+      --white: #fff;
+      --shadow: 0 18px 55px rgba(20,54,36,.09);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+
+    body {
+      margin: 0;
+      background: #f7faf6;
+      color: var(--ink);
+      font-family: Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      line-height: 1.6;
+    }
+
+    a { color: var(--green-700); }
+    button,input,select,textarea { font: inherit; }
+    button,a { -webkit-tap-highlight-color: transparent; }
+
+    :focus-visible {
+      outline: 3px solid #b58b35;
+      outline-offset: 3px;
+    }
+
+    .page-shell { overflow: hidden; }
+
+    .container {
+      width: min(1120px,calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      padding: 76px 0 70px;
+      color: #f5fbf5;
+      background:
+        radial-gradient(ellipse at 80% 12%,rgba(100,150,93,.27),transparent 36%),
+        radial-gradient(ellipse at 8% 92%,rgba(65,126,81,.28),transparent 32%),
+        linear-gradient(135deg,#102f23 0%,#16452f 54%,#1d5739 100%);
+    }
+
+    .hero::before,.hero::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      border: 1px solid rgba(230,245,229,.12);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before { width: 520px;height: 520px;right: -180px;top: -270px; }
+    .hero::after { width: 370px;height: 370px;right: -105px;top: -195px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 20px;
+      padding: 8px 13px;
+      border: 1px solid rgba(227,244,226,.23);
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      color: #dbeadd;
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-dot {
+      width: 7px;height: 7px;border-radius: 50%;
+      background: #b9d49d;
+      box-shadow: 0 0 0 4px rgba(185,212,157,.12);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0,1.25fr) minmax(270px,.75fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    h1 {
+      max-width: 760px;
+      margin: 0;
+      font-size: clamp(42px,6.4vw,76px);
+      line-height: .99;
+      letter-spacing: -.055em;
+      font-weight: 850;
+    }
+
+    h1 span { color: #c5dda9; }
+
+    .hero-lead {
+      max-width: 660px;
+      margin: 24px 0 0;
+      color: #dce9dd;
+      font-size: clamp(17px,2vw,20px);
+      line-height: 1.65;
+    }
+
+    .hero-actions { display: flex;flex-wrap: wrap;gap: 12px;margin-top: 30px; }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 12px 19px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .18s ease,background .18s ease;
+    }
+
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: #d7e8c4;color: #173b29; }
+    .button-primary:hover { background: #e4f0d6; }
+    .button-secondary { border-color: rgba(234,246,232,.28);color: #f5fbf5;background: rgba(255,255,255,.04); }
+    .button-secondary:hover { background: rgba(255,255,255,.1); }
+    .hero-note { margin: 15px 0 0;color: #b9d0bf;font-size: 13px; }
+
+    .hero-card {
+      padding: 25px;
+      border: 1px solid rgba(226,243,225,.2);
+      border-radius: 25px;
+      background: rgba(255,255,255,.07);
+      box-shadow: 0 25px 70px rgba(0,0,0,.13);
+    }
+
+    .hero-card-label { color: #bdd5c1;font-size: 12px;text-transform: uppercase;letter-spacing: .12em;font-weight: 800; }
+    .hero-card-number { margin-top: 8px;font-size: 64px;line-height: 1;font-weight: 850;letter-spacing: -.06em; }
+    .hero-card-number span { color: #c5dda9; }
+    .hero-card p { margin: 12px 0 0;color: #e1eee2;font-size: 15px; }
+    .hero-card-rule { height: 1px;margin: 22px 0;background: rgba(226,243,225,.2); }
+    .mini-role { display: flex;align-items: center;gap: 12px;margin-top: 14px; }
+    .mini-icon { display: grid;place-items: center;flex: 0 0 42px;width: 42px;height: 42px;border-radius: 13px;background: rgba(220,239,211,.13);font-size: 20px; }
+    .mini-role strong { display: block;font-size: 14px; }
+    .mini-role small { display: block;color: #bfd5c3;font-size: 12px; }
+
+    .trust-strip { background: #fff;border-bottom: 1px solid var(--line); }
+    .trust-grid { display: grid;grid-template-columns: repeat(3,1fr);gap: 18px;padding: 21px 0; }
+    .trust-item { display: flex;align-items: center;gap: 12px;color: #40564a;font-size: 13px;font-weight: 650; }
+    .trust-icon { display: grid;place-items: center;flex: 0 0 36px;width: 36px;height: 36px;border-radius: 12px;background: var(--green-100);color: var(--green-800); }
+
+    section { padding: 76px 0; }
+    .section-head { max-width: 720px;margin-bottom: 30px; }
+    .kicker { margin: 0 0 10px;color: var(--green-700);font-size: 12px;font-weight: 850;letter-spacing: .14em;text-transform: uppercase; }
+    h2 { margin: 0;font-size: clamp(30px,4vw,46px);line-height: 1.1;letter-spacing: -.04em;color: var(--green-950); }
+    .section-intro { margin: 15px 0 0;color: var(--muted);font-size: 17px; }
+
+    .roles-grid { display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 20px; }
+
+    .role-card {
+      display: flex;
+      flex-direction: column;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+    }
+
+    .role-card:hover {
+      transform: translateY(-3px);
+      border-color: #9fbea4;
+      box-shadow: 0 22px 55px rgba(20,54,36,.13);
+    }
+
+    .role-card:focus-visible { outline: 3px solid #b58b35;outline-offset: 4px; }
+    .role-top { display: flex;align-items: flex-start;justify-content: space-between;gap: 12px; }
+    .role-symbol { display: grid;place-items: center;width: 58px;height: 58px;border-radius: 18px;background: var(--green-100);font-size: 28px; }
+    .role-count { padding: 7px 10px;border: 1px solid #dce8d9;border-radius: 999px;color: var(--green-800);background: #f7faf4;font-size: 12px;font-weight: 800;white-space: nowrap; }
+    .role-card h3 { margin: 21px 0 8px;color: var(--green-950);font-size: 25px;line-height: 1.18;letter-spacing: -.025em; }
+    .role-card > p { margin: 0;color: var(--muted); }
+    .role-subhead { margin: 23px 0 9px;color: var(--green-900);font-size: 13px;font-weight: 850;text-transform: uppercase;letter-spacing: .06em; }
+    .check-list { display: grid;gap: 9px;margin: 0;padding: 0;list-style: none; }
+    .check-list li { position: relative;padding-left: 26px;color: #34483b;font-size: 14px; }
+    .check-list li::before { content: "✓";position: absolute;left: 0;color: var(--green-600);font-weight: 900; }
+    .role-footer { margin-top: auto;padding-top: 24px; }
+    .text-link { font-weight: 800;text-decoration: none; }
+    .text-link:hover { text-decoration: underline; }
+
+    .process-section,.apply-section { background: #edf4ed; }
+    .process-grid { display: grid;grid-template-columns: repeat(4,minmax(0,1fr));gap: 14px; }
+    .process-card { padding: 22px;border: 1px solid #d8e5d8;border-radius: 19px;background: rgba(255,255,255,.78); }
+    .process-num { display: grid;place-items: center;width: 36px;height: 36px;border-radius: 11px;background: var(--green-900);color: #fff;font-weight: 850; }
+    .process-card h3 { margin: 17px 0 8px;font-size: 17px;color: var(--green-950); }
+    .process-card p { margin: 0;color: var(--muted);font-size: 14px; }
+
+    .task-layout { display: grid;grid-template-columns: 250px minmax(0,1fr);gap: 26px;align-items: start; }
+    .task-nav { position: sticky;top: 20px;display: grid;gap: 10px;padding: 16px;border: 1px solid var(--line);border-radius: 18px;background: #fff; }
+    .task-select-label { display: block;color: var(--green-900);font-size: 13px;line-height: 1.45;font-weight: 850; }
+    .task-direction-select { width: 100%;min-height: 48px;padding: 11px 35px 11px 12px;border: 1px solid #cddbd0;border-radius: 12px;background: #fbfdfb;color: var(--green-950);font-weight: 750;cursor: pointer; }
+    .task-nav-hint { margin: 0;color: var(--muted);font-size: 12px;line-height: 1.5; }
+
+    .task-panel {
+      padding: clamp(22px,4vw,34px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 24px;
+    }
+
+    .task-panel[hidden] { display: none; }
+    .task-panel h3 { margin: 0;font-size: 27px;color: var(--green-950);letter-spacing: -.03em; }
+    .task-meta { display: flex;flex-wrap: wrap;gap: 8px;margin: 14px 0 23px; }
+    .meta-pill { padding: 6px 10px;border-radius: 999px;background: #f0f5ef;color: #4a6251;font-size: 12px;font-weight: 750; }
+    .task-panel h4 { margin: 23px 0 8px;color: var(--green-900); }
+    .task-panel p { color: #526257; }
+    .task-panel ol,.task-panel ul { padding-left: 22px;color: #34483b; }
+    .task-panel li { margin: 8px 0; }
+
+    .deliverable { margin-top: 22px;padding: 17px 19px;border-left: 4px solid var(--green-600);border-radius: 0 13px 13px 0;background: var(--green-50); }
+    .deliverable strong { display: block;margin-bottom: 5px;color: var(--green-900); }
+
+    .task-start {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 50px;
+      margin-top: 24px;
+      padding: 13px 21px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--green-800);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .18s ease,transform .18s ease;
+    }
+
+    .task-start:hover { background: var(--green-900);transform: translateY(-2px); }
+
+    .firstpioneers { color: #f2f7ef;background: linear-gradient(130deg,#123a29,#1b5136); }
+    .firstpioneers .kicker { color: #c2dda8; }
+    .firstpioneers h2 { color: #fff; }
+    .firstpioneers .section-intro { color: #d0e0d2; }
+    .pioneer-grid { display: grid;grid-template-columns: minmax(0,1fr) minmax(250px,.7fr);gap: 38px;align-items: center; }
+    .pioneer-list { display: grid;gap: 13px;margin-top: 25px; }
+    .pioneer-item { display: flex;align-items: flex-start;gap: 12px;color: #e0ece0; }
+    .pioneer-check { display: grid;place-items: center;flex: 0 0 28px;width: 28px;height: 28px;border-radius: 9px;background: rgba(211,232,194,.13);color: #cfe4b6;font-weight: 900; }
+    .pioneer-card { padding: 26px;border: 1px solid rgba(231,245,226,.2);border-radius: 24px;background: rgba(255,255,255,.07); }
+    .big-ten { font-size: 84px;line-height: .95;font-weight: 900;letter-spacing: -.07em;color: #cfe4b6; }
+    .pioneer-card h3 { margin: 12px 0 7px;color: #fff;font-size: 22px; }
+    .pioneer-card p { margin: 0;color: #cfe0d0;font-size: 14px; }
+    .notice { margin-top: 20px;padding: 15px 17px;border: 1px solid rgba(232,245,227,.18);border-radius: 14px;color: #d2e2d3;background: rgba(0,0,0,.1);font-size: 12px; }
+
+    .rules-grid { display: grid;grid-template-columns: repeat(2,minmax(0,1fr));gap: 16px; }
+    .rule-card { padding: 23px;border: 1px solid var(--line);border-radius: 18px;background: #fff; }
+    .rule-card h3 { margin: 0 0 8px;color: var(--green-950);font-size: 17px; }
+    .rule-card p { margin: 0;color: var(--muted);font-size: 14px; }
+
+    .apply-box { display: grid;grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr);gap: 30px;padding: clamp(24px,5vw,44px);border: 1px solid #d9e5d8;border-radius: 28px;background: #fff;box-shadow: var(--shadow); }
+    .apply-copy h2 { font-size: clamp(29px,4vw,42px); }
+    .apply-copy p { color: var(--muted); }
+    .apply-contact { margin-top: 22px;padding: 15px;border-radius: 14px;background: var(--green-50);color: #43574a;font-size: 13px; }
+    .apply-form { display: grid;gap: 14px; }
+    .field { display: grid;gap: 6px; }
+    .field label { color: #2b4434;font-size: 13px;font-weight: 800; }
+    .field input,.field select,.field textarea { width: 100%;min-height: 46px;padding: 11px 13px;border: 1px solid #cddbd0;border-radius: 11px;background: #fbfdfb;color: var(--ink); }
+    .field textarea { min-height: 100px;resize: vertical; }
+    .field input:focus,.field select:focus,.field textarea:focus { border-color: var(--green-600);outline: 3px solid rgba(54,129,87,.12); }
+    .consent { display: flex;align-items: flex-start;gap: 10px;color: #64746a;font-size: 12px; }
+    .consent input { margin-top: 4px; }
+    .form-help { margin: 0;color: #66756a;font-size: 12px; }
+    .form-status { display: none;padding: 13px 14px;border-radius: 12px;background: #fff6df;color: #654b12;font-size: 13px; }
+    .form-status.is-visible { display: block; }
+    .button-dark { width: 100%;background: var(--green-800);color: #fff; }
+    .button-dark:hover { background: var(--green-900); }
+
+    .faq-list { display: grid;gap: 10px;max-width: 850px; }
+    details { border: 1px solid var(--line);border-radius: 15px;background: #fff; }
+    summary { padding: 17px 19px;color: var(--green-950);font-weight: 800;cursor: pointer; }
+    details p { margin: 0;padding: 0 19px 18px;color: var(--muted);font-size: 14px; }
+
+    .bottom-cta { padding: 52px 0;background: #dfece0;text-align: center; }
+    .bottom-cta h2 { font-size: clamp(28px,4vw,42px); }
+    .bottom-cta p { max-width: 650px;margin: 14px auto 23px;color: #536658; }
+    .bottom-cta .button { background: var(--green-800);color: #fff; }
+    .fine-print { margin-top: 14px;color: #738176;font-size: 12px; }
+
+    @media (max-width:850px) {
+      .hero { padding: 55px 0 50px; }
+      .hero-grid,.pioneer-grid,.apply-box { grid-template-columns: 1fr; }
+      .hero-grid { gap: 34px; }
+      .hero-card { max-width: 520px; }
+      .process-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .task-layout { grid-template-columns: 1fr; }
+      .task-nav { position: static;grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .trust-grid { gap: 12px; }
+      .trust-item { align-items: flex-start;font-size: 12px; }
+    }
+
+    @media (max-width:600px) {
+      .container { width: min(100% - 28px,1120px); }
+      section { padding: 55px 0; }
+      .hero { padding: 42px 0; }
+      h1 { font-size: clamp(39px,12vw,58px); }
+      .hero-lead { font-size: 16px; }
+      .hero-actions { flex-direction: column;align-items: stretch; }
+      .button { width: 100%; }
+      .hero-card { padding: 21px; }
+      .trust-grid { grid-template-columns: 1fr;gap: 10px;padding: 16px 0; }
+      .trust-item { align-items: center;font-size: 13px; }
+      .roles-grid,.rules-grid,.process-grid { grid-template-columns: 1fr; }
+      .role-card { padding: 22px; }
+      .process-card { padding: 19px; }
+      .task-nav { grid-template-columns: 1fr; }
+      .task-panel { padding: 22px 18px; }
+      .task-panel h3 { font-size: 23px; }
+      .task-start { width: 100%; }
+      .big-ten { font-size: 72px; }
+      .apply-box { padding: 22px 18px; }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      html { scroll-behavior: auto; }
+      *,*::before,*::after { transition-duration: .01ms !important;animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="page-shell">
+<main>
+
+  <header class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Открытый отбор · ARBR</p>
+        <h1>Создавай <span>АРБР</span> вместе с нами</h1>
+        <p class="hero-lead">Мы ищем людей, которые помогут объединять экологические инициативы, развивать сообщество и превращать хорошие идеи в реальные действия.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#roles">Выбрать направление ↘</a>
+          <a class="button button-secondary" href="#tasks">Посмотреть задания</a>
+        </div>
+        <p class="hero-note">Два места в первой команде. Практический отбор. На старте участие добровольное; с доходов проекта формируем открытый для всех сотрудников фонд вознаграждений команды.</p>
+      </div>
+
+      <aside class="hero-card">
+        <div class="hero-card-label">Первый набор команды</div>
+        <div class="hero-card-number">02 <span>/ 10</span></div>
+        <p>Два места в команде и программа первых участников, которые помогут начать новую главу АРБР.</p>
+        <div class="hero-card-rule"></div>
+        <div class="mini-role"><div class="mini-icon">🌱</div><div><strong>Архитектор партнёрств</strong><small>Организации и сотрудничество</small></div></div>
+        <div class="mini-role"><div class="mini-icon">💬</div><div><strong>Архитектор сообщества</strong><small>Контент и вовлечение людей</small></div></div>
+      </aside>
+    </div>
+  </header>
+
+  <div class="trust-strip">
+    <div class="container trust-grid">
+      <div class="trust-item"><span class="trust-icon">✓</span><span>Практические задания вместо формального резюме</span></div>
+      <div class="trust-item"><span class="trust-icon">◎</span><span>Можно участвовать из любого региона</span></div>
+      <div class="trust-item"><span class="trust-icon">♧</span><span>На старте без гарантированной оплаты</span></div>
+    </div>
+  </div>
+
+  <section id="roles">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Два направления</p>
+        <h2>Где ты можешь проявить себя?</h2>
+        <p class="section-intro">Выбери одно направление. Нам важнее ход твоих мыслей, инициативность и готовность доводить задачи до результата, чем идеальное резюме.</p>
+      </div>
+
+      <div class="roles-grid">
+        <article class="role-card" data-role-card="partnerships" tabindex="0" role="button" aria-label="Выбрать направление Архитектор партнёрств">
+          <div class="role-top"><div class="role-symbol">🌿</div><span class="role-count">1 место</span></div>
+          <h3>Архитектор партнёрств</h3>
+          <p>Помогай АРБР знакомиться с экологическими сообществами, организаторами мероприятий и организациями, которым могут быть полезны задания на карте.</p>
+          <h4 class="role-subhead">Что предстоит делать</h4>
+          <ul class="check-list">
+            <li>Находить подходящие организации и изучать их интересы.</li>
+            <li>Готовить персональные предложения о сотрудничестве.</li>
+            <li>Вести список контактов и статусов переговоров.</li>
+            <li>Помогать превращать интерес в конкретные следующие шаги.</li>
+          </ul>
+          <h4 class="role-subhead">Что пригодится</h4>
+          <ul class="check-list">
+            <li>Грамотная письменная коммуникация.</li>
+            <li>Самостоятельность и любознательность.</li>
+            <li>Умение видеть пользу для обеих сторон.</li>
+          </ul>
+          <div class="role-footer"><a class="text-link choose-role" href="#tasks" data-role="partnerships">Перейти к заданию →</a></div>
+        </article>
+
+        <article class="role-card" data-role-card="community" tabindex="0" role="button" aria-label="Выбрать направление Архитектор сообщества">
+          <div class="role-top"><div class="role-symbol">🌱</div><span class="role-count">1 место</span></div>
+          <h3>Архитектор сообщества</h3>
+          <p>Помогай людям узнавать об АРБР, находить личный смысл в карте деревьев и присоединяться к экологическим инициативам.</p>
+          <h4 class="role-subhead">Что предстоит делать</h4>
+          <ul class="check-list">
+            <li>Придумывать идеи публикаций и истории для сообщества.</li>
+            <li>Готовить тексты с понятным призывом к действию.</li>
+            <li>Помогать рассказывать о заданиях партнёров.</li>
+            <li>Отслеживать отклики и предлагать улучшения.</li>
+          </ul>
+          <h4 class="role-subhead">Что пригодится</h4>
+          <ul class="check-list">
+            <li>Чувство аудитории и ясный стиль письма.</li>
+            <li>Креативность без выдуманных обещаний.</li>
+            <li>Интерес к сообществам и обратной связи.</li>
+          </ul>
+          <div class="role-footer"><a class="text-link choose-role" href="#tasks" data-role="community">Перейти к заданию →</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="process-section" id="process">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Как всё устроено</p>
+        <h2>Честный отбор по делу</h2>
+        <p class="section-intro">Мы не просим выполнять большую тестовую работу. Задание рассчитано примерно на 10–15 минут. Условия возможного вознаграждения обсуждаются отдельно и зависят от реальных поступлений проекта.</p>
+      </div>
+      <div class="process-grid">
+        <article class="process-card"><span class="process-num">01</span><h3>Выбери роль</h3><p>Посмотри обязанности и реши, какое направление тебе ближе.</p></article>
+        <article class="process-card"><span class="process-num">02</span><h3>Выполни задание</h3><p>Подготовь небольшой результат и покажи, как ты думаешь.</p></article>
+        <article class="process-card"><span class="process-num">03</span><h3>Оцениваем работу</h3><p>Смотрим на качество, самостоятельность, конкретику и реалистичность.</p></article>
+        <article class="process-card"><span class="process-num">04</span><h3>Обсуждаем участие</h3><p>С выбранными кандидатами согласуем задачи, нагрузку и пробный период.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="tasks">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Практические испытания</p>
+        <h2>Покажи, как ты действуешь</h2>
+        <p class="section-intro">Выбери задание для своего направления. Не нужно писать потенциальным партнёрам от имени АРБР или публиковать что-либо без согласования.</p>
+      </div>
+
+      <div class="task-layout">
+        <div class="task-nav">
+          <label class="task-select-label" for="task-direction">Выбери направление — задание изменится автоматически</label>
+          <select class="task-direction-select" id="task-direction" aria-controls="task-partnerships task-community">
+            <option value="partnerships" selected>🌿 Архитектор партнёрств</option>
+            <option value="community">💬 Архитектор сообщества</option>
+          </select>
+          <p class="task-nav-hint">Сначала ознакомься с заданием. Когда будешь готов, нажми «Приступить к заданию», чтобы перейти к форме заявки.</p>
+        </div>
+
+        <article class="task-panel" id="task-partnerships" role="tabpanel" aria-labelledby="task-direction">
+          <h3>Задание: найди партнёра для АРБР</h3>
+          <div class="task-meta"><span class="meta-pill">10–15 минут</span><span class="meta-pill">Без бюджета</span><span class="meta-pill">Один документ</span></div>
+          <p>Представь, что ты помогаешь АРБР находить организации, которым может пригодиться карта для экологических заданий, мероприятий или вовлечения участников.</p>
+          <h4>Что нужно сделать</h4>
+          <ol>
+            <li>Найди <strong>три реальные организации или сообщества</strong>, которым потенциально подходит сотрудничество с АРБР. Укажи название и ссылку.</li>
+            <li>Для каждой кратко объясни, почему сотрудничество может быть полезно именно ей.</li>
+            <li>Выбери одну организацию и подготовь персональное первое сообщение — без массового шаблонного обращения.</li>
+            <li>Предложи конкретный следующий шаг: например, обсудить пилотное размещение экологического задания.</li>
+          </ol>
+          <div class="deliverable"><strong>Что прислать</strong>Список из трёх организаций, обоснование выбора, текст сообщения и идею следующего шага. Не нужно отправлять сообщения без разрешения АРБР.</div>
+          <h4>Как оценивается работа</h4>
+          <ul>
+            <li>Насколько организации подходят проекту.</li>
+            <li>Понимает ли кандидат выгоду для партнёра.</li>
+            <li>Насколько сообщение ясное, персональное и корректное.</li>
+            <li>Реалистичен ли предложенный следующий шаг.</li>
+          </ul>
+          <button class="task-start" type="button" data-start-application="partnerships">Приступить к заданию ↓</button>
+        </article>
+
+        <article class="task-panel" id="task-community" role="tabpanel" aria-labelledby="task-direction" hidden>
+          <h3>Задание: приведи людей к участию</h3>
+          <div class="task-meta"><span class="meta-pill">10–15 минут</span><span class="meta-pill">Без бюджета</span><span class="meta-pill">Один документ</span></div>
+          <p>Представь, что человек впервые услышал об АРБР. Он ещё не знает, зачем добавлять городские деревья на карту и как можно участвовать в проекте.</p>
+          <h4>Что нужно сделать</h4>
+          <ol>
+            <li>Изучи сайт АРБР и подумай, что может заинтересовать нового участника.</li>
+            <li>Предложи <strong>три разные идеи публикаций</strong>, не сводящиеся к повторению «добавь дерево — получи ARBR».</li>
+            <li>Подготовь один полноценный пост для сообщества с понятным призывом к действию.</li>
+            <li>Предложи два-три показателя, по которым через неделю можно оценить результат публикации.</li>
+          </ol>
+          <div class="deliverable"><strong>Что прислать</strong>Три идеи с кратким объяснением, один готовый текст и показатели результата. Не обещай гарантированную стоимость токена, денежный доход или ещё не реализованные функции.</div>
+          <h4>Как оценивается работа</h4>
+          <ul>
+            <li>Понимание ценности карты и участия людей.</li>
+            <li>Оригинальность и ясность текста.</li>
+            <li>Реалистичный призыв к действию.</li>
+            <li>Умение оценивать результат, а не только просмотры.</li>
+          </ul>
+          <button class="task-start" type="button" data-start-application="community">Приступить к заданию ↓</button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="firstpioneers" id="pioneers">
+    <div class="container pioneer-grid">
+      <div>
+        <p class="kicker">Программа первых участников</p>
+        <h2>10 первопроходцев АРБР</h2>
+        <p class="section-intro">Даже если ты не займёшь одно из двух мест, у тебя может появиться возможность стать одним из первых участников отдельной программы первопроходцев.</p>
+        <div class="pioneer-list">
+          <div class="pioneer-item"><span class="pioneer-check">✓</span><span>До 10 участников, чьи работы соответствуют опубликованным условиям отбора.</span></div>
+          <div class="pioneer-item"><span class="pioneer-check">✓</span><span>Планируемый статус первопроходца и личный профиль на платформе.</span></div>
+          <div class="pioneer-item"><span class="pioneer-check">✓</span><span>Возможность отображения баланса тестовых токенов ARBR после реализации и проверки этой функции.</span></div>
+        </div>
+      </div>
+      <aside class="pioneer-card">
+        <div class="big-ten">10</div>
+        <h3>мест для первопроходцев</h3>
+        <p>Это отдельная программа, а не гарантированное место в команде и не денежный приз.</p>
+        <div class="notice"><strong>Важно:</strong> личные профили и отображение баланса на этой странице пока не представлены как действующая функция. Их реализация не гарантирована. Токены Sepolia являются тестовыми активами и не обещают денежной стоимости. Условия и порядок отбора будут подтверждены отдельно до объявления результатов.</div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="payment">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Как устроено вознаграждение</p>
+        <h2>Сначала устойчивость проекта, затем выплаты</h2>
+        <p class="section-intro">ARBR пока развивается. Мы хотим строить команду честно: не обещать деньги, которых ещё нет, и обсуждать оплачиваемую работу только на основе реальных поступлений.</p>
+      </div>
+      <div class="process-grid">
+        <article class="process-card"><span class="process-num">01</span><h3>Поступают реальные доходы</h3><p>Учитываются фактически полученные средства, а не ожидаемые договорённости или прогнозы.</p></article>
+        <article class="process-card"><span class="process-num">02</span><h3>Покрываются необходимые расходы</h3><p>В первую очередь оплачиваются обязательные расходы, нужные для работы и поддержки платформы.</p></article>
+        <article class="process-card"><span class="process-num">03</span><h3>Определяется доступный фонд</h3><p>Если после расходов остаются свободные средства, часть из них может быть направлена на вознаграждения.</p></article>
+        <article class="process-card"><span class="process-num">04</span><h3>Условия согласуются заранее</h3><p>Объём задач, вклад, ответственность и сумма обсуждаются отдельно до начала оплачиваемой работы.</p></article>
+      </div>
+      <p class="section-intro" style="font-size:14px;margin-top:22px">Это не обещание трудоустройства или регулярной зарплаты. Если свободных средств нет, выплата не производится. Нельзя рассчитывать на конкретную сумму или срок выплат до отдельного согласования.</p>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="container">
+      <div class="section-head"><p class="kicker">Прозрачные условия</p><h2>Что важно знать до заявки</h2></div>
+      <div class="rules-grid">
+        <article class="rule-card"><h3>Добровольное участие</h3><p>На старте участие добровольное, гарантированной зарплаты нет. Сначала реальные поступления направляются на необходимые расходы проекта. Если после них остаются средства, может формироваться фонд вознаграждений. Размер и порядок выплат будут зависеть от фактически доступной суммы, выполненных задач, вклада и ответственности; условия согласуются заранее. Зарплата, доля в проекте и будущий доход не гарантируются.</p></article>
+        <article class="rule-card"><h3>Реальная оценка</h3><p>Работы оцениваются по соответствию заданию, самостоятельности, качеству коммуникации и реалистичности предложений.</p></article>
+        <article class="rule-card"><h3>Нагрузка по договорённости</h3><p>Если кандидат выбран, задачи, доступное время, сроки и пробный период согласуются отдельно до начала совместной работы.</p></article>
+        <article class="rule-card"><h3>Уважение к данным</h3><p>Не присылай пароли, сид-фразы, приватные ключи или лишние личные данные. Не публикуй и не отправляй сообщения от имени АРБР без согласования.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="apply-section" id="application">
+    <div class="container">
+      <div class="apply-box">
+        <div class="apply-copy">
+          <p class="kicker">Твой следующий шаг</p>
+          <h2>Готов попробовать?</h2>
+          <p>Заполни черновик заявки. Страница не сохраняет и не отправляет данные на сервер. После заполнения она подготовит письмо в твоём почтовом приложении — перед отправкой ты сможешь проверить и изменить текст.</p>
+          <div class="apply-contact">
+            <strong>Контакт проекта:</strong><br>
+            <a href="mailto:info@древокоин.рф">info@древокоин.рф</a><br>
+            Нажатие на кнопку откроет почтовое приложение, если оно настроено на устройстве. Заявка считается отправленной только после того, как ты сам отправишь письмо.
+          </div>
+        </div>
+
+        <form class="apply-form" id="application-form">
+          <div class="field"><label for="app-name">Как к тебе обращаться?</label><input id="app-name" name="name" autocomplete="name" maxlength="80" required placeholder="Имя или псевдоним"></div>
+          <div class="field"><label for="app-contact">Контакт для ответа</label><input id="app-contact" name="contact" maxlength="160" required placeholder="Email, Telegram или другой удобный контакт"></div>
+          <div class="field">
+            <label for="app-role">Выбери направление</label>
+            <select id="app-role" name="role" required>
+              <option value="">Выбрать направление…</option>
+              <option value="Архитектор партнёрств">Архитектор партнёрств</option>
+              <option value="Архитектор сообщества">Архитектор сообщества</option>
+            </select>
+          </div>
+          <div class="field"><label for="app-motivation">Почему тебе интересен АРБР?</label><textarea id="app-motivation" name="motivation" maxlength="1200" required placeholder="Коротко расскажи о своей мотивации"></textarea></div>
+          <div class="field"><label for="app-task">Ссылка на выполненное задание или его текст</label><textarea id="app-task" name="task" maxlength="5000" required placeholder="Вставь ссылку на документ с открытым доступом или текст работы"></textarea></div>
+          <label class="consent"><input id="app-consent" type="checkbox" required><span>Я согласен(на) самостоятельно отправить подготовленное письмо на указанный адрес проекта и понимаю, что эта страница не сохраняет мои данные.</span></label>
+          <button class="button button-dark" type="submit">Подготовить письмо →</button>
+          <p class="form-help">Проверь доступ к документу с заданием: получатель должен иметь возможность его открыть. Не добавляй в документ конфиденциальную информацию.</p>
+          <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="container">
+      <div class="section-head"><p class="kicker">Вопросы и ответы</p><h2>Перед тем как подать заявку</h2></div>
+      <div class="faq-list">
+        <details><summary>Нужен ли опыт работы?</summary><p>Нет. Важнее качество тестового задания, самостоятельность, ответственность и способность объяснить свои решения.</p></details>
+        <details><summary>Можно ли участвовать из другого региона?</summary><p>Да. Работа предполагается удалённой, если иное не будет отдельно согласовано.</p></details>
+        <details><summary>Сколько времени потребуется?</summary><p>Тестовое задание рассчитано примерно на 10–15 минут. Нагрузка после отбора будет обсуждаться отдельно; ориентир для пилотного периода — несколько часов в неделю, по взаимной договорённости.</p></details>
+        <details><summary>Гарантировано ли получение профиля и токенов?</summary><p>Нет. Профили и отображение баланса ещё требуют реализации и проверки. Тестовые токены не являются деньгами. Условия программы первопроходцев должны быть окончательно подтверждены до объявления результатов.</p></details>
+        <details><summary>Как и когда может появиться оплата?</summary><p>На старте гарантированной оплаты нет. Сначала реальные доходы направляются на необходимые расходы проекта. Если после них остаются свободные средства, может быть сформирован фонд вознаграждений. Выплаты и их размер не гарантируются: задачи, вклад, ответственность и доступная сумма согласуются отдельно до начала оплачиваемой работы.</p></details>
+        <details><summary>Когда закончится отбор?</summary><p>Сроки приёма заявок и дата объявления результатов должны быть опубликованы организатором отдельно. Не отправляй заявку, если тебе требуется подтверждённый срок, пока он не объявлен.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="bottom-cta">
+    <div class="container">
+      <h2>У хороших идей появляется команда</h2>
+      <p>Выбери направление, выполни практическое задание и расскажи, чем именно ты можешь помочь АРБР.</p>
+      <a class="button" href="#roles">Выбрать направление ↗</a>
+      <p class="fine-print">Открытый отбор в первую команду · ARBR · На старте нет гарантированной оплаты; возможное вознаграждение зависит от реальных доходов проекта.</p>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const taskDirection = document.getElementById("task-direction");
+  const panelPartnerships = document.getElementById("task-partnerships");
+  const panelCommunity = document.getElementById("task-community");
+  const applicationRole = document.getElementById("app-role");
+  const taskSection = document.getElementById("tasks");
+  const applicationSection = document.getElementById("application");
+
+  function scrollToElement(element) {
+    if (!element) return;
+
+    element.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start"
+    });
+  }
+
+  function selectTask(which, syncApplication, shouldScroll) {
+    const partnershipsSelected = which === "partnerships";
+
+    taskDirection.value = partnershipsSelected ? "partnerships" : "community";
+    panelPartnerships.hidden = !partnershipsSelected;
+    panelCommunity.hidden = partnershipsSelected;
+
+    if (syncApplication) {
+      applicationRole.value = partnershipsSelected
+        ? "Архитектор партнёрств"
+        : "Архитектор сообщества";
+    }
+
+    if (shouldScroll) {
+      // Прокручиваем именно к заданию, а не к форме заявки.
+      requestAnimationFrame(function () {
+        scrollToElement(partnershipsSelected ? panelPartnerships : panelCommunity);
+      });
+    }
+  }
+
+  // Переключение направления в выпадающем списке.
+  taskDirection.addEventListener("change", function () {
+    selectTask(taskDirection.value, true, true);
+  });
+
+  // Клик по карточке направления: открываем описание соответствующего задания.
+  document.querySelectorAll("[data-role-card]").forEach(function (card) {
+    function openCardTask() {
+      selectTask(card.dataset.roleCard, true, true);
+    }
+
+    card.addEventListener("click", function (event) {
+      // Ссылки внутри карточки также выполняют переход к заданию.
+      if (event.target.closest("a")) {
+        event.preventDefault();
+      }
+      openCardTask();
+    });
+
+    card.addEventListener("keydown", function (event) {
+      if (event.target !== card) return;
+
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openCardTask();
+      }
+    });
+  });
+
+  // Кнопка «Приступить к заданию»: выбираем роль и прокручиваем к форме.
+  document.querySelectorAll("[data-start-application]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const role = button.dataset.startApplication;
+
+      selectTask(role, true, false);
+      history.replaceState(null, "", "#application");
+
+      requestAnimationFrame(function () {
+        scrollToElement(applicationSection);
+
+        // После прокрутки фокусируем первое поле, не отправляя форму.
+        window.setTimeout(function () {
+          document.getElementById("app-name").focus({ preventScroll: true });
+        }, 450);
+      });
+    });
+  });
+
+  // Если кандидат вручную меняет направление в форме,
+  // обновляем выбранное задание, но не уводим его со страницы.
+  applicationRole.addEventListener("change", function () {
+    if (applicationRole.value === "Архитектор сообщества") {
+      selectTask("community", false, false);
+    } else if (applicationRole.value === "Архитектор партнёрств") {
+      selectTask("partnerships", false, false);
+    }
+  });
+
+  // Если страница открыта сразу с якорем задания, показываем нужную панель.
+  selectTask(taskDirection.value, false, false);
+
+  // Форма не сохраняет данные на сервере — она только готовит письмо.
+  const form = document.getElementById("application-form");
+  const status = document.getElementById("form-status");
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    if (!form.reportValidity()) return;
+
+    const name = document.getElementById("app-name").value.trim();
+    const contact = document.getElementById("app-contact").value.trim();
+    const role = document.getElementById("app-role").value;
+    const motivation = document.getElementById("app-motivation").value.trim();
+    const task = document.getElementById("app-task").value.trim();
+
+    const subject = "Заявка в команду АРБР — " + role;
+
+    const body = [
+      "Заявка на участие в открытом отборе АРБР",
+      "",
+      "Имя или псевдоним: " + name,
+      "Контакт для ответа: " + contact,
+      "Направление: " + role,
+      "",
+      "Мотивация:",
+      motivation,
+      "",
+      "Тестовое задание:",
+      task,
+      "",
+      "Письмо подготовлено на сайте АРБР и отправляется кандидатом самостоятельно."
+    ].join("\n");
+
+    status.textContent =
+      "Сейчас откроется почтовое приложение. Проверь адрес получателя " +
+      "и содержимое письма. Данные не сохраняются на сайте и не отправляются, " +
+      "пока ты сам не нажмёшь «Отправить» в почте.";
+
+    status.classList.add("is-visible");
+
+    const mailto =
+      "mailto:info@древокоин.рф?subject=" +
+      encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(body);
+
+    window.location.href = mailto;
+  });
+})();
+</script>
+
+  <script src="/site-components.js?v=20261025d" defer></script>
+</body>
+</html>

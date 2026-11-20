@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102419">
+  <title>ARBR WORLD</title>
+  <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #102419;
+    }
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #map-status {
+      position: fixed;
+      z-index: 5;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      color: #e9f4eb;
+      background: rgba(10, 25, 17, .92);
+      border-top: 1px solid rgba(160, 210, 170, .35);
+      box-shadow: 0 -5px 22px rgba(0, 0, 0, .22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .status-heading {
+      margin: 0 0 7px;
+      color: #9bc9a4;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    .status-item { min-width: 0; }
+    .status-label {
+      display: block;
+      margin-bottom: 3px;
+      color: #9fb2a3;
+      font-size: 10px;
+    }
+    .status-value {
+      display: block;
+      overflow: hidden;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bounds {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(160, 210, 170, .18);
+    }
+    @media (max-width: 700px) {
+      #map-status { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+      .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 10px; }
+      .bounds { gap: 7px; }
+      .status-label { font-size: 9px; }
+      .status-value { font-size: 11px; }
+      .status-heading { margin-bottom: 6px; }
+    }
+    @media (max-width: 360px) {
+      .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="map" aria-label="Интерактивная карта мира"></div>
+
+  <section id="map-status" aria-label="Текущие параметры положения карты">
+    <h2 class="status-heading">ARBR WORLD · Параметры планеты</h2>
+    <div class="status-grid">
+      <div class="status-item"><span class="status-label">Широта центра</span><strong class="status-value" id="center-lat">—</strong></div>
+      <div class="status-item"><span class="status-label">Долгота центра</span><strong class="status-value" id="center-lon">—</strong></div>
+      <div class="status-item"><span class="status-label">Масштаб (zoom)</span><strong class="status-value" id="zoom">—</strong></div>
+      <div class="status-item"><span class="status-label">Поворот (bearing)</span><strong class="status-value" id="bearing">—</strong></div>
+      <div class="status-item"><span class="status-label">Наклон (pitch)</span><strong class="status-value" id="pitch">—</strong></div>
+      <div class="status-item"><span class="status-label">Точка под центром экрана</span><strong class="status-value" id="screen-center">—</strong></div>
+    </div>
+    <div class="bounds">
+      <div class="status-item"><span class="status-label">Северная граница</span><strong class="status-value" id="north">—</strong></div>
+      <div class="status-item"><span class="status-label">Южная граница</span><strong class="status-value" id="south">—</strong></div>
+      <div class="status-item"><span class="status-label">Западная граница</span><strong class="status-value" id="west">—</strong></div>
+      <div class="status-item"><span class="status-label">Восточная граница</span><strong class="status-value" id="east">—</strong></div>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+  <script>
+    // Фиксированная область ARBR WORLD: камеру можно приближать и отдалять,
+    // но нельзя сдвигать карту относительно заданного центра.
+    const FIXED_CENTER = [100.04507, 62.82072];
+
+    const map = new maplibregl.Map({
+      container: "map",
+      center: FIXED_CENTER,
+      zoom: 2.37,
+      minZoom: 2.37,
+      attributionControl: true,
+      dragPan: false,
+      dragRotate: false,
+      keyboard: false,
+      boxZoom: false,
+      touchPitch: false,
+      style: "https://tiles.openfreemap.org/styles/liberty"
+    });
+
+    // Оставляем жест масштабирования двумя пальцами, отключаем вращение.
+    map.touchZoomRotate.disableRotation();
+
+    // Дополнительные подписи административных регионов:
+    // области, края, республики и другие регионы, если они есть в OSM.
+    map.on("load", () => {
+      // Спутниковая подложка Esri World Imagery; векторные подписи остаются поверх снимков.
+      map.addSource("arbr-satellite-imagery", {
+        type: "raster",
+        tiles: [
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        ],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      });
+
+      const firstSymbolLayer = map.getStyle().layers.find(layer => layer.type === "symbol");
+      map.addLayer({
+        id: "arbr-satellite-base",
+        type: "raster",
+        source: "arbr-satellite-imagery",
+        paint: { "raster-opacity": 1 }
+      }, firstSymbolLayer ? firstSymbolLayer.id : undefined);
+
+      const styleSources = map.getStyle().sources || {};
+      if (styleSources.openmaptiles) {
+        // Города, посёлки, деревни и названия частей населённых пунктов.
+        map.addLayer({
+          id: "arbr-settlement-labels",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "place",
+          minzoom: 3,
+          filter: [
+            "in",
+            ["get", "class"],
+            ["literal", ["city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter", "locality"]]
+          ],
+          layout: {
+            "text-field": [
+              "coalesce",
+              ["get", "name:ru"],
+              ["get", "name:latin"],
+              ["get", "name"]
+            ],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": [
+              "match", ["get", "class"],
+              "city", ["interpolate", ["linear"], ["zoom"], 3, 11, 7, 17],
+              "town", ["interpolate", ["linear"], ["zoom"], 5, 10, 9, 15],
+              "village", ["interpolate", ["linear"], ["zoom"], 7, 10, 11, 14],
+              "hamlet", ["interpolate", ["linear"], ["zoom"], 9, 9, 13, 13],
+              ["interpolate", ["linear"], ["zoom"], 10, 9, 14, 12]
+            ],
+            "text-max-width": 10,
+            "text-padding": 3,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false
+          },
+          paint: {
+            "text-color": "#263b32",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.5
+          }
+        });
+
+        // Подписи дорог и улиц появляются при приближении к населённым пунктам.
+        map.addLayer({
+          id: "arbr-street-name-labels",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "transportation_name",
+          minzoom: 10,
+          filter: [
+            "in",
+            ["get", "class"],
+            ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "track", "path", "ferry"]]
+          ],
+          layout: {
+            "symbol-placement": "line",
+            "text-field": [
+              "coalesce",
+              ["get", "name:ru"],
+              ["get", "name:latin"],
+              ["get", "name"]
+            ],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": [
+              "interpolate", ["linear"], ["zoom"],
+              10, 9,
+              14, 11,
+              18, 13
+            ],
+            "text-max-angle": 30,
+            "text-padding": 2,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false
+          },
+          paint: {
+            "text-color": "#52645b",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.4
+          }
+        });
+
+        map.addLayer({
+          id: "arbr-administrative-region-labels",
+          type: "symbol",
+          source: "openmaptiles",
+          "source-layer": "place",
+          minzoom: 3,
+          filter: [
+            "in",
+            ["get", "class"],
+            ["literal", ["state", "province"]]
+          ],
+          layout: {
+            "text-field": [
+              "coalesce",
+              ["get", "name:ru"],
+              ["get", "name"]
+            ],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": [
+              "interpolate", ["linear"], ["zoom"],
+              3, 10,
+              5, 13,
+              7, 16,
+              9, 18
+            ],
+            "text-max-width": 9,
+            "text-padding": 5,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false
+          },
+          paint: {
+            "text-color": "#4d5960",
+            "text-halo-color": "#ffffff",
+            "text-halo-width": 1.6,
+            "text-halo-blur": 0.3
+          }
+        });
+      }
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({ showZoom: false, showCompass: true }),
+      "top-right"
+    );
+
+    const byId = (id) => document.getElementById(id);
+    const format = (value) => Number(value).toFixed(5) + "°";
+
+    function updateMapStatus() {
+      if (!map || !map.isStyleLoaded()) return;
+
+      const center = map.getCenter();
+      const bounds = map.getBounds();
+      const screenCenter = map.unproject([
+        map.getCanvas().clientWidth / 2,
+        map.getCanvas().clientHeight / 2
+      ]);
+
+      byId("center-lat").textContent = format(center.lat);
+      byId("center-lon").textContent = format(center.lng);
+      byId("zoom").textContent = map.getZoom().toFixed(2);
+      byId("bearing").textContent = map.getBearing().toFixed(1) + "°";
+      byId("pitch").textContent = map.getPitch().toFixed(1) + "°";
+      byId("screen-center").textContent =
+        format(screenCenter.lat) + " / " + format(screenCenter.lng);
+      byId("north").textContent = format(bounds.getNorth());
+      byId("south").textContent = format(bounds.getSouth());
+      byId("west").textContent = format(bounds.getWest());
+      byId("east").textContent = format(bounds.getEast());
+    }
+
+    map.on("load", updateMapStatus);
+    map.on("move", updateMapStatus);
+    map.on("resize", updateMapStatus);
+  </script>
+</body>
+</html>

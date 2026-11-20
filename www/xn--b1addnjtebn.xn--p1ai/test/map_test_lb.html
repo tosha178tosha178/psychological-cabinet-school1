@@ -1,0 +1,1744 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#173f2b">
+  <script>
+    // Запрещаем масштабирование самой страницы жестом/двойным касанием,
+    // но оставляем MapLibre возможность приближать и вращать карту внутри #map.
+    document.addEventListener("gesturestart", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("gesturechange", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("gestureend", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener("dblclick", function (event) {
+      if (!(event.target instanceof Element) || !event.target.closest("#map")) event.preventDefault();
+    }, { passive: false });
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.addEventListener("pageshow", function (event) {
+      const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (event.persisted || (nav && nav.type === "reload")) {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+    });
+  </script>
+  <title>ARBR — Карта деревьев</title>
+  <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    :root{color-scheme:light;--forest:#123c2a;--forest-2:#1c6242;--leaf:#c9f27b;--sage:#e8f1e8;--paper:#fffdf8;--ink:#17261d;--muted:#68776d;--line:#dce6dc;--danger:#b42318;--shadow:0 18px 55px rgba(12,39,24,.20)}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+    body{font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#e9efe7;color:var(--ink)}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.38;cursor:not-allowed;filter:saturate(.55)}
+    .app-shell{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;background:#dfe9de}
+    #map{position:absolute;inset:0;width:100%;height:100%;background:#dfe9de;z-index:1}
+    .maplibregl-canvas{outline:none}.maplibregl-ctrl-top-right{top:82px;right:12px}.maplibregl-ctrl-group{border-radius:14px!important;overflow:hidden;box-shadow:0 4px 16px #123c2a22!important}.maplibregl-ctrl-group button{width:40px;height:40px}
+    .topbar{position:absolute;z-index:5;top:var(--arbr-brand-top,0px);left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 0;pointer-events:none}
+    .topbar-inner{display:flex;align-items:center;gap:10px;max-width:780px;min-height:48px;margin:0 auto;pointer-events:auto}
+    .brand-card{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 14px;border:1px solid #ffffffa8;border-radius:18px;background:#fffdf5f2;box-shadow:0 5px 20px #173f2b20;backdrop-filter:blur(14px)}
+    .brand-mark{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:14px;background:var(--forest);color:var(--leaf);font-size:23px}
+    .brand-copy{min-width:0}.brand-name{font-size:17px;line-height:1.1;font-weight:900;letter-spacing:.11em;color:var(--forest)}.brand-subtitle{margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap}
+    .map-hint{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 80px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:8px 13px;border:1px solid #ffffffb8;border-radius:999px;background:#fffdf0ed;box-shadow:0 4px 16px #173f2b17;color:#365b43;font-size:12px;font-weight:700;text-align:center;pointer-events:none;backdrop-filter:blur(10px)}
+    .bottom-dock{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(180deg,transparent,rgba(15,45,29,.08) 15%,rgba(15,45,29,.13));pointer-events:none}
+    .dock-inner{max-width:620px;margin:0 auto;display:grid;grid-template-columns:1fr 1.18fr 1fr;align-items:end;gap:10px;pointer-events:auto}
+    .map-attribution{max-width:620px;margin:5px auto 0;text-align:right;font-size:10px;line-height:1.2;pointer-events:auto;color:#fff;text-shadow:0 1px 4px #123c2a,0 0 3px #123c2a}
+    .map-attribution a{display:inline-block;color:inherit;text-decoration:underline;text-decoration-color:#ffffffa8;text-underline-offset:2px;opacity:.92;padding:2px 4px;border-radius:5px}
+    .map-attribution a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    .dock-button{min-height:58px;border:1px solid #ffffffb8;border-radius:19px;background:#fffdf5f2;color:var(--forest);box-shadow:0 8px 24px #123c2a25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 7px;font-size:11px;font-weight:800;backdrop-filter:blur(14px)}
+    .dock-button .dock-icon{font-size:20px;line-height:1.1}.dock-button.add-main{min-height:70px;border:0;border-radius:23px;background:var(--leaf);color:#183a24;font-size:13px;box-shadow:0 10px 26px #123c2a3b}.dock-button.add-main .dock-icon{font-size:25px}.dock-button:disabled{background:#e3e8df;color:#7a877d;box-shadow:0 4px 14px #123c2a12;opacity:.95}
+    .sheet-backdrop{position:absolute;inset:0;z-index:9;background:rgba(7,26,16,.36);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s;backdrop-filter:blur(2px)}.sheet-backdrop.open{opacity:1;visibility:visible}
+    .bottom-sheet{position:absolute;z-index:10;left:0;right:0;bottom:0;max-height:min(88dvh,900px);padding:0 12px calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.75,.2,1),visibility .28s;pointer-events:none}
+    .bottom-sheet.open{transform:translateY(0);visibility:visible;pointer-events:auto}.sheet-card{max-width:760px;max-height:calc(88dvh - env(safe-area-inset-bottom,0px) - 12px);margin:0 auto;overflow:hidden;border:1px solid #ffffffb8;border-radius:26px;background:var(--paper);box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .sheet-grab{width:42px;height:5px;border-radius:999px;background:#cbd6ca;margin:9px auto 4px;flex:0 0 auto}.sheet-header{display:flex;align-items:center;gap:12px;padding:12px 17px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}.sheet-heading{min-width:0;flex:1}.sheet-eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:var(--forest-2)}.sheet-title{font-size:21px;line-height:1.2;margin:3px 0 0;font-weight:850;letter-spacing:-.03em}.sheet-close{width:40px;height:40px;border:0;border-radius:14px;background:var(--sage);color:var(--forest);font-size:23px;flex:0 0 40px}.sheet-body{padding:16px 17px 20px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .sheet-panel{min-width:0}.sheet-panel h2{display:none}.sheet-panel>.muted{font-size:13px;line-height:1.5;margin-bottom:14px}.sheet-panel form{display:block}
+    .map-status-note{margin:0 0 14px;padding:10px 12px;border:1px solid #dce8dc;border-radius:13px;background:var(--sage);color:var(--forest-2);font-size:12px;line-height:1.45;font-weight:700}
+    label{display:block;font-weight:800;font-size:13px;margin:14px 0 6px;color:#294533}input,textarea{display:block;width:100%;min-height:46px;border:1px solid #d2ddd2;border-radius:13px;padding:12px 13px;background:#fff;color:var(--ink);color-scheme:light;outline:none}input:focus,textarea:focus{border-color:#5e956e;box-shadow:0 0 0 3px #cce5ce}input::placeholder,textarea::placeholder{color:#9aa69b}textarea{min-height:88px;resize:vertical}
+    input:autofill,input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:autofill,textarea:-webkit-autofill,textarea:-webkit-autofill:hover,textarea:-webkit-autofill:focus,textarea:-webkit-autofill:active{-webkit-text-fill-color:var(--ink)!important;caret-color:var(--ink);-webkit-box-shadow:0 0 0 1000px #fff inset!important;box-shadow:0 0 0 1000px #fff inset!important;background-color:#fff!important;color:var(--ink)!important;transition:background-color 99999s ease-out 0s}
+    .coords{display:grid;grid-template-columns:1fr 1fr;gap:9px}.coords label{margin-top:10px}.species-picker{display:flex;gap:7px;align-items:stretch}.species-picker input{min-width:0;flex:1}.species-toggle{flex:0 0 46px;padding:8px;font-size:21px}.species-hint{margin-top:6px;font-size:11px;line-height:1.45;color:var(--muted)}.species-options{max-height:190px;overflow:auto;margin-top:6px;border:1px solid #d2ddd2;border-radius:13px;background:#fff;box-shadow:0 8px 20px #173f2b18;position:relative;z-index:15}.species-option{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:0;background:#fff;color:var(--ink);font-weight:600;border:0;border-bottom:1px solid #edf1ed}.species-option:hover,.species-option:focus{background:var(--sage);outline:none}.species-empty{padding:12px;color:var(--muted);font-size:13px}
+    .primary,.secondary,.light{border:0;border-radius:14px;padding:12px 15px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:850}.primary{background:var(--forest);color:#fff}.secondary{background:var(--sage);color:var(--forest)}.light{background:#fff;color:var(--forest)}#choose-point{width:100%;margin-top:10px!important}#submit-tree{width:100%;margin-top:17px!important;background:var(--leaf);color:#193c25}#tree-form button[type=reset]{width:100%;margin-top:8px!important}
+    .muted{color:var(--muted);font-size:13px;margin:0}.status{min-height:22px;margin-top:10px;font-size:13px;color:var(--forest-2);overflow-wrap:anywhere}.status.error{color:var(--danger)}.hint{margin-top:12px;padding:11px 12px;border-radius:13px;background:#f0f5ed;color:#58695b;font-size:12px}.photo-preview{display:none;width:100%;max-width:320px;max-height:220px;object-fit:cover;border-radius:14px;margin-top:10px;border:1px solid var(--line)}.tree-photo-view{display:block;width:100%;max-width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:0 0 9px}.tree-list{display:grid;gap:9px;margin-top:14px}.tree-card{padding:12px;border:1px solid var(--line);border-radius:16px;cursor:pointer;background:#fff}.tree-card:hover,.tree-card:focus{background:#f4f8f1;outline:2px solid #cfe3c9}.tree-card h3{font-size:14px;line-height:1.35;margin:0 0 4px}.tree-card-title{display:flex;align-items:center;gap:9px}.tree-card-icon{width:38px;height:38px;flex:0 0 38px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;background:var(--sage);font-size:22px}.tree-card p{font-size:12px;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}.tree-card small{font-size:11px;color:var(--muted)}.count{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:25px;border-radius:999px;background:var(--sage);padding:2px 8px;font-size:12px;font-weight:900;color:var(--forest);vertical-align:middle;margin-left:5px}.tree-list-empty{padding:25px 15px;text-align:center;border:1px dashed #cbd9c9;border-radius:16px;color:var(--muted);font-size:13px}
+    .selected-point-marker{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--leaf);border:3px solid #fff;box-shadow:0 3px 12px #123c2a70;font-size:23px;line-height:1}.user-location-marker{width:22px;height:22px;border-radius:50%;background:#2878e8;border:4px solid #fff;box-shadow:0 0 0 4px #2878e855,0 2px 8px #0004}.location-status{font-size:12px;color:var(--muted);margin:0}.maplibregl-popup-content{border-radius:15px;padding:13px;max-width:260px;box-shadow:0 8px 30px #123c2a25}.popup-title{font-weight:850;margin-bottom:5px;color:var(--forest)}
+    @media(min-width:760px){.topbar{padding-top:18px}.topbar-inner{max-width:none;width:calc(100% - 36px)}.brand-card{padding:12px 16px}.brand-mark{width:44px;height:44px;flex-basis:44px}.map-hint{top:91px;font-size:13px}.maplibregl-ctrl-top-right{top:22px;right:18px}.bottom-dock{padding:16px 24px 22px}.dock-inner{max-width:520px;gap:14px}.dock-button{min-height:62px}.dock-button.add-main{min-height:76px}.bottom-sheet{padding-bottom:18px}.sheet-card{max-width:680px;max-height:min(82dvh,850px)}.sheet-body{padding:20px 24px 24px}.sheet-header{padding:14px 24px}.sheet-title{font-size:24px}.sheet-panel>.muted{font-size:14px}.coords{gap:12px}}
+    @media(max-width:380px){.brand-card{padding:8px 10px}.brand-mark{width:36px;height:36px;flex-basis:36px}.brand-name{font-size:15px}.brand-subtitle{font-size:10px}.dock-inner{gap:7px}.dock-button{border-radius:16px;font-size:10px}.dock-button.add-main{border-radius:19px}.coords{grid-template-columns:1fr;gap:0}.sheet-title{font-size:19px}}
+    /* Карточка выбранного дерева: боковая панель с заметным возвратом к карте. */
+    .tree-detail-panel{position:absolute;z-index:12;top:max(env(safe-area-inset-top,0px),8px);right:12px;bottom:max(calc(var(--arbr-safe-bottom) + 8px),8px);width:min(430px,calc(100% - 24px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffffd9;border-radius:24px;background:var(--paper);box-shadow:0 18px 55px rgba(12,39,24,.28);transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .25s ease,visibility .25s;pointer-events:none}
+    .tree-detail-panel.open{transform:translateX(0);visibility:visible;pointer-events:auto}
+    .tree-detail-header{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);background:#fffdf8;flex:0 0 auto}
+    .tree-detail-heading{min-width:0;flex:1}.tree-detail-eyebrow{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:900;color:var(--forest-2)}.tree-detail-title{margin:3px 0 0;font-size:21px;line-height:1.2;font-weight:900;overflow-wrap:anywhere}
+    .tree-detail-hide{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 13px;border:0;border-radius:15px;background:var(--forest);color:#fff;font-size:13px;font-weight:900;box-shadow:0 4px 12px #123c2a30;white-space:nowrap}
+    .tree-detail-body{padding:15px;overflow:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.tree-detail-photo{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:16px;margin-bottom:14px;background:var(--sage)}
+    .tree-detail-species{display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 10px;border-radius:999px;background:var(--sage);color:var(--forest);font-size:12px;font-weight:850}
+    .tree-detail-description{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}.tree-detail-meta{padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-bottom:14px}.tree-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tree-detail-actions button{width:100%;min-width:0}.tree-report-box{margin-top:14px;padding:13px;border:1px solid #e1c9c4;border-radius:16px;background:#fff8f6}.tree-report-box[hidden]{display:none}.tree-report-box label{margin-top:0}.tree-report-box textarea{min-height:95px}.tree-report-box select{display:block;width:100%;min-height:44px;border:1px solid #e2c6c0;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);margin:0 0 12px}.tree-report-note{font-size:12px;line-height:1.45;color:#72534e;margin:8px 0 10px}.tree-detail-status{min-height:18px;margin-top:9px;font-size:12px;color:var(--forest-2);overflow-wrap:anywhere}.tree-detail-status.error{color:var(--danger)}.tree-detail-status.success{color:var(--forest-2);font-weight:800}
+    @media(max-width:759px){.tree-detail-panel{top:max(env(safe-area-inset-top,0px),8px);right:8px;bottom:max(calc(var(--arbr-safe-bottom) + 8px),8px);width:min(94%,430px);border-radius:22px}.tree-detail-header{padding:11px}.tree-detail-title{font-size:19px}.tree-detail-hide{min-height:46px;padding:9px 10px;font-size:12px}.tree-detail-body{padding:12px}.tree-detail-photo{max-height:200px}}
+    @media(max-height:560px) and (orientation:landscape){.tree-detail-panel{top:max(env(safe-area-inset-top,0px),6px)!important;bottom:max(calc(var(--arbr-safe-bottom) + 6px),6px)!important}.tree-detail-header{padding:7px 10px}.tree-detail-title{font-size:17px}.tree-detail-body{padding:9px}.tree-detail-photo{max-height:125px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+    /* Cross-browser viewport sizing: account for Safari/Chrome browser chrome and iOS safe areas. */
+    :root{--arbr-viewport-height:100dvh;--arbr-safe-bottom:env(safe-area-inset-bottom,0px)}
+    html,body{height:100%;min-height:0}
+    @supports(height:100svh){html,body{min-height:100svh}}
+    .app-shell{position:fixed;top:var(--arbr-viewport-top,0px);left:var(--arbr-viewport-left,0px);width:var(--arbr-viewport-width,100%);height:var(--arbr-viewport-height,100dvh);min-height:0}
+    #map{height:100%;height:100%}
+    .bottom-dock{bottom:0;padding-bottom:calc(var(--arbr-safe-bottom) + 12px);padding-bottom:max(calc(var(--arbr-safe-bottom) + 12px),16px)}
+    .bottom-sheet{max-height:calc(var(--arbr-viewport-height,100dvh) - 12px);padding-bottom:calc(var(--arbr-safe-bottom) + 10px)}
+    .sheet-card{max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-safe-bottom) - 22px)}
+    .sheet-body{min-height:0;overscroll-behavior-y:contain;touch-action:pan-y}
+    @media(max-width:759px){
+      .bottom-dock{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+      .dock-inner{width:100%;gap:clamp(5px,2vw,10px)}
+      .dock-button{min-width:0;white-space:normal}
+      .bottom-sheet{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+      .sheet-card{max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-safe-bottom) - 14px);border-bottom-left-radius:22px;border-bottom-right-radius:22px}
+      .sheet-body{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}
+    }
+    @media(max-height:560px) and (orientation:landscape){
+      :root{--arbr-brand-top:0px}
+      .topbar{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+      .brand-card{padding:6px 9px}.brand-mark{width:32px;height:32px;flex-basis:32px;font-size:19px}
+      .brand-subtitle{display:none}
+      .map-hint{top:calc(env(safe-area-inset-top,0px) + 56px);font-size:11px;padding:6px 10px}
+      .bottom-dock{padding-top:5px;padding-bottom:max(calc(var(--arbr-safe-bottom) + 5px),8px)}
+      .dock-button{min-height:44px;padding:5px}.dock-button.add-main{min-height:50px}.dock-button .dock-icon{font-size:17px}.dock-button.add-main .dock-icon{font-size:20px}
+      .sheet-header{padding-top:6px;padding-bottom:7px}.sheet-grab{margin-top:5px}.sheet-title{font-size:18px}
+    }
+
+    /* Keep map overlays and sheets below the actual header, even when Safari's bars move. */
+    :root{--arbr-brand-top:0px;--arbr-header-bottom:56px;--arbr-sheet-top:78px;--arbr-map-hint-top:78px}
+    .map-hint{top:var(--arbr-map-hint-top)!important}
+    .maplibregl-ctrl-top-right{top:var(--arbr-map-hint-top)!important}
+    .bottom-sheet{top:var(--arbr-sheet-top);bottom:0;max-height:none;height:auto;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+    .bottom-sheet .sheet-card{width:100%;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top) - var(--arbr-safe-bottom) - 8px);min-height:0}
+    .bottom-sheet .sheet-body{min-height:0;max-height:100%;overflow-y:auto}
+    @media(min-width:760px){:root{--arbr-brand-top:0px;--arbr-header-bottom:56px;--arbr-sheet-top:78px}}
+    @media(max-height:560px) and (orientation:landscape){
+      :root{--arbr-brand-top:36px}
+      .bottom-sheet{top:var(--arbr-sheet-top)}
+      .bottom-sheet .sheet-card{max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top) - var(--arbr-safe-bottom) - 5px)}
+    }
+
+    /* Mobile report composer: expand over the page chrome and keep the text field visible above the on-screen keyboard. */
+    .tree-report-box textarea,.tree-report-box select{font-size:16px}
+    .tree-report-back{width:100%;margin:0 0 8px;justify-content:flex-start}
+    @media(max-width:759px){
+      /* Keep the report card below the measured ARBR header, just like the normal tree card. */
+      .tree-detail-panel.report-mode{top:max(env(safe-area-inset-top,0px),8px)!important;right:6px;bottom:4px;width:calc(100% - 12px);border-radius:16px}
+      .tree-detail-panel.report-mode .tree-detail-header{padding:9px 10px}
+      .tree-detail-panel.report-mode .tree-detail-title{font-size:17px}
+      .tree-detail-panel.report-mode .tree-detail-hide{min-height:42px;padding:7px 9px}
+      .tree-detail-panel.report-mode .tree-detail-body{padding:10px 12px 16px;scroll-padding-block:14px}
+      .tree-detail-panel.report-mode #tree-detail-content{display:none}
+      .tree-detail-panel.report-mode .tree-report-box{margin-top:0;padding:10px}
+      .tree-detail-panel.report-mode .tree-report-box label{margin:8px 0 5px}
+      .tree-detail-panel.report-mode .tree-report-box textarea{min-height:104px;height:104px;font-size:16px;resize:none;scroll-margin-block:18px}
+      .tree-detail-panel.report-mode .tree-report-box select{font-size:16px}
+      .tree-detail-panel.report-mode .tree-report-note{margin:7px 0 9px}
+    }
+
+    /* Final shared offset: the map hint, tree card, and report form all start below the same measured top area. */
+    .tree-detail-panel{top:var(--arbr-sheet-top,66px)!important;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top,66px) - var(--arbr-safe-bottom) - 8px)}
+    @media(max-width:759px){
+      .tree-detail-panel{top:var(--arbr-sheet-top,66px)!important;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top,66px) - 4px)}
+      .tree-detail-panel.report-mode{top:var(--arbr-sheet-top,66px)!important;bottom:4px;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top,66px) - 4px)}
+    }
+    @media(max-height:560px) and (orientation:landscape){
+      .tree-detail-panel,.tree-detail-panel.report-mode{top:var(--arbr-sheet-top,66px)!important;bottom:6px;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-sheet-top,66px) - 6px)}
+    }
+
+
+    /* Lower the bottom controls closer to the screen edge while preserving iPhone safe areas. */
+    .bottom-dock{
+      padding-top:10px!important;
+      padding-bottom:max(calc(var(--arbr-safe-bottom, env(safe-area-inset-bottom, 0px)) + 4px), 6px)!important;
+    }
+    /* Свежий светло-зелёный контур вместо тёмной обводки. */
+    .dock-button{
+      border:2px solid #f7fff2!important;
+      box-shadow:0 0 0 2px rgba(190,235,166,.98), 0 7px 20px rgba(53,111,62,.18), inset 0 1px 0 rgba(255,255,255,.92)!important;
+      transition:transform .16s ease, box-shadow .16s ease, filter .16s ease, background-color .16s ease;
+    }
+    .dock-button.add-main{
+      border:2px solid #f7fff2!important;
+      box-shadow:0 0 0 2px rgba(164,220,126,.98), 0 10px 24px rgba(53,111,62,.22), inset 0 1px 0 rgba(255,255,255,.75)!important;
+    }
+    .dock-button:hover:not(:disabled){filter:brightness(1.035);transform:translateY(-1px);box-shadow:0 0 0 3px rgba(190,235,166,1), 0 9px 22px rgba(53,111,62,.22), inset 0 1px 0 rgba(255,255,255,.92)!important}
+    .dock-button:active:not(:disabled){transform:translateY(1px);filter:brightness(.98)}
+    .dock-button:focus-visible{
+      outline:3px solid #e7ffd7!important;
+      outline-offset:3px;
+      box-shadow:0 0 0 6px #a9dc8b, 0 8px 22px rgba(53,111,62,.22)!important;
+    }
+    .dock-button:disabled{
+      border-color:#f7fff2!important;
+      box-shadow:0 0 0 2px rgba(190,235,166,.85), 0 5px 14px rgba(53,111,62,.12)!important;
+    }
+    @media(min-width:760px){
+      .bottom-dock{padding-bottom:max(calc(var(--arbr-safe-bottom, env(safe-area-inset-bottom, 0px)) + 5px),7px)!important}
+      .dock-button{border-radius:20px}
+      .dock-button.add-main{border-radius:23px}
+    }
+    @media(max-height:560px) and (orientation:landscape){
+      .bottom-dock{padding-top:4px!important;padding-bottom:max(calc(var(--arbr-safe-bottom, env(safe-area-inset-bottom, 0px)) + 3px),5px)!important}
+    }
+
+
+    /* Mobile add-tree form: keep controls readable and scroll the focused field above the on-screen keyboard. */
+    #add-sheet .sheet-card{min-height:0}
+    #add-sheet .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding-block:18px 28px;-webkit-overflow-scrolling:touch}
+    #add-sheet input,#add-sheet textarea,#add-sheet select{scroll-margin-block:18px}
+    @media(max-width:759px){
+      /* Safari zooms the page when form controls use less than 16px text. */
+      #add-sheet input:not([type="file"]),#add-sheet textarea,#add-sheet select{font-size:16px!important}
+      #add-sheet .sheet-body{padding-bottom:max(24px,env(safe-area-inset-bottom,0px));}
+    }
+
+    /* City picker: explicit search only (no live autocomplete), compact on mobile and desktop. */
+    .city-picker-trigger{position:absolute;z-index:7;top:calc(var(--arbr-map-hint-top,78px) + 43px);left:12px;max-width:min(220px,calc(100% - 24px));min-height:42px;display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(255,255,255,.98);border-radius:15px;background:rgba(255,253,245,.97);color:var(--forest);font-size:12px;font-weight:850;box-shadow:0 0 0 2px rgba(190,235,166,.86),0 7px 20px rgba(18,60,42,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap;overflow:hidden}
+    .city-picker-trigger .city-picker-icon{font-size:17px;flex:0 0 auto}.city-picker-trigger .city-picker-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .city-picker-trigger:focus-visible{outline:3px solid #c9f27b;outline-offset:3px}
+    .city-picker-panel{position:absolute;z-index:8;top:calc(var(--arbr-map-hint-top,78px) + 89px);left:12px;width:min(420px,calc(100% - 24px));max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-map-hint-top,78px) - 190px);display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #ffffffed;border-radius:20px;background:rgba(255,253,248,.985);box-shadow:0 16px 40px rgba(12,39,24,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    .city-picker-panel[hidden]{display:none!important}
+    .city-picker-header{display:flex;align-items:center;gap:10px;justify-content:space-between}.city-picker-title{font-size:16px;font-weight:900;color:var(--forest)}
+    .city-picker-close{width:36px;height:36px;min-width:36px;display:grid;place-items:center;padding:0;border:1px solid #cfe3cd;border-radius:12px;background:#edf6e9;color:var(--forest);font-size:22px;font-weight:700}
+    .city-picker-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.city-picker-form input{min-width:0;min-height:44px;font-size:16px;border-radius:12px}.city-picker-submit{min-height:44px;padding:10px 14px;border:1px solid #a6d094;border-radius:12px;background:#d8f4b8;color:#193c25;font-size:13px;font-weight:900;white-space:nowrap}.city-picker-submit:disabled{opacity:.6;cursor:wait}
+    .city-picker-help,.city-picker-status{margin:0;color:var(--muted);font-size:12px;line-height:1.4}.city-picker-status{font-weight:750;color:var(--forest-2)}.city-picker-status.error{color:var(--danger)}
+    .city-picker-results{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0;max-height:260px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .city-picker-result{display:block;width:100%;padding:10px 11px;border:1px solid #dce8d8;border-radius:12px;background:#fff;text-align:left;color:var(--ink)}.city-picker-result:hover,.city-picker-result:focus-visible{border-color:#9dcc8d;background:#f3faed;outline:none}.city-picker-result-name{display:block;font-size:13px;line-height:1.35;font-weight:850;color:var(--forest)}.city-picker-result-detail{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+    @media(max-width:420px){.city-picker-trigger{left:9px;min-height:40px;padding:8px 11px}.city-picker-panel{left:9px;width:calc(100% - 18px);padding:12px;max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-map-hint-top,78px) - 174px)}}
+    @media(max-height:560px) and (orientation:landscape){.city-picker-trigger{top:calc(var(--arbr-map-hint-top,78px) + 37px);min-height:36px}.city-picker-panel{top:calc(var(--arbr-map-hint-top,78px) + 78px);max-height:calc(var(--arbr-viewport-height,100dvh) - var(--arbr-map-hint-top,78px) - 100px);padding:9px;gap:7px}.city-picker-results{max-height:150px}}
+  </style>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      let scheduled = false;
+      function updateArbrViewport() {
+        scheduled = false;
+        const vv = window.visualViewport;
+        const height = vv && vv.height ? vv.height : window.innerHeight;
+        const width = vv && vv.width ? vv.width : window.innerWidth;
+        // Safari's visual viewport can move when its address/tab bars appear.
+        // Anchor the app shell to that visible rectangle, not just its height.
+        const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+        const left = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+        if (height > 0) root.style.setProperty("--arbr-viewport-height", `${Math.round(height)}px`);
+        if (width > 0) root.style.setProperty("--arbr-viewport-width", `${Math.round(width)}px`);
+        root.style.setProperty("--arbr-viewport-top", `${Math.round(top)}px`);
+        root.style.setProperty("--arbr-viewport-left", `${Math.round(left)}px`);
+        // Measure the real header instead of assuming a fixed height across devices.
+        const header = document.querySelector(".topbar");
+        const appShell = document.querySelector(".app-shell");
+        if (header) {
+          const headerRect = header.getBoundingClientRect();
+          const shellRect = appShell ? appShell.getBoundingClientRect() : { top: 0 };
+          // Panel top values are positioned inside .app-shell, so convert the header's
+          // viewport coordinates to shell-local coordinates. This avoids adding Safari's
+          // visualViewport offset twice and hiding panel controls beneath the fixed header.
+          const headerBottom = Math.max(0, Math.round(headerRect.bottom - shellRect.top));
+          const gap = 22;
+          const sheetTop = headerBottom + gap;
+          root.style.setProperty("--arbr-header-bottom", `${headerBottom}px`);
+          root.style.setProperty("--arbr-sheet-top", `${sheetTop}px`);
+          root.style.setProperty("--arbr-map-hint-top", `${sheetTop}px`);
+        }
+        window.dispatchEvent(new Event("arbr:viewportchange"));
+      }
+      function scheduleUpdate() {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(updateArbrViewport);
+      }
+      updateArbrViewport();
+      window.addEventListener("resize", scheduleUpdate, { passive: true });
+      window.addEventListener("orientationchange", () => setTimeout(scheduleUpdate, 80), { passive: true });
+      window.addEventListener("pageshow", scheduleUpdate, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", scheduleUpdate, { passive: true });
+        window.visualViewport.addEventListener("scroll", scheduleUpdate, { passive: true });
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="map" role="application" aria-label="Интерактивная карта городских деревьев"></div>
+    <header class="topbar" aria-hidden="true"><div class="topbar-inner"></div></header>
+    <div class="map-hint" id="map-hint">Коснитесь карты, чтобы отметить дерево</div>
+    <button class="city-picker-trigger" id="open-city-picker" type="button" aria-expanded="false" aria-controls="city-picker-panel" title="Найти город или населённый пункт">
+      <span class="city-picker-icon" aria-hidden="true">⌖</span><span class="city-picker-label" id="city-picker-label">Выбрать город</span>
+    </button>
+    <section class="city-picker-panel" id="city-picker-panel" hidden aria-label="Выбор города">
+      <div class="city-picker-header"><div class="city-picker-title">🏙 Найти город</div><button class="city-picker-close" id="close-city-picker" type="button" aria-label="Закрыть поиск города">×</button></div>
+      <form class="city-picker-form" id="city-picker-form" role="search">
+        <input id="city-picker-query" type="search" maxlength="120" placeholder="Например, Санкт-Петербург" autocomplete="off" autocapitalize="words" aria-label="Название города или населённого пункта" required>
+        <button class="city-picker-submit" id="city-picker-submit" type="submit">Найти</button>
+      </form>
+      <p class="city-picker-help">Введите название и нажмите «Найти». Карта перейдёт к выбранному месту.</p>
+      <p class="city-picker-status" id="city-picker-status" role="status" aria-live="polite">Поиск запускается только после нажатия кнопки.</p>
+      <div class="city-picker-results" id="city-picker-results" role="listbox" aria-label="Результаты поиска города"></div>
+    </section>
+    <div id="location-status" class="location-status" role="status" aria-live="polite" style="position:absolute;left:-9999px">Нажмите, чтобы показать ваше местоположение на карте.</div>
+    <div class="bottom-dock"><div class="dock-inner"><button class="dock-button" type="button" id="open-tree-list"><span class="dock-icon">🌿</span><span>Деревья</span></button><button class="dock-button add-main" type="button" id="open-add-tree" disabled><span class="dock-icon">＋</span><span>Добавить дерево</span></button><button class="dock-button" type="button" id="my-location-bottom"><span class="dock-icon">◎</span><span>Моё место</span></button></div><div class="map-attribution"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer" aria-label="OpenFreeMap — стилизованная карта">Карта: OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer" aria-label="OpenMapTiles">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" aria-label="OpenStreetMap contributors">© OpenStreetMap</a></div></div>
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <section class="bottom-sheet" id="add-sheet" aria-hidden="true" aria-label="Добавление дерева"><div class="sheet-card"><div class="sheet-grab"></div><div class="sheet-header"><div class="sheet-heading"><div class="sheet-eyebrow">Вклад в городскую природу</div><div class="sheet-title">Добавить дерево</div></div><button class="sheet-close" type="button" data-close-sheet aria-label="Закрыть">×</button></div><div class="sheet-body"><section class="sheet-panel" id="add-tree">
+        <h2>＋ Добавить дерево</h2>
+        <p class="muted">Каждая заявка сначала проходит модерацию. До одобрения она не появится на публичной карте.</p>
+        <form id="tree-form">
+          <label for="species">Вид / порода дерева *</label>
+          <div class="species-picker">
+            <input id="species" name="species" maxlength="100" required autocomplete="off" placeholder="Начните вводить, например: берёза" aria-describedby="species-hint" aria-controls="species-options" aria-expanded="false" role="combobox">
+            <button class="secondary species-toggle" type="button" id="species-toggle" aria-label="Показать список видов деревьев" aria-expanded="false">⌄</button>
+          </div>
+          <div id="species-options" class="species-options" role="listbox" hidden></div>
+          <p class="species-hint" id="species-hint">Начните вводить название для поиска или нажмите стрелку, чтобы открыть весь список. Можно указать свой вариант.</p>
+          <label for="title">Название дерева / ориентир *</label>
+          <input id="title" maxlength="120" required placeholder="Например, старый дуб у парка">
+
+          <div class="coords">
+            <div><label for="latitude">Широта *</label><input id="latitude" type="number" step="any" min="-90" max="90" required placeholder="59.900000"></div>
+            <div><label for="longitude">Долгота *</label><input id="longitude" type="number" step="any" min="-180" max="180" required placeholder="29.080000"></div>
+          </div>
+          <button class="secondary" type="button" id="choose-point" style="margin-top:10px;width:100%">📍 Выбрать точку на карте</button>
+
+          <label for="description">Описание</label>
+          <textarea id="description" maxlength="2000" placeholder="Вид дерева, состояние, примерный возраст или история места"></textarea>
+
+          <label for="telegram-handle">Способ связи *</label>
+          <input id="telegram-handle" type="text" inputmode="text" maxlength="200" required placeholder="@username, ссылка ВК, email или телефон MAX" autocomplete="off">
+          <p class="muted">Укажите любой удобный контакт: Telegram, ВКонтакте, электронную почту или телефон для MAX. Контакт не отображается на публичной карте.</p>
+
+          <label for="tree-photo">Фотография дерева</label>
+          <input id="tree-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+          <p class="muted" id="photo-help">Необязательно. JPEG, PNG или WebP, размер до 50 МБ.</p>
+          <img id="photo-preview" class="photo-preview" alt="Предпросмотр фотографии дерева" hidden>
+
+          <button class="primary" type="submit" id="submit-tree" style="width:100%;margin-top:18px">Отправить на модерацию</button>
+          <button class="secondary" type="reset" style="width:100%;margin-top:8px">Очистить форму</button>
+          <div id="form-status" class="status" role="status" aria-live="polite"></div>
+        </form>
+        <div class="hint">Пожалуйста, добавляйте реальные деревья и проверяйте координаты перед отправкой.</div>
+      </section></div></div></section>
+    <section class="bottom-sheet" id="list-sheet" aria-hidden="true" aria-label="Опубликованные деревья"><div class="sheet-card"><div class="sheet-grab"></div><div class="sheet-header"><div class="sheet-heading"><div class="sheet-eyebrow">Открытая карта ARBR</div><div class="sheet-title">Опубликованные деревья <span class="count" id="tree-count">0</span></div></div><button class="sheet-close" type="button" data-close-sheet aria-label="Закрыть">×</button></div><div class="sheet-body"><section class="sheet-panel" id="tree-list">
+        <h2>🌳 Опубликованные деревья</h2>
+        <p class="map-status-note" id="map-status" role="status" aria-live="polite">Загружаем опубликованные деревья…</p>
+        <div id="trees" class="tree-list"><p class="muted">Загружаем список…</p></div>
+      </section></div></div></section>
+    <aside class="tree-detail-panel" id="tree-detail-panel" aria-hidden="true" aria-label="Карточка дерева">
+      <div class="tree-detail-header">
+        <div class="tree-detail-heading"><div class="tree-detail-eyebrow">Карточка дерева</div><div class="tree-detail-title" id="tree-detail-title">Дерево</div></div>
+        <button class="tree-detail-hide" type="button" id="hide-tree-detail" aria-label="Скрыть карточку и вернуться к полной карте">↗ Скрыть ×</button>
+      </div>
+      <div class="tree-detail-body" id="tree-detail-body">
+        <div id="tree-detail-content"></div>
+        <div class="tree-report-box" id="tree-report-box" hidden>
+          <button class="secondary tree-report-back" type="button" id="cancel-tree-report">← Назад к данным дерева</button>
+          <label for="tree-report-category">Что сообщить?</label>
+          <select id="tree-report-category" aria-label="Категория сообщения об ошибке">
+            <option value="wrong_data">Неверные данные о дереве</option>
+            <option value="wrong_location">Неправильное расположение</option>
+            <option value="duplicate">Дубликат дерева</option>
+            <option value="photo_description">Проблема с фотографией или описанием</option>
+            <option value="other">Другая проблема</option>
+          </select>
+          <label for="tree-report-text">Описание проблемы</label>
+          <textarea id="tree-report-text" maxlength="1000" placeholder="Например: это клён, а не дуб, или точка находится через дорогу"></textarea>
+          <p class="tree-report-note">Сообщение попадёт в раздел «Ошибки и обращения» панели ARBR. Не указывайте здесь личные или чувствительные данные.</p>
+          <button class="primary" type="button" id="submit-tree-report" style="width:100%">Отправить сообщение</button>
+          <button class="secondary" type="button" id="copy-tree-report" style="width:100%;margin-top:8px">Скопировать сообщение</button>
+        </div>
+        <div class="tree-detail-status" id="tree-detail-status" role="status" aria-live="polite"></div>
+      </div>
+    </aside>
+  </div>
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  (() => {
+    "use strict";
+    const SUPABASE_URL = "https://nycdmfcgxsnofginmbtp.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W_hH79UrxhVsf8oEQ6_Hrg__Cfd9hXo";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const $ = id => document.getElementById(id);
+    const formStatus = $("form-status");
+    const PHOTO_BUCKET = "tree-photos";
+    const MAX_PHOTO_SIZE = 50 * 1024 * 1024;
+    let photoPreviewUrl = null;
+    let map;
+    let selectedPointMarker = null;
+    let currentLocationMarker = null;
+    let choosingPoint = false;
+    let treeById = new Map();
+    let manualTreeFeatures = [];
+    let manualTreeMarkers = [];
+    let manualClusterRenderQueued = false;
+    let activeDetailTree = null;
+    const detailPanel = $("tree-detail-panel");
+    const detailContent = $("tree-detail-content");
+    const detailStatus = $("tree-detail-status");
+    const reportBox = $("tree-report-box");
+    const detailBody = $("tree-detail-body");
+    let reportScrollTimer = null;
+    const addSheet = $("add-sheet");
+    const listSheet = $("list-sheet");
+    const backdrop = $("sheet-backdrop");
+    const addTreeButton = $("open-add-tree");
+    const cityPickerTrigger = $("open-city-picker");
+    const cityPickerPanel = $("city-picker-panel");
+    const cityPickerForm = $("city-picker-form");
+    const cityPickerQuery = $("city-picker-query");
+    const cityPickerSubmit = $("city-picker-submit");
+    const cityPickerStatus = $("city-picker-status");
+    const cityPickerResults = $("city-picker-results");
+    const cityPickerLabel = $("city-picker-label");
+    const citySearchCache = new Map();
+    let lastCitySearchRequestAt = 0;
+    let selectedCityName = "";
+    const GEOCODING_SEARCH_ENDPOINT = "https://nominatim.openstreetmap.org/search";
+    function openCityPicker() {
+      cityPickerPanel.hidden = false;
+      cityPickerTrigger.setAttribute("aria-expanded", "true");
+      cityPickerStatus.classList.remove("error");
+      if (!cityPickerQuery.value.trim()) cityPickerStatus.textContent = "Введите название города и нажмите «Найти».";
+    }
+    function closeCityPicker() {
+      cityPickerPanel.hidden = true;
+      cityPickerTrigger.setAttribute("aria-expanded", "false");
+    }
+    cityPickerTrigger.addEventListener("click", () => {
+      if (cityPickerPanel.hidden) openCityPicker();
+      else closeCityPicker();
+    });
+    $("close-city-picker").addEventListener("click", closeCityPicker);
+    cityPickerForm.addEventListener("submit", searchForCity);
+    function closeSheets() {
+      addSheet.classList.remove("open"); listSheet.classList.remove("open"); backdrop.classList.remove("open");
+      addSheet.setAttribute("aria-hidden", "true"); listSheet.setAttribute("aria-hidden", "true");
+    }
+    function openSheet(which) {
+      if (which === "add" && addTreeButton.disabled) return;
+      closeSheets(); const sheet = which === "add" ? addSheet : listSheet;
+      sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); backdrop.classList.add("open");
+      const body = sheet.querySelector(".sheet-body"); if (body) body.scrollTop = 0;
+    }
+    $("open-add-tree").addEventListener("click", () => openSheet("add"));
+    $("open-tree-list").addEventListener("click", () => openSheet("list"));
+
+    // Keep whichever add-tree field is being edited visible when the mobile keyboard appears.
+    // We scroll only the form's own panel, never the map/page, to avoid fighting Safari gestures.
+    let addFieldScrollTimers = [];
+    let addViewportScrollTimer = null;
+    function keepFocusedAddFieldVisible() {
+      const field = document.activeElement;
+      if (!(field instanceof HTMLElement) || !addSheet.classList.contains("open") || !addSheet.contains(field)) return;
+      if (!field.matches('input:not([type="file"]), textarea, select') || field.disabled) return;
+      const body = field.closest(".sheet-body");
+      if (!body) return;
+      const fieldRect = field.getBoundingClientRect();
+      const bodyRect = body.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const viewportTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+      const viewportBottom = viewportTop + (vv && vv.height ? vv.height : window.innerHeight);
+      const topLimit = Math.max(bodyRect.top + 14, viewportTop + 10);
+      const bottomLimit = Math.min(bodyRect.bottom - 18, viewportBottom - 18);
+      let delta = 0;
+      if (fieldRect.bottom > bottomLimit) delta = fieldRect.bottom - bottomLimit;
+      else if (fieldRect.top < topLimit) delta = fieldRect.top - topLimit;
+      if (Math.abs(delta) > 1) body.scrollTop += delta;
+    }
+    function scheduleFocusedAddFieldVisibility() {
+      addFieldScrollTimers.forEach(timer => clearTimeout(timer));
+      addFieldScrollTimers = [60, 180, 340, 560].map(delay => setTimeout(keepFocusedAddFieldVisible, delay));
+    }
+    addSheet.addEventListener("focusin", event => {
+      if (event.target instanceof HTMLElement && event.target.matches('input:not([type="file"]), textarea, select')) {
+        scheduleFocusedAddFieldVisibility();
+      }
+    });
+    const adjustFocusedAddFieldForKeyboard = () => {
+      if (!addSheet.classList.contains("open") || !addSheet.contains(document.activeElement)) return;
+      if (addViewportScrollTimer) clearTimeout(addViewportScrollTimer);
+      addViewportScrollTimer = setTimeout(() => {
+        addViewportScrollTimer = null;
+        keepFocusedAddFieldVisible();
+      }, 90);
+    };
+    window.addEventListener("resize", adjustFocusedAddFieldForKeyboard, { passive:true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", adjustFocusedAddFieldForKeyboard, { passive:true });
+    }
+    document.querySelectorAll("[data-close-sheet]").forEach(button => button.addEventListener("click", closeSheets));
+    backdrop.addEventListener("click", closeSheets);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeSheets();
+        closeTreeDetails();
+        closeCityPicker();
+      }
+    });
+    $("hide-tree-detail").addEventListener("click", closeTreeDetails);
+    $("copy-tree-report").addEventListener("click", copyTreeReport);
+    $("submit-tree-report").addEventListener("click", submitTreeReport);
+    $("cancel-tree-report").addEventListener("click", closeTreeReport);
+    const rescheduleReportInputScroll = () => {
+      if (!reportBox.hidden && document.activeElement === $("tree-report-text")) scheduleReportInputScroll();
+    };
+    window.addEventListener("resize", rescheduleReportInputScroll, { passive:true });
+    if (window.visualViewport) {
+      // Resize fires as the on-screen keyboard opens/closes. Avoid reacting to visualViewport
+      // scroll events, which could fight the user's own scrolling while they edit text.
+      window.visualViewport.addEventListener("resize", rescheduleReportInputScroll, { passive:true });
+    }
+    $("tree-report-text").addEventListener("focus", scheduleReportInputScroll);
+
+    function setStatus(el, message, isError = false) {
+      el.textContent = message;
+      el.classList.toggle("error", isError);
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      })[ch]);
+    }
+    function isPhoneLike(value) {
+      const contact = String(value ?? "").trim();
+      return Boolean(contact) && /^[+\d\s().-]+$/.test(contact);
+    }
+
+    function formatRussianPhoneInput(value) {
+      const raw = String(value ?? "").trim();
+      if (!raw || !isPhoneLike(raw)) return null;
+
+      let digits = raw.replace(/\D/g, "");
+      if (!digits) return "";
+
+      // Принимаем российский номер с 8, с 7/+7 или без кода страны.
+      if (digits.startsWith("8")) {
+        digits = "7" + digits.slice(1);
+      } else if (!digits.startsWith("7")) {
+        digits = "7" + digits;
+      }
+
+      // Не позволяем случайно ввести больше 11 цифр.
+      digits = digits.slice(0, 11);
+      const national = digits.slice(1);
+      let result = "+7";
+      if (national.length > 0) result += " (" + national.slice(0, 3);
+      if (national.length >= 3) result += ")";
+      if (national.length > 3) result += "-" + national.slice(3, 6);
+      if (national.length > 6) result += "-" + national.slice(6, 8);
+      if (national.length > 8) result += "-" + national.slice(8, 10);
+      return result;
+    }
+
+    function normalizeContact(value) {
+      const contact = String(value ?? "").trim();
+      if (!contact || contact.length > 200 || /[\r\n]/.test(contact)) return null;
+
+      // Телефон проверяем раньше Telegram: иначе строка из 10 цифр
+      // ошибочно распознаётся как ник вида @9211234567.
+      if (isPhoneLike(contact)) {
+        const digits = contact.replace(/\D/g, "");
+        if (digits.length === 10 || digits.length === 11) {
+          const formatted = formatRussianPhoneInput(contact);
+          if (formatted && formatted.replace(/\D/g, "").length === 11) return formatted;
+        }
+        return null;
+      }
+
+      const telegramName = contact.replace(/^@+/, "");
+      if (/^[A-Za-z0-9_]{5,32}$/.test(telegramName)) return "@" + telegramName.toLowerCase();
+      return contact;
+    }
+
+    const contactInput = $("telegram-handle");
+    contactInput.addEventListener("input", () => {
+      const formatted = formatRussianPhoneInput(contactInput.value);
+      if (formatted !== null && formatted !== contactInput.value) {
+        contactInput.value = formatted;
+      }
+    });
+    // Загрузка фотографии с ограниченным числом повторов при временных сбоях.
+    // При постоянных ошибках доступа повторные запросы не выполняются.
+    async function uploadTreePhoto(file) {
+      if (!file) return null;
+      const allowedTypes = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      };
+      if (!allowedTypes[file.type]) {
+        throw new Error("Выберите фотографию в формате JPEG, PNG или WebP.");
+      }
+      if (file.size > MAX_PHOTO_SIZE) {
+        throw new Error("Фотография должна быть не больше 50 МБ.");
+      }
+      const path =
+        "submissions/" +
+        Date.now() +
+        "-" +
+        Math.random().toString(36).slice(2, 10) +
+        "." +
+        allowedTypes[file.type];
+      const storage = db.storage.from(PHOTO_BUCKET);
+      let lastError = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const { error } = await storage.upload(path, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+          });
+          if (!error) {
+            return path;
+          }
+          lastError = error;
+          const status = Number(error.statusCode || error.status || 0);
+          const retryable =
+            status === 0 ||
+            status === 408 ||
+            status === 429 ||
+            status >= 500;
+          console.error("Photo upload failed:", {
+            attempt,
+            statusCode: error.statusCode || null,
+            message: error.message || null,
+            error: error.error || null,
+            name: error.name || null
+          });
+          if (!retryable || attempt === 3) break;
+        } catch (error) {
+          lastError = error;
+          console.error("Photo upload exception:", {
+            attempt,
+            name: error?.name || null,
+            message: error?.message || String(error)
+          });
+          const status = Number(error?.statusCode || error?.status || 0);
+          const retryable =
+            status === 0 ||
+            status === 408 ||
+            status === 429 ||
+            status >= 500 ||
+            error?.name === "TypeError";
+          if (!retryable || attempt === 3) break;
+        }
+        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      }
+      const status = lastError
+        ? String(lastError.statusCode || lastError.status || "")
+        : "";
+      const details = lastError
+        ? String(lastError.message || lastError.error || lastError.name || "Подробности ошибки не получены.")
+        : "Подробности ошибки не получены.";
+      throw new Error(
+        "Не удалось загрузить фотографию после повторных попыток." +
+        (status ? " Код ошибки: " + status + "." : "") +
+        " Причина: " + details +
+        " Заявка не отправлена."
+      );
+    }
+    function publicPhotoUrl(value) {
+      if (!value) return null;
+      const raw = String(value).trim();
+      if (/^https?:\/\//i.test(raw)) return raw;
+      const path = raw.replace(/^\/+/, "").replace(/^tree-photos\//, "");
+      const { data } = db.storage.from(PHOTO_BUCKET).getPublicUrl(path);
+      return data && data.publicUrl ? data.publicUrl : null;
+    }
+    $("tree-photo").addEventListener("change", () => {
+      const input = $("tree-photo");
+      const file = input.files && input.files[0];
+      const preview = $("photo-preview");
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      preview.removeAttribute("src"); preview.hidden = true; preview.style.display = "none";
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        input.value = ""; setStatus(formStatus, "Выберите фотографию в формате JPEG, PNG или WebP.", true); return;
+      }
+      if (file.size > MAX_PHOTO_SIZE) {
+        input.value = ""; setStatus(formStatus, "Фотография должна быть не больше 50 МБ.", true); return;
+      }
+      photoPreviewUrl = URL.createObjectURL(file);
+      preview.src = photoPreviewUrl; preview.hidden = false; preview.style.display = "block";
+      setStatus(formStatus, "Фотография выбрана. Она загрузится при отправке заявки.");
+    });
+
+    const SPECIES_PREFIX = /^Вид дерева:\s*([^\n]+)\s*(?:\n\n)?/i;
+    function getTreeSpecies(tree) {
+      const description = String(tree.description || "");
+      const saved = description.match(SPECIES_PREFIX);
+      if (saved) return saved[1].trim();
+      const text = `${tree.title || ""} ${description}`.toLowerCase();
+      const known = [
+        [/(сакура|вишня декоративная)/, "Сакура (вишня декоративная)"],
+        [/(сосна|кедр сибирский)/, "Сосна / кедр"], [/(ель|пихта)/, "Ель / пихта"], [/лиственниц/, "Лиственница"], [/можжевельник/, "Можжевельник"], [/бер[её]з/, "Берёза"], [/дуб/, "Дуб"], [/кл[её]н/, "Клён"], [/лип[аы]/, "Липа"], [/тополь/, "Тополь"], [/осин/, "Осина"], [/ива|верб/, "Ива"], [/ольх/, "Ольха"], [/ясен/, "Ясень"], [/вяз/, "Вяз"], [/рябин/, "Рябина"], [/чер[её]мух/, "Черёмуха"], [/каштан/, "Каштан"], [/орех/, "Орех"], [/яблон/, "Яблоня"], [/груш/, "Груша"], [/вишн/, "Вишня"], [/черешн/, "Черешня"], [/слив|алыч/, "Слива / алыча"], [/абрикос/, "Абрикос"], [/магноли/, "Магнолия"], [/гинкго/, "Гинкго"], [/боярышник/, "Боярышник"], [/робиния|акаци/, "Акация"]
+      ];
+      const match = known.find(([pattern]) => pattern.test(text));
+      return match ? match[1] : "Дерево";
+    }
+    function speciesIcon(species) {
+      // Единая классификация для маркера, всплывающего окна и карточки дерева.
+      // Нормализуем пробелы и регистр; специфические виды проверяем раньше общих групп.
+      const s = String(species || "")
+        .normalize("NFC")
+        .toLocaleLowerCase("ru")
+        .replace(/[ё]/g, "е")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!s || /другой вид|не знаю|не определен|не определён/.test(s)) return "🌱";
+
+      // Деревья с характерными отдельными значками — всегда выше общих совпадений.
+      if (/дуб/.test(s)) return "🌳";
+      if (/сакур|вишня декоративная/.test(s)) return "🌸";
+      if (/магноли/.test(s)) return "🌺";
+      if (/клен/.test(s)) return "🍁";
+      if (/каштан/.test(s)) return "🌰";
+      if (/орех|лещина|орешник/.test(s)) return "🌰";
+      if (/берез/.test(s)) return "🌳";
+      if (/граб|бук/.test(s)) return "🌳";
+      if (/ива|верб/.test(s)) return "🌿";
+      if (/черемух/.test(s)) return "🌸";
+      if (/рябин|боярышник|ирга|кизильник/.test(s)) return "🍒";
+
+      // Хвойные.
+      if (/сосна|ель|пихт|лиственниц|кедр|можжевельник|туя|тис ягодный|кипарис|кипарисовик/.test(s)) return "🌲";
+
+      // Плодовые деревья и кустарники. Сакура/черёмуха уже обработаны выше.
+      if (/яблон|груш|вишн|черешн|слив|алыч|абрикос|персик|айв|мушмул/.test(s)) return "🍎";
+
+      // Остальные лиственные и декоративные виды из списка ARBR.
+      if (/топол|осин|ольх|ясен|вяз|лип|робини|акаци|караг|катальп|гинкго|платан|софор|бархат|самшит|бузин|сирен|жимолост|тамариск|лох|шелковиц|тутовник|падуб/.test(s)) return "🌳";
+
+      // Для нового названия не угадываем семейство: используем нейтральную зелёную веточку.
+      return "🌿";
+    }
+    function displayDescription(tree) {
+      return String(tree.description || "").replace(SPECIES_PREFIX, "").trim() || "Описание не добавлено.";
+    }
+
+    const SPECIES_OPTIONS = ["Сосна обыкновенная", "Ель европейская", "Ель сибирская", "Пихта сибирская", "Лиственница сибирская", "Кедр сибирский (сосна кедровая)", "Можжевельник", "Туя западная", "Тис ягодный", "Кипарисовик", "Берёза повислая", "Берёза пушистая", "Дуб черешчатый", "Дуб красный", "Клён остролистный", "Клён ясенелистный", "Клён татарский", "Липа мелколистная", "Липа крупнолистная", "Осина", "Тополь чёрный", "Тополь белый", "Ива белая", "Ива плакучая", "Ольха чёрная", "Ольха серая", "Ясень обыкновенный", "Вяз гладкий", "Вяз шершавый", "Рябина обыкновенная", "Черёмуха обыкновенная", "Орешник (лещина)", "Граб обыкновенный", "Бук европейский", "Каштан конский", "Орех маньчжурский", "Орех грецкий", "Робиния (белая акация)", "Карагана древовидная (жёлтая акация)", "Ирга", "Яблоня", "Груша", "Вишня", "Черешня", "Слива", "Абрикос", "Персик", "Алыча", "Боярышник", "Кизильник", "Черёмуха Маака", "Сакура (вишня декоративная)", "Магнолия", "Катальпа", "Гинкго двулопастный", "Платан", "Софора японская", "Амурский бархат", "Другой вид / не знаю"];
+
+    function renderSpeciesOptions(openAll = false) {
+      const input = $("species");
+      const dropdown = $("species-options");
+      const query = openAll ? "" : input.value.trim().toLocaleLowerCase("ru");
+      const matches = SPECIES_OPTIONS.filter(name => name.toLocaleLowerCase("ru").includes(query));
+      dropdown.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "species-empty";
+        empty.textContent = "В списке совпадений нет. Можно оставить введённое название.";
+        dropdown.append(empty);
+      } else {
+        matches.forEach(name => {
+          const option = document.createElement("button");
+          option.type = "button";
+          option.className = "species-option";
+          option.role = "option";
+          option.textContent = name;
+          option.addEventListener("click", () => {
+            input.value = name;
+            dropdown.hidden = true;
+            input.setAttribute("aria-expanded", "false");
+            $("species-toggle").setAttribute("aria-expanded", "false");
+            input.focus();
+          });
+          dropdown.append(option);
+        });
+      }
+      dropdown.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      $("species-toggle").setAttribute("aria-expanded", "true");
+    }
+    $("species").addEventListener("input", () => renderSpeciesOptions());
+    $("species").addEventListener("focus", () => renderSpeciesOptions());
+    $("species-toggle").addEventListener("click", () => {
+      if ($("species-options").hidden) renderSpeciesOptions(true);
+      else {
+        $("species-options").hidden = true;
+        $("species").setAttribute("aria-expanded", "false");
+        $("species-toggle").setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".species-picker") && !event.target.closest("#species-options")) {
+        $("species-options").hidden = true;
+        $("species").setAttribute("aria-expanded", "false");
+        $("species-toggle").setAttribute("aria-expanded", "false");
+      }
+    });
+
+    function iconImageName(emoji) {
+      const codePoints = Array.from(emoji).map(char => char.codePointAt(0).toString(16)).join("-");
+      return "arbr-tree-" + codePoints;
+    }
+
+    function addTreeIconImage(emoji) {
+      const imageName = iconImageName(emoji);
+      if (map.hasImage(imageName)) return imageName;
+
+      // Рисуем значок один раз как изображение стиля. Его географическое положение
+      // дальше рассчитывает сам движок MapLibre при любом zoom/bearing/pitch.
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 96;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Не удалось подготовить значок дерева.");
+      ctx.clearRect(0, 0, 96, 96);
+      ctx.beginPath();
+      ctx.arc(48, 48, 34, 0, Math.PI * 2);
+      ctx.fillStyle = "#e7f4e9";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#246b45";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(48, 48, 29.5, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = '42px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.fillText(emoji, 48, 50);
+      map.addImage(imageName, ctx.getImageData(0, 0, 96, 96), { pixelRatio: 2 });
+      return imageName;
+    }
+
+    // Надёжная ручная кластеризация для небольшого количества деревьев.
+    // Не зависит от встроенного GeoJSON cluster engine MapLibre.
+    function clearManualTreeMarkers() {
+      manualTreeMarkers.forEach(marker => marker.remove());
+      manualTreeMarkers = [];
+    }
+
+    function renderManualTreeMarkers() {
+      manualClusterRenderQueued = false;
+      if (!map || !map.isStyleLoaded()) return;
+      clearManualTreeMarkers();
+      const lowZoom = map.getZoom() <= 12;
+      if (map.getLayer("arbr-tree-icons")) {
+        map.setLayoutProperty("arbr-tree-icons", "visibility", lowZoom ? "none" : "visible");
+      }
+      if (!lowZoom || !manualTreeFeatures.length) return;
+
+      const candidates = manualTreeFeatures.map(feature => {
+        const point = map.project(feature.geometry.coordinates);
+        return { feature, point, used: false };
+      });
+      const radius = 64;
+      for (let i = 0; i < candidates.length; i++) {
+        const seed = candidates[i];
+        if (seed.used) continue;
+        const group = [seed];
+        seed.used = true;
+        // Несколько проходов позволяют собрать в один кластер цепочку близких точек.
+        let changed = true;
+        while (changed) {
+          changed = false;
+          const center = group.reduce((acc, item) => ({ x: acc.x + item.point.x / group.length, y: acc.y + item.point.y / group.length }), { x: 0, y: 0 });
+          for (const candidate of candidates) {
+            if (candidate.used) continue;
+            const nearGroup = group.some(item => Math.hypot(candidate.point.x - item.point.x, candidate.point.y - item.point.y) <= radius);
+            if (nearGroup || Math.hypot(candidate.point.x - center.x, candidate.point.y - center.y) <= radius) {
+              candidate.used = true;
+              group.push(candidate);
+              changed = true;
+            }
+          }
+        }
+
+        // На малом масштабе показываем круг-счётчик даже для одиночного дерева: «1».
+        // При увеличении масштаба ручные маркеры убираются, и виден обычный значок вида дерева.
+        {
+          const avg = group.reduce((acc, item) => ({ x: acc.x + item.point.x / group.length, y: acc.y + item.point.y / group.length }), { x: 0, y: 0 });
+          const coordinates = map.unproject([avg.x, avg.y]);
+          const element = document.createElement("button");
+          element.type = "button";
+          element.className = "arbr-manual-cluster";
+          element.textContent = String(group.length);
+          element.setAttribute("aria-label", `Кластер: ${group.length} ${group.length === 1 ? "дерево" : "деревьев"}. Нажмите, чтобы приблизить карту.`);
+          Object.assign(element.style, {
+            width: "46px", height: "46px", borderRadius: "50%", border: "3px solid #fff",
+            background: "#39845b", color: "#fff", font: "700 16px/1 system-ui, sans-serif",
+            boxShadow: "0 2px 8px rgba(0,0,0,.35)", cursor: "pointer", padding: "0",
+            display: "flex", alignItems: "center", justifyContent: "center"
+          });
+          element.addEventListener("click", event => {
+            event.preventDefault(); event.stopPropagation();
+            if (group.length === 1) {
+              map.flyTo({ center: group[0].feature.geometry.coordinates, zoom: Math.max(16, map.getZoom() + 3), duration: 650, essential: true });
+              return;
+            }
+            const bounds = new maplibregl.LngLatBounds();
+            group.forEach(item => bounds.extend(item.feature.geometry.coordinates));
+            map.fitBounds(bounds, { padding: 90, maxZoom: 16, duration: 650, essential: true });
+          });
+          manualTreeMarkers.push(new maplibregl.Marker({ element, anchor: "center" }).setLngLat([coordinates.lng, coordinates.lat]).addTo(map));
+        }
+        /* одиночные деревья на малом масштабе тоже представлены кругом «1» */
+      }
+    }
+
+    function scheduleManualTreeMarkerRender() {
+      if (manualClusterRenderQueued) return;
+      manualClusterRenderQueued = true;
+      requestAnimationFrame(renderManualTreeMarkers);
+    }
+
+    function setupTreeLayer() {
+      if (!map.getSource("arbr-trees")) {
+        map.addSource("arbr-trees", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+          // MapLibre объединяет близкие точки автоматически. Это географические кластеры,
+          // а не строгая группировка по административным границам городов.
+          cluster: false
+        });
+      }
+
+      if (!map.getLayer("arbr-clusters")) {
+        map.addLayer({
+          id: "arbr-clusters",
+          type: "circle",
+          source: "arbr-trees",
+          filter: ["has", "point_count"],
+          paint: {
+            "circle-color": [
+              "step", ["get", "point_count"],
+              "#6cae82", 10, "#39845b", 100, "#246b45", 1000, "#174d32"
+            ],
+            "circle-radius": [
+              "step", ["get", "point_count"],
+              21, 10, 26, 100, 32, 1000, 38
+            ],
+            "circle-stroke-width": 3,
+            "circle-stroke-color": "#ffffff",
+            "circle-opacity": 0.94
+          }
+        });
+      }
+
+      if (!map.getLayer("arbr-cluster-count")) {
+        try {
+          map.addLayer({
+            id: "arbr-cluster-count",
+            type: "symbol",
+            source: "arbr-trees",
+            filter: ["has", "point_count"],
+            layout: {
+              "text-field": ["to-string", ["get", "point_count"]],
+              // Используем один стандартный шрифт, который доступен в демо-источнике глифов.
+              "text-font": ["Open Sans Regular"],
+              "text-size": 14,
+              "text-allow-overlap": true
+            },
+            paint: { "text-color": "#ffffff" }
+          });
+        } catch (error) {
+          // Ошибка слоя цифр не должна блокировать показ самих деревьев и кластеров.
+          console.error("Не удалось добавить подписи кластеров:", error);
+        }
+      }
+
+      if (!map.getLayer("arbr-tree-icons")) {
+        map.addLayer({
+          id: "arbr-tree-icons",
+          type: "symbol",
+          source: "arbr-trees",
+          filter: ["!", ["has", "point_count"]],
+          layout: {
+            "icon-image": ["get", "iconImage"],
+            "icon-size": 1,
+            "icon-anchor": "center",
+            "icon-rotation-alignment": "viewport",
+            "icon-pitch-alignment": "viewport",
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true
+          }
+        });
+      }
+
+      // Нажатие на кластер обрабатывается единым обработчиком карты ниже.
+      // Это позволяет одинаково реагировать на круг и на число поверх него.
+      map.on("mouseenter", "arbr-clusters", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "arbr-clusters", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
+
+      map.on("click", "arbr-tree-icons", event => {
+        const feature = event.features && event.features[0];
+        if (!feature) return;
+        const tree = treeById.get(String(feature.properties.treeId));
+        if (!tree) return;
+        event.preventDefault();
+        showTreeDetails(tree, feature.geometry.coordinates);
+      });
+      map.on("mouseenter", "arbr-tree-icons", () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "arbr-tree-icons", () => { map.getCanvas().style.cursor = choosingPoint ? "crosshair" : ""; });
+      map.on("zoomend", scheduleManualTreeMarkerRender);
+      map.on("moveend", scheduleManualTreeMarkerRender);
+      scheduleManualTreeMarkerRender();
+    }
+
+    function scheduleReportInputScroll() {
+      if (reportBox.hidden) return;
+      if (reportScrollTimer) clearTimeout(reportScrollTimer);
+      const scrollField = () => {
+        reportScrollTimer = null;
+        if (reportBox.hidden) return;
+        const field = $("tree-report-text");
+        const body = detailBody;
+        if (!field || !body) return;
+        // Center the textarea inside the card's own scroll area after Safari/Chrome
+        // finishes resizing the visual viewport for the keyboard.
+        const fieldRect = field.getBoundingClientRect();
+        const bodyRect = body.getBoundingClientRect();
+        const localTop = fieldRect.top - bodyRect.top + body.scrollTop;
+        const desiredTop = localTop - Math.max(8, (body.clientHeight - field.offsetHeight) / 2);
+        body.scrollTo({ top:Math.max(0, desiredTop), behavior:"smooth" });
+      };
+      requestAnimationFrame(() => {
+        scrollField();
+        reportScrollTimer = setTimeout(scrollField, 220);
+      });
+    }
+
+    function closeTreeReport() {
+      reportBox.hidden = true;
+      detailPanel.classList.remove("report-mode");
+      $("tree-report-text").blur();
+      detailBody.scrollTop = 0;
+    }
+
+    function closeTreeDetails() {
+      detailPanel.classList.remove("open", "report-mode");
+      detailPanel.setAttribute("aria-hidden", "true");
+      reportBox.hidden = true;
+      $("tree-report-text").value = "";
+      detailStatus.textContent = "";
+      activeDetailTree = null;
+      if (map) setTimeout(() => map.resize(), 260);
+    }
+
+    function appendDetailText(parent, tag, className, value) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      el.textContent = value;
+      parent.append(el);
+      return el;
+    }
+
+    function showTreeDetails(tree, coordinates) {
+      if (!tree) return;
+      detailPanel.classList.remove("report-mode");
+      closeSheets();
+      activeDetailTree = tree;
+      const species = getTreeSpecies(tree);
+      const title = tree.title || "Дерево";
+      const lat = Number(tree.latitude ?? coordinates?.[1]);
+      const lng = Number(tree.longitude ?? coordinates?.[0]);
+      $("tree-detail-title").textContent = title;
+      detailContent.replaceChildren();
+      detailStatus.textContent = "";
+      reportBox.hidden = true;
+      $("tree-report-text").value = "";
+
+      const photoUrl = publicPhotoUrl(tree.photo_url);
+      if (photoUrl) {
+        const photo = document.createElement("img");
+        photo.src = photoUrl;
+        photo.alt = "Фотография: " + title;
+        photo.className = "tree-detail-photo";
+        photo.loading = "lazy";
+        detailContent.append(photo);
+      }
+      appendDetailText(detailContent, "div", "tree-detail-species", speciesIcon(species) + " Вид: " + species);
+      const description = displayDescription(tree);
+      appendDetailText(detailContent, "p", "tree-detail-description", description || "Описание для этого дерева пока не добавлено.");
+      const coords = document.createElement("div");
+      coords.className = "tree-detail-meta";
+      coords.textContent = "Координаты: " + (Number.isFinite(lat) ? lat.toFixed(6) : "—") + ", " + (Number.isFinite(lng) ? lng.toFixed(6) : "—");
+      detailContent.append(coords);
+
+      const actions = document.createElement("div");
+      actions.className = "tree-detail-actions";
+      const copyCoordinates = document.createElement("button");
+      copyCoordinates.type = "button";
+      copyCoordinates.className = "secondary";
+      copyCoordinates.textContent = "📍 Скопировать координаты";
+      copyCoordinates.addEventListener("click", async () => {
+        const value = `${Number.isFinite(lat) ? lat.toFixed(6) : ""}, ${Number.isFinite(lng) ? lng.toFixed(6) : ""}`;
+        try {
+          await copyText(value);
+          detailStatus.textContent = "Координаты скопированы.";
+        } catch (_) {
+          detailStatus.textContent = "Не удалось скопировать автоматически. Координаты: " + value;
+        }
+      });
+      const report = document.createElement("button");
+      report.type = "button";
+      report.className = "secondary";
+      report.textContent = "⚑ Отметить ошибку";
+      report.addEventListener("click", () => {
+        reportBox.hidden = !reportBox.hidden;
+        detailPanel.classList.toggle("report-mode", !reportBox.hidden);
+        if (!reportBox.hidden) {
+          detailBody.scrollTop = 0;
+          const field = $("tree-report-text");
+          try { field.focus({ preventScroll:true }); } catch (_) { field.focus(); }
+          scheduleReportInputScroll();
+        } else {
+          $("tree-report-text").blur();
+          detailBody.scrollTop = 0;
+        }
+      });
+      const focusTree = document.createElement("button");
+      focusTree.type = "button";
+      focusTree.className = "light";
+      focusTree.textContent = "◎ Показать на карте";
+      focusTree.style.gridColumn = "1 / -1";
+      focusTree.addEventListener("click", () => {
+        if (map && Number.isFinite(lat) && Number.isFinite(lng)) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16), offset: [-Math.min(180, window.innerWidth * 0.18), 0] });
+      });
+      actions.append(copyCoordinates, report, focusTree);
+      detailContent.append(actions);
+      detailPanel.classList.add("open");
+      detailPanel.setAttribute("aria-hidden", "false");
+      if (map && Number.isFinite(lat) && Number.isFinite(lng)) {
+        map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16), offset: [-Math.min(180, window.innerWidth * 0.18), 0], duration: 450 });
+      }
+      if (map) setTimeout(() => map.resize(), 30);
+    }
+
+    async function copyText(value) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+      const temporary = document.createElement("textarea");
+      temporary.value = value;
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      document.body.append(temporary);
+      temporary.select();
+      const copied = document.execCommand("copy");
+      temporary.remove();
+      if (!copied) throw new Error("Clipboard unavailable");
+    }
+
+    function buildTreeReportMessage(tree, reason, category) {
+      const lat = Number(tree.latitude), lng = Number(tree.longitude);
+      const categoryLabels = {
+        wrong_data: "Неверные данные о дереве",
+        wrong_location: "Неправильное расположение",
+        duplicate: "Дубликат дерева",
+        photo_description: "Проблема с фотографией или описанием",
+        other: "Другая проблема"
+      };
+      return [
+        "Сообщение об ошибке на карте ARBR",
+        "Категория: " + (categoryLabels[category] || "Другая проблема"),
+        "Дерево: " + (tree.title || "Дерево"),
+        "Вид: " + getTreeSpecies(tree),
+        "Координаты: " + (Number.isFinite(lat) ? lat.toFixed(6) : "—") + ", " + (Number.isFinite(lng) ? lng.toFixed(6) : "—"),
+        "Описание ошибки: " + reason
+      ].join("\n");
+    }
+
+    async function submitTreeReport() {
+      if (!activeDetailTree) return;
+      const tree = activeDetailTree;
+      const reason = $("tree-report-text").value.trim();
+      const category = $("tree-report-category").value;
+      if (reason.length < 3) {
+        detailStatus.className = "tree-detail-status error";
+        detailStatus.textContent = "Опишите проблему хотя бы несколькими словами.";
+        $("tree-report-text").focus();
+        return;
+      }
+      if (reason.length > 1000) {
+        detailStatus.className = "tree-detail-status error";
+        detailStatus.textContent = "Описание слишком длинное. Максимум — 1000 символов.";
+        return;
+      }
+      const lat = Number(tree.latitude), lng = Number(tree.longitude);
+      const button = $("submit-tree-report");
+      button.disabled = true;
+      button.textContent = "Отправляем…";
+      detailStatus.className = "tree-detail-status";
+      detailStatus.textContent = "Отправляем сообщение команде ARBR…";
+      try {
+        const payload = {
+          tree_id: tree.id == null ? null : String(tree.id).slice(0, 100),
+          tree_title: String(tree.title || "Дерево").slice(0, 200),
+          tree_type: String(getTreeSpecies(tree) || "").slice(0, 120),
+          latitude: Number.isFinite(lat) && lat >= -90 && lat <= 90 ? lat : null,
+          longitude: Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : null,
+          category,
+          message: reason
+        };
+        const { error } = await db.from("tree_reports").insert(payload);
+        if (error) throw error;
+        $("tree-report-text").value = "";
+        detailStatus.className = "tree-detail-status success";
+        detailStatus.textContent = "Спасибо! Сообщение отправлено и появится в панели модерации ARBR.";
+      } catch (error) {
+        console.error("Could not submit ARBR tree report:", error);
+        detailStatus.className = "tree-detail-status error";
+        if (error && (error.code === "42P01" || error.code === "PGRST205" || /tree_reports|schema cache|does not exist/i.test(error.message || ""))) {
+          detailStatus.textContent = "Сообщение не отправлено: таблица обращений ещё не настроена. Администратору нужно выполнить SQL-скрипт настройки ARBR.";
+        } else if (error && (error.code === "42501" || /row-level security|permission denied/i.test(error.message || ""))) {
+          detailStatus.textContent = "Сообщение не отправлено: Supabase не разрешил запись. Проверьте SQL-политики таблицы обращений.";
+        } else {
+          detailStatus.textContent = "Не удалось отправить сообщение. Можно скопировать его и передать команде ARBR.";
+        }
+      } finally {
+        button.disabled = false;
+        button.textContent = "Отправить сообщение";
+      }
+    }
+
+    async function copyTreeReport() {
+      if (!activeDetailTree) return;
+      const reason = $("tree-report-text").value.trim();
+      if (!reason) {
+        detailStatus.className = "tree-detail-status error";
+        detailStatus.textContent = "Сначала опишите проблему, затем скопируйте сообщение.";
+        $("tree-report-text").focus();
+        return;
+      }
+      const message = buildTreeReportMessage(activeDetailTree, reason, $("tree-report-category").value);
+      try {
+        await copyText(message);
+        detailStatus.className = "tree-detail-status success";
+        detailStatus.textContent = "Текст сообщения скопирован.";
+      } catch (_) {
+        $("tree-report-text").value = message;
+        $("tree-report-text").focus();
+        $("tree-report-text").select();
+        detailStatus.className = "tree-detail-status error";
+        detailStatus.textContent = "Автокопирование недоступно — текст выделен, скопируйте его вручную.";
+      }
+    }
+
+    function cityResultCaption(place) {
+      const parts = [];
+      const address = place && place.address ? place.address : {};
+      const locality = address.city || address.town || address.village || address.municipality || address.hamlet || address.county;
+      const region = address.state || address.region || address.province;
+      const country = address.country;
+      if (locality && locality !== place.name) parts.push(locality);
+      if (region && region !== locality) parts.push(region);
+      if (country) parts.push(country);
+      return parts.length ? [...new Set(parts)].join(" · ") : String(place.display_name || "");
+    }
+
+    function renderCitySearchResults(places) {
+      cityPickerResults.replaceChildren();
+      if (!places.length) {
+        cityPickerStatus.textContent = "Ничего не найдено. Проверьте название или добавьте страну/регион.";
+        return;
+      }
+      cityPickerStatus.textContent = `Найдено вариантов: ${places.length}. Выберите нужный город или населённый пункт.`;
+      for (const place of places) {
+        const lat = Number(place.lat), lon = Number(place.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "city-picker-result";
+        button.setAttribute("role", "option");
+        const name = document.createElement("span");
+        name.className = "city-picker-result-name";
+        name.textContent = String(place.name || String(place.display_name || "Место").split(",")[0]);
+        const detail = document.createElement("span");
+        detail.className = "city-picker-result-detail";
+        detail.textContent = cityResultCaption(place);
+        button.append(name, detail);
+        button.addEventListener("click", () => selectCity(place));
+        cityPickerResults.append(button);
+      }
+    }
+
+    async function searchForCity(event) {
+      event.preventDefault();
+      const query = cityPickerQuery.value.trim();
+      if (query.length < 2) {
+        cityPickerStatus.classList.add("error");
+        cityPickerStatus.textContent = "Введите минимум два символа для поиска.";
+        cityPickerQuery.focus();
+        return;
+      }
+      if (query.length > 120) return;
+      cityPickerQuery.blur();
+      const cacheKey = query.toLocaleLowerCase("ru-RU");
+      if (citySearchCache.has(cacheKey)) {
+        renderCitySearchResults(citySearchCache.get(cacheKey));
+        return;
+      }
+      cityPickerSubmit.disabled = true;
+      cityPickerSubmit.textContent = "Ищем…";
+      cityPickerResults.replaceChildren();
+      cityPickerStatus.classList.remove("error");
+      cityPickerStatus.textContent = "Ищем город…";
+      try {
+        // Nominatim is queried only after an explicit user action; no per-keystroke autocomplete.
+        // Keep at least a one-second interval between uncached requests made by this page.
+        const wait = Math.max(0, 1100 - (Date.now() - lastCitySearchRequestAt));
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        const url = new URL(GEOCODING_SEARCH_ENDPOINT);
+        url.searchParams.set("q", query);
+        url.searchParams.set("format", "jsonv2");
+        url.searchParams.set("addressdetails", "1");
+        url.searchParams.set("limit", "6");
+        url.searchParams.set("accept-language", "ru");
+        lastCitySearchRequestAt = Date.now();
+        const response = await fetch(url.toString(), { method:"GET", mode:"cors", credentials:"omit", headers:{ "Accept":"application/json" } });
+        if (response.status === 429) throw new Error("Сервис поиска временно ограничил запросы. Подождите немного и попробуйте снова.");
+        if (!response.ok) throw new Error(`Сервис поиска вернул ошибку (${response.status}). Попробуйте ещё раз.`);
+        const places = await response.json();
+        if (!Array.isArray(places)) throw new Error("Сервис поиска вернул неожиданный ответ.");
+        citySearchCache.set(cacheKey, places);
+        renderCitySearchResults(places);
+      } catch (error) {
+        console.error("City search failed:", error);
+        cityPickerStatus.classList.add("error");
+        cityPickerStatus.textContent = error && error.message ? error.message : "Не удалось найти город. Проверьте подключение к интернету.";
+      } finally {
+        cityPickerSubmit.disabled = false;
+        cityPickerSubmit.textContent = "Найти";
+      }
+    }
+
+    function selectCity(place) {
+      const lat = Number(place.lat), lon = Number(place.lon);
+      if (!map || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+        cityPickerStatus.classList.add("error");
+        cityPickerStatus.textContent = "Не удалось определить координаты выбранного места.";
+        return;
+      }
+      const displayName = String(place.name || String(place.display_name || "Выбранный город").split(",")[0]);
+      selectedCityName = displayName;
+      cityPickerLabel.textContent = displayName;
+      cityPickerTrigger.title = `Выбранный город: ${String(place.display_name || displayName)}. Нажмите, чтобы выбрать другое место.`;
+      cityPickerTrigger.setAttribute("aria-label", `Выбранный город ${displayName}. Нажмите, чтобы выбрать другой город.`);
+      const bbox = Array.isArray(place.boundingbox) ? place.boundingbox.map(Number) : null;
+      const validBBox = bbox && bbox.length === 4 && bbox.every(Number.isFinite) && Number(bbox[0]) < Number(bbox[1]) && Number(bbox[2]) < Number(bbox[3]);
+      if (validBBox) {
+        const south = bbox[0], north = bbox[1], west = bbox[2], east = bbox[3];
+        map.fitBounds([[west, south], [east, north]], {
+          padding: { top: 100, right: 42, bottom: 140, left: 42 },
+          maxZoom: 13,
+          duration: 850,
+          essential: true
+        });
+      } else {
+        const zoom = /city|town|municipality/i.test(String(place.type || place.addresstype || "")) ? 12 : 11;
+        map.flyTo({ center:[lon, lat], zoom, duration:850, essential:true });
+      }
+      cityPickerStatus.classList.remove("error");
+      cityPickerStatus.textContent = `Карта перемещена: ${String(place.display_name || displayName)}`;
+      closeCityPicker();
+      setTimeout(() => { if (map) map.resize(); }, 120);
+    }
+
+    function initMap() {
+      map = new maplibregl.Map({
+        container: "map",
+        // Начальный обзор России; при приближении кластеры постепенно раскрываются.
+        center: [100, 61],
+        zoom: 0.45,
+        minZoom: 0,
+        // Не показываем встроенный переключатель «i»; атрибуция OSM размещена отдельной ссылкой в нижней панели.
+        attributionControl: false,
+        // Стилизованная векторная карта OpenFreeMap Liberty: улицы, здания и подписи.
+        // Сервис работает без регистрации и API-ключа. Слой деревьев и кластеризация добавляются отдельно.
+        style: "https://tiles.openfreemap.org/styles/liberty"
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      window.addEventListener("arbr:viewportchange", () => { if (map) map.resize(); }, { passive: true });
+      window.addEventListener("orientationchange", () => setTimeout(() => { if (map) map.resize(); }, 120), { passive: true });
+      map.on("click", event => {
+        // Проверяем интерактивные слои в одном месте: клик по числу кластера
+        // тоже должен приближать карту, а не перехватываться слоем подписей.
+        const interactiveLayers = ["arbr-cluster-count", "arbr-clusters", "arbr-tree-icons"]
+          .filter(id => map.getLayer(id));
+        const hits = interactiveLayers.length
+          ? map.queryRenderedFeatures(event.point, { layers: interactiveLayers })
+          : [];
+        const clusterFeature = hits.find(feature =>
+          feature && feature.properties && feature.properties.cluster_id != null &&
+          feature.properties.point_count != null
+        );
+        if (clusterFeature) {
+          const source = map.getSource("arbr-trees");
+          if (source && typeof source.getClusterExpansionZoom === "function") {
+            const clusterId = Number(clusterFeature.properties.cluster_id);
+            source.getClusterExpansionZoom(clusterId, (error, expansionZoom) => {
+              if (error || !Number.isFinite(Number(expansionZoom))) {
+                console.warn("Could not expand ARBR cluster:", error || "Invalid expansion zoom");
+                // Fallback: всё равно приближаемся к центру выбранного кластера.
+                map.easeTo({
+                  center: clusterFeature.geometry.coordinates,
+                  zoom: Math.min(16, map.getZoom() + 2),
+                  duration: 500
+                });
+                return;
+              }
+              const nextZoom = Math.min(16, Math.max(map.getZoom() + 1, Number(expansionZoom)));
+              map.easeTo({ center: clusterFeature.geometry.coordinates, zoom: nextZoom, duration: 550 });
+            });
+          }
+          return;
+        }
+        const treeFeature = hits.find(feature => feature && feature.layer && feature.layer.id === "arbr-tree-icons");
+        if (treeFeature) {
+          const tree = treeById.get(String(treeFeature.properties.treeId));
+          if (tree) showTreeDetails(tree, treeFeature.geometry.coordinates);
+          return;
+        }
+        const wasChoosingPoint = choosingPoint;
+        const latitude = event.lngLat.lat.toFixed(6);
+        const longitude = event.lngLat.lng.toFixed(6);
+        $("latitude").value = latitude;
+        $("longitude").value = longitude;
+        addTreeButton.disabled = false;
+        $("map-hint").textContent = "Точка выбрана — можно добавить дерево";
+
+        if (selectedPointMarker) selectedPointMarker.remove();
+        const pin = document.createElement("div");
+        pin.className = "selected-point-marker";
+        pin.textContent = "🌱";
+        pin.setAttribute("role", "img");
+        pin.setAttribute("aria-label", "Выбранная точка добавления дерева");
+        selectedPointMarker = new maplibregl.Marker({ element: pin, anchor: "center" })
+          .setLngLat([event.lngLat.lng, event.lngLat.lat])
+          .addTo(map);
+
+        choosingPoint = false;
+        $("choose-point").textContent = "📍 Выбрать точку на карте";
+        map.getCanvas().style.cursor = "";
+        setStatus(formStatus, "Координаты выбраны. Заполните остальные поля.");
+        if (wasChoosingPoint) openSheet("add");
+      });
+      map.on("load", () => {
+        try {
+          setupTreeLayer();
+        } catch (error) {
+          console.error("Ошибка настройки слоёв деревьев:", error);
+          // Повторно пытаемся создать источник и основные слои без необязательных подписей.
+          try {
+            if (!map.getSource("arbr-trees")) {
+              map.addSource("arbr-trees", {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+                cluster: false
+              });
+            }
+            if (!map.getLayer("arbr-clusters")) {
+              map.addLayer({
+                id: "arbr-clusters", type: "circle", source: "arbr-trees",
+                filter: ["has", "point_count"],
+                paint: { "circle-color": "#39845b", "circle-radius": 20,
+                  "circle-stroke-width": 3, "circle-stroke-color": "#ffffff" }
+              });
+            }
+            if (!map.getLayer("arbr-cluster-count")) {
+              try {
+                map.addLayer({
+                  id: "arbr-cluster-count", type: "symbol", source: "arbr-trees",
+                  filter: ["has", "point_count"],
+                  layout: {
+                    "text-field": ["to-string", ["get", "point_count"]],
+                    "text-font": ["Open Sans Regular"],
+                    "text-size": 14,
+                    "text-allow-overlap": true
+                  },
+                  paint: { "text-color": "#ffffff" }
+                });
+              } catch (labelFallbackError) {
+                console.error("Не удалось добавить резервные подписи кластеров:", labelFallbackError);
+              }
+            }
+            if (!map.getLayer("arbr-tree-icons")) {
+              map.addLayer({
+                id: "arbr-tree-icons", type: "symbol", source: "arbr-trees",
+                filter: ["!", ["has", "point_count"]],
+                layout: { "icon-image": ["get", "iconImage"], "icon-size": 1,
+                  "icon-anchor": "center", "icon-allow-overlap": true,
+                  "icon-ignore-placement": true }
+              });
+            }
+          } catch (fallbackError) {
+            console.error("Не удалось создать резервные слои карты:", fallbackError);
+          }
+        }
+        // Данные загружаем независимо от успешности подписей/оформления кластеров.
+        loadApprovedTrees();
+      });
+      map.on("error", event => {
+        console.warn("MapLibre error:", event.error || event);
+      });
+    }
+
+    async function loadApprovedTrees() {
+      const list = $("trees");
+      list.replaceChildren();
+      treeById = new Map();
+      const { data, error } = await db.from("trees")
+        .select("id,title,description,latitude,longitude,status,created_at,photo_url")
+        .eq("status", "approved")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Loading trees failed:", error);
+        $("map-status").textContent = "Не удалось загрузить деревья. Обновите страницу позже.";
+        list.textContent = "Список деревьев временно недоступен.";
+        return;
+      }
+
+      $("tree-count").textContent = data.length;
+      $("map-status").textContent = data.length
+        ? "На карте показаны только одобренные деревья."
+        : "Пока нет опубликованных деревьев. Вы можете отправить первую заявку.";
+
+      const features = [];
+      data.forEach(tree => {
+        const lat = Number(tree.latitude), lng = Number(tree.longitude);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) return;
+        const species = getTreeSpecies(tree);
+        const emoji = speciesIcon(species);
+        const imageName = addTreeIconImage(emoji);
+        treeById.set(String(tree.id), tree);
+        features.push({
+          type: "Feature",
+          id: String(tree.id),
+          geometry: { type: "Point", coordinates: [lng, lat] },
+          properties: { treeId: String(tree.id), iconImage: imageName, emoji }
+        });
+
+        const photoUrl = publicPhotoUrl(tree.photo_url);
+        const card = document.createElement("article");
+        card.className = "tree-card";
+        card.tabIndex = 0;
+        if (photoUrl) {
+          const photo = document.createElement("img");
+          photo.src = photoUrl;
+          photo.alt = "Фотография: " + (tree.title || "дерево");
+          photo.className = "tree-photo-view";
+          photo.loading = "lazy";
+          card.append(photo);
+        }
+        const cardTitle = document.createElement("div");
+        cardTitle.className = "tree-card-title";
+        const cardIcon = document.createElement("span");
+        cardIcon.className = "tree-card-icon";
+        cardIcon.textContent = emoji;
+        cardIcon.setAttribute("aria-label", species);
+        const h3 = document.createElement("h3");
+        h3.textContent = tree.title || "Дерево";
+        cardTitle.append(cardIcon, h3);
+        const speciesLabel = document.createElement("p");
+        speciesLabel.className = "muted";
+        speciesLabel.textContent = "Вид: " + species;
+        const p = document.createElement("p");
+        p.textContent = displayDescription(tree);
+        const small = document.createElement("small");
+        small.textContent = lat.toFixed(5) + ", " + lng.toFixed(5);
+        card.append(cardTitle, speciesLabel, p, small);
+        const focus = () => {
+          closeSheets();
+          showTreeDetails(tree, [lng, lat]);
+          $("map").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        card.addEventListener("click", focus);
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            focus();
+          }
+        });
+        list.append(card);
+      });
+
+      const source = map.getSource("arbr-trees");
+      manualTreeFeatures = features;
+      if (source) source.setData({ type: "FeatureCollection", features });
+      scheduleManualTreeMarkerRender();
+      if (!data.length) {
+        const p = document.createElement("p");
+        p.className = "tree-list-empty";
+        p.textContent = "Пока нет опубликованных деревьев. Добавьте первое дерево на карту!";
+        list.append(p);
+      }
+    }
+
+    $("my-location-bottom").addEventListener("click", () => {
+      const button = $("my-location-bottom");
+      const icon = button.querySelector(".dock-icon");
+      const status = $("location-status");
+      const originalIcon = "◎";
+      const finishLocationRequest = () => {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+        if (icon) icon.textContent = originalIcon;
+      };
+      if (!navigator.geolocation) {
+        status.textContent = "Этот браузер не поддерживает определение местоположения.";
+        return;
+      }
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      if (icon) icon.textContent = "…";
+      status.textContent = "Разрешите доступ к геопозиции, если браузер спросит.";
+      navigator.geolocation.getCurrentPosition(position => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        if (currentLocationMarker) currentLocationMarker.remove();
+        const dot = document.createElement("div");
+        dot.className = "user-location-marker";
+        dot.setAttribute("role", "img");
+        dot.setAttribute("aria-label", "Ваше местоположение");
+        currentLocationMarker = new maplibregl.Marker({ element: dot, anchor: "center" })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+        map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 16), essential: true });
+        status.textContent = "Ваше местоположение показано на карте.";
+        finishLocationRequest();
+      }, error => {
+        let message = "Не удалось определить местоположение.";
+        if (error.code === error.PERMISSION_DENIED) {
+          message = "Доступ к местоположению запрещён. Разрешите его для сайта в настройках браузера.";
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          message = "Местоположение сейчас недоступно. Попробуйте ещё раз на улице или проверьте GPS.";
+        } else if (error.code === error.TIMEOUT) {
+          message = "Поиск местоположения занял слишком много времени. Попробуйте ещё раз.";
+        }
+        status.textContent = message;
+        finishLocationRequest();
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    });
+
+    $("choose-point").addEventListener("click", () => {
+      choosingPoint = !choosingPoint;
+      if (choosingPoint) closeSheets();
+      $("choose-point").textContent = choosingPoint ? "Теперь нажмите на нужное место карты…" : "📍 Выбрать точку на карте";
+      map.getCanvas().style.cursor = choosingPoint ? "crosshair" : "";
+      if (choosingPoint) {
+        setStatus(formStatus, "Нажмите на карту, чтобы подставить координаты.");
+        $("map").scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    });
+
+    $("tree-form").addEventListener("reset", () => {
+      addTreeButton.disabled = true;
+      $("map-hint").textContent = "Коснитесь карты, чтобы отметить дерево";
+      if (selectedPointMarker) { selectedPointMarker.remove(); selectedPointMarker = null; }
+      if (photoPreviewUrl) { URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+      const preview = $("photo-preview");
+      preview.removeAttribute("src"); preview.hidden = true; preview.style.display = "none";
+    });
+
+    $("tree-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      setStatus(formStatus, "");
+      const title = $("title").value.trim();
+      const species = $("species").value.trim();
+      const userDescription = $("description").value.trim();
+      const description = `Вид дерева: ${species}\n\n${userDescription}`.trim();
+      const latitude = Number($("latitude").value);
+      const longitude = Number($("longitude").value);
+      const telegram_handle = normalizeContact($("telegram-handle").value);
+
+      if (!species) return setStatus(formStatus, "Выберите или укажите вид дерева.", true);
+      if (!title) return setStatus(formStatus, "Укажите название дерева или ориентир.", true);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        return setStatus(formStatus, "Проверьте координаты дерева.", true);
+      }
+      if (!telegram_handle) {
+        const rawContact = $("telegram-handle").value.trim();
+        if (isPhoneLike(rawContact)) {
+          return setStatus(formStatus, "Проверьте номер телефона: укажите полный российский номер из 10 цифр или 11 цифр с кодом страны.", true);
+        }
+        return setStatus(formStatus, "Укажите корректный способ связи длиной до 200 символов.", true);
+      }
+
+      const button = $("submit-tree");
+      button.disabled = true;
+      try {
+        const selectedFile = $("tree-photo").files[0] || null;
+        button.textContent = selectedFile ? "Загружаем фотографию…" : "Отправляем…";
+        const photo_url = await uploadTreePhoto(selectedFile);
+        button.textContent = "Отправляем…";
+        const { data, error } = await db.functions.invoke("smooth-action", {
+          body: {
+            action: "submit-tree",
+            title,
+            latitude,
+            longitude,
+            description,
+            tree_type: species,
+            telegram_handle,
+            photo_url
+          }
+        });
+        if (error) throw error;
+        if (!data || data.success !== true) throw new Error((data && data.error) || "Не удалось отправить заявку.");
+        setStatus(formStatus, data.message || "Дерево отправлено на модерацию.");
+        $("tree-form").reset();
+      } catch (error) {
+        console.error("Tree submission failed:", error);
+        const context = error && error.context;
+        let diagnosticMessage = "";
+        let statusCode = "";
+
+        // Supabase FunctionsHttpError usually provides a Response in error.context.
+        // Clone it before reading so the original response remains untouched.
+        if (context) {
+          if (typeof context.status === "number") statusCode = String(context.status);
+          try {
+            const response = typeof context.clone === "function" ? context.clone() : context;
+            if (typeof response.json === "function") {
+              const body = await response.json();
+              if (body && typeof body === "object") {
+                diagnosticMessage = String(
+                  body.error || body.message || body.details || body.msg || ""
+                );
+                if (!diagnosticMessage && body.details) {
+                  diagnosticMessage = String(body.details);
+                }
+              } else if (typeof body === "string") {
+                diagnosticMessage = body;
+              }
+            } else if (typeof response.text === "function") {
+              diagnosticMessage = (await response.text()).slice(0, 500);
+            }
+          } catch (readError) {
+            console.warn("Could not read function error response:", readError);
+          }
+        }
+
+        if (!diagnosticMessage && error && error.message) {
+          diagnosticMessage = String(error.message);
+        }
+        if (statusCode) diagnosticMessage = "HTTP " + statusCode + (diagnosticMessage ? ": " + diagnosticMessage : "");
+        if (!diagnosticMessage) {
+          diagnosticMessage = "Сервер не вернул подробности ошибки. Откройте Supabase → Edge Functions → smooth-action → Logs/Invocations.";
+        }
+        setStatus(formStatus, "Не удалось отправить заявку. Причина: " + diagnosticMessage, true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Отправить на модерацию";
+      }
+    });
+
+    initMap();
+  })();
+  </script>
+  <script src="site-components.js"></script>
+</body>
+</html>

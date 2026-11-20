@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b32">
+  <meta name="description" content="Экологические задания ARBR: реальные действия, проверка результата и тестовые вознаграждения ARBR.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <title>Экологические задания — ARBR</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --green-950:#123b28; --green-900:#174b32; --green-800:#20623f;
+      --green-700:#2e7a4e; --green-100:#e8f4e9; --green-50:#f5faf4;
+      --ink:#203329; --muted:#5d7064; --line:#dce8dd; --white:#fff;
+      --shadow:0 18px 48px rgba(23,75,50,.12);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--green-50);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
+    a{color:var(--green-800)}
+    button,a{touch-action:manipulation}
+    .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto}
+    .hero{padding:48px 0 30px}
+    .hero-panel{position:relative;overflow:hidden;border-radius:28px;padding:clamp(26px,5vw,52px);background:linear-gradient(135deg,#e5f3e4,#f8fbf5 72%);border:1px solid var(--line)}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#fff;color:var(--green-800);font-size:13px;font-weight:800}
+    h1{margin:16px 0 12px;color:var(--green-950);font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-.035em}
+    .hero p{max-width:700px;margin:0;color:var(--muted);font-size:18px}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 17px;border-radius:12px;border:1px solid transparent;text-decoration:none;font-weight:750;cursor:pointer;font:inherit}
+    .btn-primary{background:var(--green-800);color:#fff}
+    .btn-primary:hover{background:var(--green-900)}
+    .btn-secondary{background:#fff;border-color:var(--line);color:var(--green-900)}
+    main section{padding:24px 0}
+    .section-title{margin:0 0 8px;color:var(--green-950);font-size:clamp(25px,3vw,34px);line-height:1.2}
+    .section-intro{margin:0 0 22px;color:var(--muted)}
+    .task-card{display:block;padding:0;margin:0 0 18px;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 10px 28px rgba(23,75,50,.06)}
+    .task-toggle{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;width:100%;padding:clamp(20px,3vw,30px);border:0;background:#fff;text-align:left;cursor:pointer;color:inherit;font:inherit}
+    .task-toggle:hover{background:#fbfdfb}
+    .task-toggle:focus-visible{outline:3px solid #83bd91;outline-offset:-3px}
+    .task-toggle h2{margin:0 0 9px}
+    .task-toggle .task-summary{margin:0}
+    .task-toggle-icon{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:14px;background:var(--green-100);color:var(--green-900);font-size:25px;transition:transform .2s ease}
+    .task-toggle[aria-expanded="true"] .task-toggle-icon{transform:rotate(180deg)}
+    .task-body{padding:0 clamp(20px,3vw,30px) clamp(22px,3vw,30px);border-top:1px solid #edf2ed}
+    .task-body[hidden]{display:none}
+    .task-body-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;padding-top:22px}
+    .task-body .reward{order:2}
+    .task-body .task-details{margin-top:20px}
+    .task-labels{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 10px;background:var(--green-100);color:var(--green-800);font-size:12px;font-weight:800}
+    .pill.gold{background:#fff3d4;color:#76520c}
+    h2{margin:0 0 10px;color:var(--green-950);font-size:clamp(24px,3vw,32px);line-height:1.2}
+    .task-summary{display:block;margin:0 0 20px;color:var(--muted)}
+    .reward{align-self:start;padding:22px;border-radius:20px;background:var(--green-900);color:#fff}
+    .reward small{display:block;color:#d9ebdd;font-weight:700}
+    .reward strong{display:block;margin:4px 0;font-size:34px;line-height:1.2;overflow-wrap:anywhere}
+    .reward p{margin:8px 0 0;color:#e2eee4;font-size:13px}
+    .task-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+    .detail{padding:13px 15px;border-radius:14px;background:#f6faf6;border:1px solid #e5eee6;min-width:0}
+    .detail b{display:block;color:var(--green-950);font-size:13px}
+    .detail span{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+    .subheading{margin:22px 0 8px;color:var(--green-950);font-size:18px}
+    .task-copy{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+    .task-instructions{margin-top:18px;padding:16px;border:1px solid #e5eee6;border-radius:14px;background:#f8fbf7}
+    .notice{margin-top:18px;padding:14px 16px;border-left:4px solid #d5a43c;background:#fff9e9;border-radius:0 12px 12px 0;color:#624b1d;font-size:14px}
+    .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .how-card{padding:20px;background:#fff;border:1px solid var(--line);border-radius:18px}
+    .how-icon{font-size:26px}
+    .how-card h3{margin:8px 0 5px;color:var(--green-950);font-size:17px}
+    .how-card p{margin:0;color:var(--muted);font-size:14px}
+    .empty-note{margin-top:18px;padding:18px;border:1px dashed #bdd1c0;border-radius:16px;color:var(--muted);background:rgba(255,255,255,.55);font-size:14px}
+    .loading-note{padding:20px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+    footer{margin-top:30px;padding:24px 0;background:var(--green-950);color:#d9e9dc;font-size:13px}
+    .footer-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+    footer a{color:#d9f1d9}
+    .intro-backdrop{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,28,18,.68);backdrop-filter:blur(5px)}
+    .intro-backdrop[hidden]{display:none}
+    .intro-modal{position:relative;width:min(620px,100%);max-height:min(90vh,820px);overflow:auto;padding:clamp(22px,4vw,34px);border-radius:24px;background:#fff;box-shadow:0 24px 90px rgba(0,0,0,.28)}
+    .intro-symbol{display:grid;place-items:center;width:54px;height:54px;margin-bottom:12px;border-radius:17px;background:var(--green-100);font-size:29px}
+    .intro-modal h2{font-size:clamp(25px,4vw,34px)}
+    .intro-modal>p{color:var(--muted);margin:0 0 16px}
+    .intro-steps{display:grid;gap:10px;margin:18px 0}
+    .intro-step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+    .intro-num{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--green-100);color:var(--green-800);font-weight:850}
+    .intro-step b{display:block;color:var(--green-950)}
+    .intro-step span{display:block;color:var(--muted);font-size:14px}
+    .intro-footnote{padding:12px 14px;background:#f5faf4;border-radius:12px;color:var(--muted);font-size:13px}
+    .intro-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .close-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border:0;border-radius:12px;background:#f0f5f0;color:var(--green-950);font-size:24px;cursor:pointer}
+    body.modal-open{overflow:hidden}
+    @media(max-width:760px){.task-body-grid{grid-template-columns:1fr}.task-body .reward{order:0}.how-grid{grid-template-columns:1fr}.task-details{grid-template-columns:1fr 1fr}.hero{padding-top:24px}}
+    @media(max-width:420px){.task-details{grid-template-columns:1fr}.btn{width:100%}.intro-buttons{flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-panel">
+        <span class="eyebrow">🌿 ARBR · Экологические миссии</span>
+        <h1>Задания, которые меняют мир вокруг</h1>
+        <p>Выполняй реальные экологические действия, подтверждай результат и получай тестовые токены ARBR. Каждая заявка проверяется вручную.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#available">Смотреть задания ↓</a>
+          <a class="btn btn-secondary" href="https://древокоин.рф/map_tree.html">Открыть карту деревьев ↗</a>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2 class="section-title">Как это работает</h2>
+        <p class="section-intro">Коротко о правилах участия — прочитай перед выполнением задания.</p>
+        <div class="how-grid">
+          <article class="how-card"><div class="how-icon">🌱</div><h3>1. Выбери миссию</h3><p>Прочитай условия, сроки и список доказательств, которые нужны для подтверждения результата.</p></article>
+          <article class="how-card"><div class="how-icon">📷</div><h3>2. Выполни и подтверди</h3><p>Действуй по инструкции. Предоставь собственные фотографии, ссылку или другие запрошенные подтверждения.</p></article>
+          <article class="how-card"><div class="how-icon">🎁</div><h3>3. Дождись проверки</h3><p>ARBR проверяет результат вручную. После одобрения с участником связываются для отправки вознаграждения.</p></article>
+        </div>
+      </div>
+    </section>
+    <section id="available">
+      <div class="wrap">
+        <h2 class="section-title">Доступные задания</h2>
+        <p class="section-intro" id="tasksIntro">Загружаем опубликованные задания. Они обновляются из единой базы ARBR.</p>
+        <div id="tasksList" aria-live="polite">
+          <div class="loading-note">Загрузка заданий…</div>
+        </div>
+        <div class="empty-note">Выполнение каждого задания проверяется отдельно. Если предусмотрено вознаграждение, оно начисляется вручную после одобрения результата.</div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-row">
+      <span>© ARBR — цифровая карта городских деревьев</span>
+      <span><a href="https://древокоин.рф/map_tree.html">Карта деревьев</a> · <a href="https://древокоин.рф/">Главная</a></span>
+    </div>
+  </footer>
+  <div class="intro-backdrop" id="introBackdrop" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="intro-modal">
+      <button class="close-x" id="closeIntroX" type="button" aria-label="Закрыть инструктаж">×</button>
+      <div class="intro-symbol" aria-hidden="true">🌿</div>
+      <span class="eyebrow">Перед началом</span>
+      <h2 id="introTitle">Как выполнять задания ARBR</h2>
+      <p>Здесь собраны экологические миссии, за которые можно получить вознаграждение ARBR, если оно предусмотрено заданием. Чтобы результат был засчитан, важно выполнить все условия конкретной миссии.</p>
+      <div class="intro-steps">
+        <div class="intro-step"><div class="intro-num">1</div><div><b>Прочитай условия</b><span>У каждого задания свои действия, сроки и требования к подтверждению.</span></div></div>
+        <div class="intro-step"><div class="intro-num">2</div><div><b>Предоставь настоящий результат</b><span>Используй собственные фотографии и точные сведения. Не отправляй дубликаты или чужие материалы.</span></div></div>
+        <div class="intro-step"><div class="intro-num">3</div><div><b>Дождись ручной проверки</b><span>Отправка заявки не означает автоматического одобрения. Вознаграждение отправляется вручную после проверки.</span></div></div>
+      </div>
+      <div class="intro-footnote">ARBR использует тестовые токены в сети Sepolia, если это указано в условиях задания. Такие токены не являются денежной выплатой и не гарантируют дохода. Оставляй удобный способ связи, по которому с тобой можно связаться по результатам проверки.</div>
+      <div class="intro-buttons">
+        <button class="btn btn-primary" id="startTasks" type="button">Понятно, к заданиям →</button>
+        <a class="btn btn-secondary" href="https://древокоин.рф/map_tree.html">Сначала открыть карту</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      "use strict";
+      const TASKS_API = "/api/tasks.php";
+      const MAP_URL = "https://древокоин.рф/map_tree.html";
+      const tasksList = document.getElementById("tasksList");
+      const tasksIntro = document.getElementById("tasksIntro");
+      function esc(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+          return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+          }[char];
+        });
+      }
+      function safeUrl(value) {
+        const url = String(value || "").trim();
+        if (!url) return MAP_URL;
+        try {
+          const parsed = new URL(url, window.location.origin);
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+            return MAP_URL;
+          }
+          return parsed.href;
+        } catch (_) {
+          return MAP_URL;
+        }
+      }
+      function formatDate(value) {
+        if (!value) return "";
+        const raw = String(value).trim();
+        const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+        if (!match) return raw;
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const date = new Date(year, month - 1, day);
+        if (Number.isNaN(date.getTime())) return raw;
+        const result = new Intl.DateTimeFormat("ru-RU", {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(date);
+        if (match[4] && (match[4] !== "00" || match[5] !== "00")) {
+          return result + ", " + match[4] + ":" + match[5];
+        }
+        return result;
+      }
+      function taskDateLabel(task) {
+        const start = formatDate(task.start_at);
+        const deadline = formatDate(task.deadline_at);
+        if (deadline && start) return "С " + start + " · до " + deadline;
+        if (deadline) return "До " + deadline;
+        if (start) return "С " + start;
+        return "Срок уточняется в условиях";
+      }
+      function rewardText(task) {
+        const amount = Number(task.reward_amount || 0);
+        const label = String(task.reward_label || "ARBR").trim();
+        if (!Number.isFinite(amount) || amount <= 0) {
+          return "Не указано";
+        }
+        return new Intl.NumberFormat("ru-RU").format(amount) + " " + label;
+      }
+      function renderTask(task, index) {
+        const title = String(task.title || "Экологическое задание");
+        const summary = String(task.summary || "");
+        const description = String(task.description || "");
+        const instructions = String(task.instructions || "");
+        const category = String(task.category || "Экология");
+        const reward = rewardText(task);
+        const rewardAmount = Number(task.reward_amount || 0);
+        const rewardLabel = String(task.reward_label || "ARBR");
+        const buttonText = String(task.button_text || "Открыть карту");
+        const buttonUrl = safeUrl(task.button_url);
+        const detailsId = "taskDetails" + index;
+        const toggleId = "taskToggle" + index;
+        const hasReward = Number.isFinite(rewardAmount) && rewardAmount > 0;
+        const rewardNote = rewardLabel.toUpperCase() === "ARBR"
+          ? "Тестовые токены ARBR · сеть Sepolia"
+          : "Условия и порядок получения указаны в задании";
+        return `
+          <article class="task-card">
+            <button class="task-toggle" id="${toggleId}" type="button"
+              aria-expanded="false" aria-controls="${detailsId}">
+              <span>
+                <span class="task-labels">
+                  <span class="pill">🌿 ${esc(category)}</span>
+                  ${hasReward ? '<span class="pill gold">🎁 Есть вознаграждение</span>' : ""}
+                </span>
+                <h2>${esc(title)}</h2>
+                <span class="task-summary">${esc(summary || "Открой задание, чтобы прочитать условия участия.")}</span>
+                <span class="task-labels" style="margin-top:14px;margin-bottom:0">
+                  <span class="pill">📅 ${esc(taskDateLabel(task))}</span>
+                  ${hasReward ? `<span class="pill">🎁 ${esc(reward)}</span>` : ""}
+                </span>
+              </span>
+              <span class="task-toggle-icon" aria-hidden="true">⌄</span>
+            </button>
+            <div class="task-body" id="${detailsId}" hidden>
+              <div class="task-body-grid">
+                <div>
+                  <div class="task-details">
+                    <div class="detail">
+                      <b>🎯 Задание</b>
+                      <span>${esc(title)}</span>
+                    </div>
+                    <div class="detail">
+                      <b>📅 Сроки</b>
+                      <span>${esc(taskDateLabel(task))}</span>
+                    </div>
+                    <div class="detail">
+                      <b>🏷️ Направление</b>
+                      <span>${esc(category)}</span>
+                    </div>
+                    <div class="detail">
+                      <b>🎁 Вознаграждение</b>
+                      <span>${esc(hasReward ? reward : "Не предусмотрено или не указано")}</span>
+                    </div>
+                  </div>
+                  ${description ? `
+                    <h3 class="subheading">Описание задания</h3>
+                    <div class="task-copy">${esc(description)}</div>
+                  ` : ""}
+                  ${instructions ? `
+                    <div class="task-instructions">
+                      <h3 class="subheading" style="margin-top:0">Условия и инструкция</h3>
+                      <div class="task-copy">${esc(instructions)}</div>
+                    </div>
+                  ` : ""}
+                  <div class="hero-actions">
+                    <a class="btn btn-primary" href="${esc(buttonUrl)}" target="_blank" rel="noopener noreferrer">${esc(buttonText)} ↗</a>
+                    <a class="btn btn-secondary" href="${MAP_URL}">Карта деревьев ↗</a>
+                  </div>
+                </div>
+                <aside class="reward">
+                  <small>${hasReward ? "Вознаграждение, если результат одобрен" : "Условия участия"}</small>
+                  <strong>${esc(hasReward ? reward : "Подробнее")}</strong>
+                  <small>${esc(hasReward ? rewardNote : "Прочитай описание и инструкцию")}</small>
+                  <p>${hasReward
+                    ? "Результат проверяется вручную. Если в условиях не указано иное, вознаграждение не является денежной выплатой."
+                    : "Выполни действия, перечисленные в описании задания, и следуй указанному порядку подтверждения."}</p>
+                </aside>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+      function showLoadError(message) {
+        tasksList.innerHTML = `
+          <div class="empty-note" role="alert">
+            <strong>Не удалось загрузить задания.</strong>
+            <p>${esc(message || "Проверь подключение к интернету и попробуй ещё раз.")}</p>
+            <button class="btn btn-primary" id="retryTasks" type="button">Повторить загрузку</button>
+          </div>
+        `;
+        document.getElementById("retryTasks").addEventListener("click", loadTasks);
+      }
+      async function loadTasks() {
+        tasksList.innerHTML = '<div class="loading-note">Загружаем опубликованные задания…</div>';
+        tasksIntro.textContent = "Список загружается из единой базы заданий ARBR.";
+        try {
+          const response = await fetch(TASKS_API, {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+          });
+          let data;
+          try {
+            data = await response.json();
+          } catch (_) {
+            throw new Error("Сервер вернул ответ, который не удалось прочитать.");
+          }
+          if (!response.ok || !data || data.success !== true || !Array.isArray(data.tasks)) {
+            throw new Error(data && data.message
+              ? data.message
+              : "API заданий вернул неожиданный ответ.");
+          }
+          const tasks = data.tasks;
+          if (!tasks.length) {
+            tasksList.innerHTML = `
+              <div class="empty-note">
+                <strong>Сейчас нет доступных заданий.</strong>
+                <p>Новые задания появятся здесь после публикации через панель администратора.</p>
+              </div>
+            `;
+            tasksIntro.textContent = "Здесь отображаются только опубликованные задания, доступные для выполнения.";
+            return;
+          }
+          tasksList.innerHTML = tasks.map(renderTask).join("");
+          tasksIntro.textContent = "Опубликованные задания ARBR. Перед участием открой карточку и внимательно прочитай условия.";
+          tasksList.querySelectorAll(".task-toggle").forEach(function (toggle) {
+            toggle.addEventListener("click", function () {
+              const expanded = toggle.getAttribute("aria-expanded") === "true";
+              const detailsId = toggle.getAttribute("aria-controls");
+              const details = document.getElementById(detailsId);
+              toggle.setAttribute("aria-expanded", String(!expanded));
+              if (details) details.hidden = expanded;
+            });
+          });
+        } catch (error) {
+          tasksIntro.textContent = "Не удалось получить список из базы ARBR.";
+          showLoadError(error.message);
+        }
+      }
+      const backdrop = document.getElementById("introBackdrop");
+      const start = document.getElementById("startTasks");
+      const closeX = document.getElementById("closeIntroX");
+      function closeIntro() {
+        backdrop.hidden = true;
+        document.body.classList.remove("modal-open");
+        const heading = document.getElementById("available");
+        if (heading) {
+          heading.setAttribute("tabindex", "-1");
+          heading.focus({ preventScroll: true });
+        }
+      }
+      function openIntro() {
+        backdrop.hidden = false;
+        document.body.classList.add("modal-open");
+        start.focus();
+      }
+      start.addEventListener("click", closeIntro);
+      closeX.addEventListener("click", closeIntro);
+      backdrop.addEventListener("click", function (event) {
+        if (event.target === backdrop) closeIntro();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !backdrop.hidden) closeIntro();
+      });
+      document.body.classList.add("modal-open");
+      openIntro();
+      loadTasks();
+    })();
+  </script>
+  <script src="/site-components.js?v=20261025d" defer></script>
+</body>
+</html>
