@@ -1990,9 +1990,9 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   if(!user||!["psychologist","admin"].includes(user.role)) return;
   var page=app.byId("page-development"), landing=app.byId("developmentLanding");
   if(!page||!landing||page.querySelector("#correctionWorkspace")) return;
-  page.querySelectorAll(".page-intro").forEach(function(el){
-    if(el.textContent.includes("Направление коррекционно-развивающей деятельности")) el.remove();
-  });
+  // Сохраняем исходную точку размещения заголовка раздела: никаких дополнительных
+  // оболочек/отступов перед ним, как в остальных разделах платформы.
+  var originalIntro=page.querySelector(".page-intro");
 
   var style=document.createElement("style");
   style.textContent=[
@@ -2047,7 +2047,9 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   var details=document.createElement("div"); details.hidden=true;
   root.append(backbar,heading,entries,levels,classes,students,details);
   root.style.marginTop="0";
-  landing.parentNode.insertBefore(root,landing);
+  if(originalIntro&&originalIntro.parentNode){originalIntro.parentNode.replaceChild(root,originalIntro);}
+  else landing.parentNode.insertBefore(root,landing);
+  page.querySelectorAll(".page-intro").forEach(function(el){if(el!==heading)el.hidden=true;});
 
   var currentDirection="ovz",currentLevel="",currentClass=null,currentCase=null,currentStudent=null,screen="root";
   var classRows=[];
