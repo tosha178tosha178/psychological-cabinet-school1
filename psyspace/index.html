@@ -6254,7 +6254,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     byId("sidebar").classList.remove("open");
     byId("sidebarBackdrop").classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
-    window.scrollTo({top:0, behavior:"smooth"});
+    // Переключение разделов должно начинаться строго с верхней позиции.
+    // smooth-scroll здесь создавал визуально разные отступы, если раздел снимали во время анимации.
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({top:0,left:0,behavior:"instant"});
     schedulePageScrollToggleUpdate();
     if (name === "class-list" || (name === "students" && isClassTeacher())) loadClasses();
     if (name === "student-support") loadStudentSupportFolders();
