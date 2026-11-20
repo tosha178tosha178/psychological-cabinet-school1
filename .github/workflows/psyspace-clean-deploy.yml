@@ -30,9 +30,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out the clean PsySpace branch
+        id: checkout
         uses: actions/checkout@v4
 
       - name: Prepare Raven task images for validation
+        id: raven
         shell: bash
         run: |
           set -euo pipefail
@@ -46,6 +48,7 @@ jobs:
           test "$(find psyspace/assets/raven -maxdepth 1 -type f -name '*.jpg' | wc -l)" -eq 60
 
       - name: Install the guide illustration package
+        id: guides
         shell: bash
         run: |
           set -euo pipefail
@@ -60,6 +63,7 @@ jobs:
           test "$(find psyspace/assets/presentation-guide/scenes -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 17
 
       - name: Verify source files
+        id: source
         shell: bash
         run: |
           set -euo pipefail
@@ -119,17 +123,20 @@ jobs:
           echo "Validation only: no FTP upload is performed in this job."
 
       - name: Set up PHP for syntax validation
+        id: php_setup
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
 
       - name: Validate PHP syntax
+        id: php_syntax
         shell: bash
         run: |
           set -euo pipefail
           find psyspace -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Validate inline JavaScript syntax
+        id: js_validation
         shell: bash
         run: |
           set -euo pipefail
@@ -214,6 +221,19 @@ jobs:
           grep -Fq 'register("trust-box"' psyspace/psyspace-extensions.js
           grep -Fq 'trust-box' psyspace/index.html
           node --check psyspace/psyspace-extensions.js
+
+      - name: Report validation step outcomes
+        if: always()
+        shell: bash
+        run: |
+          echo "Checkout: ${{ steps.checkout.outcome }}"
+          echo "Raven assets: ${{ steps.raven.outcome }}"
+          echo "Guide package: ${{ steps.guides.outcome }}"
+          echo "Source checks: ${{ steps.source.outcome }}"
+          echo "PHP setup: ${{ steps.php_setup.outcome }}"
+          echo "PHP syntax: ${{ steps.php_syntax.outcome }}"
+          echo "JavaScript checks: ${{ steps.js_validation.outcome }}"
+          echo "If a step failed, open that step's log for the exact command and error."
 
   deploy:
     name: Upload PsySpace to the website subfolder
