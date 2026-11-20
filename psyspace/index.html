@@ -6254,12 +6254,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     byId("sidebar").classList.remove("open");
     byId("sidebarBackdrop").classList.remove("visible");
     byId("mobileMenu").setAttribute("aria-expanded","false");
-    // Переключение разделов должно начинаться строго с верхней позиции.
-    // smooth-scroll здесь создавал визуально разные отступы, если раздел снимали во время анимации.
+    // На iOS CSS scroll-behavior:smooth может игнорировать instant при SPA-переходах.
+    // Временно отключаем плавную прокрутку и сбрасываем все возможные scroll-root.
+    const htmlScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
+    const scrollRoot = document.scrollingElement || document.documentElement;
+    scrollRoot.scrollTop = 0;
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    window.scrollTo({top:0,left:0,behavior:"instant"});
-    schedulePageScrollToggleUpdate();
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      scrollRoot.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+      document.documentElement.style.scrollBehavior = htmlScrollBehavior;
+      schedulePageScrollToggleUpdate();
+    });
     if (name === "class-list" || (name === "students" && isClassTeacher())) loadClasses();
     if (name === "student-support") loadStudentSupportFolders();
     if (name === "student-cards") loadStudentCards();
