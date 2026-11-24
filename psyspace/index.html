@@ -4976,6 +4976,42 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .trust-box-toolbar{padding:16px 18px;margin:14px 0}
 .trust-box-toolbar strong{font-size:15px}.trust-box-toolbar small{font-size:12px;color:#718278}
 .trust-box-list{gap:10px}
+#page-autumn-week .aw-folder-grid{grid-template-columns:repeat(auto-fit,minmax(260px,360px));padding:0;margin:10px 0 20px}
+#page-autumn-week .aw-folder-card{width:100%;min-height:170px;align-items:flex-start;justify-content:flex-start;padding:20px;gap:9px}
+#page-autumn-week .aw-folder-card .class-card-icon{width:45px;height:45px;border-radius:14px;font-size:24px}
+#page-autumn-week .aw-folder-card strong{font-size:18px;color:var(--green-dark)}
+#page-autumn-week .aw-folder-card>span:nth-of-type(2){font-size:12px;line-height:1.5;color:var(--muted)}
+#page-autumn-week .aw-folder-meta{display:block;margin-top:5px;padding:7px 10px;border-radius:10px;background:#f1f7f2;color:#547360;font-size:11px;font-weight:700}
+#page-autumn-week .aw-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+#page-autumn-week .aw-stat{padding:15px 17px;border:1px solid var(--line);border-radius:14px;background:#fff}
+#page-autumn-week .aw-stat strong{display:block;font-size:25px;line-height:1.1;color:var(--green-dark)}
+#page-autumn-week .aw-stat span{display:block;margin-top:5px;color:var(--muted);font-size:11px}
+#page-autumn-week .aw-class-section{margin:23px 0}
+#page-autumn-week .aw-class-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:13px 16px;border:1px solid #dce9df;border-radius:14px;background:#f0f7f1}
+#page-autumn-week .aw-class-heading h3{margin:0;font-size:17px;color:var(--green-dark)}
+#page-autumn-week .aw-class-heading span{color:#588067;font-size:11px;font-weight:750}
+#page-autumn-week .aw-users-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0}
+#page-autumn-week .aw-user-card{width:100%;min-width:0;min-height:145px;cursor:pointer;padding:17px;gap:8px}
+#page-autumn-week .aw-user-card strong{font-size:16px;color:var(--green-dark)}
+#page-autumn-week .aw-user-meta{font-size:11px;color:var(--muted)}
+#page-autumn-week .aw-progress{display:flex;gap:4px;width:100%;margin:4px 0}
+#page-autumn-week .aw-progress span{height:7px;flex:1;border-radius:8px;background:#e4ebe6}
+#page-autumn-week .aw-progress span.done{background:#399b68}
+#page-autumn-week .aw-user-footer{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;color:#65816e;font-size:11px;font-weight:750}
+#page-autumn-week .aw-day-card{margin:12px 0;padding:17px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 3px 14px rgba(25,61,43,.035)}
+#page-autumn-week .aw-day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#page-autumn-week .aw-day-title{font-size:15px;font-weight:800;color:var(--green-dark)}
+#page-autumn-week .aw-day-state{padding:5px 9px;border-radius:30px;background:#e9f5ec;color:#267449;font-size:10px;font-weight:800}
+#page-autumn-week .aw-day-state.pending{background:#f3f5f3;color:#7e8a82}
+#page-autumn-week .aw-answer{margin:9px 0}
+#page-autumn-week .aw-answer-label{margin-bottom:4px;color:#65806d;font-size:11px;font-weight:800}
+#page-autumn-week .aw-answer-value{padding:10px 12px;border:1px solid #e5ece6;border-radius:10px;background:#f8faf8;color:#304238;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-autumn-week .aw-empty{padding:20px;border:1px dashed #cad9cd;border-radius:14px;background:#fbfdfb;color:var(--muted);text-align:center;font-size:13px}
+#page-autumn-week .aw-detail-heading{margin:4px 0 18px;padding:19px 21px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(125deg,#f0f7f1,#fff)}
+#page-autumn-week .aw-detail-heading h3{margin:4px 0 6px;font-size:22px;color:var(--green-dark)}
+#page-autumn-week .aw-detail-heading p{margin:0;color:var(--muted);font-size:12px}
+@media(max-width:760px){#page-autumn-week .aw-users-grid{grid-template-columns:1fr}#page-autumn-week .aw-stat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){#page-autumn-week .aw-stat-grid{grid-template-columns:1fr}.aw-class-heading h3{font-size:15px}}
 .psy-calendar-shell{padding:18px}
 .psy-calendar-toolbar{gap:12px;flex-wrap:wrap}
 .psy-calendar-toolbar h3{font-size:18px;color:#234c36}
@@ -5656,10 +5692,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <section class="page-view" id="page-reports"><div class="page-intro"><h2>Отчётность и аналитика</h2><p>Сводная картина школьной психологической деятельности: объёмы работы, выполнение плана, направления активности и подготовка отчётов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Статистика деятельности</strong><span>Агрегированные показатели по направлениям и периодам.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Выполнение плана</strong><span>Плановые и фактические мероприятия, причины переноса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Промежуточные отчёты</strong><span>Сводки за месяц, четверть или полугодие.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Годовой аналитический отчёт</strong><span>Структурирование результатов и профессиональных выводов.</span><i class="status">Запланировано</i></div></div></section>
       
       <section class="page-view" id="page-autumn-week">
-        <div class="page-intro"><h2>Неделя психологии</h2><p>Выполненные задания участников за 23–27 ноября 2026 года. Раздел доступен психологу и администратору.</p></div>
-        <div style="width:100%;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#f4f8f6;box-shadow:0 4px 16px rgba(26,66,43,.04)">
-          <iframe id="autumnWeekReportFrame" data-src="/psyspace/autumn-week-report.php" title="Результаты Недели психологии" loading="lazy" referrerpolicy="same-origin" style="display:block;width:100%;height:calc(100vh - 170px);min-height:850px;border:0;background:#f4f8f6"></iframe>
+        <div class="page-intro"><h2>Неделя психологии</h2><p>Архив выполненных заданий и ответов участников школьной Недели психологии.</p></div>
+        <div id="autumnWeekFolderView">
+          <div class="classes-grid aw-folder-grid">
+            <button type="button" class="class-card aw-folder-card" id="autumnWeekOpenFolder">
+              <span class="class-card-icon">🍂</span>
+              <strong>Неделя психологии</strong>
+              <span>23.11–27.11.2026 · Выполненные задания участников</span>
+              <span class="class-card-arrow">↗</span>
+              <span class="aw-folder-meta" id="autumnWeekFolderMeta">Открыть папку с результатами</span>
+            </button>
+          </div>
         </div>
+        <section id="autumnWeekParticipantsView" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" id="autumnWeekBackToFolders">← К папкам</button></div>
+          <div class="section-head"><div><h2>Участники Недели психологии</h2><p>Карточки выполненных заданий сгруппированы по классам. ФИО и данные авторизации не отображаются.</p></div><button type="button" class="secondary-btn" id="autumnWeekRefresh">↻ Обновить</button></div>
+          <div class="aw-stat-grid" id="autumnWeekStats"></div>
+          <div class="data-status" id="autumnWeekParticipantsStatus">Загружаем результаты…</div>
+          <div id="autumnWeekClassGroups"></div>
+        </section>
+        <section id="autumnWeekParticipantDetail" hidden>
+          <div class="folder-backbar"><button type="button" class="secondary-btn" id="autumnWeekBackToParticipants">← К участникам</button></div>
+          <div class="aw-detail-heading" id="autumnWeekDetailHeading"></div>
+          <div id="autumnWeekDetailDays"></div>
+        </section>
       </section>
 
       <section class="page-view" id="page-library">
@@ -6172,6 +6228,131 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     return data;
   }
 
+  let autumnWeekReportCache=null;
+  let autumnWeekReportLoading=null;
+  const autumnWeekEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  function resetAutumnWeekView(){
+    byId("autumnWeekFolderView").hidden=false;
+    byId("autumnWeekParticipantsView").hidden=true;
+    byId("autumnWeekParticipantDetail").hidden=true;
+  }
+  async function loadAutumnWeekReport(force=false){
+    if(autumnWeekReportLoading)return autumnWeekReportLoading;
+    if(autumnWeekReportCache&&!force)return autumnWeekReportCache;
+    byId("autumnWeekFolderMeta").textContent="Загружаем сведения об участниках…";
+    autumnWeekReportLoading=(async()=>{
+      try{
+        const data=await apiRequest("api/autumn-week-report-data.php");
+        autumnWeekReportCache=data;
+        const count=Number(data.stats?.participants||0),submissions=Number(data.stats?.submissions||0);
+        byId("autumnWeekFolderMeta").textContent=count?count+" участников · "+submissions+" сохранённых выполнений":"Пока нет сохранённых выполнений";
+        return data;
+      }catch(error){
+        console.error("[Autumn Week] Не удалось загрузить результаты:",error);
+        byId("autumnWeekFolderMeta").textContent="Не удалось загрузить результаты. Нажмите, чтобы повторить.";
+        throw error;
+      }finally{autumnWeekReportLoading=null;}
+    })();
+    return autumnWeekReportLoading;
+  }
+  function renderAutumnWeekStats(stats){
+    const root=byId("autumnWeekStats");root.replaceChildren();
+    [[stats?.submissions||0,"Сохранённых выполнений"],[stats?.participants||0,"Участников"],[(stats?.active_days||0)+" / 5","Дней с активностью"]].forEach(([value,label])=>{
+      const card=document.createElement("div");card.className="aw-stat";
+      const number=document.createElement("strong");number.textContent=String(value);
+      const caption=document.createElement("span");caption.textContent=label;
+      card.append(number,caption);root.append(card);
+    });
+  }
+  function renderAutumnWeekParticipants(data){
+    const root=byId("autumnWeekClassGroups");root.replaceChildren();
+    renderAutumnWeekStats(data.stats||{});
+    const status=byId("autumnWeekParticipantsStatus");
+    const groups=Array.isArray(data.classes)?data.classes:[];
+    if(!groups.length){
+      status.hidden=true;
+      const empty=document.createElement("div");empty.className="aw-empty";
+      empty.textContent="Пока нет сохранённых выполнений. Карточки участников появятся после заполнения заданий через форму Недели психологии.";
+      root.append(empty);return;
+    }
+    status.hidden=true;
+    groups.forEach((group,classIndex)=>{
+      const section=document.createElement("section");section.className="aw-class-section";
+      const heading=document.createElement("div");heading.className="aw-class-heading";
+      const title=document.createElement("h3");title.textContent="🏫 "+(group.class_name||"Класс не указан");
+      const count=document.createElement("span");count.textContent=(group.participants?.length||0)+" участников";
+      heading.append(title,count);
+      const grid=document.createElement("div");grid.className="aw-users-grid";
+      (group.participants||[]).forEach((participant,participantIndex)=>{
+        const button=document.createElement("button");button.type="button";button.className="class-card aw-user-card";
+        button.dataset.awClassIndex=String(classIndex);button.dataset.awParticipantIndex=String(participantIndex);
+        const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="👤";
+        const name=document.createElement("strong");name.textContent=participant.label||("Участник "+(participantIndex+1));
+        const meta=document.createElement("span");meta.className="aw-user-meta";meta.textContent=(participant.participant_type_label||"Участник")+" · "+(group.class_name||"Класс не указан");
+        const progress=document.createElement("span");progress.className="aw-progress";
+        progress.setAttribute("aria-label","Выполнено заданий: "+participant.completed_days+" из 5");
+        (participant.days||[]).forEach(day=>{const dot=document.createElement("span");if(day.completed)dot.classList.add("done");dot.title=day.title+(day.completed?" — выполнено":" — не выполнено");progress.append(dot);});
+        const footer=document.createElement("span");footer.className="aw-user-footer";
+        const result=document.createElement("span");result.textContent=(participant.completed_days||0)+" / 5 дней";
+        const open=document.createElement("span");open.textContent="Открыть результаты ↗";
+        footer.append(result,open);button.append(icon,name,meta,progress,footer);grid.append(button);
+      });
+      section.append(heading,grid);root.append(section);
+    });
+  }
+  function openAutumnWeekParticipant(classIndex,participantIndex){
+    const group=autumnWeekReportCache?.classes?.[classIndex],participant=group?.participants?.[participantIndex];
+    if(!group||!participant)return;
+    byId("autumnWeekParticipantsView").hidden=true;
+    byId("autumnWeekParticipantDetail").hidden=false;
+    byId("autumnWeekDetailHeading").innerHTML='<span class="muted-tag">НЕДЕЛЯ ПСИХОЛОГИИ · '+autumnWeekEscape(group.class_name||"Класс не указан")+'</span><h3>'+autumnWeekEscape(participant.label||"Участник")+'</h3><p>'+autumnWeekEscape(participant.participant_type_label||"Участник")+' · выполнено '+Number(participant.completed_days||0)+' из 5 заданий</p>';
+    const root=byId("autumnWeekDetailDays");root.replaceChildren();
+    (participant.days||[]).forEach(day=>{
+      const card=document.createElement("section");card.className="aw-day-card";
+      const head=document.createElement("div");head.className="aw-day-head";
+      const title=document.createElement("div");title.className="aw-day-title";title.textContent="ДЕНЬ "+day.number+" · "+day.date_label+" — "+day.title;
+      const state=document.createElement("span");state.className="aw-day-state"+(day.completed?"":" pending");state.textContent=day.completed?"✓ Выполнено":"Не выполнено";
+      head.append(title,state);card.append(head);
+      if(day.completed&&Array.isArray(day.answers)&&day.answers.length){
+        day.answers.forEach(answer=>{
+          const row=document.createElement("div");row.className="aw-answer";
+          const label=document.createElement("div");label.className="aw-answer-label";label.textContent=answer.label||"Ответ";
+          const value=document.createElement("div");value.className="aw-answer-value";value.textContent=String(answer.value??"");
+          row.append(label,value);card.append(row);
+        });
+      }else{
+        const empty=document.createElement("div");empty.className="aw-empty";
+        empty.textContent=day.completed?"Для этого дня сохранён статус выполнения, но ответов нет.":"Задание в этот день пока не выполнено.";
+        card.append(empty);
+      }
+      root.append(card);
+    });
+  }
+  byId("autumnWeekOpenFolder").addEventListener("click",async()=>{
+    byId("autumnWeekFolderView").hidden=true;
+    byId("autumnWeekParticipantDetail").hidden=true;
+    byId("autumnWeekParticipantsView").hidden=false;
+    byId("autumnWeekParticipantsStatus").hidden=false;
+    byId("autumnWeekParticipantsStatus").textContent="Загружаем результаты участников…";
+    byId("autumnWeekClassGroups").replaceChildren();
+    try{renderAutumnWeekParticipants(await loadAutumnWeekReport());}
+    catch(error){byId("autumnWeekParticipantsStatus").hidden=false;byId("autumnWeekParticipantsStatus").textContent="Не удалось загрузить результаты. Нажмите «Обновить» и попробуйте ещё раз.";}
+    scrollToPageTop();
+  });
+  byId("autumnWeekBackToFolders").addEventListener("click",resetAutumnWeekView);
+  byId("autumnWeekBackToParticipants").addEventListener("click",()=>{byId("autumnWeekParticipantDetail").hidden=true;byId("autumnWeekParticipantsView").hidden=false;});
+  byId("autumnWeekRefresh").addEventListener("click",async()=>{
+    const button=byId("autumnWeekRefresh");button.disabled=true;
+    byId("autumnWeekParticipantsStatus").hidden=false;byId("autumnWeekParticipantsStatus").textContent="Обновляем результаты…";
+    try{renderAutumnWeekParticipants(await loadAutumnWeekReport(true));}
+    catch(error){byId("autumnWeekParticipantsStatus").textContent="Не удалось обновить данные. Попробуйте ещё раз.";}
+    finally{button.disabled=false;}
+  });
+  byId("autumnWeekClassGroups").addEventListener("click",event=>{
+    const card=event.target.closest("[data-aw-class-index][data-aw-participant-index]");if(!card)return;
+    openAutumnWeekParticipant(Number(card.dataset.awClassIndex),Number(card.dataset.awParticipantIndex));scrollToPageTop();
+  });
+
   let psyspaceScrollFrame=0;
   const pageScrollToggle=byId("pageScrollToggle");
 
@@ -6300,11 +6481,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       loadWorkClassFolders();
     }
     if (name === "autumn-week") {
-      const reportFrame = byId("autumnWeekReportFrame");
-      if (reportFrame && !reportFrame.dataset.loaded) {
-        reportFrame.src = reportFrame.dataset.src;
-        reportFrame.dataset.loaded = "true";
-      }
+      resetAutumnWeekView();
+      loadAutumnWeekReport().catch(()=>{});
     }
   }
 
