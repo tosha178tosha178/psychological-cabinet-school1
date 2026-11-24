@@ -1,0 +1,90 @@
+
+name: Test REG.RU FTPS - single file
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_upload:
+        description: "Подтверждаю загрузку одного тестового файла в папку PsySpace"
+        required: true
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+jobs:
+  upload-test:
+    name: Upload one test file only
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && inputs.confirm_upload == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Upload one file using protected FTPS
+        env:
+          REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
+          REG_FTP_USERNAME: ${{ secrets.REG_FTP_USERNAME }}
+          REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import os
+import ssl
+import io
+from ftplib import FTP_TLS
+from datetime import datetime, timezone
+
+host = os.environ["REG_FTP_SERVER"].strip()
+username = os.environ["REG_FTP_USERNAME"]
+password = os.environ["REG_FTP_PASSWORD"]
+
+if not host or not username or not password:
+    raise RuntimeError("One or more FTP secrets are missing.")
+
+if "://" in host or "/" in host:
+    raise RuntimeError("REG_FTP_SERVER must contain only the FTP hostname.")
+
+run_id = os.environ["GITHUB_RUN_ID"]
+filename = f"github-actions-connection-test-{run_id}.txt"
+
+content = (
+    "GitHub Actions FTPS connection test.\n"
+    "Repository: psychological-cabinet-school1\n"
+    f"Run ID: {run_id}\n"
+    f"Created: {datetime.now(timezone.utc).isoformat()}\n"
+    "Only this test file was uploaded.\n"
+).encode("utf-8")
+
+ftp = FTP_TLS(context=ssl.create_default_context(), timeout=30)
+
+try:
+    print("Connecting to REG.RU FTPS...")
+    ftp.connect(host, 21)
+    ftp.login(username, password)
+    ftp.prot_p()
+
+    print("Connected. Opening PsySpace directory...")
+    ftp.cwd("www")
+    ftp.cwd("xn--b1addnjtebn.xn--p1ai")
+    ftp.cwd("psyspace")
+
+    print(f"Uploading only: {filename}")
+    ftp.storbinary(f"STOR {filename}", io.BytesIO(content))
+
+    remote_size = ftp.size(filename)
+    if remote_size is not None and remote_size != len(content):
+        raise RuntimeError("Uploaded file size verification failed.")
+
+    print("SUCCESS: one test file uploaded.")
+    print(f"Remote file: {filename}")
+    print(f"Size: {len(content)} bytes")
+
+finally:
+    ftp.close()
+          PY
