@@ -55,12 +55,12 @@ jobs:
           filename = f"github-actions-connection-test-{run_id}-{attempt}.txt"
 
           content = (
-              "GitHub Actions FTPS connection test.\\n"
-              "Repository: psychological-cabinet-school1\\n"
-              f"Run ID: {run_id}\\n"
-              f"Attempt: {attempt}\\n"
-              f"Created: {datetime.now(timezone.utc).isoformat()}\\n"
-              "Only this uniquely named test file was uploaded.\\n"
+              "GitHub Actions FTPS connection test.\n"
+              "Repository: psychological-cabinet-school1\n"
+              f"Run ID: {run_id}\n"
+              f"Attempt: {attempt}\n"
+              f"Created: {datetime.now(timezone.utc).isoformat()}\n"
+              "Only this uniquely named test file was uploaded.\n"
           ).encode("utf-8")
 
           ftp = FTP_TLS(context=ssl.create_default_context(), timeout=30)
