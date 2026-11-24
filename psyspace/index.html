@@ -5015,6 +5015,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <button data-page="prevention"><span class="nav-icon">♡</span>Профилактика</button>
       <button data-page="trust-box"><span class="nav-icon">✉</span>Ящик доверия <span class="trust-box-nav-badge" id="trustBoxNavBadge" hidden></span></button>
       <button data-page="events"><span class="nav-icon">▦</span>Занятия и мероприятия</button>
+      <button data-page="autumn-week"><span class="nav-icon">🍂</span>Неделя психологии</button>
     </nav>
     <div class="nav-label">Организация деятельности</div>
     <nav class="nav">
@@ -5653,6 +5654,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <section class="page-view" id="page-documents"><div class="page-intro"><h2>Документы и журналы</h2><p>Структурированное хранение рабочих шаблонов и документов. Возможность формирования файлов появится после подключения серверной части и проверки требований к документообороту школы.</p></div><div class="planned-grid"><div class="planned-item"><strong>Рабочая документация</strong><span>Планы, графики, программы и локальные рабочие материалы.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Журналы учёта</strong><span>Учёт направлений деятельности, консультаций и мероприятий.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Шаблоны документов</strong><span>Заготовки для согласованных школьных форм и отчётности.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Файловый архив</strong><span>Сортировка по учебным годам, типам документов и категориям.</span><i class="status">Запланировано</i></div></div></section>
 
       <section class="page-view" id="page-reports"><div class="page-intro"><h2>Отчётность и аналитика</h2><p>Сводная картина школьной психологической деятельности: объёмы работы, выполнение плана, направления активности и подготовка отчётов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Статистика деятельности</strong><span>Агрегированные показатели по направлениям и периодам.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Выполнение плана</strong><span>Плановые и фактические мероприятия, причины переноса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Промежуточные отчёты</strong><span>Сводки за месяц, четверть или полугодие.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Годовой аналитический отчёт</strong><span>Структурирование результатов и профессиональных выводов.</span><i class="status">Запланировано</i></div></div></section>
+      
+      <section class="page-view" id="page-autumn-week">
+        <div class="page-intro"><h2>Неделя психологии</h2><p>Выполненные задания участников за 23–27 ноября 2026 года. Раздел доступен психологу и администратору.</p></div>
+        <div style="width:100%;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#f4f8f6;box-shadow:0 4px 16px rgba(26,66,43,.04)">
+          <iframe id="autumnWeekReportFrame" data-src="/psyspace/autumn-week-report.php" title="Результаты Недели психологии" loading="lazy" referrerpolicy="same-origin" style="display:block;width:100%;height:calc(100vh - 170px);min-height:850px;border:0;background:#f4f8f6"></iframe>
+        </div>
+      </section>
 
       <section class="page-view" id="page-library">
   <div class="page-intro" id="libraryHomeIntro"><h2>Методическая библиотека</h2><p>Практические инструменты, диагностические методики и профессиональные материалы для повседневной работы педагога-психолога.</p></div>
@@ -5947,7 +5955,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     "class-list":"Списки учеников", "class-workspace":"Рабочее пространство класса", "class-catalog":"Список учеников", "student-cards":"Карточки учащихся",
     "student-support":"Индивидуальное сопровождение", "student-support-add":"Добавление на сопровождение", "student-support-class":"Сопровождение класса", "student-archive":"Архив учащихся",
     diagnostics:"Психодиагностика", consultations:"Консультирование",
-    development:"Коррекционная работа", prevention:"Профилактика", "trust-box":"Ящик доверия", events:"Занятия и мероприятия",
+    development:"Коррекционная работа", prevention:"Профилактика", "trust-box":"Ящик доверия", events:"Занятия и мероприятия", "autumn-week":"Неделя психологии",
     calendar:"Планирование и календарь", documents:"Документы и журналы", reports:"Отчётность и аналитика",
     library:"Методическая библиотека", assistant:"ИИ-помощник", audit:"Журнал действий", security:"Защита информации", settings:"Настройки кабинета"
   };
@@ -5960,7 +5968,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   let psyspaceSelectedClass = null;
   let psyspaceActiveStudent = null;
   let psyspaceAdminData = null;
-  const psyspaceMenuPageCodes = ["home","students","diagnostics","consultations","development","prevention","trust-box","events","calendar","documents","reports","audit","library","assistant"];
+  const psyspaceMenuPageCodes = ["home","students","diagnostics","consultations","development","prevention","trust-box","events","autumn-week","calendar","documents","reports","audit","library","assistant"];
   function renderSidebarMenuChecks(containerId, selectedPages = psyspaceMenuPageCodes) {
     const wrap = byId(containerId);
     if (!wrap) return;
@@ -5992,7 +6000,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     // в этом случае сохраняем прежнее стандартное меню.
     const allowed = new Set(Array.isArray(pages) ? pages : psyspaceMenuPageCodes);
     allowed.add("calendar");
-    if (psyspaceCurrentUser.role === "psychologist") allowed.add("trust-box");
+    if (psyspaceCurrentUser.role === "psychologist") { allowed.add("trust-box"); allowed.add("autumn-week"); }
     return allowed;
   }
   function hasSidebarMenuPage(name) {
@@ -6011,6 +6019,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       else if (code === "diagnostics") permissionAllowed = hasPermission("diagnostics.view") || hasPermission("diagnostics.manage");
       else if (code === "audit") permissionAllowed = hasPermission("audit.view");
       else if (code === "trust-box") permissionAllowed = ["admin","psychologist"].includes(psyspaceCurrentUser?.role);
+      else if (code === "autumn-week") permissionAllowed = ["admin","psychologist"].includes(psyspaceCurrentUser?.role);
       else if (code === "settings") permissionAllowed = isAdmin;
       el.hidden = !allowed.has(code) || !permissionAllowed;
     });
@@ -6239,6 +6248,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     if (!hasSidebarMenuPage(name)) { showPage("home"); return; }
     if (name === "audit" && !hasPermission("audit.view")) return;
     if (name === "trust-box" && !["admin","psychologist"].includes(psyspaceCurrentUser?.role)) return;
+    if (name === "autumn-week" && !["admin","psychologist"].includes(psyspaceCurrentUser?.role)) return;
     if (name === "settings" && (!psyspaceCurrentUser || psyspaceCurrentUser.role !== "admin")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards","student-support","student-support-add","student-support-class","student-archive"].includes(name) && !hasPermission("students.view")) return;
     if (["students","class-list","class-workspace","class-catalog","student-cards"].includes(name) && !hasPermission("classes.view")) return;
@@ -6288,6 +6298,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     if (["consultations","development","prevention"].includes(name)) {
       closeWorkClassCatalog(name);
       loadWorkClassFolders();
+    }
+    if (name === "autumn-week") {
+      const reportFrame = byId("autumnWeekReportFrame");
+      if (reportFrame && !reportFrame.dataset.loaded) {
+        reportFrame.src = reportFrame.dataset.src;
+        reportFrame.dataset.loaded = "true";
+      }
     }
   }
 
