@@ -1,4 +1,3 @@
-
 name: Test REG.RU FTPS - single file
 
 on:
@@ -29,62 +28,70 @@ jobs:
           REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
           REG_FTP_USERNAME: ${{ secrets.REG_FTP_USERNAME }}
           REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         shell: bash
         run: |
           set -euo pipefail
-
           python3 - <<'PY'
+          import io
           import os
-import ssl
-import io
-from ftplib import FTP_TLS
-from datetime import datetime, timezone
+          import ssl
+          from datetime import datetime, timezone
+          from ftplib import FTP_TLS
 
-host = os.environ["REG_FTP_SERVER"].strip()
-username = os.environ["REG_FTP_USERNAME"]
-password = os.environ["REG_FTP_PASSWORD"]
+          host = os.environ["REG_FTP_SERVER"].strip()
+          username = os.environ["REG_FTP_USERNAME"]
+          password = os.environ["REG_FTP_PASSWORD"]
 
-if not host or not username or not password:
-    raise RuntimeError("One or more FTP secrets are missing.")
+          if not host or not username or not password:
+              raise RuntimeError("One or more REG_FTP_* secrets are missing.")
 
-if "://" in host or "/" in host:
-    raise RuntimeError("REG_FTP_SERVER must contain only the FTP hostname.")
+          if "://" in host or "/" in host:
+              raise RuntimeError("REG_FTP_SERVER must contain only the FTP hostname.")
 
-run_id = os.environ["GITHUB_RUN_ID"]
-filename = f"github-actions-connection-test-{run_id}.txt"
+          run_id = os.environ["GITHUB_RUN_ID"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+          filename = f"github-actions-connection-test-{run_id}-{attempt}.txt"
 
-content = (
-    "GitHub Actions FTPS connection test.\n"
-    "Repository: psychological-cabinet-school1\n"
-    f"Run ID: {run_id}\n"
-    f"Created: {datetime.now(timezone.utc).isoformat()}\n"
-    "Only this test file was uploaded.\n"
-).encode("utf-8")
+          content = (
+              "GitHub Actions FTPS connection test.\\n"
+              "Repository: psychological-cabinet-school1\\n"
+              f"Run ID: {run_id}\\n"
+              f"Attempt: {attempt}\\n"
+              f"Created: {datetime.now(timezone.utc).isoformat()}\\n"
+              "Only this uniquely named test file was uploaded.\\n"
+          ).encode("utf-8")
 
-ftp = FTP_TLS(context=ssl.create_default_context(), timeout=30)
+          ftp = FTP_TLS(context=ssl.create_default_context(), timeout=30)
 
-try:
-    print("Connecting to REG.RU FTPS...")
-    ftp.connect(host, 21)
-    ftp.login(username, password)
-    ftp.prot_p()
+          try:
+              print("Connecting to REG.RU over explicit FTPS...")
+              ftp.connect(host, 21)
+              ftp.login(username, password)
+              ftp.prot_p()
 
-    print("Connected. Opening PsySpace directory...")
-    ftp.cwd("www")
-    ftp.cwd("xn--b1addnjtebn.xn--p1ai")
-    ftp.cwd("psyspace")
+              print(f"FTP login successful. Initial directory: {ftp.pwd()}")
+              print("Opening the configured PsySpace directory...")
+              ftp.cwd("www")
+              ftp.cwd("xn--b1addnjtebn.xn--p1ai")
+              ftp.cwd("psyspace")
+              print(f"Target directory confirmed: {ftp.pwd()}")
 
-    print(f"Uploading only: {filename}")
-    ftp.storbinary(f"STOR {filename}", io.BytesIO(content))
+              print(f"Uploading exactly one file: {filename}")
+              ftp.storbinary(f"STOR {filename}", io.BytesIO(content))
 
-    remote_size = ftp.size(filename)
-    if remote_size is not None and remote_size != len(content):
-        raise RuntimeError("Uploaded file size verification failed.")
+              downloaded = bytearray()
+              ftp.retrbinary(f"RETR {filename}", downloaded.extend)
+              if bytes(downloaded) != content:
+                  raise RuntimeError("Uploaded file verification failed: content differs.")
 
-    print("SUCCESS: one test file uploaded.")
-    print(f"Remote file: {filename}")
-    print(f"Size: {len(content)} bytes")
-
-finally:
-    ftp.close()
-          PY
+              print("SUCCESS: one test file uploaded and read back successfully.")
+              print(f"Remote file: {filename}")
+              print(f"Verified bytes: {len(downloaded)}")
+              print("No other remote files were listed, changed, or deleted.")
+          finally:
+              try:
+                  ftp.quit()
+              except Exception:
+                  ftp.close()
