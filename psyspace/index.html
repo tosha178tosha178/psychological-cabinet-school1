@@ -5692,7 +5692,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <section class="page-view" id="page-reports"><div class="page-intro"><h2>Отчётность и аналитика</h2><p>Сводная картина школьной психологической деятельности: объёмы работы, выполнение плана, направления активности и подготовка отчётов.</p></div><div class="planned-grid"><div class="planned-item"><strong>Статистика деятельности</strong><span>Агрегированные показатели по направлениям и периодам.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Выполнение плана</strong><span>Плановые и фактические мероприятия, причины переноса.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Промежуточные отчёты</strong><span>Сводки за месяц, четверть или полугодие.</span><i class="status">Запланировано</i></div><div class="planned-item"><strong>Годовой аналитический отчёт</strong><span>Структурирование результатов и профессиональных выводов.</span><i class="status">Запланировано</i></div></div></section>
       
       <section class="page-view" id="page-autumn-week">
-        <div class="page-intro"><h2>Неделя психологии</h2><p>Архив выполненных заданий и ответов участников школьной Недели психологии.</p></div>
+        <div class="page-intro" id="autumnWeekPageIntro"><h2>Неделя психологии</h2><p>Архив выполненных заданий и ответов участников школьной Недели психологии.</p></div>
         <div id="autumnWeekFolderView">
           <div class="classes-grid aw-folder-grid">
             <button type="button" class="class-card aw-folder-card" id="autumnWeekOpenFolder">
@@ -6232,6 +6232,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   let autumnWeekReportLoading=null;
   const autumnWeekEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   function resetAutumnWeekView(){
+    byId("autumnWeekPageIntro").hidden=false;
     byId("autumnWeekFolderView").hidden=false;
     byId("autumnWeekParticipantsView").hidden=true;
     byId("autumnWeekParticipantDetail").hidden=true;
@@ -6329,6 +6330,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     });
   }
   byId("autumnWeekOpenFolder").addEventListener("click",async()=>{
+    byId("autumnWeekPageIntro").hidden=true;
     byId("autumnWeekFolderView").hidden=true;
     byId("autumnWeekParticipantDetail").hidden=true;
     byId("autumnWeekParticipantsView").hidden=false;
