@@ -191,8 +191,6 @@ if ($participant && $day) {
 <hr style="border:0;border-top:1px solid #e6edf1;margin:18px 0">
 <form method="post"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="login"><h3>Уже участвовал?</h3><label>Фамилия</label><input name="surname" maxlength="60" required autocomplete="family-name"><label>Имя</label><input name="first_name" maxlength="60" required autocomplete="given-name"><label>Секретное слово</label><input name="secret" maxlength="80" required autocomplete="current-password"><button class="secondary">Продолжить</button></form>
 </div>
-<?php endif; ?>
-<p class="privacy">Не используй секретное слово от личных аккаунтов. Оно нужно только для возвращения к заданиям Недели психологии.</p></div>
 <?php else: ?>
 <div class="card"><div class="daytitle"><span class="daynum">ДЕНЬ <?=$day['number']?></span><div><h2 class="h2"><?=h($day['title'])?></h2><div class="muted"><?=h($day['subtitle'])?></div></div></div>
 <p><?=h($day['intro'])?></p><p class="muted">Класс: <?=h($participant['class_name'] ?? 'Не указан')?></p>
