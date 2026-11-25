@@ -10,7 +10,7 @@ function el(tag,cls,text){var n=d.createElement(tag);if(cls)n.className=cls;if(t
 function studentsOnly(x){var out=[];(x.classes||[]).forEach(function(c){(c.participants||[]).forEach(function(p){p.__class=c.class_name||"—";out.push(p);});});return out.filter(function(p){return /учащ|ученик/i.test(p.participant_type_label||"");});}
 function countDone(p){return(p.days||[]).filter(function(day){return day.completed;}).length;}
 function card(title,desc,icon,fn){var b=el("button","aw-card aw-card-button");b.type="button";b.append(el("span","",icon),el("strong","",title),el("span","aw-meta",desc));b.onclick=fn;return b;}
-function showPanel(){var ids=["autumnWeekPageIntro","autumnWeekFolderView","autumnWeekParticipantsView","autumnWeekParticipantDetail"];ids.forEach(function(id){var node=d.getElementById(id);if(node)node.hidden=true;});[root,cat,cls,detail].forEach(function(node){if(node)node.hidden=true;});panel.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
+function showPanel(){var ids=["autumnWeekPageIntro","autumnWeekFolderView","autumnWeekParticipantsView","autumnWeekParticipantDetail"];ids.forEach(function(id){var node=d.getElementById(id);if(node)node.hidden=true;});panel.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 function hidePanel(){panel.hidden=true;}
 function back(fn){var b=el("button","secondary-btn aw-back","← Назад");b.type="button";b.onclick=fn;panel.append(b);}
 function metric(parent,label,value){var m=el("div","aw-metric");m.append(el("span","",label),el("b","",value));parent.append(m);}
