@@ -51,7 +51,14 @@ $day = $days[$today] ?? null;
 if (empty($_SESSION['aw_csrf'])) $_SESSION['aw_csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['aw_csrf'];
 $notice = '';
-$participant = $_SESSION['aw_user'] ?? null;\n$group = (string)($_GET['group'] ?? '');\nif (!in_array($group, ['student','employee','parent'], true)) $group = '';\n$classFolder = trim((string)($_GET['class'] ?? ''));\nif ($group !== 'student' || !preg_match('/^(?:[1-9]|10|11)(?:[АБВГДЕЖЗИ])?$/u', $classFolder)) $classFolder = '';\nif ($group === 'employee') $classFolder = 'Сотрудник';\nif ($group === 'parent') $classFolder = 'Родитель';\n
+$participant = $_SESSION['aw_user'] ?? null;
+$group = (string)($_GET['group'] ?? '');
+if (!in_array($group, ['student','employee','parent'], true)) $group = '';
+$classFolder = trim((string)($_GET['class'] ?? ''));
+if ($group !== 'student' || !preg_match('/^(?:[1-9]|10|11)(?:[АБВГДЕЖЗИ])?$/u', $classFolder)) $classFolder = '';
+if ($group === 'employee') $classFolder = 'Сотрудник';
+if ($group === 'parent') $classFolder = 'Родитель';
+
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function clean_surname(string $s): string { return trim(preg_replace('/\s+/u', ' ', strip_tags($s)) ?? ''); }
@@ -183,7 +190,9 @@ if ($participant && $day) {
 <label>Секретное слово (не менее 3 символов)</label><input name="secret" minlength="3" maxlength="80" required autocomplete="new-password" placeholder="Придумай секретное слово"><button>Создать личный доступ</button></form>
 <hr style="border:0;border-top:1px solid #e6edf1;margin:18px 0">
 <form method="post"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="login"><h3>Уже участвовал?</h3><label>Фамилия</label><input name="surname" maxlength="60" required autocomplete="family-name"><label>Имя</label><input name="first_name" maxlength="60" required autocomplete="given-name"><label>Секретное слово</label><input name="secret" maxlength="80" required autocomplete="current-password"><button class="secondary">Продолжить</button></form>
-</div>\n<?php endif; ?>\n<p class="privacy">Не используй секретное слово от личных аккаунтов. Оно нужно только для возвращения к заданиям Недели психологии.</p></div>
+</div>
+<?php endif; ?>
+<p class="privacy">Не используй секретное слово от личных аккаунтов. Оно нужно только для возвращения к заданиям Недели психологии.</p></div>
 <?php else: ?>
 <div class="card"><div class="daytitle"><span class="daynum">ДЕНЬ <?=$day['number']?></span><div><h2 class="h2"><?=h($day['title'])?></h2><div class="muted"><?=h($day['subtitle'])?></div></div></div>
 <p><?=h($day['intro'])?></p><p class="muted">Класс: <?=h($participant['class_name'] ?? 'Не указан')?></p>
