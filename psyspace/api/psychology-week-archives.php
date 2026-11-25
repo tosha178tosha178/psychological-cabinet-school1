@@ -17,6 +17,6 @@ try {
  if(!preg_match('/^[a-zA-Z0-9._-]{3,40}$/',$key)||$title===''||!preg_match('/^\d{4}-\d{2}-\d{2}$/',$start)||!preg_match('/^\d{4}-\d{2}-\d{2}$/',$end)||!is_array($snapshot))psyspace_json(['ok'=>false,'error'=>'invalid_archive_payload'],400);
  $json=json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
  if($json===false||strlen($json)>5000000)psyspace_json(['ok'=>false,'error'=>'snapshot_too_large'],413);
- $stmt=$pdo->prepare('INSERT INTO psychology_week_archives(period_key,title,start_date,end_date,snapshot_json,created_by) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),start_date=VALUES(start_date),end_date=VALUES(end_date),snapshot_json=VALUES(snapshot_json),created_by=VALUES(created_by)');
- $stmt->execute([$key,$title,$start,$end,$json,(int)$user['id']]);psyspace_json(['ok'=>true,'saved'=>true]);
+ $stmt=$pdo->prepare('INSERT INTO psychology_week_archives(period_key,title,start_date,end_date,snapshot_json,created_by) VALUES(?,?,?,?,?,?)');
+ try {$stmt->execute([$key,$title,$start,$end,$json,(int)$user['id']]);} catch (PDOException $e) { if ((string)$e->getCode()==='23000') psyspace_json(['ok'=>false,'error'=>'archive_already_exists'],409); throw $e; } psyspace_json(['ok'=>true,'saved'=>true]);
 }catch(Throwable $e){error_log('[Psychology week archive] '.$e->getMessage());psyspace_json(['ok'=>false,'error'=>'server_error'],500);}
