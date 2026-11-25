@@ -2197,5 +2197,22 @@ function history(){body.innerHTML='<h3>История экстренной пс�
 function detail(c){let d=c.details||{};body.innerHTML='<h3>'+esc(c.scenario_title)+'</h3><p>'+esc(c.created_at)+' · '+esc(c.class_name||"")+' · '+esc(c.student_name||"Не указан")+'</p>'+detailBlock("Наблюдения",d.observations||[]) +detailBlock("Безопасность",d.safety||[])+detailBlock("Оказанная помощь",d.actions||[])+detailBlock("Контакт",d.contact||[])+detailBlock("Повторная оценка",d.outcome||{})+detailBlock("Заметка",d.notes||"Нет заметки")+'<button class="ea-btn ea-secondary" data-back>Назад</button>';body.querySelector("[data-back]").onclick=history;}
 function detailBlock(title,data){return '<section class="ea-detail"><b>'+title+'</b><p>'+esc(typeof data==="object"?JSON.stringify(data,null,2):data)+'</p></section>';}
 function install(){let home=document.getElementById("page-home");if(!home||home.querySelector(".ea-bar"))return;let bar=document.createElement("section");bar.className="ea-bar";bar.innerHTML='<button class="ea-main"><strong>🆘 Экстренная помощь</strong><small>Открыть пошаговый алгоритм поддержки</small></button><button class="ea-arrow" title="Карточки ситуаций">▾</button><button class="ea-history">▤ История случаев</button>';let anchor=home.querySelector(".home-upcoming-panel");if(anchor?.parentNode)anchor.parentNode.insertBefore(bar,anchor);else home.append(bar);bar.querySelector(".ea-main").onclick=()=>open("start");bar.querySelector(".ea-arrow").onclick=()=>open("cards");bar.querySelector(".ea-history").onclick=()=>open("history");}
-install();let attempts=0;let timer=setInterval(()=>{install();if(document.getElementById("page-home")||++attempts>40)clearInterval(timer);},250);
+// Надёжное подключение: главная может появиться/перестроиться после запуска расширений.
+install();
+let attempts=0;
+const retryTimer=setInterval(function(){
+  install();
+  attempts++;
+  if(document.querySelector("#page-home .ea-bar")||attempts>240)clearInterval(retryTimer);
+},500);
+if(window.MutationObserver){
+  const observer=new MutationObserver(function(){
+    install();
+    if(document.querySelector("#page-home .ea-bar"))observer.disconnect();
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  setTimeout(function(){observer.disconnect();},120000);
+}
+// Диагностический статус для проверки подключения в консоли браузера.
+window.__emergencyAssistStatus={registered:true,initialized:true,install:install};
 });
