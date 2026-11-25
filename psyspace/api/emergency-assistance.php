@@ -39,6 +39,17 @@ try {
     $token = (string)($payload['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
     $known = (string)($_SESSION['psyspace_csrf'] ?? '');
     if ($known === '' || $token === '' || !hash_equals($known,$token)) psyspace_json(['ok'=>false,'error'=>'csrf_failed'],403);
+    if (($payload['action'] ?? '') === 'delete_case') {
+        if ((string)($user['role'] ?? '') !== 'admin') psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+        $caseId = (int)($payload['id'] ?? 0);
+        if ($caseId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_case_id'],400);
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $del = $pdo->prepare('DELETE FROM emergency_assistance_cases WHERE id=:id');
+        $del->execute(['id'=>$caseId]);
+        if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'case_not_found'],404);
+        psyspace_audit($pdo,$user,'emergency_assistance.delete','emergency_assistance_case',$caseId);
+        psyspace_json(['ok'=>true,'deleted_id'=>$caseId]);
+    }
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     $scenarioId = trim((string)($payload['scenario_id'] ?? 'other'));
     $scenarioTitle = trim((string)($payload['scenario_title'] ?? 'Другая ситуация'));
