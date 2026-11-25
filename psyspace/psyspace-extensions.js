@@ -2147,5 +2147,3 @@ window.PsySpaceExtensions.register("correction-workspace", function (app) {
   showRoot();
 });
 
-/* Дополнительный модуль: папки результатов Недели психологии. */
-(function(){var s=document.createElement('script');s.src='/psyspace/autumn-week-folders.js?v=20261125-2';s.defer=true;document.head.appendChild(s);})();
