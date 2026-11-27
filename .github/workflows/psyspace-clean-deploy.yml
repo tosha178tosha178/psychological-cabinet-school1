@@ -83,6 +83,11 @@ jobs:
         run: |
           set -euo pipefail
           test -f psyspace/index.html
+          test -s psyspace/css/main.css
+          test -s psyspace/css/additional.css
+          main_css_size=$(wc -c < psyspace/css/main.css)
+          if [ "$main_css_size" -lt 100000 ]; then echo "main.css is unexpectedly small: $main_css_size bytes"; exit 1; fi
+          if cmp -s psyspace/css/main.css psyspace/css/additional.css; then echo "main.css and additional.css are identical"; exit 1; fi
           test -f psyspace/presentation.html
           test -f psyspace/api/_init.php
           test -f psyspace/api/db.php
