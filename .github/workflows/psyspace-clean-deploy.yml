@@ -185,7 +185,7 @@ jobs:
           ];
           for (const [file,out] of scriptsToExtract) {
             const source = fs.readFileSync(file,'utf8');
-            const scripts = [...source.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+            const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
             if (scripts.length !== 1) throw new Error('Expected exactly one inline script in ' + file);
             fs.writeFileSync(out,scripts[0][1]);
           }
@@ -194,7 +194,7 @@ jobs:
           node --check /tmp/psyspace-method-test.js
           node --check /tmp/psyspace-trust-box.js
           node --check /tmp/psyspace-trust-chat.js
-          grep -Eq 'psyspace-extensions\\.js\\?v=[0-9]+' psyspace/index.html
+          grep -Eq 'psyspace-extensions\.js\?v=[0-9]+' psyspace/index.html
           grep -Fq 'csrf_token' psyspace/psyspace-extensions.js
           grep -Fq '/psyspace/api/auth/me.php' psyspace/psyspace-extensions.js
           grep -Fq 'id="profileSettingsAction"' psyspace/index.html
