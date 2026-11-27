@@ -38,43 +38,29 @@
 .header{background-image:url('assets/header-campus.svg');background-size:cover;background-position:center right;background-repeat:no-repeat;min-height:100px;border:1px solid #d5e5e0}.header:before{background:linear-gradient(90deg,#f9fcfbf5 0%,#edf6f2d8 40%,transparent 78%);opacity:1}.brand-text{color:#173347;text-shadow:0 1px 0 #fff8}.logo{width:88px;height:88px;filter:drop-shadow(0 5px 7px #3f74531f)}
 .welcome{background-image:url('assets/welcome-psychology.svg');background-size:cover;background-position:center right;background-repeat:no-repeat;border:1px solid #cfe2d7;box-shadow:0 12px 30px #24573c17,inset 0 1px 0 #fff}.welcome:before,.welcome:after{content:none!important}.welcome-content{max-width:58%;text-shadow:0 1px 0 #ffffff80}
 .tile{isolation:isolate;overflow:hidden}.tile:before{content:'';position:absolute;right:-5px;bottom:-9px;width:54%;height:100%;background-image:url('assets/cards-illustration-sprite.svg');background-repeat:no-repeat;background-size:300% 300%;background-position:0 0;opacity:.97;z-index:1;pointer-events:none;filter:drop-shadow(0 6px 6px #426c4a24)}.tile:after{z-index:0;opacity:.7}.tile:nth-child(1):before{background-position:0 0}.tile:nth-child(2):before{background-position:50% 0}.tile:nth-child(3):before{background-position:100% 0}.tile:nth-child(4):before{background-position:0 50%}.tile:nth-child(5):before{background-position:50% 50%}.tile:nth-child(6):before{background-position:100% 50%}.tile:nth-child(7):before{background-position:0 100%}.tile:nth-child(8):before{background-position:50% 100%}.tile:nth-child(9):before{background-position:100% 100%}.tile .art{opacity:0!important}.tile-icon{background:linear-gradient(145deg,#f7fff9,#dcefe4)!important;box-shadow:0 4px 12px #477a5520,inset 0 1px 0 #fff;z-index:4}.tile h3,.tile p{z-index:5;position:relative;text-shadow:0 1px 0 #ffffffaa}.panel,.quick,.mainpanel{box-shadow:0 12px 30px #214a4115,inset 0 1px 0 #ffffff;border:1px solid #dce8e5}.nav button{background:linear-gradient(145deg,#ffffffed,#eaf3f3)!important;box-shadow:0 8px 18px #204a4215,inset 0 1px 0 #fff}.nav button.active{background:linear-gradient(140deg,#5ba879,#2e8052)!important;box-shadow:0 10px 24px #2c805032,inset 0 1px 0 #ffffff66}.quickbtn{background:linear-gradient(145deg,#f9fffb,#e4f2e9)!important}.quickbtn:nth-child(2){background:linear-gradient(145deg,#f9fdff,#e1edf7)!important}.quickbtn:nth-child(3){background:linear-gradient(145deg,#fcfbff,#eae7f8)!important}.quickbtn:nth-child(4){background:linear-gradient(145deg,#fffdf8,#f5edd9)!important}.round,.profile{backdrop-filter:blur(12px);background:#ffffffc9;box-shadow:0 8px 20px #204a4217,inset 0 1px 0 #fff}.tile:hover{transform:translateY(-3px);box-shadow:0 16px 32px #24553d24,inset 0 1px 0 #fff}
-/* Corrective visual pass: remove oversized sprite overlays and restore contained per-card illustrations */
-.header{background-image:none!important;background:linear-gradient(90deg,#f8fcfb 0%,#e9f4f0 55%,#dceee7 100%)!important;min-height:96px}
-.header:before{background:radial-gradient(ellipse at 82% 25%,#c7e1d280,transparent 28%),radial-gradient(ellipse at 70% 80%,#e5f1e980,transparent 32%)!important}
-.welcome{background-image:none!important;background:linear-gradient(110deg,#e9f5ef 0%,#f8fbf8 58%,#e5f0e7 100%)!important}
-.welcome:before{content:"";position:absolute;right:20%;bottom:16px;width:210px;height:120px;background:radial-gradient(ellipse,#c3dfc9 0 42%,transparent 72%);opacity:.6!important;filter:blur(4px)}
-.welcome:after{content:"🌿"!important;position:absolute;right:5%;bottom:-6px;font-size:92px;opacity:.14!important;transform:rotate(-12deg)}
-.tile:before{content:none!important;display:none!important}
-.tile .art{opacity:.82!important;display:block!important;position:absolute!important;right:8px!important;bottom:4px!important;width:38%!important;height:76%!important;object-fit:contain!important;z-index:1!important;filter:drop-shadow(0 5px 5px #476c4a18)!important;pointer-events:none!important}
-.tile>div{z-index:3!important;position:relative!important}
-.tile h3,.tile p{max-width:62%!important;text-shadow:none!important}
-.tile-icon{z-index:4!important}
-.tile{padding-right:14px!important}
-@media(max-width:760px){.tile .art{width:34%!important;height:70%!important}.tile h3,.tile p{max-width:68%!important}}
-
-/* Exact reference screenshot artwork sprite; no placeholder shapes */
-:root{--ref-sprite:url('assets/reference-illustrations.webp')}
-.header{background-image:var(--ref-sprite)!important;background-repeat:no-repeat!important;background-size:300% 400%!important;background-position:50% 0!important;min-height:100px!important}
-.header:before{background:linear-gradient(90deg,#f9fcfbf6 0%,#edf6f2e0 40%,transparent 78%)!important}
-.logo{width:88px!important;height:88px!important;filter:none!important}
-.logo-sprite{display:block;width:100%;height:100%;background-image:var(--ref-sprite);background-size:300% 400%;background-position:0 0;background-repeat:no-repeat}
-.welcome{background-image:var(--ref-sprite)!important;background-size:300% 400%!important;background-position:100% 0!important;background-repeat:no-repeat!important;background-color:#eaf4ef!important}
+/* ORBIT illustration pass: use the assets already present in this folder; remove broken WebP reference */
+.header{background-image:url('assets/header-campus.svg')!important;background-size:cover!important;background-position:center right!important;background-repeat:no-repeat!important;min-height:108px!important}
+.header:before{background:linear-gradient(90deg,#f9fcfbf5 0%,#edf6f2d8 42%,transparent 78%)!important}
+.logo-sprite{display:grid!important;place-items:center;width:100%!important;height:100%!important;background:none!important;border-radius:50%;border:3px solid #78a98b;box-shadow:0 4px 12px #3f74531f,inset 0 1px 0 #fff;background:linear-gradient(145deg,#f7fff9,#dcefe4)!important}
+.logo-sprite:before{content:"Ψ";font-family:Georgia,serif;font-size:56px;font-weight:700;color:#2d7651;text-shadow:0 1px 0 #fff}
+.welcome{background-image:url('assets/welcome-psychology.svg')!important;background-size:cover!important;background-position:center right!important;background-repeat:no-repeat!important;background-color:#eaf4ef!important}
 .welcome:before,.welcome:after{content:none!important}
-.welcome-content{max-width:56%!important}
+.welcome-content{max-width:58%!important}
+.tile{isolation:isolate!important;overflow:hidden!important;padding-right:14px!important}
 .tile:before,.tile:after{content:none!important;display:none!important}
-.tile .art{position:absolute!important;right:4px!important;bottom:2px!important;width:44%!important;height:92%!important;background-image:var(--ref-sprite)!important;background-size:300% 400%!important;background-repeat:no-repeat!important;opacity:1!important;z-index:1!important;filter:drop-shadow(0 5px 5px #476c4a16)!important}
-.tile:nth-child(1) .art{background-position:0 33.333%!important}
-.tile:nth-child(2) .art{background-position:50% 33.333%!important}
-.tile:nth-child(3) .art{background-position:100% 33.333%!important}
-.tile:nth-child(4) .art{background-position:0 66.667%!important}
-.tile:nth-child(5) .art{background-position:50% 66.667%!important}
-.tile:nth-child(6) .art{background-position:100% 66.667%!important}
+.tile .art{display:block!important;position:absolute!important;right:4px!important;bottom:2px!important;width:44%!important;height:84%!important;aspect-ratio:2/1!important;background-image:url('assets/cards-illustration-sprite.svg')!important;background-size:300% 300%!important;background-repeat:no-repeat!important;opacity:1!important;z-index:1!important;filter:drop-shadow(0 5px 5px #476c4a16)!important;pointer-events:none!important}
+.tile:nth-child(1) .art{background-position:0 0!important}
+.tile:nth-child(2) .art{background-position:50% 0!important}
+.tile:nth-child(3) .art{background-position:100% 0!important}
+.tile:nth-child(4) .art{background-position:0 50%!important}
+.tile:nth-child(5) .art{background-position:50% 50%!important}
+.tile:nth-child(6) .art{background-position:100% 50%!important}
 .tile:nth-child(7) .art{background-position:0 100%!important}
 .tile:nth-child(8) .art{background-position:50% 100%!important}
 .tile:nth-child(9) .art{background-position:100% 100%!important}
 .tile>div{z-index:3!important;position:relative!important}
-.tile h3,.tile p{max-width:64%!important}
-@media(max-width:760px){.tile .art{width:36%!important;height:84%!important}.tile h3,.tile p{max-width:70%!important}}
+.tile h3,.tile p{max-width:64%!important;position:relative!important;z-index:5!important;text-shadow:none!important}
+.tile-icon{z-index:4!important}
 </style></head>
 <body><main class="shell">
 <header class="header"><div class="brand"><div class="logo"><span class="logo-sprite" role="img" aria-label="Эмблема психологического кабинета"></span></div><div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div></div><div class="head-actions"><button class="round" title="Поиск" onclick="jump('catalog')">⌕</button><button class="round" title="Уведомления">♧<span class="badge">3</span></button><button class="round" title="Сообщения" onclick="jump('trust')">▤</button><div class="profile"><div class="avatar">♙</div>Психолог　⌄</div></div></header>
