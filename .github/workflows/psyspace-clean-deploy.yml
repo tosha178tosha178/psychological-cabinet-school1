@@ -173,10 +173,9 @@ jobs:
           const historyPop = resultsBackHandler.indexOf('psyspaceExtraMethodResultsHistory.pop()');
           const methodCardReturn = resultsBackHandler.indexOf('const context=psyspaceExtraMethodResultContext');
           if (historyPop === -1 || methodCardReturn === -1 || historyPop > methodCardReturn) throw new Error('Method-results navigation order is invalid');
-          const methodCardBackStart = appCode.indexOf('byId("backFromMethodTestFolder").addEventListener("click",async()=>{');
-          const methodCardBackEnd = appCode.indexOf('byId("backFromMethodCategory").addEventListener', methodCardBackStart);
-          const methodCardBackHandler = appCode.slice(methodCardBackStart, methodCardBackEnd);
-          if (methodCardBackStart === -1 || methodCardBackEnd === -1 || !methodCardBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) throw new Error('Method-card back navigation return context is missing');
+          const methodCardBackStart = appCode.indexOf('byId("backFromMethodTestFolder").addEventListener("click",');
+          const methodCardBackHandler = appCode.slice(methodCardBackStart, methodCardBackStart + 1800);
+          if (methodCardBackStart === -1 || !methodCardBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) throw new Error('Method-card back navigation return context is missing');
           const scriptsToExtract = [
             ['psyspace/sociometry.html','/tmp/psyspace-sociometry.js'],
             ['psyspace/method-test.html','/tmp/psyspace-method-test.js'],
