@@ -15,7 +15,7 @@ on:
           - "no"
           - "yes"
       confirm_mockups:
-        description: "Подтверждаю загрузку HTML-макетов в корень сайта /design-mockups/"
+        description: "Подтверждаю загрузку HTML-макетов в /psyspace/design-mockups/"
         required: true
         type: choice
         default: "no"
@@ -148,10 +148,10 @@ jobs:
           test -f psyspace-migrations/2026-11-08-custom-method-builder-v1.sql
           test -f psyspace-migrations/2026-11-11-raven-four-minute-timer.sql
           test -f psyspace/migrations/20261114_library_materials.sql
-          test -f design-mockups/index.html
-          test -f design-mockups/concept-01-clean.html
-          test -f design-mockups/concept-02-workspace.html
-          test -f design-mockups/concept-03-school-service.html
+          test -f psyspace/design-mockups/index.html
+          test -f psyspace/design-mockups/concept-01-clean.html
+          test -f psyspace/design-mockups/concept-02-workspace.html
+          test -f psyspace/design-mockups/concept-03-school-service.html
           echo "Validation only: no FTP upload is performed in this job."
 
       - name: Set up PHP for syntax validation
@@ -312,9 +312,9 @@ jobs:
           password: ${{ secrets.REG_FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          local-dir: ./design-mockups/
-          server-dir: ./www/xn--b1addnjtebn.xn--p1ai/design-mockups/
-          state-name: .design-mockups-deploy-sync-state.json
+          local-dir: ./psyspace/design-mockups/
+          server-dir: ./www/xn--b1addnjtebn.xn--p1ai/psyspace/design-mockups/
+          state-name: .psyspace-design-mockups-deploy-sync-state.json
           dangerous-clean-slate: false
           exclude: |
             **/.git*
