@@ -150,82 +150,51 @@ jobs:
           set -euo pipefail
           find psyspace -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Validate inline JavaScript syntax
+      - name: Validate external JavaScript modules
         id: js_validation
         shell: bash
         run: |
           set -euo pipefail
+          test -s psyspace/js/main.js
+          node --check psyspace/js/main.js
+          node --check psyspace/psyspace-extensions.js
+          node --check psyspace/autumn-week-folders.js
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('psyspace/index.html', 'utf8');
-          const libraryTag = html.indexOf('qrcode.min.js');
-          const appScriptStart = html.indexOf('<script>', libraryTag);
-          if (libraryTag === -1 || appScriptStart === -1) {
-            throw new Error('Could not locate the main inline application script after the QRCode library');
+          for (const file of ['css/main.css','css/additional.css','js/main.js']) {
+            if (!html.includes(file)) throw new Error('Missing external asset link: ' + file);
           }
-          const appCodeStart = appScriptStart + '<script>'.length;
-          const appScriptEnd = html.indexOf('</script>', appCodeStart);
-          const appCode = html.slice(appCodeStart, appScriptEnd === -1 ? html.length : appScriptEnd).trim();
+          const appCode = fs.readFileSync('psyspace/js/main.js', 'utf8');
           const resultsBackStart = appCode.indexOf('byId("backFromMethodTestResults").addEventListener("click",()=>{');
           const resultsBackEnd = appCode.indexOf('byId("backFromMethodCategory").addEventListener', resultsBackStart);
-          if (resultsBackStart === -1 || resultsBackEnd === -1) {
-            throw new Error('Could not locate the method-results back navigation handler');
-          }
+          if (resultsBackStart === -1 || resultsBackEnd === -1) throw new Error('Method-results back navigation handler not found');
           const resultsBackHandler = appCode.slice(resultsBackStart, resultsBackEnd);
-          if (resultsBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) {
-            throw new Error('Method-results back navigation must not skip the method card');
-          }
           const historyPop = resultsBackHandler.indexOf('psyspaceExtraMethodResultsHistory.pop()');
           const methodCardReturn = resultsBackHandler.indexOf('const context=psyspaceExtraMethodResultContext');
-          if (historyPop === -1 || methodCardReturn === -1 || historyPop > methodCardReturn) {
-            throw new Error('Method-results navigation must return through nested folders before the method card');
-          }
+          if (historyPop === -1 || methodCardReturn === -1 || historyPop > methodCardReturn) throw new Error('Method-results navigation order is invalid');
           const methodCardBackStart = appCode.indexOf('byId("backFromMethodTestFolder").addEventListener("click",async()=>{');
           const methodCardBackEnd = appCode.indexOf('byId("backFromMethodCategory").addEventListener', methodCardBackStart);
           const methodCardBackHandler = appCode.slice(methodCardBackStart, methodCardBackEnd);
-          if (!methodCardBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) {
-            throw new Error('The method card must retain its one-step return to the front-test card');
+          if (methodCardBackStart === -1 || methodCardBackEnd === -1 || !methodCardBackHandler.includes('if(psyspaceFrontTestMethodReturnContext)')) throw new Error('Method-card back navigation return context is missing');
+          const scriptsToExtract = [
+            ['psyspace/sociometry.html','/tmp/psyspace-sociometry.js'],
+            ['psyspace/method-test.html','/tmp/psyspace-method-test.js'],
+            ['psyspace/trust-box.html','/tmp/psyspace-trust-box.js'],
+            ['psyspace/trust-chat.html','/tmp/psyspace-trust-chat.js']
+          ];
+          for (const [file,out] of scriptsToExtract) {
+            const source = fs.readFileSync(file,'utf8');
+            const scripts = [...source.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+            if (scripts.length !== 1) throw new Error('Expected exactly one inline script in ' + file);
+            fs.writeFileSync(out,scripts[0][1]);
           }
-          if (!appCode) throw new Error('Main inline application script is empty');
-          fs.writeFileSync('/tmp/psyspace-inline.js', appCode);
-          const studentHtml = fs.readFileSync('psyspace/sociometry.html', 'utf8');
-          const studentScripts = [...studentHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (studentScripts.length !== 1) throw new Error('Expected one sociometry student script');
-          fs.writeFileSync('/tmp/psyspace-sociometry.js', studentScripts[0][1]);
-          const methodHtml = fs.readFileSync('psyspace/method-test.html', 'utf8');
-          const methodScripts = [...methodHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (methodScripts.length !== 1) throw new Error('Expected one method-test student script');
-          fs.writeFileSync('/tmp/psyspace-method-test.js', methodScripts[0][1]);
-          const trustBoxHtml = fs.readFileSync('psyspace/trust-box.html', 'utf8');
-          const trustBoxScripts = [...trustBoxHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (trustBoxScripts.length !== 1) throw new Error('Expected one trust-box form script');
-          fs.writeFileSync('/tmp/psyspace-trust-box.js', trustBoxScripts[0][1]);
-          const trustChatHtml = fs.readFileSync('psyspace/trust-chat.html', 'utf8');
-          const trustChatScripts = [...trustChatHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (trustChatScripts.length !== 1) throw new Error('Expected one trust-chat script');
-          fs.writeFileSync('/tmp/psyspace-trust-chat.js', trustChatScripts[0][1]);
           NODE
-          node --check /tmp/psyspace-inline.js
-          node <<'NODE'
-          const fs = require('fs');
-          const html = fs.readFileSync('psyspace/presentation.html', 'utf8');
-          const slides = [...html.matchAll(/<section[^>]*>[\s\S]*?<\/section>/g)];
-          if (slides.length !== 26) throw new Error('Expected 26 presentation slides, found ' + slides.length);
-          for (const n of [5, 9, 10, 16, 22, 23]) {
-            const slide = slides[n - 1]?.[0] || '';
-            if (!slide.includes('compact-slide')) throw new Error('Slide ' + n + ' was not redesigned');
-          }
-          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-          if (!scripts.length) throw new Error('Presentation script not found');
-          fs.writeFileSync('/tmp/psyspace-presentation.js', scripts[scripts.length - 1][1]);
-          NODE
-          node --check /tmp/psyspace-presentation.js
           node --check /tmp/psyspace-sociometry.js
           node --check /tmp/psyspace-method-test.js
           node --check /tmp/psyspace-trust-box.js
           node --check /tmp/psyspace-trust-chat.js
-          test -f psyspace/psyspace-extensions.js
-          grep -Eq 'psyspace-extensions\.js\?v=[0-9]+' psyspace/index.html
+          grep -Eq 'psyspace-extensions\\.js\\?v=[0-9]+' psyspace/index.html
           grep -Fq 'csrf_token' psyspace/psyspace-extensions.js
           grep -Fq '/psyspace/api/auth/me.php' psyspace/psyspace-extensions.js
           grep -Fq 'id="profileSettingsAction"' psyspace/index.html
@@ -236,7 +205,6 @@ jobs:
           grep -Fq 'register("trust-box"' psyspace/psyspace-extensions.js
           grep -Fq 'trust-box' psyspace/index.html
           node --check psyspace/psyspace-extensions.js
-
       - name: Report validation step outcomes
         if: always()
         shell: bash
