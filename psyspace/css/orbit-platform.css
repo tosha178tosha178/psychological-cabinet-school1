@@ -110,9 +110,9 @@
 
 /* FINAL ORBIT tiles: full-tile art, not thumbnails */
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.tile.module-tile{min-height:118px;height:118px;padding:0!important;position:relative;overflow:hidden;border:0!important;border-radius:19px;box-shadow:0 10px 24px #204a4215,0 2px 6px #204a4210;cursor:pointer;background:#edf5f1!important;isolation:isolate}
-.tile.module-tile .tile-illustration{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;display:block!important;opacity:1!important;z-index:0!important;filter:none!important;border:0!important;border-radius:inherit!important;pointer-events:none!important}
-.tile.module-tile .tile-icon,.tile.module-tile>div{display:none!important}
+.tile.module-tile{min-height:118px;height:118px;padding:15px!important;position:relative;overflow:hidden;border:1px solid #dce8e6!important;border-radius:19px;box-shadow:var(--shadow);cursor:pointer;background:linear-gradient(120deg,#fff,#eef7f3)!important;isolation:isolate;display:flex!important;align-items:center!important;gap:12px!important}
+.tile.module-tile .tile-illustration{position:absolute!important;inset:auto 0 0 auto!important;width:44%!important;height:92%!important;max-width:44%!important;max-height:92%!important;object-fit:contain!important;object-position:right bottom!important;display:block!important;opacity:.65!important;z-index:1!important;filter:none!important;border:0!important;border-radius:inherit!important;pointer-events:none!important;mix-blend-mode:multiply!important}
+.tile.module-tile .tile-icon{display:grid!important;position:relative!important;z-index:3!important;place-items:center!important;flex:0 0 42px!important;min-width:42px!important;width:42px!important;height:42px!important;background:#e6f3ea!important;border-radius:12px!important;color:#25864f!important;font-size:26px!important}.tile.module-tile .tile-copy{display:block!important;position:relative!important;z-index:3!important;min-width:0!important;flex:1 1 58%!important;max-width:58%!important}
 .tile.module-tile:hover{transform:translateY(-2px);box-shadow:0 14px 28px #204a4220}
 .tile.module-tile:focus-visible{outline:3px solid #65a982;outline-offset:3px}
 #catalog,.catalog-head,#cataloggrid{display:none!important}
@@ -347,3 +347,17 @@ html,body{min-height:100%;margin:0!important;background:linear-gradient(180deg,#
 .page-view.active:not(#page-home) table{border-collapse:separate!important;border-spacing:0!important;border:1px solid #dce9e4!important;border-radius:12px!important;overflow:hidden!important;background:#fff!important}
 .page-view.active:not(#page-home) th{background:#eef7f1!important;color:#315b42!important}
 .page-view.active:not(#page-home) td,.page-view.active:not(#page-home) th{border-color:#e4eee8!important}
+
+/* Fix overlapping prototype artwork: text and artwork occupy separate zones */
+#page-home .tile.module-tile .tile-copy{max-width:58%!important;flex-basis:58%!important}
+#page-home .tile.module-tile .tile-copy h3,#page-home .tile.module-tile .tile-copy p{max-width:100%!important;position:relative!important;z-index:3!important}
+#page-home .welcome-content{width:46%!important;max-width:46%!important}
+#page-home .welcome-illustration{width:54%!important;object-fit:contain!important;object-position:right bottom!important}
+@media(max-width:760px){
+ #page-home .tile.module-tile{padding:11px!important;gap:7px!important}
+ #page-home .tile.module-tile .tile-icon{flex-basis:32px!important;min-width:32px!important;width:32px!important;height:32px!important}
+ #page-home .tile.module-tile .tile-copy{flex-basis:60%!important;max-width:60%!important}
+ #page-home .tile.module-tile .tile-illustration{width:40%!important;max-width:40%!important;height:82%!important;opacity:.6!important}
+ #page-home .welcome-content{width:52%!important;max-width:52%!important}
+ #page-home .welcome-illustration{width:48%!important;object-fit:contain!important}
+}
