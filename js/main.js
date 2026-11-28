@@ -1268,7 +1268,7 @@
     psyspaceClasses.forEach(item=>{const option=document.createElement("option");option.value=String(item.id);option.textContent=item.name+(item.academic_year?" · "+item.academic_year:"");classSelect.append(option);});
     classLabel.append(classSelect);
     const reasonLabel=document.createElement("label");reasonLabel.textContent="Описание запроса";
-    const reason=document.createElement("textarea");reason.name="request_text";reason.required=true;reason.maxLength=1200;reason.placeholder="Опишите, в чем нужна помощь психолога, цель обращения или особенности ситуации (без лишних персональных данных)…";reasonLabel.append(reason);
+    const reason=document.createElement("textarea");reason.name="request_text";reason.required=true;reason.maxLength=300;reason.placeholder="Опишите, в чем нужна помощь психолога, цель обращения или особенности ситуации (без лишних персональных данных)…";reasonLabel.append(reason);
     const status=document.createElement("div");status.className="psychologist-connection-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     const actions=document.createElement("div");actions.className="psychologist-connection-actions";
     const cancel=document.createElement("button");cancel.type="button";cancel.className="psychologist-connection-cancel";cancel.textContent="Отмена";
