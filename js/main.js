@@ -967,9 +967,10 @@
 
   // Dashboard quick actions call the cabinet's existing workflows, not prototype placeholders.
   byId("homeQuickConsult")?.addEventListener("click",()=>{
+    if(typeof window.openOrbitSection==="function")window.openOrbitSection("consultations");
+    else showPage("consultations");
     const booking=byId("openConsultationBooking");
     if(booking&&!booking.hidden){booking.click();return;}
-    showPage("consultations");
     byId("openConsultationsFolders")?.click();
   });
   byId("homeQuickCreateEvent")?.addEventListener("click",()=>{
