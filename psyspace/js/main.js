@@ -1313,10 +1313,12 @@
       if(consultationBookingEntry)consultationBookingEntry.hidden=psyspaceCurrentUser?.role!=="class_teacher";
       renderBreadcrumb([{ label: "Рабочее пространство", page: "home" }, { label: "Главная" }]);
 
-      // Восстанавливаем нужный раздел без запуска его запросов посреди
-      // первоначальной проверки сессии и загрузки разрешений.
-      startupStage = "восстановление последней открытой страницы";
-      await restorePsyspaceRoute();
+      // После входа всегда открываем ORBIT главную панель.
+      // Старый маршрут из sessionStorage не должен автоматически уводить
+      // пользователя в отдельный раздел или модальное окно.
+      startupStage = "открытие главной панели ORBIT";
+      try { sessionStorage.removeItem(psyspaceRouteKey); } catch (e) {}
+      showPage("home");
       psyspaceAuthReady = true;
       // Восстановление маршрута выполняется до готовности авторизации,
       // поэтому главная могла открыться без привязки её интерактивных элементов.
@@ -1329,15 +1331,11 @@
       renderExtraMethodCategories();
       document.body.classList.remove("auth-pending");
 
-      // Если после обновления пользователь находился в календаре, загружаем
-      // его только теперь: проверка сессии и восстановление маршрута завершены.
-      startupStage = "загрузка календаря";
-      if (readPsyspaceRoute()?.page === "calendar") {
-        if (typeof window.loadPsyspaceCalendar === "function") window.loadPsyspaceCalendar();
-      }
+      // Главная панель уже готова: загружаем данные, необходимые для рабочих виджетов.
+      startupStage = "загрузка данных главной панели";
 
       if (hasPermission("classes.view") && hasPermission("students.view")) loadClasses();
-      if ((hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) && !readPsyspaceRoute()) loadSociometryClasses();
+      if (hasPermission("diagnostics.view") || hasPermission("diagnostics.manage")) loadSociometryClasses();
     } catch (error) {
       // Ошибка API или инициализации не означает, что пользователь разлогинен.
       // Оставляем его на текущей странице с понятной возможностью повторить загрузку.
