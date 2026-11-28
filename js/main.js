@@ -1093,6 +1093,7 @@
     profileDropdown.hidden = true;
     profileAction.setAttribute("aria-expanded","false");
   }
+  byId("profileConnectPsychologist")?.addEventListener("click",()=>{closeProfileMenu();openPsychologistConnectionRequest();});
   profileAction.addEventListener("click", () => {
     const willOpen = profileDropdown.hidden;
     profileDropdown.hidden = !willOpen;
@@ -1244,6 +1245,50 @@
     const labels={admin:"Администратор",psychologist:"Педагог-психолог",class_teacher:"Классный руководитель",teacher:"Педагог",student:"Учащийся",parent:"Родитель"};
     return labels[role]||role||"Пользователь";
   }
+  async function openPsychologistConnectionRequest(){
+    if(psyspaceCurrentUser?.role!=="class_teacher")return;
+    if(!Array.isArray(psyspaceClasses)||!psyspaceClasses.length){
+      try{const data=await apiRequest("api/classes-list.php");psyspaceClasses=data.classes||[];}
+      catch(error){window.alert("Не удалось загрузить список классов. Попробуйте ещё раз.");return;}
+    }
+    if(!psyspaceClasses.length){window.alert("Администратор ещё не назначил вашей учётной записи доступ к классам.");return;}
+    if(!document.getElementById("psychologistConnectionRequestStyles")){
+      const style=document.createElement("style");style.id="psychologistConnectionRequestStyles";
+      style.textContent=".psychologist-connection-overlay{position:fixed;inset:0;z-index:10080;background:rgba(12,28,25,.58);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}.psychologist-connection-dialog{width:min(540px,100%);max-height:min(86vh,760px);overflow:auto;background:#fff;border:1px solid #dce9e2;border-radius:20px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.24);color:#18362b}.psychologist-connection-dialog h2{margin:0 0 8px;font-size:clamp(21px,4vw,27px)}.psychologist-connection-dialog p{color:#64766d;line-height:1.55;margin:0 0 18px}.psychologist-connection-form{display:grid;gap:12px}.psychologist-connection-form label{display:grid;gap:6px;font-weight:650;font-size:13px}.psychologist-connection-form select,.psychologist-connection-form textarea{width:100%;border:1px solid #d5e2db;border-radius:12px;padding:12px;background:#fff;color:#203a30;font:inherit}.psychologist-connection-form textarea{min-height:120px;resize:vertical}.psychologist-connection-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.psychologist-connection-actions button{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer}.psychologist-connection-cancel{background:#edf3ef;color:#345448}.psychologist-connection-submit{background:#246b4d;color:#fff}.psychologist-connection-status{font-size:13px;color:#496358;min-height:18px}.psychologist-connection-status.is-error{color:#a34838}";
+      document.head.append(style);
+    }
+    const overlay=document.createElement("div");overlay.className="psychologist-connection-overlay";
+    const dialog=document.createElement("section");dialog.className="psychologist-connection-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","psychologistConnectionTitle");
+    const title=document.createElement("h2");title.id="psychologistConnectionTitle";title.textContent="Подключить психолога";
+    const intro=document.createElement("p");intro.textContent="Оставьте запрос на психологическое сопровождение класса. Педагог-психолог получит уведомление и свяжется с вами.";
+    const form=document.createElement("form");form.className="psychologist-connection-form";
+    const classLabel=document.createElement("label");classLabel.textContent="Класс";
+    const classSelect=document.createElement("select");classSelect.required=true;classSelect.name="class_id";
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Выберите класс";placeholder.disabled=true;placeholder.selected=true;classSelect.append(placeholder);
+    psyspaceClasses.forEach(item=>{const option=document.createElement("option");option.value=String(item.id);option.textContent=item.name+(item.academic_year?" · "+item.academic_year:"");classSelect.append(option);});
+    classLabel.append(classSelect);
+    const reasonLabel=document.createElement("label");reasonLabel.textContent="Описание запроса";
+    const reason=document.createElement("textarea");reason.name="request_text";reason.required=true;reason.maxLength=1200;reason.placeholder="Опишите, в чем нужна помощь психолога, цель обращения или особенности ситуации (без лишних персональных данных)…";reasonLabel.append(reason);
+    const status=document.createElement("div");status.className="psychologist-connection-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    const actions=document.createElement("div");actions.className="psychologist-connection-actions";
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="psychologist-connection-cancel";cancel.textContent="Отмена";
+    const submit=document.createElement("button");submit.type="submit";submit.className="psychologist-connection-submit";submit.textContent="Отправить запрос";
+    actions.append(cancel,submit);form.append(classLabel,reasonLabel,status,actions);dialog.append(title,intro,form);overlay.append(dialog);document.body.append(overlay);
+    const close=()=>{overlay.remove();document.removeEventListener("keydown",escapeHandler);};
+    const escapeHandler=e=>{if(e.key==="Escape")close();};document.addEventListener("keydown",escapeHandler);
+    cancel.addEventListener("click",close);overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();if(!classSelect.value||!reason.value.trim())return;
+      submit.disabled=true;cancel.disabled=true;status.classList.remove("is-error");status.textContent="Отправляем запрос…";
+      try{
+        await apiRequest("api/psychologist-connection-request.php",{method:"POST",body:JSON.stringify({class_id:Number(classSelect.value),request_text:reason.value.trim()})});
+        status.textContent="Запрос отправлен. Психолог получил уведомление.";
+        form.querySelectorAll("input,select,textarea").forEach(control=>control.disabled=true);submit.hidden=true;cancel.textContent="Закрыть";
+      }catch(error){status.classList.add("is-error");status.textContent=error.message==="request_too_long"?"Слишком длинное описание. Сократите текст.":"Не удалось отправить запрос. Попробуйте ещё раз.";submit.disabled=false;cancel.disabled=false;}
+    });
+    classSelect.focus();
+  }
+
   function renderPsyspaceProfile(){
     const user=psyspaceCurrentUser||{},name=user.full_name||user.login||"Профиль",initial=Array.from(name.trim())[0]||"П";
     setProfileAvatar(byId("profileAvatar"),user.avatar_url,initial);setProfileAvatar(byId("profilePageAvatar"),user.avatar_url,initial);
@@ -1251,6 +1296,8 @@
     byId("dropdownUserName").textContent=name;byId("dropdownUserLogin").textContent=user.login||"";
     byId("dropdownUserRole").textContent=psyspaceCurrentUser?psyspaceRoleLabel(user.role):"";
     byId("profileDropdownUser").hidden=!psyspaceCurrentUser;
+    const connectPsychologistAction=byId("profileConnectPsychologist");
+    if(connectPsychologistAction)connectPsychologistAction.hidden=psyspaceCurrentUser?.role!=="class_teacher";
     byId("profileLoginForm").hidden=!!psyspaceCurrentUser;
     byId("profileMenuProfile").hidden=!psyspaceCurrentUser;
     byId("logoutAction").hidden=!psyspaceCurrentUser;
