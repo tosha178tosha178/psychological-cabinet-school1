@@ -5024,3 +5024,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     #page-home #emergencyAssistHome .ea-arrow{background:#f5e8e5;color:#944c45}
     #page-home #emergencyAssistHome .ea-history{background:#e9f1ec;color:#286447}
     @media(max-width:520px){#page-home #emergencyAssistHome{padding:12px;gap:9px;border-radius:19px}#page-home #emergencyAssistHome .ea-main{padding:13px 14px}#page-home #emergencyAssistHome .ea-main strong{font-size:16px}#page-home #emergencyAssistHome .ea-main small{font-size:13px}#page-home #emergencyAssistHome .ea-actions{gap:8px}#page-home #emergencyAssistHome .ea-arrow,#page-home #emergencyAssistHome .ea-history{min-height:46px;padding:9px;font-size:13px}}
+
+
+
+/* ORBIT UI integration layer — applied across the real cabinet, preserving existing module logic */
+:root{
+ --bg:#f1f7f5;--surface:#fff;--surface-soft:#f7fbf9;--ink:#203b45;--muted:#6a8188;--line:#dce9e5;
+ --green:#2f8557;--green-dark:#245e43;--green-soft:#e6f3eb;--mint:#c8e8d4;--gold:#c99a4b;
+ --shadow:0 12px 30px rgba(32,72,56,.09);
+}
+body{background:radial-gradient(ellipse at 10% 0%,#e0f0e9 0%,transparent 42%),#f1f7f5!important;color:var(--ink)!important}
+.main{background:transparent!important}
+.topbar{background:rgba(255,255,255,.82)!important;border:1px solid #dce9e5!important;border-radius:20px!important;box-shadow:var(--shadow)!important;backdrop-filter:blur(14px)!important}
+.sidebar{background:linear-gradient(165deg,#eaf5ef 0%,#dfeee6 100%)!important;color:#25483a!important;border-right:1px solid #d6e7dc!important;box-shadow:8px 0 28px #234d3810!important}
+.brand-mark{background:linear-gradient(145deg,#fff,#e0f1e7)!important;color:#2e8153!important;box-shadow:0 5px 16px #2b67441a!important;border:1px solid #d7e8de!important}
+.brand-name{color:#1f3b46!important}.brand-sub{color:#668276!important}
+.nav-label{color:#68877a!important}
+.nav button{color:#47685a!important;border-radius:14px!important;padding:10px 12px!important;background:transparent!important}
+.nav button:hover{background:#ffffffaa!important;color:#285d42!important}
+.nav button.active{background:linear-gradient(145deg,#62ad7c,#368455)!important;color:#fff!important;box-shadow:0 8px 20px #2d825533,inset 0 1px 0 #ffffff66!important}
+.privacy-mini{background:#ffffff90!important;border-color:#d6e7dc!important;color:#315645!important}
+.privacy-mini span,.version{color:#718b7b!important}
+.welcome,.home-workbench-card,.stat,.module,.panel-card,.card,.section-card{border:1px solid #dce9e5!important;border-radius:22px!important;box-shadow:0 10px 26px #204a4210,inset 0 1px 0 #ffffff!important}
+.welcome{background:linear-gradient(112deg,#e8f4ed,#f8fbf9 62%,#e5f1e9)!important}
+.page-intro{background:linear-gradient(112deg,#fff,#f3faf6 64%,#eaf5ee)!important;border:1px solid #dce9e5!important;border-left:4px solid #4b9b69!important;border-radius:20px!important;box-shadow:var(--shadow)!important}
+.page-intro h2{color:#286b48!important;text-shadow:none!important}
+.stat,.home-workbench-card,.home-quick-action,.data-toolbar,.data-table-wrap,.classes-grid>*, .planned-item,.admin-panel{border-color:#dce9e5!important;border-radius:17px!important;box-shadow:0 7px 22px #204a4210,inset 0 1px 0 #fff!important}
+button,.primary-btn,.secondary-btn,.danger-btn{border-radius:12px!important;transition:background .18s,transform .18s,box-shadow .18s!important}
+.primary-btn{background:linear-gradient(145deg,#56a873,#318353)!important;border-color:#318353!important;color:#fff!important;box-shadow:0 5px 14px #2d825327!important}
+.secondary-btn{background:linear-gradient(145deg,#fff,#edf6f1)!important;border-color:#dce9e5!important;color:#315947!important}
+input,select,textarea{border-radius:12px!important;border-color:#d9e7e2!important;background:#fff!important}
+.data-table-wrap,.table-wrap{overflow:hidden!important;border-radius:16px!important;border:1px solid #dce9e5!important;background:#fff!important}
+.page-view.active:not(#page-home){
+ position:fixed!important;inset:clamp(10px,2.4vh,24px) clamp(10px,2.4vw,24px)!important;
+ z-index:450!important;display:block!important;overflow:auto!important;overscroll-behavior:contain!important;
+ padding:clamp(16px,2.5vw,30px)!important;background:rgba(250,253,251,.98)!important;
+ border:1px solid #d8e8e1!important;border-radius:24px!important;
+ box-shadow:0 24px 70px rgba(23,54,41,.24),inset 0 1px 0 #fff!important;
+ backdrop-filter:blur(18px)!important;
+}
+.page-view.active:not(#page-home)::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(24,52,39,.32);pointer-events:none}
+.page-view.active:not(#page-home) .page-intro{margin-top:0}
+.page-view.active:not(#page-home) .folder-backbar{position:sticky;top:calc(-1 * clamp(16px,2.5vw,30px));z-index:20;margin:calc(-1 * clamp(16px,2.5vw,30px)) calc(-1 * clamp(16px,2.5vw,30px)) 14px;padding:12px clamp(16px,2.5vw,30px);background:rgba(248,252,250,.94);border-bottom:1px solid #dce9e5;backdrop-filter:blur(12px)}
+.page-view.active:not(#page-home) .page-intro{border-radius:18px}
+.page-view.active:not(#page-home) .section-head{margin-top:22px}
+@media(max-width:760px){
+ .sidebar{box-shadow:0 12px 30px #1d473720!important}
+ .page-view.active:not(#page-home){inset:7px!important;padding:12px!important;border-radius:18px!important}
+ .page-view.active:not(#page-home) .folder-backbar{top:-12px;margin:-12px -12px 12px;padding:10px 12px}
+ .page-intro{padding:17px!important}
+}
