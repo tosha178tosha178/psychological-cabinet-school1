@@ -20,7 +20,9 @@
   function openSection(name){
     const page=document.getElementById("page-"+name);
     if(!page)return;
-    if(typeof showPage==="function")showPage(name); /* preserve the cabinet's existing permission checks and data-load triggers */
+    const routeButton=document.querySelector('.orbit-nav button[data-page="'+name+'"]');
+    if(!routeButton)return;
+    routeButton.click(); /* preserve existing permission checks and data-load triggers */
     if(!page.classList.contains("active"))return;
     if(current&&current!==name)restoreCurrent();
     if(current===name){workspace.classList.add("is-open");return;}
@@ -39,7 +41,7 @@
   function closeSection(){
     restoreCurrent();workspace.classList.remove("is-open");
     nav.querySelectorAll("button").forEach(b=>b.classList.remove("is-current"));
-    if(typeof showPage==="function")showPage("home");
+    document.querySelector('.orbit-nav button[data-page="home"]')?.click();
   }
   workspace.querySelector(".orbit-workspace-close").addEventListener("click",closeSection);
   /* Capture home direction clicks so they enter the redesigned workspace instead of legacy page display. */
