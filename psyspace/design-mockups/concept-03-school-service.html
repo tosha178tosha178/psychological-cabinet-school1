@@ -226,7 +226,8 @@ function closeStudentsWorkspace(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function oswApi(path){
-  const res=await fetch(path,{credentials:"same-origin",headers:{"Accept":"application/json"}});
+  const apiPath=path.startsWith("/psyspace/api/")?path:("/psyspace/"+path.replace(/^\/+/, ""));
+  const res=await fetch(apiPath,{credentials:"same-origin",headers:{"Accept":"application/json"}});
   const data=await res.json().catch(()=>({}));
   if(!res.ok||data.ok===false||data.success===false)throw new Error(data.message||data.error||("Ошибка запроса "+res.status));
   return data;
