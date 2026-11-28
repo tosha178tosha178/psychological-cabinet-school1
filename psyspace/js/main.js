@@ -1507,12 +1507,15 @@
     if(eventCount)eventCount.textContent=String(events.length);
     if(consultCount)consultCount.textContent=String(consultations.length);
     if(summaryMonth)summaryMonth.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
-    for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="home-mini-calendar-day is-outside";grid.append(blank);}
-    for(let day=1;day<=days;day++){
-      const key=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0"),dayEvents=events.filter(x=>homeMiniDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===key);
-      const button=document.createElement("button");button.type="button";button.className="home-mini-calendar-day";if(key<today)button.classList.add("is-past");if(dayEvents.length+dayConsultations.length)button.classList.add("has-events");if(key===today)button.classList.add("is-today");if(key===homeMiniCalendarSelectedDay)button.classList.add("is-selected");
+    const selectedDate=new Date(homeMiniCalendarSelectedDay+"T12:00:00");
+    const anchor=homeMiniCalendarSelectedDay.slice(0,7)===month?selectedDate:first;
+    const weekStart=new Date(anchor);weekStart.setDate(anchor.getDate()-((anchor.getDay()+6)%7));
+    for(let i=0;i<7;i++){
+      const date=new Date(weekStart);date.setDate(weekStart.getDate()+i);
+      const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0"),dayEvents=events.filter(x=>homeMiniDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===key);
+      const button=document.createElement("button");button.type="button";button.className="home-mini-calendar-day";if(key.slice(0,7)!==month)button.classList.add("is-outside");if(key<today)button.classList.add("is-past");if(dayEvents.length+dayConsultations.length)button.classList.add("has-events");if(key===today)button.classList.add("is-today");if(key===homeMiniCalendarSelectedDay)button.classList.add("is-selected");
       button.setAttribute("aria-label",homeMiniDateLabel(key)+(key<today?", прошедший день":"")+", записей: "+(dayEvents.length+dayConsultations.length));
-      const number=document.createElement("span");number.className="home-mini-calendar-day-number";number.textContent=String(day);
+      const number=document.createElement("span");number.className="home-mini-calendar-day-number";number.textContent=String(date.getDate());
       const dots=document.createElement("span");dots.className="home-mini-calendar-day-dots";
       dayEvents.slice(0,3).forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
       dayConsultations.slice(0,3).forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
