@@ -1,0 +1,61 @@
+/* ORBIT — full dashboard integration, using existing cabinet IDs and page routing */
+:root{--bg:#edf5f3;--ink:#172b3b;--muted:#607782;--line:#dce8e7;--green:#27844d;--green2:#65a982;--blue:#2782c3;--teal:#138e88;--yellow:#e4a300;--violet:#7772e8;--shadow:0 6px 18px #204a4215,0 2px 6px #204a420a}
+body{background:linear-gradient(180deg,#e9f4f3,#f5f9f8 55%,#e8f2f1)!important;color:var(--ink)!important}
+.app{background:transparent!important}
+.sidebar{display:none!important}
+.main{margin-left:0!important;width:100%!important;background:transparent!important}
+.topbar{height:auto!important;min-height:84px!important;max-width:1640px!important;margin:10px auto 0!important;padding:10px 24px!important;border:1px solid #dce8e7!important;border-radius:22px!important;box-shadow:var(--shadow)!important;background:linear-gradient(90deg,rgba(236,246,242,.96),rgba(236,246,242,.65)),url('../design-mockups/assets/header-campus.jpg') center/cover!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+.topbar-home{display:none!important}
+.topbar:before{content:"";display:block;width:74px;height:74px;flex:0 0 74px;background:url('../design-mockups/assets/01_logo-emblem.png') center/contain no-repeat}
+.topbar:after{content:"Психологический кабинет\A МБОУ «СОШ № 1»";white-space:pre;display:block;margin-right:auto;font-size:clamp(18px,2.1vw,30px);line-height:1.12;font-weight:800;letter-spacing:-.03em;color:#17364a}
+.top-actions{margin-left:auto;display:flex!important;align-items:center;gap:10px!important}
+.profile-menu-wrap{position:relative!important}
+.profile-trigger{display:flex!important;align-items:center!important;gap:8px!important;padding:8px 14px!important;border:1px solid #dce8e7!important;border-radius:40px!important;background:#f8fbfb!important;box-shadow:var(--shadow)!important}
+.avatar{width:34px!important;height:34px!important;background:#e4f2e8!important;color:#24784b!important;border-radius:50%!important}
+.orbit-nav{display:grid;grid-template-columns:repeat(10,minmax(78px,1fr));gap:8px;max-width:1640px;margin:10px auto 0;padding:0 4px 8px}
+.orbit-nav button{min-height:66px;border:1px solid #dce8e8;background:linear-gradient(145deg,#fff,#edf4f6);border-radius:15px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;color:#234355;font-weight:700;cursor:pointer}
+.orbit-nav button .orbit-nicon{font-size:22px;color:#327b76}
+.orbit-nav button.active{background:linear-gradient(140deg,#4d9b6b,#2d774d);color:white;border-color:#76b48d}
+.content{max-width:1640px!important;margin:auto!important;padding:12px 26px 36px!important}
+.page-view.active:not(#page-home){position:fixed!important;inset:20px!important;z-index:500!important;display:block!important;overflow:auto!important;padding:24px!important;border:1px solid #dce8e7!important;border-radius:24px!important;background:#f8fcfb!important;box-shadow:0 0 0 9999px rgba(20,40,30,.35),0 25px 70px rgba(20,50,35,.25)!important}
+.page-view.active:not(#page-home)::before{display:none!important}
+.page-view.active:not(#page-home) .folder-backbar{position:sticky!important;top:-24px!important;z-index:20!important;margin:-24px -24px 18px!important;padding:12px 24px!important;background:rgba(248,252,250,.96)!important;border-bottom:1px solid var(--line)!important;backdrop-filter:blur(12px)}
+.page-intro{border-radius:20px!important;background:linear-gradient(112deg,#fff,#f3faf6 64%,#eaf5ee)!important;border:1px solid #dce9e5!important;border-left:4px solid #4b9b69!important;box-shadow:var(--shadow)!important}
+#page-home .orbit-hero{position:relative;display:flex;align-items:center;min-height:218px;overflow:hidden;border:1px solid #dce8e7;border-radius:24px;background:linear-gradient(100deg,#e8f5f0 0%,rgba(241,248,245,.94) 45%,rgba(241,248,245,.1) 100%);box-shadow:var(--shadow)}
+#page-home .orbit-hero-art{position:absolute;right:0;top:0;width:58%;height:100%;object-fit:contain;object-position:right center;pointer-events:none}
+#page-home .orbit-hero-copy{position:relative;z-index:1;max-width:52%;padding:28px 34px}
+#page-home .orbit-hero h1{font-size:clamp(25px,2.4vw,36px);color:#172b3b;margin:0 0 9px}
+#page-home .orbit-hero p{margin:0;color:#35515f;font-size:15px;line-height:1.55}
+#page-home .orbit-home-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:14px;margin:14px 0}
+#page-home .orbit-quick-panel,#page-home .orbit-home-side{min-width:0;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+#page-home h2{margin:0 0 13px;font-size:18px}
+#page-home .orbit-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#page-home .orbit-quick{min-height:76px;border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;gap:10px;padding:14px;text-align:left;font-weight:750;color:#234355;box-shadow:var(--shadow)}
+#page-home .orbit-quick span{font-size:21px}
+#page-home .orbit-q-green{background:#e8f5ed;color:#2d8150}#page-home .orbit-q-blue{background:#e8f1f8;color:#2779b5}#page-home .orbit-q-violet{background:#f0edfb;color:#6b60cb}#page-home .orbit-q-gold{background:#fbf4e4;color:#a87913}
+#page-home .orbit-directions{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:24px;padding:20px;margin-top:8px;box-shadow:var(--shadow)}
+#page-home .orbit-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#page-home .orbit-tile{position:relative;min-height:120px;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:10px;overflow:hidden;text-align:left;padding:15px 16px;border:1px solid #dce8e7;border-radius:18px;background:linear-gradient(100deg,#f9fcfb 0%,#f0f8f5 60%,#eaf4ef 100%);box-shadow:var(--shadow);color:var(--ink);cursor:pointer;transition:transform .18s,box-shadow .18s}
+#page-home .orbit-tile:hover{transform:translateY(-2px);box-shadow:0 12px 25px #204a4220}
+#page-home .orbit-tile:after{content:"";position:absolute;right:0;top:0;bottom:0;width:50%;background-image:var(--tile-img);background-size:contain;background-position:right bottom;background-repeat:no-repeat;opacity:.95;pointer-events:none}
+#page-home .orbit-tile-icon{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fff;color:#2f8557;box-shadow:0 4px 14px #2b67441a;font-size:23px}
+#page-home .orbit-tile-copy{position:relative;z-index:1;display:grid;gap:5px;max-width:75%}
+#page-home .orbit-tile-copy strong{font-size:15px;line-height:1.25}
+#page-home .orbit-tile-copy small{font-size:11px;line-height:1.4;color:#607782}
+#page-home .orbit-lower-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);gap:14px;margin-top:14px}
+#page-home .orbit-tasks,#page-home .orbit-metrics{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+#page-home .orbit-tasks .home-active-testing{margin:0}
+#page-home .orbit-metrics .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#page-home .orbit-metrics .stat{padding:14px;border:1px solid var(--line);border-radius:16px;background:#f8fbf9}
+#page-home .orbit-bottom-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:14px;margin-top:14px}
+#page-home .orbit-emergency-wrap .ea-bar{margin:0}
+#page-home .orbit-home-side .home-mini-calendar{margin:0}
+#page-home .orbit-home-side .home-mini-calendar-summary{border:0;padding:0}
+#page-home .orbit-home-side .home-mini-calendar-body{padding-top:12px}
+#page-home .home-workbench,#page-home .ea-bar,#page-home .home-bottom-stack,#page-home .section-head{display:none!important}
+#page-home .home-upcoming-panel{margin:0!important}
+#page-home .home-active-testing-body{max-height:350px;overflow:auto}
+button,.primary-btn,.secondary-btn{border-radius:12px!important}
+@media(max-width:1100px){.orbit-nav{grid-template-columns:repeat(5,1fr)}#page-home .orbit-home-grid,#page-home .orbit-lower-grid,#page-home .orbit-bottom-grid{grid-template-columns:1fr}#page-home .orbit-tiles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{display:flex!important;position:fixed!important;z-index:600!important}.orbit-nav{grid-template-columns:repeat(5,minmax(72px,1fr));overflow-x:auto;max-width:100%;padding:0 8px 8px}.topbar{margin:8px 8px 0!important;padding:8px 12px!important;min-height:70px!important}.topbar:before{width:54px;height:54px;flex-basis:54px}.topbar:after{font-size:16px} .content{padding:8px 10px 25px!important}#page-home .orbit-hero{min-height:185px}#page-home .orbit-hero-copy{max-width:68%;padding:18px}#page-home .orbit-hero p{font-size:13px}#page-home .orbit-hero-art{width:65%;opacity:.8}#page-home .orbit-tiles{grid-template-columns:1fr}#page-home .orbit-tile{min-height:112px}#page-home .orbit-bottom-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.topbar:after{font-size:14px}.topbar:before{width:46px;height:46px;flex-basis:46px}#page-home .orbit-hero-copy{max-width:70%;padding:14px}#page-home .orbit-hero h1{font-size:23px}#page-home .orbit-hero p{font-size:12px}#page-home .orbit-tiles{grid-template-columns:1fr}}
