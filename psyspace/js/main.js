@@ -68,7 +68,7 @@
   function applyRoleSidebarMenu() {
     const allowed = getRoleSidebarMenuPages();
     const isAdmin = psyspaceCurrentUser?.role === "admin";
-    document.querySelectorAll(".sidebar .nav button[data-page], .module[data-page]").forEach(el => {
+    document.querySelectorAll(".sidebar .nav button[data-page], .orbit-nav button[data-page], .orbit-more-menu button[data-page], .module[data-page], .orbit-tile[data-page]").forEach(el => {
       const code = el.dataset.page;
       if (!psyspaceMenuPageCodes.includes(code)) return;
       let permissionAllowed = true;
@@ -442,7 +442,8 @@
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
     let activeNavPage=breadcrumbParents[name]||name;while(breadcrumbParents[activeNavPage])activeNavPage=breadcrumbParents[activeNavPage];
-    document.querySelectorAll(".nav button").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
+    document.querySelectorAll(".nav button, .orbit-nav button[data-page]").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
+    byId("orbitMoreMenu")?.setAttribute("hidden","");
     renderPageBreadcrumb(name);
     savePsyspaceRoute({page:name,view:"main",classId:null});
     byId("sidebar").classList.remove("open");
@@ -949,6 +950,8 @@
   });
 
 
+  byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
+  document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   const sidebar = byId("sidebar");
   const sidebarBackdrop = byId("sidebarBackdrop");
