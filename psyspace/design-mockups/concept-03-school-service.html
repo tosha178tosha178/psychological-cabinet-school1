@@ -239,7 +239,7 @@ function routeConceptApp(){
 function jump(id){const page=conceptPageMap[id]||id;if(id==="catalog")page="home";closeHeaderPanels();openConceptApp(page,conceptPageTitles[page]||"Психологический кабинет");}
 function openModule(id){jump(id);}
 const filter=document.getElementById('filter');
-if(filter)filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q));});
+if(filter)filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q)));});
 const subPageMap={
 students:["class-list","student-cards","student-support","student-support-class","student-archive"],
 diagnostics:["diagnostics","diagnostics","diagnostics","diagnostics","diagnostics"],
