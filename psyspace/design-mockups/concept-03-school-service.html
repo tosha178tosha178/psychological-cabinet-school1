@@ -200,6 +200,7 @@
 @media(max-width:580px){.orbit-students-workspace{padding:10px}.osw-head{display:block;padding:20px;border-radius:20px}.osw-back{margin-top:15px}.osw-statbar{grid-template-columns:1fr}.osw-content{grid-template-columns:1fr}.osw-student-row{padding:11px}}
 </style>
 
+<script>
 // Live Students workspace — standalone concept view, backed by cabinet APIs.
 let oswClasses=[],oswCurrentClass=null,oswStudents=[],oswMode="classes";
 function openStudentsWorkspace(){
@@ -310,6 +311,7 @@ document.querySelectorAll(".osw-side-item").forEach(btn=>btn.addEventListener("c
     oswRenderClasses();
   }
 }));
+</script>
 <script>function closeHeaderPanels(){document.querySelectorAll('.header-popover').forEach(p=>p.classList.add('hidden'));}function toggleHeaderPanel(id){const panel=document.getElementById(id);if(!panel)return;const wasOpen=!panel.classList.contains('hidden');closeHeaderPanels();if(!wasOpen)panel.classList.remove('hidden');}function jump(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.animate([{outline:'2px solid #7bb28f'},{outline:'2px solid transparent'}],{duration:900});}}const filter=document.getElementById('filter');filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>{g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q));});});function openModule(id){const source=document.getElementById(id);if(!source)return;const backdrop=document.createElement('div');backdrop.className='orbit-modal-backdrop';backdrop.innerHTML='<section class="orbit-modal" role="dialog" aria-modal="true"><header class="orbit-modal-head"><h2 class="orbit-modal-title"></h2><button class="orbit-modal-close" aria-label="Закрыть">×</button></header><div class="orbit-modal-body"></div></section>';const title=backdrop.querySelector('.orbit-modal-title');title.textContent=source.querySelector('h3')?.textContent||source.id;backdrop.querySelector('.orbit-modal-body').innerHTML=source.innerHTML;const close=()=>backdrop.remove();backdrop.querySelector('.orbit-modal-close').addEventListener('click',close);backdrop.addEventListener('click',e=>{if(e.target===backdrop)close()});document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});document.body.appendChild(backdrop);backdrop.querySelector('.orbit-modal-close').focus();}document.querySelectorAll('.module-tile').forEach(t=>t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}}));;(()=>{const root=document.getElementById("calendar");if(!root)return;
 const days=root.querySelector("#calendar-week-days"),agenda=root.querySelector("#calendar-day-agenda"),label=root.querySelector("#calendar-week-label"),prev=root.querySelector("#calendar-prev"),next=root.querySelector("#calendar-next"),all=root.querySelector("#calendar-all-link");
 let selected=new Date();selected.setHours(0,0,0,0);let weekStart=new Date(selected);weekStart.setDate(selected.getDate()-((selected.getDay()+6)%7));let records=[];
