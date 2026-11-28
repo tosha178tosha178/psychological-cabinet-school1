@@ -229,6 +229,18 @@ async function oswApi(path){
   if(!res.ok||data.ok===false||data.success===false)throw new Error(data.message||data.error||("Ошибка запроса "+res.status));
   return data;
 }
+let oswSupportRows=[];
+async function oswLoadSupport(){
+ try{const data=await oswApi("api/student-support-list.php");oswSupportRows=data.students||[];document.getElementById("osw-support-count").textContent=String(oswSupportRows.length);oswRenderSupport();}
+ catch(e){document.getElementById("osw-content").innerHTML='<div class="osw-error">Не удалось загрузить сопровождение. Проверьте права доступа.</div>';}
+}
+function oswRenderSupport(){
+ const q=document.getElementById("osw-search").value.trim().toLowerCase();
+ const rows=oswSupportRows.filter(s=>(String(s.display_name||"")+" "+String(s.class_name||"")+" "+String(s.request_type||"")).toLowerCase().includes(q));
+ const root=document.getElementById("osw-content");root.replaceChildren();
+ if(!rows.length){const empty=document.createElement("div");empty.className="osw-empty";empty.textContent=q?"По запросу ничего не найдено.":"Нет действующих записей сопровождения.";root.append(empty);return;}
+ rows.forEach(s=>{const row=document.createElement("article");row.className="osw-student-row";const icon=document.createElement("span");icon.className="osw-student-avatar";icon.textContent="🤝";const info=document.createElement("div");const name=document.createElement("div");name.className="osw-student-name";name.textContent=s.display_name||"Учащийся";const meta=document.createElement("div");meta.className="osw-student-meta";meta.textContent=[s.class_name||"",s.request_type||"",s.start_date&&s.end_date?s.start_date+" — "+s.end_date:""].filter(Boolean).join(" · ");info.append(name,meta);const status=document.createElement("span");status.style.marginLeft="auto";status.style.fontSize="12px";status.style.fontWeight="700";status.style.color=s.status==="new"?"#a06a28":"#43825c";status.textContent=s.status==="new"?"Новое":"В работе";row.append(icon,info,status);root.append(row);});
+}
 async function oswLoadClasses(){
   try{
     const data=await oswApi("api/classes-list.php");
@@ -281,15 +293,16 @@ function oswRenderRoster(){
     copy.append(name,meta);row.append(avatar,copy);content.append(row);
   });
 }
-document.getElementById("osw-search")?.addEventListener("input",()=>oswMode==="classes"?oswRenderClasses():oswRenderRoster());
+document.getElementById("osw-search")?.addEventListener("input",()=>oswMode==="classes"?oswRenderClasses():oswMode==="support"?oswRenderSupport():oswRenderRoster());
 document.querySelectorAll(".osw-side-item").forEach(btn=>btn.addEventListener("click",()=>{
   document.querySelectorAll(".osw-side-item").forEach(b=>b.classList.toggle("is-active",b===btn));
   const view=btn.dataset.oswView;
   if(view==="support"){
-    document.getElementById("osw-content-title").textContent="Индивидуальное сопровождение";
-    document.getElementById("osw-content-subtitle").textContent="Для работы с сопровождением используйте подключённый раздел кабинета.";
-    document.getElementById("osw-content").innerHTML='<div class="osw-empty">Раздел сопровождения будет подключён следующим этапом. Сейчас доступен просмотр реальных списков учащихся по классам.</div>';
     oswMode="support";
+    document.getElementById("osw-content-title").textContent="Индивидуальное сопровождение";
+    document.getElementById("osw-content-subtitle").textContent="Реальные записи сопровождения из кабинета";
+    document.getElementById("osw-content").innerHTML='<div class="osw-loading">Загружаем записи сопровождения…</div>';
+    oswLoadSupport();
   }else{
     oswMode="classes";oswCurrentClass=null;
     document.getElementById("osw-content-title").textContent="Мои классы";
