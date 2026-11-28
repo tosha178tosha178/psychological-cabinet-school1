@@ -1032,6 +1032,16 @@
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
+  // Home direction cards must open the real cabinet section directly, never a modal link-list.
+  document.querySelectorAll("#page-home .tile.module-tile[data-page]").forEach(tile => {
+    tile.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showPage(tile.dataset.page);
+    }, true);
+  });
+
+
   document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
   const sidebar = byId("sidebar");
   const sidebarBackdrop = byId("sidebarBackdrop");
