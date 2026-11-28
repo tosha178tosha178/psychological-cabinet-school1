@@ -1246,7 +1246,7 @@
     return labels[role]||role||"Пользователь";
   }
   async function openPsychologistConnectionRequest(){
-    if(psyspaceCurrentUser?.role!=="class_teacher")return;
+    if(!isClassTeacher())return;
     if(!Array.isArray(psyspaceClasses)||!psyspaceClasses.length){
       try{const data=await apiRequest("api/classes-list.php");psyspaceClasses=data.classes||[];}
       catch(error){window.alert("Не удалось загрузить список классов. Попробуйте ещё раз.");return;}
@@ -1297,7 +1297,7 @@
     byId("dropdownUserRole").textContent=psyspaceCurrentUser?psyspaceRoleLabel(user.role):"";
     byId("profileDropdownUser").hidden=!psyspaceCurrentUser;
     const connectPsychologistAction=byId("profileConnectPsychologist");
-    if(connectPsychologistAction)connectPsychologistAction.hidden=psyspaceCurrentUser?.role!=="class_teacher";
+    if(connectPsychologistAction)connectPsychologistAction.hidden=!isClassTeacher();
     byId("profileLoginForm").hidden=!!psyspaceCurrentUser;
     byId("profileMenuProfile").hidden=!psyspaceCurrentUser;
     byId("logoutAction").hidden=!psyspaceCurrentUser;
