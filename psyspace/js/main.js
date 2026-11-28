@@ -974,7 +974,7 @@
     if(orbitSearchTrigger)orbitSearchTrigger.setAttribute("aria-expanded","false");
     if(clear&&orbitGlobalSearch){
       orbitGlobalSearch.value="";
-      document.querySelectorAll("#page-home .orbit-module-tile").forEach(tile=>tile.hidden=false);
+      document.querySelectorAll("#page-home .tile.module-tile").forEach(tile=>tile.hidden=false);
       if(orbitSearchStatus)orbitSearchStatus.textContent="";
     }
   }
@@ -991,7 +991,7 @@
     orbitSearchPanel.addEventListener("click",event=>event.stopPropagation());
     orbitGlobalSearch?.addEventListener("input",()=>{
       const query=String(orbitGlobalSearch.value||"").trim().toLocaleLowerCase("ru-RU");
-      const tiles=[...document.querySelectorAll("#page-home .orbit-module-tile")];
+      const tiles=[...document.querySelectorAll("#page-home .tile.module-tile")];
       let shown=0;
       tiles.forEach(tile=>{
         const match=!query||(tile.innerText||tile.textContent||"").toLocaleLowerCase("ru-RU").includes(query);
@@ -1003,10 +1003,10 @@
     orbitGlobalSearch?.addEventListener("keydown",event=>{
       if(event.key==="Escape"){closeOrbitSearch();orbitSearchTrigger.focus();return;}
       if(event.key!=="Enter")return;
-      const first=[...document.querySelectorAll("#page-home .orbit-module-tile")].find(tile=>!tile.hidden&&!tile.disabled);
+      const first=[...document.querySelectorAll("#page-home .tile.module-tile")].find(tile=>!tile.hidden&&!tile.disabled);
       if(first){const page=first.dataset.page;closeOrbitSearch();showPage(page);}
     });
-    orbitSearchClear?.addEventListener("click",()=>{closeOrbitSearch(false);if(orbitGlobalSearch){orbitGlobalSearch.value="";orbitGlobalSearch.focus();}document.querySelectorAll("#page-home .orbit-module-tile").forEach(tile=>tile.hidden=false);if(orbitSearchStatus)orbitSearchStatus.textContent="Поиск по направлениям работы";});
+    orbitSearchClear?.addEventListener("click",()=>{closeOrbitSearch(false);if(orbitGlobalSearch){orbitGlobalSearch.value="";orbitGlobalSearch.focus();}document.querySelectorAll("#page-home .tile.module-tile").forEach(tile=>tile.hidden=false);if(orbitSearchStatus)orbitSearchStatus.textContent="Поиск по направлениям работы";});
     document.addEventListener("click",event=>{
       if(orbitSearchPanel&&!orbitSearchPanel.hidden&&!event.target.closest(".orbit-search-wrap"))closeOrbitSearch();
     });
