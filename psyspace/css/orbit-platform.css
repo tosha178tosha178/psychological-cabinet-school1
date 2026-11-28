@@ -348,16 +348,24 @@ html,body{min-height:100%;margin:0!important;background:linear-gradient(180deg,#
 .page-view.active:not(#page-home) th{background:#eef7f1!important;color:#315b42!important}
 .page-view.active:not(#page-home) td,.page-view.active:not(#page-home) th{border-color:#e4eee8!important}
 
-/* Fix overlapping prototype artwork: text and artwork occupy separate zones */
-#page-home .tile.module-tile .tile-copy{max-width:58%!important;flex-basis:58%!important}
-#page-home .tile.module-tile .tile-copy h3,#page-home .tile.module-tile .tile-copy p{max-width:100%!important;position:relative!important;z-index:3!important}
-#page-home .welcome-content{width:46%!important;max-width:46%!important}
-#page-home .welcome-illustration{width:54%!important;object-fit:contain!important;object-position:right bottom!important}
+/* Home dashboard: stable two-zone card layout; artwork never covers text */
+#page-home .tile.module-tile{display:grid!important;grid-template-columns:38px minmax(0,1fr)!important;align-items:center!important;gap:10px!important;padding:14px 40% 14px 14px!important;position:relative!important;overflow:hidden!important}
+#page-home .tile.module-tile .tile-icon{grid-column:1!important;grid-row:1!important;width:38px!important;height:38px!important;min-width:38px!important;flex:none!important;z-index:2!important}
+#page-home .tile.module-tile .tile-copy{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important;flex:none!important;position:relative!important;z-index:3!important}
+#page-home .tile.module-tile .tile-copy h3,#page-home .tile.module-tile .tile-copy p{max-width:100%!important;overflow-wrap:anywhere!important;position:relative!important;z-index:3!important}
+#page-home .tile.module-tile .tile-illustration{position:absolute!important;right:2px!important;bottom:2px!important;width:39%!important;height:86%!important;max-width:39%!important;object-fit:contain!important;object-position:right bottom!important;display:block!important;z-index:1!important;pointer-events:none!important;opacity:1!important}
+#page-home .welcome{position:relative!important;overflow:hidden!important}
+#page-home .welcome-content{position:relative!important;width:52%!important;max-width:52%!important;margin:0!important;z-index:2!important;text-shadow:none!important}
+#page-home .welcome-illustration{position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:48%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:right bottom!important;display:block!important;z-index:1!important;pointer-events:none!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important}
 @media(max-width:760px){
- #page-home .tile.module-tile{padding:11px!important;gap:7px!important}
- #page-home .tile.module-tile .tile-icon{flex-basis:32px!important;min-width:32px!important;width:32px!important;height:32px!important}
- #page-home .tile.module-tile .tile-copy{flex-basis:60%!important;max-width:60%!important}
- #page-home .tile.module-tile .tile-illustration{width:40%!important;max-width:40%!important;height:82%!important;opacity:.6!important}
- #page-home .welcome-content{width:52%!important;max-width:52%!important}
- #page-home .welcome-illustration{width:48%!important;object-fit:contain!important}
+ #page-home .tile.module-tile{grid-template-columns:32px minmax(0,1fr)!important;gap:7px!important;padding:11px 40% 11px 11px!important;min-height:112px!important}
+ #page-home .tile.module-tile .tile-icon{width:32px!important;height:32px!important;min-width:32px!important}
+ #page-home .tile.module-tile .tile-illustration{width:39%!important;max-width:39%!important;height:82%!important}
+ #page-home .welcome-content{width:54%!important;max-width:54%!important}
+ #page-home .welcome-illustration{width:46%!important;object-fit:contain!important}
+}
+@media(max-width:420px){
+ #page-home .tile.module-tile{min-height:105px!important}
+ #page-home .welcome-content{width:58%!important;max-width:58%!important}
+ #page-home .welcome-illustration{width:42%!important}
 }
