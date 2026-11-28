@@ -44,7 +44,7 @@ function psyspace_permission_codes(): array
 
 function psyspace_is_admin(array $user): bool
 {
-    return isset($user['role']) && $user['role'] === 'admin';
+    return isset($user['role']) && in_array((string)$user['role'], ['admin', 'administrator', 'school_admin'], true);
 }
 
 /**
