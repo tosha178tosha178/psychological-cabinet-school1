@@ -319,7 +319,7 @@ function orbitOpenLegacyPage(page){
 function openModule(key){const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);}
 function jump(key){
   if(key==="top"||key==="home"){window.scrollTo({top:0,behavior:"smooth"});return;}
-  if(key==="students"){openStudentsWorkspace();return;}
+  if(key==="students"){openStudentsWorkspace();return;}if(key==="support"){openStudentsWorkspace().then(()=>{if(typeof oswOpenSupport==="function")oswOpenSupport();});return;}
   const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);
 }
 </script></body></html>
