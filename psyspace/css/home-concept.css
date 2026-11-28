@@ -334,11 +334,16 @@ body .app>main.main #page-home .shell{max-width:1640px!important;width:100%!impo
 #page-home .quick h2{margin-bottom:12px!important;font-size:19px!important}
 #page-home .quickgrid{gap:10px!important}
 #page-home .quickbtn{min-height:65px!important;height:65px!important;padding:12px 9px!important}
-#page-home .home-concept-calendar{min-height:225px!important;height:225px!important;padding:17px!important}
+#page-home .home-concept-calendar{min-height:0!important;height:auto!important;max-height:none!important;padding:17px!important;align-self:start!important;overflow:visible!important}
 #page-home .home-mini-calendar-body{padding:0!important}
-#page-home .home-mini-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;max-height:none!important;height:auto!important;min-height:0!important;overflow:visible!important;grid-auto-rows:minmax(34px,auto)!important;}
+#page-home .home-mini-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;max-height:none!important;height:auto!important;min-height:0!important;overflow:visible!important;grid-auto-rows:40px!important;gap:4px!important;}
 #page-home .home-mini-calendar-day{height:34px!important;min-height:34px!important}
 #page-home .home-mini-calendar-agenda{margin-top:7px!important;padding-top:6px!important}
 #page-home .contentgrid{grid-template-columns:minmax(0,2fr) minmax(270px,.66fr)!important;gap:14px!important}
 @media(max-width:1250px){#page-home .topgrid{grid-template-columns:1.35fr .85fr!important}#page-home .topgrid .calendar{grid-column:span 2!important}#page-home .contentgrid{grid-template-columns:1fr!important}}
 @media(max-width:760px){#page-home .shell{padding-left:12px!important;padding-right:12px!important}#page-home .nav{margin-left:12px!important;margin-right:12px!important}#page-home .topgrid{grid-template-columns:1fr!important}#page-home .topgrid .calendar{grid-column:auto!important}#page-home .welcome{min-height:180px!important;height:auto!important;padding:18px!important}#page-home .welcome-illustration{width:44%!important;object-fit:contain!important}#page-home .welcome-content{width:56%!important;max-width:56%!important}#page-home .quick,#page-home .home-concept-calendar{height:auto!important;min-height:180px!important}}
+
+/* Page alignment: header and navigation follow the same centered page gutter */
+#page-home .topbar.header{width:calc(100% - 48px)!important;max-width:1640px!important;margin:0 auto!important;border-radius:22px!important}
+#page-home .nav{width:calc(100% - 48px)!important;max-width:1640px!important;margin:0 auto!important;padding-left:0!important;padding-right:0!important}
+@media(max-width:760px){#page-home .topbar.header{width:calc(100% - 24px)!important}#page-home .nav{width:calc(100% - 24px)!important}}
