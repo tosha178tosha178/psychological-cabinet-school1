@@ -347,12 +347,6 @@ function applyAccess(){
  document.querySelectorAll(".nav button").forEach(b=>{const target=(b.getAttribute("onclick")||"").match(/jump\('([^']+)'\)/)?.[1];const map={students:permissionMap.students,diagnostics:permissionMap.diagnostics,support:permissionMap.support,consult:permissionMap.consult,calendar:permissionMap.calendar,events:permissionMap.events,library:permissionMap.library,analytics:permissionMap.analytics};if(map[target])b.hidden=!hasAny(map[target])});
  document.querySelectorAll(".tile[data-module]").forEach(t=>{const m=t.dataset.module,arr=permissionMap[m];if(arr)t.hidden=!hasAny(arr);if(m==="trust"||m==="week")t.hidden=!["admin","psychologist"].includes(authUser?.role)});
 }
-function paintUser(){
- if(!authUser){label.textContent="Профиль　⌄";avatar.textContent="♙";authContent.hidden=false;loggedContent.hidden=true;return}
- const name=authUser.full_name||authUser.login||"Пользователь";label.textContent=name+"　⌄";avatar.textContent=(Array.from(name.trim())[0]||"П").toUpperCase();authContent.hidden=true;loggedContent.hidden=false;loggedName.textContent=name;loggedRole.textContent=roleLabel(authUser.role);document.getElementById("conceptConnectPsychologist").hidden=authUser.role!=="class_teacher";applyAccess();
-}
-async function loadAccess(){const r=await fetch("/psyspace/api/my-access.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const d=await r.json();if(!r.ok||!d.ok)throw Error("Не удалось загрузить права доступа");access={role:d.role||"",permissions:d.permissions||[],class_ids:d.class_ids||[]};}
-async function checkSession(){try{const r=await fetch(endpoint+"me.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const d=await r.json();if(!r.ok||!d.ok||!d.user){authUser=null;paintUser();return}authUser=d.user;csrf=d.csrf_token||"";await loadAccess();paintUser()}catch(e){authUser=null;paintUser();}}
 let switchingToPsychologist=false,actingAsTeacher=null;
 const authIntro=document.getElementById("conceptAuthIntro"),authCancel=document.getElementById("conceptAuthCancel"),disconnectButton=document.getElementById("conceptDisconnectPsychologist");
 function resetAuthMode(){switchingToPsychologist=false;authIntro.textContent="Войдите под существующей учётной записью психологического кабинета.";submit.textContent="Войти";authCancel.hidden=true;authCancel.disabled=false;document.getElementById("profilePanelTitle").textContent="Профиль";}
