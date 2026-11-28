@@ -963,6 +963,23 @@
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   byId("orbitEmergencyTile")?.addEventListener("click",()=>byId("emergencyAssistHome")?.querySelector(".ea-arrow")?.click());
 
+  // Dashboard quick actions call the cabinet's existing workflows, not prototype placeholders.
+  byId("homeQuickConsult")?.addEventListener("click",()=>{
+    const booking=byId("openConsultationBooking");
+    if(booking&&!booking.hidden){booking.click();return;}
+    showPage("consultations");
+    byId("openConsultationsFolders")?.click();
+  });
+  byId("homeQuickCreateEvent")?.addEventListener("click",()=>{
+    showPage("calendar");
+    byId("psyCalendarAdd")?.click();
+  });
+  byId("homeQuickSupport")?.addEventListener("click",()=>{
+    if(hasPermission("support.manage"))openStudentSupportAddScreen();
+    else showPage("student-support");
+  });
+
+
   // Search control belongs to the finished ORBIT dashboard and filters real module tiles.
   const orbitSearchTrigger=byId("orbitSearchTrigger");
   const orbitSearchPanel=byId("orbitSearchPanel");
