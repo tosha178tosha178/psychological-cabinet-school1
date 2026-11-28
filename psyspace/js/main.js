@@ -1502,13 +1502,13 @@
     const grid=byId("homeMiniCalendarGrid"),label=byId("homeMiniCalendarMonth");if(!grid||!label||!homeMiniCalendarPayload)return;
     grid.replaceChildren();label.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
     const first=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth(),1),offset=(first.getDay()+6)%7,days=new Date(homeMiniCalendarMonth.getFullYear(),homeMiniCalendarMonth.getMonth()+1,0).getDate();
-    const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),events=homeMiniCalendarPayload.events||[],consultations=homeMiniCalendarPayload.consultations||[];
+    const now=new Date(),month=homeMiniCalendarMonth.getFullYear()+"-"+String(homeMiniCalendarMonth.getMonth()+1).padStart(2,"0"),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),events=homeMiniCalendarPayload.events||[],consultations=homeMiniCalendarPayload.consultations||[];
     const eventCount=byId("homeMiniCalendarEventCount"),consultCount=byId("homeMiniCalendarConsultCount"),summaryMonth=byId("homeMiniCalendarSummaryMonth");
     if(eventCount)eventCount.textContent=String(events.length);
     if(consultCount)consultCount.textContent=String(consultations.length);
     if(summaryMonth)summaryMonth.textContent=homeMiniCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
     const selectedDate=new Date(homeMiniCalendarSelectedDay+"T12:00:00");
-    const anchor=homeMiniCalendarSelectedDay.slice(0,7)===month?selectedDate:first;
+    const anchor=homeMiniCalendarSelectedDay.slice(0,7)===month?selectedDate:(today.slice(0,7)===month?now:first);
     const weekStart=new Date(anchor);weekStart.setDate(anchor.getDate()-((anchor.getDay()+6)%7));
     for(let i=0;i<7;i++){
       const date=new Date(weekStart);date.setDate(weekStart.getDate()+i);
@@ -1519,11 +1519,41 @@
       const dots=document.createElement("span");dots.className="home-mini-calendar-day-dots";
       dayEvents.slice(0,3).forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
       dayConsultations.slice(0,3).forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
-      button.append(number,dots);button.addEventListener("click",()=>{homeMiniCalendarSelectedDay=key;renderHomeMiniCalendar();});grid.append(button);
+      button.append(number,dots);button.addEventListener("click",()=>{homeMiniCalendarSelectedDay=key;renderHomeMiniCalendar();openHomeMiniCalendarDayModal(key);});grid.append(button);
     }
     renderHomeMiniCalendarAgenda();
   }
-  function renderHomeMiniCalendarAgenda(){
+  function openHomeMiniCalendarDayModal(dayKey){
+ const events=(homeMiniCalendarPayload?.events||[]).filter(x=>homeMiniDateKey(x.start_at)===dayKey),consultations=(homeMiniCalendarPayload?.consultations||[]).filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===dayKey);
+ const overlay=document.createElement("div");overlay.className="home-mini-day-modal-overlay";const dialog=document.createElement("section");dialog.className="home-mini-day-modal";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+ const header=document.createElement("header");header.className="home-mini-day-modal-header";const title=document.createElement("h3");title.textContent=homeMiniDateLabel(dayKey);const closeBtn=document.createElement("button");closeBtn.type="button";closeBtn.className="home-mini-day-modal-close";closeBtn.textContent="×";header.append(title,closeBtn);dialog.append(header);
+ const list=document.createElement("div");list.className="home-mini-day-modal-list";
+ const items=[...events.map(e=>({type:"event",data:e,title:e.title||"Мероприятие",time:Number(e.all_day)===1?"Весь день":String(e.start_at||"").slice(11,16),sub:e.owner_name||e.details||"Запланировано"})),...consultations.map(c=>({type:"consultation",data:c,title:"Консультация · "+(c.participant_label||"Участник"),time:String(c.consultation_date||c.desired_datetime||"").slice(11,16),sub:c.status==="pending"?"Ожидает подтверждения":c.status==="completed"?"Завершена":c.provider_name||"Запланирована"}))];
+ if(!items.length){const empty=document.createElement("p");empty.className="home-mini-day-modal-empty";empty.textContent="На этот день мероприятий не запланировано.";list.append(empty);}
+ items.forEach(item=>{const card=document.createElement("article");card.className="home-mini-day-modal-item";const info=document.createElement("div");info.className="home-mini-day-modal-info";const time=document.createElement("span");time.className="home-mini-day-modal-time";time.textContent=item.time||"—";const name=document.createElement("strong");name.textContent=item.title;const sub=document.createElement("small");sub.textContent=item.sub;info.append(time,name,sub);const action=document.createElement("button");action.type="button";action.className="home-mini-day-modal-action";action.textContent="Подробнее";action.addEventListener("click",()=>{close();openPsyspaceCalendarEventCard(item.data,{type:item.type});});card.append(info,action);list.append(card);});
+ dialog.append(list);const footer=document.createElement("footer");footer.className="home-mini-day-modal-footer";const go=document.createElement("button");go.type="button";go.className="home-mini-day-modal-calendar-btn";go.textContent="Полный календарь";go.addEventListener("click",()=>{close();showPage("calendar");});footer.append(go);dialog.append(footer);overlay.append(dialog);
+ const close=()=>{document.removeEventListener("keydown",esc);overlay.remove();document.body.style.overflow=overlay._prev||"";};const esc=e=>{if(e.key==="Escape")close();};overlay._prev=document.body.style.overflow;document.body.style.overflow="hidden";overlay.addEventListener("click",e=>{if(e.target===overlay)close();});closeBtn.addEventListener("click",close);document.addEventListener("keydown",esc);document.body.append(overlay);closeBtn.focus();
+}
+(function installHomeMiniDayModalStyles(){if(document.getElementById("homeMiniDayModalStyles"))return;const style=document.createElement("style");style.id="homeMiniDayModalStyles";style.textContent=`
+.home-mini-day-modal-overlay{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(14,32,25,.45);backdrop-filter:blur(6px)}
+.home-mini-day-modal{width:min(100%,460px);max-height:min(80vh,600px);overflow:auto;border:1px solid #d7e9dd;border-radius:20px;background:#fff;box-shadow:0 24px 70px rgba(20,54,34,.24);padding:18px}
+.home-mini-day-modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #e6efe8}
+.home-mini-day-modal-header h3{margin:0;color:#1c3928;font-size:19px;text-transform:capitalize}
+.home-mini-day-modal-close{border:0;background:#f0f7f2;border-radius:50%;width:34px;height:34px;font-size:22px;cursor:pointer;color:#285d3c}
+.home-mini-day-modal-list{display:grid;gap:10px;padding:14px 0}
+.home-mini-day-modal-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e1ece4;border-radius:13px;background:linear-gradient(135deg,#fbfefc,#f1f8f3)}
+.home-mini-day-modal-info{display:grid;gap:3px;min-width:0}.home-mini-day-modal-time{color:#2d8051;font-size:12px;font-weight:800}
+.home-mini-day-modal-info strong{font-size:14px;color:#213b2c}.home-mini-day-modal-info small{font-size:11px;color:#718378}
+.home-mini-day-modal-action,.home-mini-day-modal-calendar-btn{border:1px solid #cfe2d4;border-radius:10px;padding:9px 12px;background:#fff;color:#267346;font-weight:700;cursor:pointer;white-space:nowrap}
+.home-mini-day-modal-empty{padding:18px;text-align:center;color:#718378;background:#f6faf7;border-radius:12px}
+.home-mini-day-modal-footer{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #e6efe8}
+#page-home .home-mini-calendar-day.is-today{background:#2f8d58!important;color:white!important;border:2px solid #267446!important;border-radius:50%!important;box-shadow:0 0 0 4px rgba(47,141,88,.13)!important}
+#page-home .home-mini-calendar-day.has-events:not(.is-today){background:#e8f5eb!important;border:1px solid #82c393!important;box-shadow:inset 0 0 0 1px #b8dfc3!important;border-radius:10px!important}
+#page-home .home-mini-calendar-day-dots{display:flex!important;justify-content:center!important;gap:2px!important;min-height:4px!important}
+#page-home .home-mini-calendar-day-dots i{width:4px!important;height:4px!important;border-radius:50%!important;background:#27934f!important;display:inline-block!important}
+#page-home .home-mini-calendar-day-dots i.completed{background:#647b6c!important}#page-home .home-mini-calendar-day-dots i.consult{background:#e8a52a!important}#page-home .home-mini-calendar-day-dots i.private{background:#7b62c4!important}
+`;document.head.append(style);})();
+function renderHomeMiniCalendarAgenda(){
     const target=byId("homeMiniCalendarDayItems"),title=byId("homeMiniCalendarSelectedTitle");if(!target||!title)return;
     title.textContent=homeMiniDateLabel(homeMiniCalendarSelectedDay);target.replaceChildren();
     const events=(homeMiniCalendarPayload?.events||[]).filter(x=>homeMiniDateKey(x.start_at)===homeMiniCalendarSelectedDay),consultations=(homeMiniCalendarPayload?.consultations||[]).filter(x=>homeMiniDateKey(x.consultation_date||x.desired_datetime)===homeMiniCalendarSelectedDay);
