@@ -962,6 +962,56 @@
 
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   byId("orbitEmergencyTile")?.addEventListener("click",()=>byId("emergencyAssistHome")?.querySelector(".ea-arrow")?.click());
+
+  // Search control belongs to the finished ORBIT dashboard and filters real module tiles.
+  const orbitSearchTrigger=byId("orbitSearchTrigger");
+  const orbitSearchPanel=byId("orbitSearchPanel");
+  const orbitGlobalSearch=byId("orbitGlobalSearch");
+  const orbitSearchClear=byId("orbitSearchClear");
+  const orbitSearchStatus=byId("orbitSearchStatus");
+  function closeOrbitSearch(clear=true){
+    if(orbitSearchPanel)orbitSearchPanel.hidden=true;
+    if(orbitSearchTrigger)orbitSearchTrigger.setAttribute("aria-expanded","false");
+    if(clear&&orbitGlobalSearch){
+      orbitGlobalSearch.value="";
+      document.querySelectorAll("#page-home .orbit-module-tile").forEach(tile=>tile.hidden=false);
+      if(orbitSearchStatus)orbitSearchStatus.textContent="";
+    }
+  }
+  if(orbitSearchTrigger&&orbitSearchPanel&&!orbitSearchTrigger.dataset.bound){
+    orbitSearchTrigger.dataset.bound="1";
+    orbitSearchTrigger.addEventListener("click",event=>{
+      event.stopPropagation();
+      const open=orbitSearchPanel.hidden;
+      orbitSearchPanel.hidden=!open;
+      orbitSearchTrigger.setAttribute("aria-expanded",String(open));
+      if(open)orbitGlobalSearch?.focus();
+      else closeOrbitSearch();
+    });
+    orbitSearchPanel.addEventListener("click",event=>event.stopPropagation());
+    orbitGlobalSearch?.addEventListener("input",()=>{
+      const query=String(orbitGlobalSearch.value||"").trim().toLocaleLowerCase("ru-RU");
+      const tiles=[...document.querySelectorAll("#page-home .orbit-module-tile")];
+      let shown=0;
+      tiles.forEach(tile=>{
+        const match=!query||(tile.innerText||tile.textContent||"").toLocaleLowerCase("ru-RU").includes(query);
+        tile.hidden=!match;
+        if(match&&!tile.hidden)shown++;
+      });
+      if(orbitSearchStatus)orbitSearchStatus.textContent=query?(shown?"Найдено разделов: "+shown:"Подходящих разделов не найдено"):"Поиск по направлениям работы";
+    });
+    orbitGlobalSearch?.addEventListener("keydown",event=>{
+      if(event.key==="Escape"){closeOrbitSearch();orbitSearchTrigger.focus();return;}
+      if(event.key!=="Enter")return;
+      const first=[...document.querySelectorAll("#page-home .orbit-module-tile")].find(tile=>!tile.hidden&&!tile.disabled);
+      if(first){const page=first.dataset.page;closeOrbitSearch();showPage(page);}
+    });
+    orbitSearchClear?.addEventListener("click",()=>{closeOrbitSearch(false);if(orbitGlobalSearch){orbitGlobalSearch.value="";orbitGlobalSearch.focus();}document.querySelectorAll("#page-home .orbit-module-tile").forEach(tile=>tile.hidden=false);if(orbitSearchStatus)orbitSearchStatus.textContent="Поиск по направлениям работы";});
+    document.addEventListener("click",event=>{
+      if(orbitSearchPanel&&!orbitSearchPanel.hidden&&!event.target.closest(".orbit-search-wrap"))closeOrbitSearch();
+    });
+  }
+
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
