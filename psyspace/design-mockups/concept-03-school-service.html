@@ -145,17 +145,6 @@
 .header-popover button:hover{background:#e4f2e9!important;border-color:#bdd8c9!important;transform:translateY(-1px)!important}
 #profile-panel{width:280px!important}
 @media(max-width:760px){.header-popover{top:82px!important;right:8px!important;width:min(330px,calc(100vw - 16px))!important;padding:12px!important}#profile-panel{width:min(280px,calc(100vw - 16px))!important}}
-
-/* Functional cabinet overlay only; mockup geometry and component styles are unchanged. */
-.concept-app-overlay{position:fixed;inset:0;z-index:10000;background:rgba(23,43,59,.34);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px}
-.concept-app-window{width:min(1500px,96vw);height:min(92vh,1000px);display:flex;flex-direction:column;overflow:hidden;background:#f7fbf9;border:1px solid #d6e5dc;border-radius:22px;box-shadow:0 24px 80px #173a2d40}
-.concept-app-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#f7fbf9;border-bottom:1px solid #e1ebe5}
-.concept-app-title{font-size:16px;color:#234355}
-.concept-app-close{border:0;background:#e8f2ed;border-radius:50%;width:38px;height:38px;font-size:23px;cursor:pointer;color:#39594a}
-.concept-app-framewrap{position:relative;flex:1;min-height:0;background:#edf5f3}
-.concept-app-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#edf5f3}
-.concept-app-loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#edf5f3;color:#4f6c60;font:600 14px Inter,system-ui,sans-serif}
-@media(max-width:700px){.concept-app-overlay{padding:5px}.concept-app-window{width:100%;height:96vh;border-radius:14px}.concept-app-head{padding:8px 12px}.concept-app-title{font-size:14px}}
 </style></head>
 <body><main class="shell">
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="assets/01_logo-emblem.png" alt="Эмблема психологического кабинета"></div><div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div></div><div class="head-actions"><button class="round" title="Поиск" onclick="jump('catalog');setTimeout(()=>document.getElementById('filter')?.focus(),300)">⌕</button><button class="round" title="Уведомления" onclick="toggleHeaderPanel('notifications-panel')">♧<span class="badge">3</span></button><button class="round" title="Сообщения" onclick="jump('trust')">▤</button><button class="profile" title="Профиль психолога" onclick="toggleHeaderPanel('profile-panel')"><div class="avatar">♙</div>Психолог　⌄</button></div></header><div class="header-popover hidden" id="notifications-panel"><h3>Уведомления</h3><div class="muted">3 новых уведомления</div><button onclick="jump('students');closeHeaderPanels()">Новое обращение — ученик 5Б</button><button onclick="jump('consult');closeHeaderPanels()">Запрос на консультацию</button><button onclick="jump('analytics');closeHeaderPanels()">Результаты диагностики готовы</button></div><div class="header-popover hidden" id="profile-panel"><h3>Профиль психолога</h3><button onclick="jump('catalog');closeHeaderPanels()">Профиль и настройки</button><button onclick="jump('catalog');closeHeaderPanels()">Настройки кабинета</button><button onclick="closeHeaderPanels()">Закрыть меню</button></div>
@@ -193,72 +182,4 @@
 <article class="modulegroup" data-key="профиль настройки роли доступ"><h3>Профиль и настройки</h3><a href="#">Профиль</a><a href="#">Настройки кабинета</a><a href="#">Роли и права доступа</a></article>
 <article class="modulegroup" data-key="журнал действий безопасность история"><h3>Журнал действий</h3><a href="#">История операций</a><a href="#">События безопасности</a></article></section>
 <footer class="footer">Психологический кабинет · МБОУ «СОШ № 1» · Дизайн-прототип. Демонстрационные данные не подключены.</footer></main>
-<script>
-/* Concept-03 bridge: visual mockup remains untouched; real cabinet functions open in a modal iframe. */
-const conceptPageMap={top:"home",students:"students",diagnostics:"diagnostics",support:"student-support",consult:"consultations",calendar:"calendar",events:"events",library:"library",analytics:"reports",catalog:"home",docs:"documents",week:"autumn-week",trust:"trust-box",prevention:"prevention",emergency:"emergency"};
-const conceptPageTitles={home:"Главная психологического кабинета",students:"Учащиеся и сопровождение",diagnostics:"Психодиагностика", "student-support":"Сопровождение",consultations:"Консультации",calendar:"Календарь и планирование",events:"Занятия и мероприятия",library:"Методическая библиотека",reports:"Отчёты и аналитика",documents:"Документы и журналы","autumn-week":"Неделя психологии","trust-box":"Ящик доверия",prevention:"Профилактика и развитие"};
-let conceptAppModal=null,conceptAppFrame=null,conceptRouteTimer=null,conceptRouteAttempts=0,conceptRouteTarget="home";
-function closeHeaderPanels(){document.querySelectorAll('.header-popover').forEach(p=>p.classList.add('hidden'));}
-function toggleHeaderPanel(id){const panel=document.getElementById(id);if(!panel)return;const wasOpen=!panel.classList.contains('hidden');closeHeaderPanels();if(!wasOpen)panel.classList.remove('hidden');}
-function closeConceptApp(){if(conceptRouteTimer){clearInterval(conceptRouteTimer);conceptRouteTimer=null;}conceptAppModal?.remove();conceptAppModal=null;conceptAppFrame=null;document.body.style.overflow='';}
-function openConceptApp(page,title){
-  page=page||"home";conceptRouteTarget=page;conceptRouteAttempts=0;
-  if(conceptAppModal){routeConceptApp();conceptAppModal.querySelector(".concept-app-title").textContent=title||conceptPageTitles[page]||"Психологический кабинет";conceptAppModal.classList.remove("hidden");return;}
-  const overlay=document.createElement("div");overlay.className="concept-app-overlay";overlay.innerHTML='<section class="concept-app-window" role="dialog" aria-modal="true" aria-label="Раздел психологического кабинета"><header class="concept-app-head"><strong class="concept-app-title"></strong><button type="button" class="concept-app-close" aria-label="Закрыть">×</button></header><div class="concept-app-framewrap"><div class="concept-app-loading">Подключение к психологическому кабинету…</div><iframe class="concept-app-frame" title="Функциональный раздел психологического кабинета" src="/psyspace/" loading="eager"></iframe></div></section>';
-  document.body.appendChild(overlay);conceptAppModal=overlay;conceptAppFrame=overlay.querySelector("iframe");document.body.style.overflow="hidden";
-  overlay.querySelector(".concept-app-title").textContent=title||conceptPageTitles[page]||"Психологический кабинет";
-  overlay.querySelector(".concept-app-close").addEventListener("click",closeConceptApp);
-  overlay.addEventListener("click",e=>{if(e.target===overlay)closeConceptApp();});
-  conceptAppFrame.addEventListener("load",()=>{overlay.querySelector(".concept-app-loading")?.remove();routeConceptApp();});
-  document.addEventListener("keydown",conceptAppEscape);
-}
-function conceptAppEscape(e){if(e.key==="Escape"&&conceptAppModal)closeConceptApp();}
-function routeConceptApp(){
-  if(!conceptAppFrame)return;
-  const doc=conceptAppFrame.contentDocument;
-  if(!doc)return;
-  const page=conceptRouteTarget;
-  const tryRoute=()=>{
-    if(!conceptAppModal||!conceptAppFrame)return false;
-    const d=conceptAppFrame.contentDocument;if(!d)return false;
-    if(page==="emergency"){
-      const tile=d.getElementById("orbitEmergencyTile");
-      if(tile){tile.click();return true;}
-      const emergency=d.querySelector('[data-page="emergency"]');if(emergency){emergency.click();return true;}
-    }
-    const selector='[data-page="'+page+'"]';
-    const target=d.querySelector(selector);
-    if(target){target.click();return true;}
-    if(page==="home"){const home=d.querySelector('[data-page="home"]');if(home){home.click();return true;}}
-    return false;
-  };
-  if(tryRoute()){if(conceptRouteTimer){clearInterval(conceptRouteTimer);conceptRouteTimer=null;}return;}
-  if(conceptRouteTimer)clearInterval(conceptRouteTimer);
-  conceptRouteTimer=setInterval(()=>{conceptRouteAttempts++;if(tryRoute()||conceptRouteAttempts>48){clearInterval(conceptRouteTimer);conceptRouteTimer=null;}},250);
-}
-function jump(id){const page=conceptPageMap[id]||id;if(id==="catalog")page="home";closeHeaderPanels();openConceptApp(page,conceptPageTitles[page]||"Психологический кабинет");}
-function openModule(id){jump(id);}
-const filter=document.getElementById('filter');
-if(filter)filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q)));});
-const subPageMap={
-students:["class-list","student-cards","student-support","student-support-class","student-archive"],
-diagnostics:["diagnostics","diagnostics","diagnostics","diagnostics","diagnostics"],
-support:["student-support","development","student-support-class","student-support"],
-consult:["consultations","consultations","consultations","consultations"],
-trust:["trust-box","trust-box","trust-box","trust-box"],
-prevention:["prevention","development","events","library"],
-events:["events","events","events"],
-calendar:["calendar","calendar","calendar"],
-docs:["documents","documents","documents"],
-analytics:["reports","reports","reports","reports"],
-week:["autumn-week","autumn-week","autumn-week"],
-library:["library","library","library","library"],
-emergency:["emergency","emergency","emergency"]
-};
-document.querySelectorAll(".modulegroup a").forEach(a=>a.addEventListener("click",e=>{
-  e.preventDefault();const group=a.closest(".modulegroup");const id=group?.id||"";const idx=[...group.querySelectorAll("a")].indexOf(a);let page=subPageMap[id]?.[idx]||conceptPageMap[id]||"home";
-  if(page==="emergency"){openConceptApp("home","Экстренная помощь");setTimeout(()=>{if(conceptAppFrame?.contentDocument?.getElementById("orbitEmergencyTile"))conceptAppFrame.contentDocument.getElementById("orbitEmergencyTile").click();},1000);return;}
-  openConceptApp(page,conceptPageTitles[page]||group?.querySelector("h3")?.textContent||"Психологический кабинет");
-}));
-document.querySelectorAll(".module-tile").forEach(t=>t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t.click();}}));
-</script></body></html>
+<script>function closeHeaderPanels(){document.querySelectorAll('.header-popover').forEach(p=>p.classList.add('hidden'));}function toggleHeaderPanel(id){const panel=document.getElementById(id);if(!panel)return;const wasOpen=!panel.classList.contains('hidden');closeHeaderPanels();if(!wasOpen)panel.classList.remove('hidden');}function jump(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.animate([{outline:'2px solid #7bb28f'},{outline:'2px solid transparent'}],{duration:900});}}const filter=document.getElementById('filter');filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>{g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q));});});function openModule(id){const source=document.getElementById(id);if(!source)return;const backdrop=document.createElement('div');backdrop.className='orbit-modal-backdrop';backdrop.innerHTML='<section class="orbit-modal" role="dialog" aria-modal="true"><header class="orbit-modal-head"><h2 class="orbit-modal-title"></h2><button class="orbit-modal-close" aria-label="Закрыть">×</button></header><div class="orbit-modal-body"></div></section>';const title=backdrop.querySelector('.orbit-modal-title');title.textContent=source.querySelector('h3')?.textContent||source.id;backdrop.querySelector('.orbit-modal-body').innerHTML=source.innerHTML;const close=()=>backdrop.remove();backdrop.querySelector('.orbit-modal-close').addEventListener('click',close);backdrop.addEventListener('click',e=>{if(e.target===backdrop)close()});document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});document.body.appendChild(backdrop);backdrop.querySelector('.orbit-modal-close').focus();}document.querySelectorAll('.module-tile').forEach(t=>t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}}));</script></body></html>
