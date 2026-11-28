@@ -368,3 +368,8 @@ html,body{min-height:100%;margin:0!important;background:linear-gradient(180deg,#
 .main.shell{width:100%!important;max-width:none!important;margin:0!important;padding:0 16px 28px!important;position:relative!important;left:auto!important;transform:none!important}
 .main.shell>.content{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
 @media(max-width:760px){.main.shell{padding:0 10px 24px!important}}
+
+/* FIX: actual page element is <main class="main"> (not .main.shell); neutralize legacy sidebar offset */
+.app>main.main{margin-left:0!important;width:100%!important;max-width:none!important;min-height:100vh!important;padding:0 16px 28px!important;float:none!important;position:relative!important;left:auto!important;transform:none!important}
+.app>main.main>.topbar{width:100%!important}
+@media(max-width:760px){.app>main.main{padding:0 10px 24px!important}}
