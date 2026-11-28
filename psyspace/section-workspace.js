@@ -1,7 +1,7 @@
 /* ORBIT live-section workspace: new shell, real section DOM and existing handlers/data. */
 (function(){
   "use strict";
-  const directionPages=[["students","Учащиеся"],["diagnostics","Психодиагностика"],["calendar","Календарь"],["trust-box","Ящик доверия"],["prevention","Профилактика"],["library","Библиотека"],["reports","Аналитика"],["autumn-week","Неделя психологии"]];
+  const directionPages=[["students","Учащиеся"],["diagnostics","Психодиагностика"],["consultations","Консультирование"],["development","Коррекционная работа"],["calendar","Календарь"],["trust-box","Ящик доверия"],["prevention","Профилактика"],["library","Библиотека"],["reports","Аналитика"],["autumn-week","Неделя психологии"]];
   const content=document.querySelector(".content");
   if(!content||document.getElementById("orbitSectionWorkspace"))return;
   const workspace=document.createElement("section");
@@ -38,7 +38,8 @@
     nav.querySelectorAll("button").forEach(b=>b.classList.toggle("is-current",b.dataset.workspacePage===name));
     window.scrollTo({top:0,behavior:"smooth"});
   }
-  function closeSection(){
+  window.openOrbitSection=openSection;
+    function closeSection(){
     returnPageToContent();
     workspace.classList.remove("is-open");
     nav.querySelectorAll("button").forEach(b=>b.classList.remove("is-current"));
