@@ -441,6 +441,15 @@
     if (name === "student-archive" && !hasPermission("students.archive")) return;
     if (name === "diagnostics" && !(hasPermission("diagnostics.view") || hasPermission("diagnostics.manage"))) return;
     document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active", el.id === "page-" + name));
+    const activePageView=byId("page-"+name);
+    if(name!=="home"&&activePageView){
+      let closeControl=activePageView.querySelector(".orbit-page-close");
+      if(!closeControl){
+        closeControl=document.createElement("button");closeControl.type="button";closeControl.className="orbit-page-close";closeControl.setAttribute("aria-label","Закрыть раздел и вернуться на главную");closeControl.innerHTML="<span aria-hidden='true'>×</span> Закрыть раздел";
+        closeControl.addEventListener("click",()=>showPage("home"));
+        activePageView.prepend(closeControl);
+      }
+    }
     let activeNavPage=breadcrumbParents[name]||name;while(breadcrumbParents[activeNavPage])activeNavPage=breadcrumbParents[activeNavPage];
     document.querySelectorAll(".nav button, .orbit-nav button[data-page]").forEach(el => el.classList.toggle("active", el.dataset.page === activeNavPage));
     byId("orbitMoreMenu")?.setAttribute("hidden","");
@@ -490,6 +499,7 @@
     }
   }
 
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"){const active=document.querySelector(".page-view.active:not(#page-home)");if(active)showPage("home");}});
   byId("homeActiveTestingAll")?.addEventListener("click",async()=>{
     if(!hasPermission("diagnostics.view")&&!hasPermission("diagnostics.manage"))return;
     try{
