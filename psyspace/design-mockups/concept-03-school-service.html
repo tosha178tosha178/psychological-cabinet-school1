@@ -310,19 +310,22 @@ document.getElementById("osw-modal-close").onclick=oswCloseStudent;document.getE
 
 /* ORBIT module activation bridge: routes to the cabinet's existing functional sections. */
 const orbitLegacyPages={diagnostics:"diagnostics",consult:"consultations",calendar:"calendar",events:"events",trust:"trust-box",library:"library",analytics:"reports",week:"autumn-week",catalog:"library"};
-function orbitOpenLegacyPage(page){
+function orbitOpenLegacyPage(page,view="main"){
   const valid=["diagnostics","consultations","development","prevention","trust-box","events","calendar","documents","reports","library","assistant","autumn-week","home"];
   if(!valid.includes(page))return;
-  try{sessionStorage.setItem("psyspace_route",JSON.stringify({page,view:"main",classId:null}));}catch(e){}
+  try{sessionStorage.setItem("psyspace_route",JSON.stringify({page,view,classId:null}));}catch(e){}
   location.href="/psyspace/index.html";
 }
 function openPreventionWorkspace(){document.body.classList.add("opw-active");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 function closePreventionWorkspace(){document.body.classList.remove("opw-active");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
-function openModule(key){if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);}
+function openModule(key){if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}if(key==="emergency"){orbitOpenLegacyPage("home","emergency");return;}const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);}
 function jump(key){
   if(key==="top"||key==="home"){window.scrollTo({top:0,behavior:"smooth"});return;}
   if(key==="students"){openStudentsWorkspace();return;}if(key==="support"){openStudentsWorkspace().then(()=>{if(typeof oswOpenSupport==="function")oswOpenSupport();});return;}
   if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}
+  if(key==="emergency"){orbitOpenLegacyPage("home","emergency");return;}
+  if(key==="consult"){orbitOpenLegacyPage("consultations","consultation-booking");return;}
+  if(key==="events"){orbitOpenLegacyPage("calendar","calendar-create");return;}
   const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);
 }
 </script></body></html>
