@@ -121,6 +121,9 @@
       return;
     }
     showPage(allowed);
+    if(allowed==="home"&&route.view==="emergency"){byId("orbitEmergencyTile")?.click();return;}
+    if(allowed==="calendar"&&route.view==="calendar-create"){byId("psyCalendarAdd")?.click();return;}
+    if(allowed==="consultations"&&route.view==="consultation-booking"){byId("openConsultationBooking")?.click();return;}
     if(allowed==="settings"&&route.view==="settings-section"&&["employees","permissions","classes","audit"].includes(route.section)){openSettingsSection(route.section,false);return;}
     if(allowed==="diagnostics"){
       if(route.view==="methods"){openDiagnosticsCatalog();return;}
