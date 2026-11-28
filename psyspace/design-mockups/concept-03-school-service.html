@@ -226,7 +226,7 @@ function closeStudentsWorkspace(){
 async function oswApi(path){
   const res=await fetch(path,{credentials:"same-origin",headers:{"Accept":"application/json"}});
   const data=await res.json().catch(()=>({}));
-  if(!res.ok||data.success===false)throw new Error(data.message||("Ошибка запроса "+res.status));
+  if(!res.ok||data.ok===false||data.success===false)throw new Error(data.message||data.error||("Ошибка запроса "+res.status));
   return data;
 }
 async function oswLoadClasses(){
@@ -265,7 +265,7 @@ async function oswOpenClass(c){
 }
 function oswRenderRoster(){
   const q=document.getElementById("osw-search").value.trim().toLowerCase();
-  const list=oswStudents.filter(s=>String(s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"").toLowerCase().includes(q));
+  const list=oswStudents.filter(s=>String(s.display_name||s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"").toLowerCase().includes(q));
   const content=document.getElementById("osw-content");content.replaceChildren();
   const back=document.createElement("div");back.className="osw-roster-head";back.style.gridColumn="1/-1";
   back.innerHTML='<button type="button">← Все классы</button><strong>'+list.length+' учащ.</strong>';
@@ -276,7 +276,7 @@ function oswRenderRoster(){
     const row=document.createElement("div");row.className="osw-student-row";
     const avatar=document.createElement("span");avatar.className="osw-student-avatar";avatar.textContent="♙";
     const copy=document.createElement("div");const name=document.createElement("div");name.className="osw-student-name";
-    name.textContent=s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"Учащийся";
+    name.textContent=s.display_name||s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"Учащийся";
     const meta=document.createElement("div");meta.className="osw-student-meta";meta.textContent="Класс "+(oswCurrentClass?.name||"");
     copy.append(name,meta);row.append(avatar,copy);content.append(row);
   });
