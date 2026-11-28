@@ -153,7 +153,7 @@
 <article class="quick"><h2>Быстрые действия</h2><div class="quickgrid"><button class="quickbtn" onclick="jump('consult')"><i>♙＋</i>Записать<br>на консультацию</button><button class="quickbtn" onclick="jump('diagnostics')"><i>▤</i>Провести<br>диагностику</button><button class="quickbtn" onclick="jump('events')"><i>♧</i>Создать<br>мероприятие</button><button class="quickbtn" onclick="jump('support')"><i>▤＋</i>Добавить<br>в сопровождение</button></div></article>
 <article class="panel calendar" id="calendar"><div class="calhead"><h2>▣ Календарь</h2><a href="#calendar" id="calendar-all-link">Всё расписание →</a></div><div class="calmonth"><span id="calendar-prev" role="button" tabindex="0">‹</span><span id="calendar-week-label">—</span><span id="calendar-next" role="button" tabindex="0">›</span></div><div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="days" id="calendar-week-days"></div><div class="agenda" id="calendar-day-agenda"></div></article></section>
 <section class="contentgrid"><section class="mainpanel"><h2>Основные направления работы</h2><div class="tiles">
-<div class="tile module-tile" role="button" tabindex="0" data-module="students" onclick="openModule('students')"><div class="tile-icon">♧</div><div><h3>Учащиеся<br>и сопровождение</h3><p>Карточки, планы, динамика</p></div><img class="tile-illustration" src="assets/students-support.png" alt="" aria-hidden="true"></div>
+<div class="tile module-tile" role="button" tabindex="0" data-module="students" onclick="openStudentsWorkspace()"><div class="tile-icon">♧</div><div><h3>Учащиеся<br>и сопровождение</h3><p>Карточки, планы, динамика</p></div><img class="tile-illustration" src="assets/students-support.png" alt="" aria-hidden="true"></div>
 <div class="tile module-tile" role="button" tabindex="0" data-module="diagnostics" onclick="openModule('diagnostics')"><div class="tile-icon">♧</div><div><h3>Психодиагностика</h3><p>Тестирования, методики, результаты</p></div><img class="tile-illustration" src="assets/diagnostics.png" alt="" aria-hidden="true"></div>
 <div class="tile module-tile" role="button" tabindex="0" data-module="calendar" onclick="openModule('calendar')"><div class="tile-icon">▦</div><div><h3>Планирование<br>и календарь</h3><p>Консультации, занятия, мероприятия</p></div><img class="tile-illustration" src="assets/planning-calendar.png" alt="" aria-hidden="true"></div>
 <div class="tile module-tile" role="button" tabindex="0" data-module="trust" onclick="openModule('trust')"><div class="tile-icon">✉</div><div><h3>Ящик доверия</h3><p>Анонимные обращения и поддержка</p></div><img class="tile-illustration" src="assets/trust-box.png" alt="" aria-hidden="true"></div>
@@ -182,6 +182,121 @@
 <article class="modulegroup" data-key="профиль настройки роли доступ"><h3>Профиль и настройки</h3><a href="#">Профиль</a><a href="#">Настройки кабинета</a><a href="#">Роли и права доступа</a></article>
 <article class="modulegroup" data-key="журнал действий безопасность история"><h3>Журнал действий</h3><a href="#">История операций</a><a href="#">События безопасности</a></article></section>
 <footer class="footer">Психологический кабинет · МБОУ «СОШ № 1» · Дизайн-прототип. Демонстрационные данные не подключены.</footer></main>
+<section id="orbit-students-workspace" class="orbit-students-workspace" hidden>
+<header class="osw-head"><div><span class="osw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</span><h1>Учащиеся и сопровождение</h1><p>Классы, списки учащихся и индивидуальная работа</p></div><button class="osw-back" type="button" onclick="closeStudentsWorkspace()">← Главная</button></header>
+<div class="osw-statbar"><div class="osw-stat"><span class="osw-stat-icon">♧</span><div><strong id="osw-student-count">—</strong><small>учащихся в выбранном классе</small></div></div><div class="osw-stat"><span class="osw-stat-icon">▦</span><div><strong id="osw-class-count">—</strong><small>доступных классов</small></div></div><div class="osw-stat"><span class="osw-stat-icon">🤝</span><div><strong>Сопровождение</strong><small>индивидуальная работа</small></div></div></div>
+<div class="osw-layout"><aside class="osw-sidebar"><div class="osw-side-title">Рабочие разделы</div><button class="osw-side-item is-active" data-osw-view="classes">🏫 <span>Списки учащихся</span></button><button class="osw-side-item" data-osw-view="support">🤝 <span>Сопровождение</span></button><div class="osw-side-note">Выберите класс, чтобы открыть его состав.</div></aside>
+<div class="osw-main"><div class="osw-toolbar"><div><h2 id="osw-content-title">Мои классы</h2><p id="osw-content-subtitle">Данные загружаются из психологического кабинета</p></div><div class="osw-search-wrap"><input id="osw-search" type="search" placeholder="Поиск по классу или ФИО…" aria-label="Поиск"></div></div><div id="osw-content" class="osw-content"><div class="osw-loading">Загружаем классы…</div></div></div></div>
+</section>
+<style>
+.orbit-students-workspace{max-width:1540px;margin:0 auto;padding:clamp(16px,2.4vw,32px);color:#1e3a2c}
+.orbit-students-workspace[hidden]{display:none!important}
+.osw-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;padding:clamp(22px,3vw,36px);border:1px solid #dcebe1;border-radius:26px;background:linear-gradient(125deg,#fff 0%,#f3faf5 60%,#e6f4ea 100%);box-shadow:0 10px 28px #3159410a;margin-bottom:20px}
+.osw-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#43825c}.osw-head h1{font-size:clamp(24px,2.7vw,34px);line-height:1.2;color:#24563a;margin:9px 0}.osw-head p{margin:0;color:#6b8174}
+.osw-back{border:1px solid #d8e8de;border-radius:13px;background:#fff;color:#477057;padding:12px 16px;font-weight:750;white-space:nowrap;cursor:pointer}
+.osw-statbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}.osw-stat{display:flex;align-items:center;gap:15px;padding:18px;border-radius:19px;border:1px solid #e1ebe5;background:#fff;box-shadow:0 5px 16px #31594108}.osw-stat-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:14px;background:#e8f4ec;color:#328459;font-size:23px}.osw-stat strong{display:block;font-size:22px;color:#24563a}.osw-stat small{display:block;margin-top:3px;color:#74867a}
+.osw-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:18px}.osw-sidebar,.osw-main{border:1px solid #e0ebe5;border-radius:21px;background:#fff;box-shadow:0 5px 18px #31594108}.osw-sidebar{padding:14px}.osw-side-title{font-size:12px;font-weight:800;color:#718177;letter-spacing:.7px;padding:8px 10px 12px}.osw-side-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;border-radius:13px;background:transparent;color:#526c5b;padding:12px;font-weight:700;cursor:pointer}.osw-side-item:hover{background:#f4faf6}.osw-side-item.is-active{background:#eaf5ee;color:#2e7850;border-color:#d6eadd}.osw-side-note{margin:16px 8px;padding:13px;border-radius:13px;background:#f7faf8;color:#738278;font-size:12px;line-height:1.6}.osw-main{padding:clamp(16px,2vw,24px);min-width:0}.osw-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px}.osw-toolbar h2{margin:0;color:#285c40;font-size:21px}.osw-toolbar p{margin:6px 0 0;color:#738278;font-size:13px}.osw-search-wrap input{min-width:min(280px,35vw);border:1px solid #dce9e1;border-radius:12px;padding:12px 14px;outline:none}.osw-search-wrap input:focus{border-color:#85ba96;box-shadow:0 0 0 3px #8dc49b22}.osw-content{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.osw-class-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:18px;border:1px solid #e0ebe5;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbf9);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}.osw-class-card:hover{transform:translateY(-2px);border-color:#afd2b9;box-shadow:0 10px 20px #31594110}.osw-class-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eaf5ee;color:#3b875b;font-size:21px}.osw-class-card strong{font-size:17px;color:#2c563c}.osw-class-card span:last-child{font-size:12px;color:#74857a}.osw-loading,.osw-empty,.osw-error{grid-column:1/-1;padding:26px;text-align:center;border-radius:15px;background:#f7faf8;color:#718178}.osw-error{color:#8c5347;background:#fff6f3}.osw-roster-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.osw-roster-head button{border:1px solid #d9e8df;border-radius:11px;background:#f6faf7;color:#41654e;padding:10px 13px;cursor:pointer}.osw-student-row{display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid #e4ede7;border-radius:13px;background:#fff;grid-column:1/-1}.osw-student-avatar{width:37px;height:37px;display:grid;place-items:center;border-radius:12px;background:#eaf5ee;color:#41815a;font-weight:800}.osw-student-name{font-weight:700;color:#284f38}.osw-student-meta{font-size:12px;color:#74857a;margin-top:3px}.osw-student-row:hover{background:#f9fcfa}
+@media(max-width:850px){.osw-layout{grid-template-columns:1fr}.osw-sidebar{display:flex;flex-wrap:wrap;gap:6px}.osw-side-title,.osw-side-note{display:none}.osw-side-item{width:auto}.osw-toolbar{align-items:flex-start;flex-direction:column}.osw-search-wrap,.osw-search-wrap input{width:100%;min-width:0}}
+@media(max-width:580px){.orbit-students-workspace{padding:10px}.osw-head{display:block;padding:20px;border-radius:20px}.osw-back{margin-top:15px}.osw-statbar{grid-template-columns:1fr}.osw-content{grid-template-columns:1fr}.osw-student-row{padding:11px}}
+</style>
+
+// Live Students workspace — standalone concept view, backed by cabinet APIs.
+let oswClasses=[],oswCurrentClass=null,oswStudents=[],oswMode="classes";
+function openStudentsWorkspace(){
+  document.querySelector(".topgrid")?.setAttribute("hidden","hidden");
+  document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");
+  document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));
+  const view=document.getElementById("orbit-students-workspace");if(!view)return;
+  view.hidden=false;oswCurrentClass=null;oswMode="classes";
+  document.getElementById("osw-search").value="";
+  document.getElementById("osw-content-title").textContent="Мои классы";
+  document.getElementById("osw-content-subtitle").textContent="Данные загружаются из психологического кабинета";
+  document.getElementById("osw-student-count").textContent="—";
+  document.getElementById("osw-content").innerHTML='<div class="osw-loading">Загружаем доступные классы…</div>';
+  oswLoadClasses();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeStudentsWorkspace(){
+  document.getElementById("orbit-students-workspace").hidden=true;
+  document.querySelector(".topgrid")?.removeAttribute("hidden");
+  document.querySelector(".contentgrid")?.removeAttribute("hidden");
+  document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function oswApi(path){
+  const res=await fetch(path,{credentials:"same-origin",headers:{"Accept":"application/json"}});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||data.success===false)throw new Error(data.message||("Ошибка запроса "+res.status));
+  return data;
+}
+async function oswLoadClasses(){
+  try{
+    const data=await oswApi("api/classes-list.php");
+    oswClasses=data.classes||[];
+    document.getElementById("osw-class-count").textContent=String(oswClasses.length);
+    oswRenderClasses();
+  }catch(e){document.getElementById("osw-content").innerHTML='<div class="osw-error">Не удалось загрузить классы. Проверьте авторизацию и права доступа к разделу учащихся.</div>';}
+}
+function oswRenderClasses(){
+  const q=document.getElementById("osw-search").value.trim().toLowerCase();
+  const list=oswClasses.filter(c=>String(c.name||"").toLowerCase().includes(q));
+  const content=document.getElementById("osw-content");content.replaceChildren();
+  if(!list.length){content.innerHTML='<div class="osw-empty">Классы не найдены.</div>';return;}
+  list.forEach(c=>{
+    const card=document.createElement("button");card.type="button";card.className="osw-class-card";
+    card.innerHTML='<span class="osw-class-icon">🏫</span><strong></strong><span>Открыть список учащихся</span>';
+    card.querySelector("strong").textContent=c.name||("Класс "+c.id);
+    card.addEventListener("click",()=>oswOpenClass(c));content.append(card);
+  });
+}
+async function oswOpenClass(c){
+  oswCurrentClass=c;oswMode="roster";
+  document.getElementById("osw-content-title").textContent="Класс "+c.name;
+  document.getElementById("osw-content-subtitle").textContent="Список учащихся · данные из кабинета";
+  document.getElementById("osw-student-count").textContent="…";
+  document.getElementById("osw-content").innerHTML='<div class="osw-loading">Загружаем список учащихся…</div>';
+  try{
+    const params=new URLSearchParams({class_id:String(c.id)});
+    const data=await oswApi("api/students-list.php?"+params.toString());
+    oswStudents=data.students||[];
+    document.getElementById("osw-student-count").textContent=String(oswStudents.length);
+    oswRenderRoster();
+  }catch(e){document.getElementById("osw-student-count").textContent="—";document.getElementById("osw-content").innerHTML='<div class="osw-error">Не удалось загрузить учащихся этого класса. Проверьте авторизацию и доступ.</div>';}
+}
+function oswRenderRoster(){
+  const q=document.getElementById("osw-search").value.trim().toLowerCase();
+  const list=oswStudents.filter(s=>String(s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"").toLowerCase().includes(q));
+  const content=document.getElementById("osw-content");content.replaceChildren();
+  const back=document.createElement("div");back.className="osw-roster-head";back.style.gridColumn="1/-1";
+  back.innerHTML='<button type="button">← Все классы</button><strong>'+list.length+' учащ.</strong>';
+  back.querySelector("button").addEventListener("click",()=>{oswCurrentClass=null;oswMode="classes";document.getElementById("osw-content-title").textContent="Мои классы";document.getElementById("osw-content-subtitle").textContent="Выберите класс для просмотра состава";oswRenderClasses();});
+  content.append(back);
+  if(!list.length){const empty=document.createElement("div");empty.className="osw-empty";empty.textContent=q?"По запросу ничего не найдено.":"В классе нет учащихся.";content.append(empty);return;}
+  list.forEach(s=>{
+    const row=document.createElement("div");row.className="osw-student-row";
+    const avatar=document.createElement("span");avatar.className="osw-student-avatar";avatar.textContent="♙";
+    const copy=document.createElement("div");const name=document.createElement("div");name.className="osw-student-name";
+    name.textContent=s.full_name||s.name||[s.last_name,s.first_name,s.middle_name].filter(Boolean).join(" ")||"Учащийся";
+    const meta=document.createElement("div");meta.className="osw-student-meta";meta.textContent="Класс "+(oswCurrentClass?.name||"");
+    copy.append(name,meta);row.append(avatar,copy);content.append(row);
+  });
+}
+document.getElementById("osw-search")?.addEventListener("input",()=>oswMode==="classes"?oswRenderClasses():oswRenderRoster());
+document.querySelectorAll(".osw-side-item").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll(".osw-side-item").forEach(b=>b.classList.toggle("is-active",b===btn));
+  const view=btn.dataset.oswView;
+  if(view==="support"){
+    document.getElementById("osw-content-title").textContent="Индивидуальное сопровождение";
+    document.getElementById("osw-content-subtitle").textContent="Для работы с сопровождением используйте подключённый раздел кабинета.";
+    document.getElementById("osw-content").innerHTML='<div class="osw-empty">Раздел сопровождения будет подключён следующим этапом. Сейчас доступен просмотр реальных списков учащихся по классам.</div>';
+    oswMode="support";
+  }else{
+    oswMode="classes";oswCurrentClass=null;
+    document.getElementById("osw-content-title").textContent="Мои классы";
+    document.getElementById("osw-content-subtitle").textContent="Выберите класс для просмотра состава";
+    oswRenderClasses();
+  }
+}));
 <script>function closeHeaderPanels(){document.querySelectorAll('.header-popover').forEach(p=>p.classList.add('hidden'));}function toggleHeaderPanel(id){const panel=document.getElementById(id);if(!panel)return;const wasOpen=!panel.classList.contains('hidden');closeHeaderPanels();if(!wasOpen)panel.classList.remove('hidden');}function jump(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.animate([{outline:'2px solid #7bb28f'},{outline:'2px solid transparent'}],{duration:900});}}const filter=document.getElementById('filter');filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();document.querySelectorAll('.modulegroup').forEach(g=>{g.classList.toggle('hidden',!(g.innerText+' '+g.dataset.key).toLowerCase().includes(q));});});function openModule(id){const source=document.getElementById(id);if(!source)return;const backdrop=document.createElement('div');backdrop.className='orbit-modal-backdrop';backdrop.innerHTML='<section class="orbit-modal" role="dialog" aria-modal="true"><header class="orbit-modal-head"><h2 class="orbit-modal-title"></h2><button class="orbit-modal-close" aria-label="Закрыть">×</button></header><div class="orbit-modal-body"></div></section>';const title=backdrop.querySelector('.orbit-modal-title');title.textContent=source.querySelector('h3')?.textContent||source.id;backdrop.querySelector('.orbit-modal-body').innerHTML=source.innerHTML;const close=()=>backdrop.remove();backdrop.querySelector('.orbit-modal-close').addEventListener('click',close);backdrop.addEventListener('click',e=>{if(e.target===backdrop)close()});document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});document.body.appendChild(backdrop);backdrop.querySelector('.orbit-modal-close').focus();}document.querySelectorAll('.module-tile').forEach(t=>t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}}));;(()=>{const root=document.getElementById("calendar");if(!root)return;
 const days=root.querySelector("#calendar-week-days"),agenda=root.querySelector("#calendar-day-agenda"),label=root.querySelector("#calendar-week-label"),prev=root.querySelector("#calendar-prev"),next=root.querySelector("#calendar-next"),all=root.querySelector("#calendar-all-link");
 let selected=new Date();selected.setHours(0,0,0,0);let weekStart=new Date(selected);weekStart.setDate(selected.getDate()-((selected.getDay()+6)%7));let records=[];
