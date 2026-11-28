@@ -1032,7 +1032,14 @@
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
-  document.querySelectorAll("[data-page]").forEach(el => el.addEventListener("click", () => showPage(el.dataset.page)));
+  // Delegated routing for legacy controls only. Home direction tiles are handled by section-workspace.js.
+  document.addEventListener("click", event => {
+    const control = event.target.closest("[data-page]");
+    if (!control || control.closest("#orbitSectionWorkspace") || control.closest("#page-home .module-tile")) return;
+    if (control.matches(".orbit-nav button[data-page], .sidebar .nav button[data-page], .orbit-more-menu button[data-page], .module[data-page], .orbit-tile[data-page], .page-view [data-page]")) {
+      showPage(control.dataset.page);
+    }
+  });
   const sidebar = byId("sidebar");
   const sidebarBackdrop = byId("sidebarBackdrop");
   function closeSidebar() {
