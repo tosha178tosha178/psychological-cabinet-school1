@@ -8,6 +8,8 @@
   <meta name="description" content="Психологический кабинет МБОУ СОШ 1 — персональное рабочее пространство школьного педагога-психолога.">
   <title>Психологический кабинет МБОУ СОШ 1</title>
     <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/additional.css">
+  <link rel="stylesheet" href="css/orbit-platform.css?v=20261128-3">
   <!-- ORBIT: visual layout integrated into the live cabinet -->
   <link rel="stylesheet" href="css/orbit-platform.css?v=20261128-2">
 </head>
@@ -59,66 +61,173 @@
   </aside>
 
   <main class="main">
-    <header class="topbar">
-      <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню" aria-expanded="false">☰</button>
-      <button class="topbar-home" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">Ψ</button>
-      
-      <div class="top-actions">
-        
-        <div class="today" id="today"></div>
-        <div class="profile-menu-wrap" id="profileMenuWrap">
-          <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
-            <div class="avatar" id="profileAvatar">П</div><span class="profile-label" id="profileLabel">Профиль</span><span class="profile-chevron" aria-hidden="true">⌄</span>
-          </button>
-          <div class="profile-dropdown" id="profileDropdown" hidden>
-            <div class="dropdown-user"><strong id="dropdownUserName">Профиль</strong><span id="dropdownUserLogin"></span></div>
-            <button type="button" class="dropdown-item" data-page="profile"><span>♙</span> Профиль</button>
-            <button type="button" class="dropdown-item" id="profileSettingsAction" data-page="settings" hidden><span>⚙</span> Настройки</button>
-            <div class="dropdown-divider"></div>
-            <button type="button" class="dropdown-item dropdown-logout" id="logoutAction"><span>↪</span> Выйти</button>
+    <header class="topbar header">
+  <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Открыть меню" aria-expanded="false" hidden>☰</button>
+  <div class="brand">
+    <button class="topbar-home logo" id="topbarHome" type="button" aria-label="Перейти на главную" title="Главная">
+      <img class="logo-image" src="/psyspace/design-mockups/assets/01_logo-emblem.png" alt="Эмблема психологического кабинета">
+    </button>
+    <div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div>
+  </div>
+  <div class="head-actions top-actions">
+    <div class="orbit-search-wrap">
+      <button class="round" id="orbitSearchTrigger" type="button" title="Поиск по разделам" aria-label="Открыть поиск" aria-expanded="false">⌕</button>
+      <div class="orbit-search-panel" id="orbitSearchPanel" hidden>
+        <input id="orbitGlobalSearch" type="search" placeholder="Поиск по разделам…" autocomplete="off" aria-label="Поиск по разделам кабинета">
+        <button type="button" id="orbitSearchClear" aria-label="Очистить поиск">×</button>
+        <div class="orbit-search-status" id="orbitSearchStatus" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="today" id="today" aria-label="Текущая дата"></div>
+    <button class="round" type="button" data-page="trust-box" title="Ящик доверия" aria-label="Открыть ящик доверия">▤</button>
+    <div class="profile-menu-wrap" id="profileMenuWrap">
+      <button class="profile profile-trigger" id="profileAction" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" aria-label="Открыть меню профиля">
+        <div class="avatar" id="profileAvatar">П</div><span class="profile-label" id="profileLabel">Профиль</span><span class="profile-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="profile-dropdown" id="profileDropdown" hidden>
+        <div class="dropdown-user"><strong id="dropdownUserName">Профиль</strong><span id="dropdownUserLogin"></span></div>
+        <button type="button" class="dropdown-item" data-page="profile"><span>♙</span> Профиль</button>
+        <button type="button" class="dropdown-item" id="profileSettingsAction" data-page="settings" hidden><span>⚙</span> Настройки</button>
+        <div class="dropdown-divider"></div>
+        <button type="button" class="dropdown-item dropdown-logout" id="logoutAction"><span>↪</span> Выйти</button>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="orbit-nav nav" aria-label="Основная навигация">
+  <button class="active" data-page="home" type="button"><span class="nicon orbit-nicon">⌂</span>Главная</button>
+  <button data-page="students" type="button"><span class="nicon orbit-nicon">♧</span>Учащиеся</button>
+  <button data-page="diagnostics" type="button"><span class="nicon orbit-nicon">▥</span>Диагностика</button>
+  <button data-page="development" type="button"><span class="nicon orbit-nicon">♡</span>Сопровождение</button>
+  <button data-page="consultations" type="button"><span class="nicon orbit-nicon">▤</span>Консультации</button>
+  <button data-page="calendar" type="button"><span class="nicon orbit-nicon">▦</span>Календарь</button>
+  <button data-page="events" type="button"><span class="nicon orbit-nicon">☆</span>Мероприятия</button>
+  <button data-page="library" type="button"><span class="nicon orbit-nicon">▧</span>Библиотека</button>
+  <button data-page="reports" type="button"><span class="nicon orbit-nicon">▥</span>Отчёты</button>
+  <button type="button" class="orbit-more-trigger" id="orbitMoreTrigger"><span class="nicon orbit-nicon">•••</span>Ещё</button>
+  <div class="orbit-more-menu" id="orbitMoreMenu" hidden>
+    <button type="button" data-page="prevention">Профилактика</button>
+    <button type="button" data-page="trust-box">Ящик доверия</button>
+    <button type="button" data-page="documents">Документы и журналы</button>
+    <button type="button" data-page="autumn-week">Неделя психологии</button>
+    <button type="button" data-page="assistant">ИИ-помощник</button>
+    <button type="button" data-page="settings">Настройки</button>
+  </div>
+</nav>
+<div class="content">
+      <section class="page-view active" id="page-home">
+  <section class="topgrid" id="homeTopGrid">
+    <article class="welcome">
+      <img class="welcome-illustration" src="/psyspace/design-mockups/assets/03_welcome-hero.png" alt="" aria-hidden="true">
+      <div class="welcome-content">
+        <h1>Добрый день! 👋</h1>
+        <p>Психологический кабинет — единое пространство для диагностики, сопровождения, профилактики и развития обучающихся.</p>
+      </div>
+    </article>
+
+    <article class="quick">
+      <h2>Быстрые действия</h2>
+      <div class="quickgrid">
+        <button class="quickbtn" type="button" data-page="consultations"><i>♙＋</i><span>Записать<br>на консультацию</span></button>
+        <button class="quickbtn" type="button" data-page="diagnostics"><i>▤</i><span>Провести<br>диагностику</span></button>
+        <button class="quickbtn" type="button" data-page="events"><i>♧</i><span>Создать<br>мероприятие</span></button>
+        <button class="quickbtn" type="button" data-page="development"><i>▤＋</i><span>Добавить<br>в сопровождение</span></button>
+      </div>
+    </article>
+
+    <article class="panel calendar home-concept-calendar" id="homeCalendarPanel">
+      <div class="calhead">
+        <h2>▣ Календарь</h2>
+        <button type="button" class="home-calendar-link" data-page="calendar">Всё расписание →</button>
+      </div>
+      <details class="home-mini-calendar concept-mini-calendar" open>
+        <summary class="home-mini-calendar-summary">
+          <span class="home-mini-calendar-summary-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false"><rect x="7" y="10" width="34" height="31" rx="7"></rect><path d="M15 6v9M33 6v9M8 19h32"></path><path d="M16 26h5M27 26h5M16 33h5M27 33h5"></path></svg><i></i>
+          </span>
+          <span class="home-mini-calendar-summary-copy">
+            <strong id="homeMiniCalendarTitle">Календарь мероприятий</strong>
+            <small id="homeMiniCalendarSubtitle">Ваш график, события и консультации</small>
+            <span class="home-mini-calendar-summary-stats">
+              <span><b id="homeMiniCalendarConsultCount">—</b> консультаций</span>
+              <span class="home-mini-calendar-summary-month" id="homeMiniCalendarSummaryMonth">Загрузка…</span>
+            </span>
+          </span>
+          <span class="home-mini-calendar-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="home-mini-calendar-body">
+          <div class="home-mini-calendar-toolbar">
+            <button class="secondary-btn" type="button" id="homeMiniCalendarPrev" aria-label="Предыдущий месяц">‹</button>
+            <strong id="homeMiniCalendarMonth">Загрузка…</strong>
+            <button class="secondary-btn" type="button" id="homeMiniCalendarNext" aria-label="Следующий месяц">›</button>
+            <button class="secondary-btn" type="button" id="homeMiniCalendarToday">Сегодня</button>
+          </div>
+          <div class="home-mini-calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          <div class="home-mini-calendar-legend"><span><i class="home-mini-calendar-legend-frame"></i>Есть мероприятия</span><span><i class="home-mini-calendar-legend-past"></i>Прошедший день</span></div>
+          <div class="home-mini-calendar-grid" id="homeMiniCalendarGrid" aria-label="Дни месяца"><p class="data-status">Загружаем календарь…</p></div>
+          <div class="home-mini-calendar-agenda">
+            <div class="home-mini-calendar-agenda-title" id="homeMiniCalendarSelectedTitle">Выберите дату</div>
+            <div id="homeMiniCalendarDayItems" aria-live="polite"><p class="data-status">Выберите день, чтобы посмотреть записи.</p></div>
           </div>
         </div>
+      </details>
+    </article>
+  </section>
+
+  <section class="contentgrid">
+    <section class="mainpanel">
+      <h2>Основные направления работы</h2>
+      <div class="tiles">
+        <button class="tile module-tile orbit-tile" type="button" data-page="students" aria-label="Учащиеся и сопровождение">
+          <span class="tile-icon">♧</span><span class="tile-copy"><h3>Учащиеся<br>и сопровождение</h3><p>Карточки, планы, динамика</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/students-support.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="diagnostics" aria-label="Психодиагностика">
+          <span class="tile-icon">♧</span><span class="tile-copy"><h3>Психодиагностика</h3><p>Тестирования, методики, результаты</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/diagnostics.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="calendar" aria-label="Планирование и календарь">
+          <span class="tile-icon">▦</span><span class="tile-copy"><h3>Планирование<br>и календарь</h3><p>Консультации, занятия, мероприятия</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/planning-calendar.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="trust-box" aria-label="Ящик доверия">
+          <span class="tile-icon">✉</span><span class="tile-copy"><h3>Ящик доверия</h3><p>Анонимные обращения и поддержка</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/trust-box.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="prevention" aria-label="Профилактика и развитие">
+          <span class="tile-icon">♧</span><span class="tile-copy"><h3>Профилактика<br>и развитие</h3><p>Программы, упражнения, тренинги</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/prevention-growth.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="library" aria-label="Методическая библиотека">
+          <span class="tile-icon">▤</span><span class="tile-copy"><h3>Методическая<br>библиотека</h3><p>Упражнения, памятки, рекомендации</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/method-library.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="reports" aria-label="Отчёты и аналитика">
+          <span class="tile-icon">▥</span><span class="tile-copy"><h3>Отчёты и аналитика</h3><p>Социометрия, климат, сводные данные</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/analytics.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" data-page="autumn-week" aria-label="Неделя психологии">
+          <span class="tile-icon">♧</span><span class="tile-copy"><h3>Неделя психологии</h3><p>Мероприятия, опросы, итоги и анализ</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/psychology-week.png" alt="" aria-hidden="true">
+        </button>
+        <button class="tile module-tile orbit-tile" type="button" id="orbitEmergencyTile" data-orbit-emergency="cards" aria-label="Экстренная помощь">
+          <span class="tile-icon">♧</span><span class="tile-copy"><h3>Экстренная помощь</h3><p>Фиксация ситуации, рекомендации, действия</p></span>
+          <img class="tile-illustration" src="/psyspace/design-mockups/assets/emergency-help.png" alt="" aria-hidden="true">
+        </button>
       </div>
-    </header>
-    <nav class="orbit-nav" aria-label="Основная навигация">
-<button class="active" data-page="home"><span class="orbit-nicon">⌂</span>Главная</button><button data-page="students"><span class="orbit-nicon">♧</span>Учащиеся</button><button data-page="diagnostics"><span class="orbit-nicon">▥</span>Диагностика</button><button data-page="development"><span class="orbit-nicon">♡</span>Сопровождение</button><button data-page="consultations"><span class="orbit-nicon">▤</span>Консультации</button><button data-page="calendar"><span class="orbit-nicon">▦</span>Календарь</button><button data-page="events"><span class="orbit-nicon">☆</span>Мероприятия</button><button data-page="library"><span class="orbit-nicon">▧</span>Библиотека</button><button data-page="reports"><span class="orbit-nicon">▥</span>Отчёты</button><button type="button" class="orbit-more-trigger" id="orbitMoreTrigger"><span class="orbit-nicon">•••</span>Ещё</button>
-<div class="orbit-more-menu" id="orbitMoreMenu" hidden><button data-page="prevention">Профилактика</button><button data-page="trust-box">Ящик доверия</button><button data-page="documents">Документы и журналы</button><button data-page="autumn-week">Неделя психологии</button><button data-page="assistant">ИИ-помощник</button><button data-page="settings">Настройки</button></div>
-</nav><div class="content">
-      <section class="page-view active" id="page-home">
-  <section class="orbit-hero"><img src="design-mockups/assets/03_welcome-hero.png" class="orbit-hero-art" alt="" aria-hidden="true"><div class="orbit-hero-copy"><h1>Добрый день! 👋</h1><p>Психологический кабинет — единое пространство для диагностики, сопровождения, профилактики и развития обучающихся.</p></div></section>
-  <div class="orbit-home-grid"><section class="orbit-quick-panel"><h2>Быстрые действия</h2><div class="orbit-quick-grid">
-    <button class="orbit-quick orbit-q-green" data-page="consultations"><span>♙＋</span>Записать на консультацию</button><button class="orbit-quick orbit-q-blue" data-page="diagnostics"><span>▤</span>Провести диагностику</button><button class="orbit-quick orbit-q-violet" data-page="events"><span>✦</span>Создать мероприятие</button><button class="orbit-quick orbit-q-gold" data-page="development"><span>＋</span>Добавить в сопровождение</button>
-  </div></section><div class="orbit-home-side"><details class="panel home-mini-calendar">
-            <summary class="home-mini-calendar-summary">
-              <span class="home-mini-calendar-summary-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><rect x="7" y="10" width="34" height="31" rx="7"></rect><path d="M15 6v9M33 6v9M8 19h32"></path><path d="M16 26h5M27 26h5M16 33h5M27 33h5"></path></svg><i></i></span>
-              <span class="home-mini-calendar-summary-copy"><strong id="homeMiniCalendarTitle">Календарь мероприятий</strong><small id="homeMiniCalendarSubtitle">Ваш график, события и консультации</small><span class="home-mini-calendar-summary-stats"><span><b id="homeMiniCalendarEventCount">—</b> мероприятий</span><span><b id="homeMiniCalendarConsultCount">—</b> консультаций</span><span class="home-mini-calendar-summary-month" id="homeMiniCalendarSummaryMonth">Загрузка…</span></span></span>
-              <span class="home-mini-calendar-chevron" aria-hidden="true"></span>
-            </summary>
-            <div class="home-mini-calendar-body">
-              <div class="home-mini-calendar-head"><button class="secondary-btn" type="button" data-page="calendar">Весь календарь ↗</button></div>
-              <div class="home-mini-calendar-toolbar"><button class="secondary-btn" type="button" id="homeMiniCalendarPrev" aria-label="Предыдущий месяц">‹</button><strong id="homeMiniCalendarMonth">Загрузка…</strong><button class="secondary-btn" type="button" id="homeMiniCalendarNext" aria-label="Следующий месяц">›</button><button class="secondary-btn" type="button" id="homeMiniCalendarToday">Сегодня</button></div>
-              <div class="home-mini-calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-              <div class="home-mini-calendar-legend"><span><i class="home-mini-calendar-legend-frame"></i>Есть мероприятия</span><span><i class="home-mini-calendar-legend-past"></i>Прошедший день</span></div>
-              <div class="home-mini-calendar-grid" id="homeMiniCalendarGrid" aria-label="Дни месяца"><p class="data-status">Загружаем календарь…</p></div>
-              <div class="home-mini-calendar-agenda"><div class="home-mini-calendar-agenda-title" id="homeMiniCalendarSelectedTitle">Выберите дату</div><div id="homeMiniCalendarDayItems" aria-live="polite"><p class="data-status">Выберите день, чтобы посмотреть записи.</p></div></div>
-            </div>
-          </details></div></div>
-  <section class="orbit-directions"><h2>Основные направления работы</h2><div class="orbit-tiles">
-    <button class="orbit-tile" data-page="students" style="--tile-img:url('design-mockups/assets/students-support.png')"><span class="orbit-tile-icon">♧</span><span class="orbit-tile-copy"><strong>Учащиеся и сопровождение</strong><small>Карточки, планы, динамика</small></span></button>
-    <button class="orbit-tile" data-page="diagnostics" style="--tile-img:url('design-mockups/assets/diagnostics.png')"><span class="orbit-tile-icon">♧</span><span class="orbit-tile-copy"><strong>Психодиагностика</strong><small>Тестирования, методики, результаты</small></span></button>
-    <button class="orbit-tile" data-page="calendar" style="--tile-img:url('design-mockups/assets/planning-calendar.png')"><span class="orbit-tile-icon">▦</span><span class="orbit-tile-copy"><strong>Планирование и календарь</strong><small>Консультации, занятия, мероприятия</small></span></button>
-    <button class="orbit-tile" data-page="trust-box" style="--tile-img:url('design-mockups/assets/trust-box.png')"><span class="orbit-tile-icon">✉</span><span class="orbit-tile-copy"><strong>Ящик доверия</strong><small>Анонимные обращения и поддержка</small></span></button>
-    <button class="orbit-tile" data-page="prevention" style="--tile-img:url('design-mockups/assets/prevention-growth.png')"><span class="orbit-tile-icon">♧</span><span class="orbit-tile-copy"><strong>Профилактика и развитие</strong><small>Программы, упражнения, тренинги</small></span></button>
-    <button class="orbit-tile" data-page="library" style="--tile-img:url('design-mockups/assets/method-library.png')"><span class="orbit-tile-icon">▤</span><span class="orbit-tile-copy"><strong>Методическая библиотека</strong><small>Упражнения, памятки, рекомендации</small></span></button>
-    <button class="orbit-tile" data-page="reports" style="--tile-img:url('design-mockups/assets/analytics.png')"><span class="orbit-tile-icon">▥</span><span class="orbit-tile-copy"><strong>Отчёты и аналитика</strong><small>Социометрия, климат, сводные данные</small></span></button>
-    <button class="orbit-tile" data-page="autumn-week" style="--tile-img:url('design-mockups/assets/psychology-week.png')"><span class="orbit-tile-icon">♧</span><span class="orbit-tile-copy"><strong>Неделя психологии</strong><small>Мероприятия, опросы, итоги и анализ</small></span></button>
-    <button class="orbit-tile" id="orbitEmergencyTile" data-orbit-emergency="cards" style="--tile-img:url('design-mockups/assets/emergency-help.png')"><span class="orbit-tile-icon">♧</span><span class="orbit-tile-copy"><strong>Экстренная помощь</strong><small>Фиксация ситуации, рекомендации, действия</small></span></button>
-  </div></section>
-  <section class="orbit-lower-grid"><aside class="orbit-tasks"><h2>Активные тестирования</h2><details class="home-active-testing" id="homeActiveTesting">
+    </section>
+
+    <aside class="side">
+      <article class="panel home-today-work">
+        <div class="calhead">
+          <h2>☑ Сегодня в работе</h2>
+          <button type="button" class="home-calendar-link" data-page="calendar">Все задачи →</button>
+        </div>
+
+        <details class="home-active-testing" id="homeActiveTesting">
           <summary class="home-active-testing-summary">
             <span class="home-active-testing-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" focusable="false"><path d="M17 8h14M19 8v8l-9 16a7 7 0 0 0 6 10h16a7 7 0 0 0 6-10l-9-16V8"></path><path d="M14 29h20M18 35h12"></path><circle cx="20" cy="25" r="1.5"></circle><circle cx="28" cy="32" r="1.5"></circle></svg>
-              <i></i>
+              <svg viewBox="0 0 48 48" focusable="false"><path d="M17 8h14M19 8v8l-9 16a7 7 0 0 0 6 10h16a7 7 0 0 0 6-10l-9-16V8"></path><path d="M14 29h20M18 35h12"></path><circle cx="20" cy="25" r="1.5"></circle><circle cx="28" cy="32" r="1.5"></circle></svg><i></i>
             </span>
             <span class="home-active-testing-copy">
               <strong>Активные тестирования</strong>
@@ -131,25 +240,46 @@
             <div class="home-active-testing-list" id="homeActiveTestingList" aria-live="polite"><p class="data-status">Загружаем активные тестирования…</p></div>
             <button class="home-active-testing-all" type="button" id="homeActiveTestingAll">Открыть все активные тестирования <span aria-hidden="true">↗</span></button>
           </div>
-        </details></aside><aside class="orbit-metrics"><h2>Ключевые показатели</h2><div class="stats">
-          <div class="stat" id="homeSupportCountCard"><div class="stat-top"><span>Учащиеся на сопровождении</span><span class="stat-icon">🤝</span></div><div class="stat-value" id="homeSupportCountValue">—</div><div class="stat-foot" id="homeSupportCountLabel">Загружаем количество…</div></div>
-          <div class="stat" id="homeUpcomingCountCard"><div class="stat-top"><span>Запланировано консультаций</span><span class="stat-icon">☏</span></div><div class="stat-value" id="homeUpcomingCountValue">—</div><div class="stat-foot" id="homeUpcomingCountLabel">Загружаем доступные записи…</div></div>
-          <div class="stat" id="homeConsultationCountCard"><div class="stat-top"><span>Проведено консультаций</span><span class="stat-icon">☏</span></div><div class="stat-value" id="homeConsultationCountValue">—</div><div class="stat-foot" id="homeConsultationCountLabel">Загружаем количество…</div></div>
-          <div class="stat"><div class="stat-top"><span>Документы и отчёты</span><span class="stat-icon">▤</span></div><div class="stat-value">—</div><div class="stat-foot">Единая система рабочей документации</div></div>
-        </div></aside></section>
-  <section class="orbit-bottom-grid"><section class="panel home-upcoming-panel" aria-labelledby="homeUpcomingTitle">
+        </details>
+
+        <section class="home-upcoming-panel" aria-labelledby="homeUpcomingTitle">
           <div class="home-upcoming-head">
-            <div><h3 id="homeUpcomingTitle">Запланированные консультации</h3><p class="panel-intro">Предстоящие встречи с учащимися и ожидающие подтверждения заявки.</p></div>
+            <div><h3 id="homeUpcomingTitle">Запланированные консультации</h3><p class="panel-intro">Предстоящие встречи и ожидающие подтверждения заявки.</p></div>
             <div class="home-upcoming-actions">
+              <strong class="home-upcoming-count" id="homeUpcomingCountValue">—</strong>
               <button class="home-upcoming-toggle" type="button" id="homeUpcomingToggle" aria-label="Раскрыть запланированные консультации" aria-expanded="false" aria-controls="homeUpcomingContent"><span class="home-upcoming-toggle-icon" aria-hidden="true"></span></button>
             </div>
           </div>
-          <div id="homeUpcomingContent" hidden><div id="homeUpcomingList" class="home-upcoming-list" aria-live="polite"><p class="data-status">Загружаем записи календаря…</p></div></div>
-        </section><div class="orbit-emergency-wrap"><section class="ea-bar" id="emergencyAssistHome" aria-label="Экстренная помощь">
-          <div class="ea-main"><strong>🆘 Экстренная помощь</strong><small>Пошаговый алгоритм поддержки ребёнка</small></div>
-          <div class="ea-actions"><button type="button" class="ea-arrow">▾ Карточки ситуаций</button><button type="button" class="ea-history">▤ История случаев</button></div>
-        </section></div></section>
-</section><section class="page-view" id="page-security">
+          <div id="homeUpcomingContent" hidden>
+            <div id="homeUpcomingList" class="home-upcoming-list" aria-live="polite"><p class="data-status">Загружаем записи календаря…</p></div>
+          </div>
+          <span id="homeUpcomingCountLabel" class="home-metric-live-label" aria-live="polite"></span>
+        </section>
+      </article>
+
+      <article class="panel">
+        <h2>▥ Ключевые показатели</h2>
+        <div class="metricgrid">
+          <div class="metric" id="homeSupportCountCard"><strong id="homeSupportCountValue">—</strong><small>в сопровождении</small><span id="homeSupportCountLabel" class="home-metric-live-label"></span></div>
+          <div class="metric" id="homeUpcomingCountCard"><strong class="metric-reference-upcoming">—</strong><small>запланировано консультаций</small></div>
+          <div class="metric"><strong id="homeMiniCalendarEventCount">—</strong><small>мероприятий в месяце</small></div>
+        </div>
+        <div class="home-consultation-count-reference" hidden>
+          <span id="homeConsultationCountValue">—</span><span id="homeConsultationCountLabel"></span>
+        </div>
+      </article>
+    </aside>
+  </section>
+
+  <section class="home-hidden-integrations" hidden>
+    <section class="ea-bar" id="emergencyAssistHome" aria-label="Экстренная помощь">
+      <div class="ea-main"><strong>🆘 Экстренная помощь</strong><small>Пошаговый алгоритм поддержки ребёнка</small></div>
+      <div class="ea-actions"><button type="button" class="ea-arrow">▾ Карточки ситуаций</button><button type="button" class="ea-history">▤ История случаев</button></div>
+    </section>
+  </section>
+  <footer class="footer">Психологический кабинет · МБОУ «СОШ № 1»</footer>
+</section>
+<section class="page-view" id="page-security">
         <div class="folder-backbar"><button class="secondary-btn" type="button" data-page="home">← Главная</button></div>
         <div class="page-intro"><h2>Защита информации</h2><p>Правила безопасной работы в Психологическом кабинете МБОУ «СОШ № 1». Они помогают защитить учётные записи, персональные данные учащихся, результаты тестирований и рабочие материалы.</p></div>
         <div class="privacy-callout" style="margin-bottom:18px"><div class="shield">◈</div><div><strong>Главный принцип: доступ только у тех, кому он действительно необходим</strong><p>Используйте кабинет только в рамках своих должностных обязанностей и предоставленных разрешений. Конфиденциальность данных зависит не только от настроек платформы, но и от действий каждого пользователя.</p></div></div>
@@ -900,9 +1030,6 @@
  </section>
 </div>
 <script src="intellectual-lability-processor.js?v=20261111-2"></script>
-
-  <link rel="stylesheet" href="css/additional.css">
-  <!-- ORBIT stylesheet is loaded in the document head to ensure it applies before rendering. -->
 
 <script src="psyspace-extensions.js?v=20261125-4"></script>
 <script src="/psyspace/autumn-week-folders.js?v=20261125-3"></script>
