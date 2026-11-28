@@ -10,10 +10,9 @@ try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
     if (($user['role'] ?? '') !== 'class_teacher'
-        && in_array(($user['role'] ?? ''), ['admin', 'psychologist'], true)
-        || (($user['role'] ?? '') !== 'class_teacher'
-            && !psyspace_user_has_permission($pdo, $user, 'classes.view')
-            && !psyspace_user_has_permission($pdo, $user, 'students.view'))
+        && (in_array(($user['role'] ?? ''), ['admin', 'psychologist'], true)
+            || !psyspace_user_has_permission($pdo, $user, 'classes.view')
+            || !psyspace_user_has_permission($pdo, $user, 'students.view'))
     ) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
 
     $input = psyspace_read_json();
