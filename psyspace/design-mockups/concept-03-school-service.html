@@ -307,4 +307,19 @@ document.querySelectorAll(".osw-side-item").forEach(btn=>btn.addEventListener("c
 document.getElementById("osw-search").addEventListener("input",()=>{if(oswMode==="levels")oswRenderLevels();else if(oswMode==="level")oswRenderClassCards();else if(oswMode==="roster")oswFetchRoster();else if(oswMode==="cards")oswFetchCards();else if(oswMode==="support-folders")oswRenderSupportFolders();else if(oswMode==="support-list"&&oswSupportCurrentGroup)oswOpenSupportClass(oswSupportCurrentGroup);});
 document.getElementById("osw-refresh").addEventListener("click",()=>{if(oswMode==="support-folders")oswOpenSupport();else if(oswMode==="support-list"&&oswSupportCurrentGroup)oswOpenSupportClass(oswSupportCurrentGroup,oswView==="class-support");else if(oswMode==="roster")oswFetchRoster();else if(oswMode==="cards")oswFetchCards();else if(oswMode==="archive")oswOpenArchive();else if(oswMode==="class-workspace"&&oswCurrentClass)oswOpenClassWorkspace(oswCurrentClass);else if(oswMode==="level"&&oswLevel){const l=oswLevel;oswLoadClasses().then(()=>oswOpenLevel(l));}else oswLoadClasses();});
 document.getElementById("osw-modal-close").onclick=oswCloseStudent;document.getElementById("osw-student-modal").addEventListener("click",e=>{if(e.target===e.currentTarget)oswCloseStudent();});document.getElementById("osw-add-support-close").onclick=()=>document.getElementById("osw-add-support-modal").hidden=true;document.getElementById("osw-add-support-cancel").onclick=()=>document.getElementById("osw-add-support-modal").hidden=true;document.getElementById("osw-add-support-modal").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true;});document.getElementById("osw-student-form").addEventListener("submit",oswSaveStudent);document.getElementById("osw-student-archive").onclick=oswArchiveStudent;document.getElementById("osw-transfer-button").onclick=oswTransferStudent;document.getElementById("osw-contact-form").addEventListener("submit",oswAddContact);document.getElementById("osw-support-edit-form").addEventListener("submit",oswSaveSupportEdit);document.getElementById("osw-add-support-class").addEventListener("change",oswLoadAddSupportStudents);document.getElementById("osw-add-support-form").addEventListener("submit",oswSaveSupportAdd);
+
+/* ORBIT module activation bridge: routes to the cabinet's existing functional sections. */
+const orbitLegacyPages={diagnostics:"diagnostics",consult:"consultations",calendar:"calendar",events:"events",trust:"trust-box",prevention:"prevention",library:"library",analytics:"reports",week:"autumn-week",catalog:"library",development:"development"};
+function orbitOpenLegacyPage(page){
+  const valid=["diagnostics","consultations","development","prevention","trust-box","events","calendar","documents","reports","library","assistant","autumn-week","home"];
+  if(!valid.includes(page))return;
+  try{sessionStorage.setItem("psyspace_route",JSON.stringify({page,view:"main",classId:null}));}catch(e){}
+  location.href="/psyspace/index.html";
+}
+function openModule(key){const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);}
+function jump(key){
+  if(key==="top"||key==="home"){window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(key==="students"){openStudentsWorkspace();return;}
+  const page=orbitLegacyPages[key];if(page)orbitOpenLegacyPage(page);
+}
 </script></body></html>
