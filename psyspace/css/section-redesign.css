@@ -1,0 +1,45 @@
+
+/* Section UI redesign: new presentation layer, existing controls/data handlers retained */
+:root{--section-accent:#31865c;--section-accent-soft:#e9f5ee;--section-border:#e1ebe5;--section-ink:#243a31;--section-muted:#6e8176;--section-shadow:0 12px 34px rgba(27,65,43,.07)}
+.page-view.active:not(#page-home){max-width:1600px;margin:0 auto;padding:clamp(12px,2.1vw,30px)}
+.page-view.active:not(#page-home)>.page-intro{border:0;border-radius:26px;padding:clamp(22px,3vw,38px);margin:0 0 24px;background:linear-gradient(115deg,#fff 0%,#f3faf5 68%,#e8f4ec 100%);box-shadow:var(--section-shadow);border-left:6px solid var(--section-accent)}
+.page-view.active:not(#page-home)>.page-intro h2{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.7px;color:#245a3e;text-shadow:none;margin:0 0 9px}
+.page-view.active:not(#page-home)>.page-intro p{font-size:14px;line-height:1.75;color:var(--section-muted);max-width:900px}
+.page-view.active:not(#page-home) .orbit-page-close{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 15px;border:1px solid #dce8e1;border-radius:12px;background:#fff;color:#486b55;font-weight:700;box-shadow:0 3px 10px #1d56300a}
+.page-view.active:not(#page-home) .class-card,.page-view.active:not(#page-home) .planned-item{border:1px solid var(--section-border);border-radius:20px;background:linear-gradient(145deg,#fff,#f8fbf9);box-shadow:0 6px 22px rgba(29,66,45,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.page-view.active:not(#page-home) .class-card:hover{transform:translateY(-3px);border-color:#b4d7bf;box-shadow:0 13px 30px rgba(31,96,59,.095)}
+.page-view.active:not(#page-home) .class-card-icon{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e7f5eb,#d9eee0);font-size:23px}
+.page-view.active:not(#page-home) .class-card strong{font-size:clamp(16px,1.3vw,19px);color:#284b37;line-height:1.35}
+.page-view.active:not(#page-home) .class-card>span:nth-of-type(2){font-size:12px;line-height:1.6;color:#718279}
+.page-view.active:not(#page-home) .classes-grid{gap:16px}
+.page-view.active:not(#page-home) .direction-entry-grid .class-card{min-height:165px;padding:22px}
+#page-students .school-students-total{max-width:none;padding:22px 24px;border-radius:22px;box-shadow:var(--section-shadow);border-color:var(--section-border)}
+#page-students .school-students-total-copy strong{font-size:clamp(26px,3vw,36px)}
+#page-students .student-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#page-students .student-shortcuts .class-card{min-height:150px;padding:22px}
+#page-diagnostics #diagnosticsLanding{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-calendar .psy-calendar-shell{padding:clamp(14px,2.2vw,26px);border-radius:24px;border:1px solid var(--section-border);box-shadow:var(--section-shadow)}
+#page-calendar .psy-calendar-toolbar{padding:0 0 16px;border-bottom:1px solid #edf2ee}
+#page-calendar .psy-calendar-month-controls h3{font-size:21px;color:#285d40}
+#page-calendar .psy-calendar-layout{gap:20px}
+#page-calendar .psy-calendar-day-panel{border-radius:18px;border:1px solid #e1ebe4;background:#f8fbf9;padding:18px}
+#page-trust-box .trust-box-toolbar{border-radius:20px;padding:20px 24px;box-shadow:var(--section-shadow)}
+#page-trust-box .trust-box-list{gap:14px}
+#page-trust-box .trust-box-card{border-radius:20px;padding:20px 22px;border-color:var(--section-border);box-shadow:0 6px 20px rgba(27,65,43,.04)}
+#page-prevention #preventionLanding .class-card{min-height:185px;padding:24px}
+#page-prevention .work-classes-page{border-radius:24px;border:1px solid var(--section-border);padding:clamp(14px,2vw,24px);background:#fff;box-shadow:var(--section-shadow)}
+#page-library .library-home-grid{gap:16px;margin-top:8px}
+#page-library .library-folder-card{min-height:190px;border-radius:22px;box-shadow:var(--section-shadow);border-color:var(--section-border)}
+#page-library .library-folder-card .class-card-icon{border-radius:18px}
+#page-reports .planned-grid{gap:16px}
+#page-reports .planned-item{min-height:150px;padding:23px;border-radius:22px;position:relative;overflow:hidden}
+#page-reports .planned-item strong{font-size:17px;color:#2c523b}
+#page-reports .planned-item span{font-size:13px;line-height:1.7}
+#page-reports .planned-item .status{margin-top:14px}
+#page-autumn-week .aw-folder-card{min-height:210px;padding:24px;border-radius:24px;box-shadow:var(--section-shadow);border-color:var(--section-border)}
+#page-autumn-week .aw-stat-grid{gap:14px}
+#page-autumn-week .aw-stat{border-radius:20px;padding:20px;box-shadow:0 5px 18px rgba(27,65,43,.04)}
+#page-autumn-week .aw-class-heading{border-radius:18px}
+.page-view.active:not(#page-home) .folder-backbar .secondary-btn{border-radius:12px}
+@media(max-width:900px){#page-students .student-shortcuts,#page-diagnostics #diagnosticsLanding{grid-template-columns:1fr}#page-calendar .psy-calendar-layout{grid-template-columns:1fr}}
+@media(max-width:640px){.page-view.active:not(#page-home){padding:10px}.page-view.active:not(#page-home)>.page-intro{border-radius:20px;padding:20px 18px;margin-bottom:16px}#page-library .library-home-grid{grid-template-columns:1fr}#page-autumn-week .aw-stat-grid{grid-template-columns:1fr}#page-reports .planned-grid{grid-template-columns:1fr}}
