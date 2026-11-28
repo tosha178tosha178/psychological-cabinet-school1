@@ -348,20 +348,17 @@ html,body{min-height:100%;margin:0!important;background:linear-gradient(180deg,#
 .page-view.active:not(#page-home) th{background:#eef7f1!important;color:#315b42!important}
 .page-view.active:not(#page-home) td,.page-view.active:not(#page-home) th{border-color:#e4eee8!important}
 
-/* Home module cards use the prepared image artwork without duplicate overlaid copy */
-#page-home .tile.module-tile{display:block!important;position:relative!important;min-height:118px!important;padding:0!important;overflow:hidden!important;border-radius:19px!important}
-#page-home .tile.module-tile .tile-icon,#page-home .tile.module-tile .tile-copy{display:none!important}
-#page-home .tile.module-tile .tile-illustration{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;display:block!important;z-index:1!important;pointer-events:none!important;margin:0!important;opacity:1!important}
-#page-home .welcome{position:relative!important;overflow:hidden!important}
-#page-home .welcome-content{position:relative!important;width:48%!important;max-width:48%!important;z-index:2!important;margin:0!important;text-shadow:none!important}
-#page-home .welcome-illustration{position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:52%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:right bottom!important;display:block!important;z-index:1!important;pointer-events:none!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important}
-@media(max-width:760px){
- #page-home .tile.module-tile{min-height:112px!important}
- #page-home .welcome-content{width:54%!important;max-width:54%!important}
- #page-home .welcome-illustration{width:46%!important;object-fit:contain!important}
-}
-@media(max-width:420px){
- #page-home .tile.module-tile{min-height:105px!important}
- #page-home .welcome-content{width:58%!important;max-width:58%!important}
- #page-home .welcome-illustration{width:42%!important}
-}
+/* FINAL: dashboard uses the concept artwork as complete card images */
+#page-home .topgrid{grid-template-columns:1.6fr .85fr .85fr!important;gap:13px!important;align-items:stretch!important}
+#page-home .welcome{min-height:225px!important;padding:26px 34px!important;display:flex!important;align-items:center!important;position:relative!important;overflow:hidden!important;background:linear-gradient(100deg,#e9f5ef,#f7fbf9 52%,#dceae3)!important}
+#page-home .welcome-content{position:relative!important;z-index:2!important;width:48%!important;max-width:48%!important;margin:0!important}
+#page-home .welcome-illustration{position:absolute!important;z-index:1!important;right:0!important;top:0!important;bottom:0!important;width:52%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;object-position:right center!important;display:block!important;opacity:1!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important;pointer-events:none!important}
+#page-home .welcome:before,#page-home .welcome:after{content:none!important;display:none!important}
+#page-home .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+#page-home .tile.module-tile{height:118px!important;min-height:118px!important;padding:0!important;position:relative!important;overflow:hidden!important;border:0!important;border-radius:19px!important;box-shadow:0 10px 24px #204a4215,0 2px 6px #204a4210!important;background:#edf5f1!important;isolation:isolate!important}
+#page-home .tile.module-tile .tile-illustration{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center!important;display:block!important;opacity:1!important;z-index:0!important;filter:none!important;border:0!important;border-radius:inherit!important;pointer-events:none!important;margin:0!important}
+#page-home .tile.module-tile .tile-icon,#page-home .tile.module-tile>div{display:none!important}
+#page-home .tile.module-tile:hover{transform:translateY(-2px)!important}
+@media(max-width:1250px){#page-home .topgrid{grid-template-columns:1.35fr .85fr!important}#page-home .topgrid .calendar{grid-column:span 2!important}}
+@media(max-width:760px){#page-home .topgrid{grid-template-columns:1fr!important}#page-home .topgrid .calendar{grid-column:auto!important}#page-home .welcome{min-height:180px!important;padding:22px!important}#page-home .welcome-content{width:50%!important;max-width:50%!important}#page-home .welcome-illustration{width:50%!important;object-fit:contain!important}#page-home .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:420px){#page-home .tiles{grid-template-columns:1fr!important}#page-home .welcome-content{width:55%!important;max-width:55%!important}#page-home .welcome-illustration{width:45%!important}}
