@@ -951,6 +951,7 @@
 
 
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
+  byId("orbitEmergencyTile")?.addEventListener("click",()=>byId("emergencyAssistHome")?.querySelector(".ea-arrow")?.click());
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
   byId("orbitMoreTrigger")?.addEventListener("click",event=>{event.stopPropagation();const menu=byId("orbitMoreMenu");if(menu)menu.hidden=!menu.hidden;});
   document.addEventListener("click",event=>{const menu=byId("orbitMoreMenu");if(menu&&!event.target.closest(".orbit-nav"))menu.hidden=true;});
