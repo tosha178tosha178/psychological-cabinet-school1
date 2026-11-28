@@ -351,7 +351,7 @@ const permissionMap={
 students:["classes.view","students.view"],diagnostics:["diagnostics.view","diagnostics.manage"],
 support:["students.view","support.view"],consult:["contacts.view","contacts.manage"],
 calendar:["calendar.complete"],events:["events.view","events.manage"],
-library:["library.view"],analytics:["reports.view","diagnostics.view","audit.view"]
+
 };
 function hasAny(arr){return authUser?.role==="admin"||arr.some(p=>access.permissions.includes(p))}
 function setLocked(v){document.body.classList.toggle("concept-auth-pending",v)}
@@ -360,7 +360,7 @@ function closeLogin(){overlay.hidden=true;setLocked(false)}
 function roleLabel(role){return ({admin:"Администратор",psychologist:"Психолог",class_teacher:"Классный руководитель",assistant:"Ассистент"})[role]||role||"Пользователь"}
 function applyAccess(){
   document.querySelectorAll(".nav button").forEach(b=>{const target=(b.getAttribute("onclick")||"").match(/jump\('([^']+)'\)/)?.[1];if(!target)return;const map={students:permissionMap.students,diagnostics:permissionMap.diagnostics,support:permissionMap.support,consult:permissionMap.consult,calendar:permissionMap.calendar,events:permissionMap.events,library:permissionMap.library,analytics:permissionMap.analytics};if(map[target])b.hidden=!hasAny(map[target])});
-  document.querySelectorAll(".tile[data-module]").forEach(t=>{const m=t.dataset.module,arr=permissionMap[m];if(arr)t.hidden=!hasAny(arr);if(m==="trust"||m==="autumn")t.hidden=!["admin","psychologist"].includes(authUser?.role)});
+  document.querySelectorAll(".tile[data-module]").forEach(t=>{const m=t.dataset.module,arr=permissionMap[m];if(arr)t.hidden=!hasAny(arr);if(m==="trust"||m==="week")t.hidden=!["admin","psychologist"].includes(authUser?.role)});
 }
 function paintUser(){
  if(!authUser){label.textContent="Войти";avatar.textContent="♙";action.title="Вход";action.onclick=()=>showLogin();return}
