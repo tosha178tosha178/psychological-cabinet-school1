@@ -10,8 +10,19 @@
   workspace.innerHTML='<header class="orbit-workspace-head"><div class="orbit-workspace-heading-wrap"><span class="orbit-workspace-kicker">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА</span><h1 class="orbit-workspace-title"></h1><p class="orbit-workspace-description"></p></div><button type="button" class="orbit-workspace-close"><span aria-hidden="true">←</span> Главная</button></header><nav class="orbit-workspace-nav" aria-label="Основные направления работы"></nav><main class="orbit-workspace-body"></main>';
   content.appendChild(workspace);
   const title=workspace.querySelector(".orbit-workspace-title"),description=workspace.querySelector(".orbit-workspace-description"),body=workspace.querySelector(".orbit-workspace-body"),nav=workspace.querySelector(".orbit-workspace-nav");
-  directionPages.forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.dataset.workspacePage=key;b.innerHTML='<span class="orbit-workspace-nav-dot" aria-hidden="true"></span>'+label;b.addEventListener("click",()=>openSection(key));nav.appendChild(b);});
+  directionPages.forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.dataset.workspacePage=key;b.innerHTML='<span class="orbit-workspace-nav-dot" aria-hidden="true"></span>'+label;b.addEventListener("click",()=>key==="prevention"?openPreventionHub():openSection(key));nav.appendChild(b);});
   let current=null;
+  function openPreventionHub(){
+    returnPageToContent();
+    if(typeof showPage==="function")showPage("home");
+    title.textContent="Профилактика и развитие";
+    description.textContent="Два взаимосвязанных направления психологической работы школы.";
+    body.innerHTML='<div class="orbit-prevention-hub"><button type="button" class="orbit-prevention-card" data-orbit-prevention-target="prevention"><span class="orbit-prevention-icon">♡</span><strong>Профилактика</strong><span>Профилактические мероприятия, программы, работа с классами и результаты.</span><span class="orbit-prevention-arrow">Открыть направление →</span></button><button type="button" class="orbit-prevention-card" data-orbit-prevention-target="development"><span class="orbit-prevention-icon">✳</span><strong>Коррекционная работа</strong><span>Коррекционно-развивающие занятия, сопровождение и результаты работы.</span><span class="orbit-prevention-arrow">Открыть направление →</span></button></div>';
+    workspace.classList.add("is-open");
+    nav.querySelectorAll("button").forEach(b=>b.classList.toggle("is-current",b.dataset.workspacePage==="prevention"));
+    body.querySelectorAll("[data-orbit-prevention-target]").forEach(card=>card.addEventListener("click",()=>openSection(card.dataset.orbitPreventionTarget)));
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
   function returnPageToContent(){
     if(!current)return;
     const page=document.getElementById("page-"+current);
@@ -51,7 +62,7 @@
     const tile=event.target.closest("#page-home .tile.module-tile[data-page]");
     if(!tile)return;
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-    openSection(tile.dataset.page);
+    if(tile.dataset.page==="prevention")openPreventionHub();else openSection(tile.dataset.page);
   },true);
   /* Inter-section links inside the workspace keep the new shell instead of switching back to the legacy layout. */
   workspace.addEventListener("click",event=>{
