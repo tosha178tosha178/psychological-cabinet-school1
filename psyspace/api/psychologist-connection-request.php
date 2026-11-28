@@ -24,7 +24,7 @@ try {
 
     $requestText = trim((string)($input['request_text'] ?? ''));
     if ($requestText === '') psyspace_json(['ok' => false, 'error' => 'request_required'], 400);
-    if (psyspace_text_length($requestText) > 300) psyspace_json(['ok' => false, 'error' => 'request_too_long'], 400);
+    if (psyspace_text_length($requestText) > 250) psyspace_json(['ok' => false, 'error' => 'request_too_long'], 400);
 
     $classStmt = $pdo->prepare('SELECT name FROM classes WHERE id = :id AND is_active = 1 LIMIT 1');
     $classStmt->execute(['id' => (int)$classId]);
@@ -45,7 +45,7 @@ try {
 
     $recipients = psyspace_notification_staff_ids($pdo);
     if (!$recipients) psyspace_json(['ok' => false, 'error' => 'psychologist_unavailable'], 503);
-    $message = 'Класс: ' . $className . ' · От: ' . (string)($user['full_name'] ?? 'Классный руководитель') . ' · Запрос: ' . $requestText;
+    $shortClass = function_exists('mb_substr') ? mb_substr($className, 0, 60, 'UTF-8') : substr($className, 0, 60);\n    $requesterName = (string)($user['full_name'] ?? 'Классный руководитель');\n    $shortRequester = function_exists('mb_substr') ? mb_substr($requesterName, 0, 70, 'UTF-8') : substr($requesterName, 0, 70);\n    $message = 'Класс: ' . $shortClass . ' · От: ' . $shortRequester . ' · Запрос: ' . $requestText;
     $pdo->beginTransaction();
     try {
         $insert = $pdo->prepare('INSERT INTO psychologist_connection_requests (requester_id, class_id, request_text, status) VALUES (:requester_id, :class_id, :request_text, "new")');
