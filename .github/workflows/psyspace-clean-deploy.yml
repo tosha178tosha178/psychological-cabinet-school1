@@ -184,7 +184,7 @@ jobs:
             .map(ref => ref.split(/[?#]/)[0])
             .filter(ref => /\.(?:css|js)$/i.test(ref));
           for (const ref of localRefs) {
-            const file = ref.startsWith('/') ? 'psyspace' + ref : 'psyspace/' + ref.replace(/^\\.\\//, '');
+            const file = ref.startsWith('/') ? 'psyspace' + ref : 'psyspace/' + ref.replace(/^\.\//, '');
             if (!fs.existsSync(file)) throw new Error('Referenced local asset does not exist: ' + ref + ' (' + file + ')');
           }
           if (!localRefs.length) console.log('No external CSS/JS assets referenced by index.html; inline implementation is allowed.');
