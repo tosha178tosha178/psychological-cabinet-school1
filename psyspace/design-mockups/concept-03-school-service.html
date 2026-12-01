@@ -226,6 +226,20 @@ body.profile-modal-open::before{content:"";position:fixed;inset:0;background:rgb
 #orbit-admin-settings .oa-status{margin:10px 0;color:#507260;font-size:13px;min-height:18px}
 #orbit-admin-settings .oa-status.error{color:#a34840}
 @media(max-width:640px){#orbit-admin-settings .oa-grid,#orbit-admin-settings .oa-checks{grid-template-columns:1fr}#orbit-admin-settings .oa-body{padding:12px}#orbit-admin-settings .oa-head{padding:14px}}
+/* Mobile viewport and scrolling fix for admin settings */
+@media(max-width:640px){
+ #orbit-admin-settings-overlay{align-items:stretch;justify-content:stretch;padding:0;overflow:hidden;height:100dvh;height:100vh;}
+ #orbit-admin-settings{width:100%;max-width:none;height:100dvh;height:100vh;max-height:none;min-height:0;border-radius:0;border-left:0;border-right:0;}
+ #orbit-admin-settings .oa-head{align-items:flex-start;padding:14px 16px;gap:10px;}
+ #orbit-admin-settings .oa-head>div{min-width:0;flex:1;}
+ #orbit-admin-settings .oa-head h2{font-size:18px;line-height:1.25;}
+ #orbit-admin-settings .oa-head p{font-size:12px;line-height:1.4;}
+ #orbit-admin-settings .oa-close{flex:0 0 auto;white-space:nowrap;padding:8px 10px;}
+ #orbit-admin-settings .oa-tabs{gap:6px;padding:10px 12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+ #orbit-admin-settings .oa-tab{flex:0 0 auto;max-width:none;white-space:nowrap;}
+ #orbit-admin-settings .oa-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;}
+}
+@media(max-width:400px){#orbit-admin-settings .oa-head{padding:12px;}#orbit-admin-settings .oa-head h2{font-size:16px;}#orbit-admin-settings .oa-close{font-size:13px;padding:7px 8px;}}
 </style><style id="orbit-module-workspace-styles">
 .orbit-module-workspace{max-width:1600px;margin:0 auto;padding:8px clamp(14px,2vw,28px) 28px;color:#243b31}
 body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orbit-module-active #cataloggrid,body.orbit-module-active .footer{display:none!important}
