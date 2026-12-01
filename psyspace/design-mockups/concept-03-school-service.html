@@ -581,4 +581,12 @@ $('oa-create-user').onclick=async()=>{const payload={login:$('oa-new-login').val
 $('oa-create-class').onclick=async()=>{const name=$('oa-class-name').value.trim(),year=$('oa-class-year').value.trim();try{await req('/psyspace/api/admin-classes.php','POST',{name,academic_year:year});say('Класс добавлен.');data=await req('/psyspace/api/admin-access.php');renderAll();$('oa-class-name').value='';}catch(e){say(e.message==='class_exists'?'Такой класс в учебном году уже существует.':'Не удалось добавить класс. Проверьте название и формат учебного года YYYY-YYYY.',true);}};
 async function loadAudit(){const list=$('oa-audit-list');list.textContent='Загружаем журнал…';try{const res=await req('/psyspace/api/audit-list.php');list.innerHTML='';res.events.forEach(ev=>{const row=document.createElement('div');row.className='oa-row';const info=document.createElement('div');info.innerHTML='<strong>'+esc(ev.action)+'</strong><small>'+esc(ev.user_name||'Пользователь')+' · '+esc(ev.entity_type||'')+' '+esc(ev.entity_id||'')+' · '+esc(ev.created_at)+'</small>';row.append(info);list.append(row);});if(!res.events.length)list.textContent='Записей пока нет.';}catch(e){list.textContent='Журнал действий недоступен.';}}
 $('oa-refresh-audit').onclick=loadAudit;
-})();</script></body></html>
+})();</script><script id="orbit-scroll-reset">
+(function(){
+ try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
+ function resetScroll(){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}
+ window.addEventListener('pageshow',function(){resetScroll();requestAnimationFrame(resetScroll);});
+ window.addEventListener('load',function(){resetScroll();setTimeout(resetScroll,50);});
+})();
+</script>
+</body></html>
