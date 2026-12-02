@@ -2317,6 +2317,65 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
   min-height:36px!important;
   align-items:center!important;
 }
+
+/* Final layout: compact calendar-like date switcher with a dedicated plus column */
+.htw-datebar{
+  display:grid!important;
+  grid-template-columns:30px minmax(0,1fr) 30px 30px!important;
+  align-items:center!important;
+  gap:8px!important;
+  width:100%!important;
+  min-height:36px!important;
+  margin:4px 0 12px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.htw-datebar>button:not(#htw-add){
+  position:static!important;
+  width:30px!important;
+  height:28px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border:1px solid #dce9e3!important;
+  border-radius:9px!important;
+  background:#f1f8f3!important;
+  color:#2d7650!important;
+  font:400 19px/1 Arial,sans-serif!important;
+  cursor:pointer!important;
+}
+.htw-datebar>button:not(#htw-add):hover{background:#e2f1e7!important}
+.htw-datebar #htw-date-label{
+  grid-column:2!important;
+  grid-row:1!important;
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:0 2px!important;
+  overflow:visible!important;
+  white-space:nowrap!important;
+  text-overflow:clip!important;
+  text-align:center!important;
+  text-transform:capitalize!important;
+  color:#172b3b!important;
+  font:700 13px/1.25 inherit!important;
+}
+.htw-datebar #htw-add{
+  position:static!important;
+  grid-column:4!important;
+  grid-row:1!important;
+  transform:none!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  padding:0!important;
+  border-radius:10px!important;
+  background:linear-gradient(140deg,#5ba879,#2e8052)!important;
+  color:#fff!important;
+  font-size:23px!important;
+  line-height:1!important;
+}
 </style>
 </head>
 <body><main class="shell">
