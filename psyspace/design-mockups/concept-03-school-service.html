@@ -2381,6 +2381,52 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 body.orbit-module-active .home-dashboard-right,
 body.osw-active .home-dashboard-right,
 body.opw-active .home-dashboard-right{display:none!important}
+
+/* Blend the illustrations into the restored full-width card backgrounds. */
+/* Extend the welcome artwork to the card's right edge after the dashboard split. */
+.home-dashboard-layout .welcome{
+  background-color:#eaf5ef!important;
+  background-image:linear-gradient(100deg,#eaf5ef 0%,#edf6f0 43%,#e7f2eb 100%)!important;
+}
+.home-dashboard-layout .welcome-illustration{
+  right:-26px!important;
+  width:72%!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:right center!important;
+  mix-blend-mode:multiply!important;
+}
+/* Keep tile surfaces continuous; blend any light matte in PNG artwork into the tile. */
+.home-dashboard-layout .tile{
+  background-clip:padding-box!important;
+  background-color:#eef7f2!important;
+}
+.home-dashboard-layout .tile-illustration{
+  right:-8px!important;
+  bottom:0!important;
+  width:54%!important;
+  max-width:none!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:right bottom!important;
+  mix-blend-mode:multiply!important;
+  background:transparent!important;
+}
+.home-dashboard-layout .tile h3,
+.home-dashboard-layout .tile p{
+  max-width:58%!important;
+}
+@media(max-width:760px){
+  .home-dashboard-layout .welcome-illustration{
+    right:-14px!important;
+    width:64%!important;
+  }
+  .home-dashboard-layout .tile-illustration{
+    right:-5px!important;
+    width:48%!important;
+    object-fit:contain!important;
+  }
+}
 </style>
 </head>
 <body><main class="shell">
