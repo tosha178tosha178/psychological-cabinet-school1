@@ -2257,6 +2257,51 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 #htw-modal-list .htw-delete{border:0;background:transparent;color:#9a7771;font-size:19px;cursor:pointer;padding:2px 6px}
 #htw-modal-list .htw-empty{font-size:13px;color:#758a95;text-align:center;padding:18px 8px;border:1px dashed #dce8e7;border-radius:12px}
 @media(max-width:520px){#home-today-work-dialog{padding:18px;border-radius:18px}.htw-add-form{grid-template-columns:1fr}.htw-add-form label{grid-column:auto}.htw-add-form button{width:100%}}
+
+/* Match the home task date switcher to the calendar controls; keep add button at the right */
+.htw-datebar{
+  position:relative!important;
+  width:calc(100% - 38px)!important;
+  min-width:0!important;
+  margin:4px 0 12px!important;
+  padding:0!important;
+  gap:8px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+}
+.htw-datebar>button:not(#htw-add){
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:28px!important;
+  padding:0!important;
+  border:1px solid #dce9e3!important;
+  border-radius:9px!important;
+  background:#f1f8f3!important;
+  color:#2d7650!important;
+  font:400 19px/1 Arial,sans-serif!important;
+  cursor:pointer!important;
+}
+.htw-datebar>button:not(#htw-add):hover{background:#e2f1e7!important}
+.htw-datebar #htw-date-label{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  color:#172b3b!important;
+  font-size:13px!important;
+  font-weight:750!important;
+  text-transform:capitalize!important;
+}
+.htw-datebar #htw-add{
+  position:absolute!important;
+  left:calc(100% + 8px)!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  flex:0 0 30px!important;
+}
 </style>
 </head>
 <body><main class="shell">
