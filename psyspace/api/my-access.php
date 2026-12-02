@@ -36,7 +36,23 @@ try {
     if (($user['role'] ?? '') === 'class_teacher' && count($classIds) === 1) {
         $permissions[] = 'support.view';
     }
-    psyspace_json(['ok' => true, 'role' => $user['role'], 'permissions' => array_values(array_unique($permissions)), 'class_ids' => $classIds]);
+
+    // Role-level menu visibility is separate from individual API permissions.
+    if (psyspace_is_admin($user)) {
+        $menuPages = psyspace_sidebar_menu_codes();
+    } else {
+        $menuStmt = $pdo->prepare('SELECT menu_code FROM role_sidebar_menu WHERE role_code = :role ORDER BY menu_code');
+        $menuStmt->execute(['role' => (string)$user['role']]);
+        $savedMenuPages = $menuStmt->fetchAll(PDO::FETCH_COLUMN);
+        $menuPages = $savedMenuPages ?: psyspace_sidebar_menu_codes();
+        // Existing role configurations predate the extended dashboard toggles.
+        // Keep new items visible until an administrator explicitly saves the expanded settings.
+        if (!in_array('visibility-v2', $savedMenuPages, true)) {
+            $menuPages = array_merge($menuPages, ['quick-diagnostics', 'home-today-work', 'week', 'emergency']);
+        }
+        $menuPages = array_values(array_diff(array_unique($menuPages), ['visibility-v2']));
+    }
+    psyspace_json(['ok' => true, 'role' => $user['role'], 'permissions' => array_values(array_unique($permissions)), 'class_ids' => $classIds, 'menu_pages' => array_values(array_unique($menuPages))]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Current access failure: ' . $e->getMessage());
     psyspace_json(['ok' => false, 'error' => 'server_error'], 500);
