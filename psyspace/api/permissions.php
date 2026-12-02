@@ -19,7 +19,7 @@ function psyspace_text_length(string $value): int
 
 function psyspace_sidebar_menu_codes(): array
 {
-    return ['home', 'students', 'diagnostics', 'consultations', 'development', 'prevention', 'trust-box', 'events', 'calendar', 'documents', 'reports', 'audit', 'library', 'assistant'];
+    return ['home', 'students', 'diagnostics', 'consultations', 'development', 'prevention', 'trust-box', 'events', 'calendar', 'documents', 'reports', 'audit', 'library', 'assistant', 'quick-diagnostics', 'home-today-work', 'week', 'emergency', 'visibility-v2'];
 }
 
 function psyspace_permission_codes(): array
