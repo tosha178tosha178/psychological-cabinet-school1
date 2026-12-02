@@ -1408,5 +1408,9 @@ try {
     exit;
 } catch (Throwable $e) {
     error_log('[PsySpace] KOK Excel export failure: ' . $e->getMessage());
-    psyspace_json(['ok'=>false,'error'=>'export_failed'], 500);
+    $payload = ['ok'=>false,'error'=>'export_failed'];
+    if (isset($user['role']) && in_array((string)$user['role'], ['admin','psychologist'], true)) {
+        $payload['detail'] = mb_substr(preg_replace('/[\r\n\t]+/', ' ', $e->getMessage()), 0, 220, 'UTF-8');
+    }
+    psyspace_json($payload, 500);
 }
