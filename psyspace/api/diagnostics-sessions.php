@@ -30,6 +30,18 @@ try {
     if ($classId !== null) $classParams['class_id'] = (int)$classId;
 
     $rows = [];
+    // Aggregate results screen uses bounded, status-specific batches. Legacy callers
+    // keep the complete response when these parameters are absent.
+    $paged = isset($_GET['status']) && in_array((string)$_GET['status'], ['active','completed'], true);
+    $status = $paged ? (string)$_GET['status'] : '';
+    $limit = $paged ? max(1, min(50, (int)($_GET['limit'] ?? 30))) : 0;
+    $offset = $paged ? max(0, (int)($_GET['offset'] ?? 0)) : 0;
+    $fetchLimit = $paged ? $offset + $limit : 0;
+    $frontStatusFilter = !$paged ? '' : ($status === 'active' ? " AND f.status='open' " : " AND f.status<>'open' ");
+    $socioStatusFilter = !$paged ? '' : ($status === 'active' ? " AND d.status='open' " : " AND d.status<>'open' ");
+    $methodStatusFilter = !$paged ? '' : ($status === 'active'
+        ? " AND d.status='open' AND d.expires_at>NOW() "
+        : " AND (d.status<>'open' OR d.expires_at<=NOW()) ");
     $frontSql = "SELECT 'front' AS kind, f.id, f.class_id, c.name AS class_name, f.title, f.status, f.created_at, f.closed_at, f.expires_at,
         COUNT(DISTINCT fm.id) AS methods_count,
         (SELECT COUNT(*) FROM front_test_connections fc WHERE fc.front_session_id=f.id AND fc.completed_at IS NOT NULL) AS completed_students,
@@ -38,9 +50,9 @@ try {
       INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1
       {$classJoin}
       LEFT JOIN front_test_methods fm ON fm.front_session_id=f.id
-      WHERE f.status IN ('open','closed') {$classFilter}
+      WHERE f.status IN ('open','closed') {$frontStatusFilter} {$classFilter}
       GROUP BY f.id, f.class_id, c.name, f.title, f.status, f.created_at, f.closed_at, f.expires_at
-      ORDER BY f.id DESC";
+      ORDER BY f.created_at DESC, f.id DESC" . ($paged ? " LIMIT {$fetchLimit}" : "");
     $stmt = $pdo->prepare($frontSql);
     $stmt->execute($classParams);
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $item) {
@@ -55,10 +67,10 @@ try {
       FROM sociometry_sessions d
       INNER JOIN classes c ON c.id=d.class_id AND c.is_active=1
       {$classJoin}
-      WHERE d.class_id IS NOT NULL
+      WHERE d.class_id IS NOT NULL {$socioStatusFilter}
         AND NOT EXISTS (SELECT 1 FROM front_test_methods fm INNER JOIN front_test_sessions fs ON fs.id=fm.front_session_id WHERE fm.method_session_id=d.id AND fs.status='open')
         {$classFilter}
-      ORDER BY d.id DESC";
+      ORDER BY d.created_at DESC, d.id DESC" . ($paged ? " LIMIT {$fetchLimit}" : "");
     $socioParams = $classParams;
     $socioParams['can_manage'] = psyspace_user_has_permission($pdo, $user, 'diagnostics.manage') ? 1 : 0;
     $stmt = $pdo->prepare($socioSql);
@@ -77,7 +89,7 @@ try {
       FROM method_test_sessions d
       INNER JOIN classes c ON c.id=d.class_id AND c.is_active=1
       {$classJoin}
-      WHERE NOT EXISTS (SELECT 1 FROM front_test_methods fm WHERE fm.method_key=d.method_key AND fm.method_session_id=d.id)
+      WHERE NOT EXISTS (SELECT 1 FROM front_test_methods fm WHERE fm.method_key=d.method_key AND fm.method_session_id=d.id) {$methodStatusFilter}
         {$classFilter}
       ORDER BY d.id DESC";
     $stmt = $pdo->prepare($methodSql);
@@ -92,6 +104,11 @@ try {
     usort($rows, static function(array $a, array $b): int {
         return strcmp((string)($b['item']['created_at'] ?? ''), (string)($a['item']['created_at'] ?? ''));
     });
+    if ($paged) {
+        $hasMore = count($rows) > ($offset + $limit);
+        $rows = array_slice($rows, $offset, $limit);
+        psyspace_json(['ok'=>true,'sessions'=>$rows,'has_more'=>$hasMore,'offset'=>$offset,'limit'=>$limit]);
+    }
     psyspace_json(['ok'=>true,'sessions'=>$rows]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Diagnostics sessions aggregate failure: '.$e->getMessage());
