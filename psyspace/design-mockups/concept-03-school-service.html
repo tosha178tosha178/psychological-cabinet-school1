@@ -2258,161 +2258,48 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 #htw-modal-list .htw-empty{font-size:13px;color:#758a95;text-align:center;padding:18px 8px;border:1px dashed #dce8e7;border-radius:12px}
 @media(max-width:520px){#home-today-work-dialog{padding:18px;border-radius:18px}.htw-add-form{grid-template-columns:1fr}.htw-add-form label{grid-column:auto}.htw-add-form button{width:100%}}
 
-/* Match the home task date switcher to the calendar controls; keep add button at the right */
-.htw-datebar{
-  position:relative!important;
-  width:calc(100% - 38px)!important;
-  min-width:0!important;
-  margin:4px 0 12px!important;
-  padding:0!important;
-  gap:8px!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-}
-.htw-datebar>button:not(#htw-add){
-  flex:0 0 30px!important;
-  width:30px!important;
-  height:28px!important;
-  padding:0!important;
-  border:1px solid #dce9e3!important;
-  border-radius:9px!important;
-  background:#f1f8f3!important;
-  color:#2d7650!important;
-  font:400 19px/1 Arial,sans-serif!important;
-  cursor:pointer!important;
-}
-.htw-datebar>button:not(#htw-add):hover{background:#e2f1e7!important}
-.htw-datebar #htw-date-label{
-  flex:1 1 auto!important;
-  min-width:0!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  white-space:nowrap!important;
-  text-align:center!important;
-  color:#172b3b!important;
-  font-size:13px!important;
-  font-weight:750!important;
-  text-transform:capitalize!important;
-}
-.htw-datebar #htw-add{
-  position:absolute!important;
-  left:calc(100% + 8px)!important;
-  top:50%!important;
-  transform:translateY(-50%)!important;
-  flex:0 0 30px!important;
-}
 
-/* Show the full currently selected planner date without truncation */
-.htw-datebar #htw-date-label{
-  white-space:normal!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  overflow-wrap:normal!important;
-  line-height:1.2!important;
-  padding:4px 0!important;
-  font-size:12px!important;
-}
-.htw-datebar{
-  min-height:36px!important;
-  align-items:center!important;
-}
-
-/* Final layout: compact calendar-like date switcher with a dedicated plus column */
+/* Today-in-work date switcher: same date typography as the calendar widget */
 .htw-datebar{
   display:grid!important;
   grid-template-columns:30px minmax(0,1fr) 30px 30px!important;
   align-items:center!important;
   gap:8px!important;
-  width:100%!important;
-  min-height:36px!important;
-  margin:4px 0 12px!important;
+  width:calc(100% - 38px)!important;
+  min-width:0!important;
+  margin:8px 0 12px!important;
   padding:0!important;
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
+  color:#172b3b!important;
+  font-size:15px!important;
+  font-weight:700!important;
 }
-.htw-datebar>button:not(#htw-add){
-  position:static!important;
+.htw-datebar #htw-prev,
+.htw-datebar #htw-next{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
   width:30px!important;
-  height:28px!important;
   min-width:30px!important;
+  height:28px!important;
   padding:0!important;
   border:1px solid #dce9e3!important;
   border-radius:9px!important;
   background:#f1f8f3!important;
-  color:#2d7650!important;
+  color:#356c4c!important;
   font:400 19px/1 Arial,sans-serif!important;
   cursor:pointer!important;
 }
-.htw-datebar>button:not(#htw-add):hover{background:#e2f1e7!important}
 .htw-datebar #htw-date-label{
+  display:block!important;
   grid-column:2!important;
   grid-row:1!important;
-  display:block!important;
   width:100%!important;
   min-width:0!important;
-  padding:0 2px!important;
-  overflow:visible!important;
-  white-space:nowrap!important;
-  text-overflow:clip!important;
-  text-align:center!important;
-  text-transform:capitalize!important;
-  color:#172b3b!important;
-  font-family:inherit!important;font-size:13px!important;font-weight:700!important;line-height:1.25!important;
-}
-.htw-datebar #htw-add{
-  position:static!important;
-  grid-column:4!important;
-  grid-row:1!important;
-  transform:none!important;
-  width:30px!important;
-  height:30px!important;
-  min-width:30px!important;
+  margin:0!important;
   padding:0!important;
-  border-radius:10px!important;
-  background:linear-gradient(140deg,#5ba879,#2e8052)!important;
-  color:#fff!important;
-  font-size:23px!important;
-  line-height:1!important;
-}
-
-/* Exact calendar typography for the selected planner date */
-.htw-datebar #htw-date-label{
-  color:#172b3b!important;
-  font:inherit!important;
-  font-size:15px!important;
-  font-weight:700!important;
-  line-height:1.45!important;
-  text-transform:none!important;
-  letter-spacing:normal!important;
-  text-align:center!important;
-  white-space:nowrap!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
-  padding:0!important;
-}
-
-/* Only the previous/next controls are arrow buttons; date is plain heading text */
-.htw-datebar>button:not(#htw-add):not(#htw-date-label){
-  border:1px solid #dce9e3!important;
-  background:#f1f8f3!important;
-  color:#2d7650!important;
-  border-radius:9px!important;
-  width:30px!important;
-  height:28px!important;
-  min-width:30px!important;
-  padding:0!important;
-  font:400 19px/1 Arial,sans-serif!important;
-}
-.htw-datebar #htw-date-label{
-  width:100%!important;
-  min-width:0!important;
-  height:auto!important;
-  min-height:0!important;
   border:0!important;
   border-radius:0!important;
   background:transparent!important;
@@ -2422,13 +2309,27 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
   font-size:15px!important;
   font-weight:700!important;
   line-height:1.45!important;
-  text-transform:none!important;
   text-align:center!important;
-  padding:0!important;
-  margin:0!important;
+  text-transform:capitalize!important;
   white-space:nowrap!important;
   overflow:visible!important;
-  text-overflow:clip!important;
+}
+.htw-datebar #htw-add{
+  position:static!important;
+  grid-column:4!important;
+  grid-row:1!important;
+  width:30px!important;
+  min-width:30px!important;
+  height:30px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:linear-gradient(140deg,#5ba879,#2e8052)!important;
+  color:#fff!important;
+  font-size:23px!important;
+  line-height:1!important;
+  box-shadow:0 3px 8px #2c80502b!important;
+  transform:none!important;
 }
 </style>
 </head>
@@ -2449,7 +2350,7 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 <div class="tile module-tile" role="button" tabindex="0" data-module="week" onclick="openModule('week')"><div class="tile-icon">♧</div><div><h3>Неделя психологии</h3><p>Мероприятия, опросы, итоги и анализ</p></div><img class="tile-illustration" src="assets/psychology-week.png" alt="" aria-hidden="true"></div>
 <div class="tile module-tile" role="button" tabindex="0" data-module="emergency" onclick="openModule('emergency')"><div class="tile-icon">♧</div><div><h3>Экстренная помощь</h3><p>Фиксация ситуации, рекомендации, действия</p></div><img class="tile-illustration" src="assets/emergency-help.png" alt="" aria-hidden="true"></div>
 </div></section>
-<aside class="side"><article class="panel" id="home-today-work-panel"><div class="calhead"><h2 class="panel-title-icon"><button type="button" class="htw-title" id="htw-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7.5 12.5 3 3 6-7"/></svg>Сегодня в работе</button></h2><button type="button" class="htw-all" id="htw-manage">Все задачи →</button></div><div class="htw-datebar"><button type="button" id="htw-prev" aria-label="Предыдущий день">‹</button><button type="button" id="htw-date-label"></button><button type="button" id="htw-next" aria-label="Следующий день">›</button><button type="button" class="htw-add" id="htw-add" aria-label="Добавить задачу">＋</button></div><div class="tasklist" id="htw-widget-list" aria-live="polite"></div></article><article class="panel home-kpi-panel" id="home-kpi-panel"><div class="home-kpi-heading"><h2 class="panel-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="13" y="7" width="3" height="10" rx="1"/><rect x="19" y="3" width="2" height="14" rx="1"/></svg>Ключевые показатели</h2><span class="home-kpi-period" id="home-kpi-period">Актуальные данные</span></div><div class="metricgrid home-kpi-grid" id="home-kpi-grid"><div class="metric"><strong data-kpi="support">—</strong><small>учащихся на сопровождении</small></div><div class="metric"><strong data-kpi="diagnostics">—</strong><small>завершённых диагностик</small></div><div class="metric"><strong data-kpi="events">—</strong><small>событий на ближайшие 90 дней</small></div><div class="metric"><strong data-kpi="trust">—</strong><small>отработанных заявок ящика доверия</small></div><div class="metric"><strong data-kpi="consultations">—</strong><small>проведённых консультаций</small></div><div class="metric"><strong data-kpi="emergency">—</strong><small>оказанных экстренных помощей</small></div></div><div class="home-kpi-status" id="home-kpi-status" aria-live="polite">Загружаем статистику…</div></article></aside></section>
+<aside class="side"><article class="panel" id="home-today-work-panel"><div class="calhead"><h2 class="panel-title-icon"><button type="button" class="htw-title" id="htw-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7.5 12.5 3 3 6-7"/></svg>Сегодня в работе</button></h2><button type="button" class="htw-all" id="htw-manage">Все задачи →</button></div><div class="htw-datebar"><button type="button" id="htw-prev" aria-label="Предыдущий день">‹</button><strong id="htw-date-label" aria-live="polite"></strong><button type="button" id="htw-next" aria-label="Следующий день">›</button><button type="button" class="htw-add" id="htw-add" aria-label="Добавить задачу">＋</button></div><div class="tasklist" id="htw-widget-list" aria-live="polite"></div></article><article class="panel home-kpi-panel" id="home-kpi-panel"><div class="home-kpi-heading"><h2 class="panel-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="13" y="7" width="3" height="10" rx="1"/><rect x="19" y="3" width="2" height="14" rx="1"/></svg>Ключевые показатели</h2><span class="home-kpi-period" id="home-kpi-period">Актуальные данные</span></div><div class="metricgrid home-kpi-grid" id="home-kpi-grid"><div class="metric"><strong data-kpi="support">—</strong><small>учащихся на сопровождении</small></div><div class="metric"><strong data-kpi="diagnostics">—</strong><small>завершённых диагностик</small></div><div class="metric"><strong data-kpi="events">—</strong><small>событий на ближайшие 90 дней</small></div><div class="metric"><strong data-kpi="trust">—</strong><small>отработанных заявок ящика доверия</small></div><div class="metric"><strong data-kpi="consultations">—</strong><small>проведённых консультаций</small></div><div class="metric"><strong data-kpi="emergency">—</strong><small>оказанных экстренных помощей</small></div></div><div class="home-kpi-status" id="home-kpi-status" aria-live="polite">Загружаем статистику…</div></article></aside></section>
 <div class="catalog-head" id="catalog"><h2>Все разделы психологического кабинета</h2><input class="search" id="filter" placeholder="Поиск по разделам…"></div><section class="modulecatalog" id="cataloggrid">
 <article class="modulegroup" id="students" data-key="учащиеся сопровождение класс карточки планы архив"><h3>Учащиеся и сопровождение</h3><a href="#">Списки учащихся по классам</a><a href="#">Карточки учащихся</a><a href="#">Индивидуальное сопровождение</a><a href="#">Сопровождение классов</a><a href="#">Архив</a></article>
 <article class="modulegroup" id="diagnostics" data-key="диагностика тест методики фронтальные результаты"><h3>Психодиагностика</h3><a href="#">Библиотека диагностик</a><a href="#">Создание тестирования</a><a href="#">Фронтальные тестирования</a><a href="#">Активные тестирования</a><a href="#">Результаты диагностики</a></article>
