@@ -91,7 +91,7 @@ try {
       {$classJoin}
       WHERE NOT EXISTS (SELECT 1 FROM front_test_methods fm WHERE fm.method_key=d.method_key AND fm.method_session_id=d.id) {$methodStatusFilter}
         {$classFilter}
-      ORDER BY d.id DESC";
+      ORDER BY d.created_at DESC, d.id DESC" . ($paged ? " LIMIT {$fetchLimit}" : "");
     $stmt = $pdo->prepare($methodSql);
     $stmt->execute($classParams);
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $item) {
