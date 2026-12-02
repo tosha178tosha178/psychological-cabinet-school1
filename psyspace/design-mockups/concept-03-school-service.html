@@ -2428,44 +2428,23 @@ body.opw-active .home-dashboard-right{display:none!important}
   }
 }
 
-/* Hide the remaining hard edges of the hero and tile artwork. */
-/* Fade the illustration's right boundary into the welcome card surface. */
-.home-dashboard-layout .welcome{isolation:isolate!important}
-.home-dashboard-layout .welcome-illustration{z-index:0!important}
-.home-dashboard-layout .welcome:after{
-  content:""!important;
-  display:block!important;
-  position:absolute!important;
-  right:0!important;
-  top:0!important;
-  bottom:0!important;
-  width:58px!important;
-  background:linear-gradient(90deg,transparent 0%,rgba(234,245,239,.72) 58%,#eaf5ef 100%)!important;
-  z-index:1!important;
-  pointer-events:none!important;
+
+/* Fade the image assets themselves into each card; do not paint overlay strips. */
+.home-dashboard-layout .welcome-illustration{
+  -webkit-mask-image:linear-gradient(to right,#000 0%,#000 93%,transparent 100%)!important;
+  mask-image:linear-gradient(to right,#000 0%,#000 93%,transparent 100%)!important;
 }
-/* Blend the bottom edge of each tile illustration into its own card. */
-.home-dashboard-layout .tile{isolation:isolate!important}
-.home-dashboard-layout .tile-illustration{z-index:1!important}
-.home-dashboard-layout .tile:after{
-  content:""!important;
-  display:block!important;
-  position:absolute!important;
-  left:0!important;
-  right:0!important;
-  bottom:0!important;
-  height:25px!important;
-  background:linear-gradient(180deg,rgba(238,247,242,0) 0%,rgba(238,247,242,.92) 100%)!important;
-  opacity:1!important;
-  z-index:2!important;
-  pointer-events:none!important;
+.home-dashboard-layout .tile.module-tile .tile-illustration{
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%)!important;
 }
-.home-dashboard-layout .tile:nth-child(3n+2):after{
-  background:linear-gradient(180deg,rgba(234,245,246,0) 0%,rgba(234,245,246,.94) 100%)!important;
-}
-.home-dashboard-layout .tile h3,
-.home-dashboard-layout .tile p,
-.home-dashboard-layout .tile>div{z-index:3!important}
 </style>
 </head>
 <body><main class="shell">
