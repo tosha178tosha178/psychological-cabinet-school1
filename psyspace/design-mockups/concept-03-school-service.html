@@ -265,7 +265,24 @@ body.profile-modal-open::before{content:"";position:fixed;inset:0;background:rgb
 .header:before{content:''!important;display:block!important;position:absolute!important;inset:0!important;z-index:1!important;pointer-events:none!important;background:linear-gradient(90deg,#edf6f3 0%,#edf6f3 47%,#edf6f3f5 51%,#edf6f3b8 56%,transparent 62%)!important}
 .header .brand{position:relative!important;z-index:2!important}
 .header .head-actions{position:relative!important;z-index:3!important}
-/* Header and section-title alignment corrections */\n.header .brand-text,.header .brand-text small{text-shadow:none!important;-webkit-text-stroke:0!important}\n.nav{margin-bottom:0!important;padding-bottom:8px!important}\n.orbit-module-workspace{scroll-margin-top:12px}\n.omw-head{margin-top:0!important}\n</style><style id="orbit-module-workspace-styles">
+/* Header and section-title alignment corrections */\n.header .brand-text,.header .brand-text small{text-shadow:none!important;-webkit-text-stroke:0!important}\n.nav{margin-bottom:0!important;padding-bottom:8px!important}\n.orbit-module-workspace{scroll-margin-top:12px}\n.omw-head{margin-top:0!important}\n
+/* Unified module title bars: match the Students workspace visual language */
+.osw-head,.omw-head,.opw-head{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;
+ padding:20px 26px!important;min-height:0!important;margin:0 0 14px!important;
+ border:1px solid #dcebe5!important;border-radius:22px!important;
+ background:linear-gradient(115deg,#f8fcf9 0%,#f0f8f2 58%,#e8f4eb 100%)!important;
+ color:#24563a!important;box-shadow:0 5px 18px #31594108!important
+}
+.osw-head h1,.omw-head h1,.opw-head h1{font-size:clamp(24px,2vw,30px)!important;line-height:1.2!important;color:#24563a!important;margin:5px 0!important}
+.osw-head p,.omw-head p,.opw-head p{margin:0!important;color:#6b8174!important;font-size:14px!important}
+.osw-eyebrow,.omw-eyebrow,.opw-eyebrow{font-size:10px!important;font-weight:800!important;letter-spacing:1.5px!important;color:#43825c!important}
+.osw-back,.omw-back,.opw-back{border:1px solid #d8e8de!important;border-radius:13px!important;background:#fff!important;color:#477057!important;padding:12px 16px!important;font-weight:750!important;white-space:nowrap!important}
+.orbit-students-workspace{max-width:1600px!important;margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important}
+.orbit-module-workspace{margin:-34px auto 0!important}
+.orbit-prevention-workspace{margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important}
+@media(max-width:700px){.osw-head,.omw-head,.opw-head{padding:18px!important;align-items:flex-start!important;flex-direction:column!important}}
+</style><style id="orbit-module-workspace-styles">
 .orbit-module-workspace{max-width:1600px;margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important;color:#243b31}
 body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orbit-module-active #cataloggrid,body.orbit-module-active .footer{display:none!important}
 .omw-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;margin-bottom:14px;border:1px solid #dcebe2;border-radius:22px;background:linear-gradient(135deg,#edf7f0,#f8fbf9)}
