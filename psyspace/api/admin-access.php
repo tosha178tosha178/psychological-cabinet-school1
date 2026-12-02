@@ -50,8 +50,9 @@ try {
         }
         $cleanMenu = array_values(array_unique($cleanMenu));
         if (!in_array('home', $cleanMenu, true)) $cleanMenu[] = 'home';
-        // Marks that this role's extended dashboard visibility options were explicitly saved.
-        $cleanMenu[] = 'visibility-v2';
+        // Keep version markers unique: the UI may already send them.
+        if (!in_array('visibility-v2', $cleanMenu, true)) $cleanMenu[] = 'visibility-v2';
+        if (!in_array('visibility-v3', $cleanMenu, true)) $cleanMenu[] = 'visibility-v3';
         $pdo->beginTransaction();
         $deleteMenu = $pdo->prepare('DELETE FROM role_sidebar_menu WHERE role_code = :role_code');
         $deleteMenu->execute(['role_code' => $roleCode]);
