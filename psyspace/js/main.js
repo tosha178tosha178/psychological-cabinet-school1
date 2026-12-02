@@ -3171,11 +3171,10 @@ function renderHomeMiniCalendarAgenda(){
     const requestId=refreshDiagnosticsAggregateCounts._requestId=(refreshDiagnosticsAggregateCounts._requestId||0)+1;
     activeCount.textContent="Считаем…";completedCount.textContent="Считаем…";
     const isCurrent=()=>requestId===refreshDiagnosticsAggregateCounts._requestId&&String(byId("sociometryClass")?.value||"")===String(classId);
-    apiRequest("api/diagnostics-sessions.php?class_id="+encodeURIComponent(classId)).then(data=>{
+    apiRequest("api/diagnostics-sessions.php?class_id="+encodeURIComponent(classId)+"&summary=1").then(data=>{
       if(!isCurrent())return;
-      const sessions=Array.isArray(data.sessions)?data.sessions:[];
-      const active=sessions.filter(row=>row.item?.status==="open").length;
-      const completed=sessions.length-active;
+      const active=Number(data.summary?.active)||0;
+      const completed=Number(data.summary?.completed)||0;
       const testWord=count=>count%10===1&&count%100!==11?"тестирование":count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?"тестирования":"тестирований";
       activeCount.textContent=active+" "+testWord(active);
       completedCount.textContent=completed+" "+testWord(completed);
@@ -3366,7 +3365,7 @@ byId("showAllDiagnosticsTests").addEventListener("click",()=>{
  byId("diagnosticsClassFolders").hidden=true;byId("sociometryStatus").hidden=true;byId("diagnosticsClassFolder").hidden=true;byId("diagnosticsAllTestsHome").hidden=false;byId("diagnosticsAggregateFolder").hidden=true;
  const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=true;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
  savePsyspaceRoute({page:"diagnostics",view:"all-diagnostics",classId:null});
- apiRequest("api/diagnostics-sessions.php").then(data=>{const rows=Array.isArray(data.sessions)?data.sessions:[],a=rows.filter(x=>x.item?.status==="open").length,c=rows.length-a,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);}).catch(()=>{byId("allDiagnosticsActiveCount").textContent="Нет данных";byId("allDiagnosticsCompletedCount").textContent="Нет данных";});
+ apiRequest("api/diagnostics-sessions.php?summary=1").then(data=>{const a=Number(data.summary?.active)||0,c=Number(data.summary?.completed)||0,w=n=>n%10===1&&n%100!==11?"тестирование":n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"тестирования":"тестирований";byId("allDiagnosticsActiveCount").textContent=a+" "+w(a);byId("allDiagnosticsCompletedCount").textContent=c+" "+w(c);}).catch(()=>{byId("allDiagnosticsActiveCount").textContent="Нет данных";byId("allDiagnosticsCompletedCount").textContent="Нет данных";});
  renderBreadcrumb([{label:"Рабочее пространство",page:"home"},{label:"Психодиагностика",page:"diagnostics",onClick:closeDiagnosticsCatalog},{label:"Все тестирования"}]);scrollToPageTop();
 });
 byId("backFromAllDiagnosticsTests").addEventListener("click",()=>{byId("diagnosticsAllTestsHome").hidden=true;byId("diagnosticsClassFolders").hidden=false;byId("sociometryStatus").hidden=false;const resultsIntro=document.querySelector(".diagnostics-results-intro");if(resultsIntro)resultsIntro.hidden=false;const allEntryWrap=byId("showAllDiagnosticsTests").closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=false;savePsyspaceRoute({page:"diagnostics",view:"classes",classId:null});scrollToPageTop();});
