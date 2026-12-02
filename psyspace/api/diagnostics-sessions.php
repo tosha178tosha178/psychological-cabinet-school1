@@ -29,6 +29,26 @@ try {
     $classFilter = $classId !== null ? ' AND c.id = :class_id ' : '';
     if ($classId !== null) $classParams['class_id'] = (int)$classId;
 
+    if (($_GET['summary'] ?? '') === '1') {
+        $countQuery = static function(string $sql) use ($pdo, $classParams): int {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($classParams);
+            return (int)$stmt->fetchColumn();
+        };
+        $frontActive = $countQuery("SELECT COUNT(*) FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 {$classJoin} WHERE f.status='open' {$classFilter}");
+        $frontCompleted = $countQuery("SELECT COUNT(*) FROM front_test_sessions f INNER JOIN classes c ON c.id=f.class_id AND c.is_active=1 {$classJoin} WHERE f.status<>'open' {$classFilter}");
+        $socioBase = " FROM sociometry_sessions d INNER JOIN classes c ON c.id=d.class_id AND c.is_active=1 {$classJoin} WHERE d.class_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM front_test_methods fm INNER JOIN front_test_sessions fs ON fs.id=fm.front_session_id WHERE fm.method_session_id=d.id AND fs.status='open') {$classFilter}";
+        $socioActive = $countQuery("SELECT COUNT(*)" . $socioBase . " AND d.status='open'");
+        $socioCompleted = $countQuery("SELECT COUNT(*)" . $socioBase . " AND d.status<>'open'");
+        $methodBase = " FROM method_test_sessions d INNER JOIN classes c ON c.id=d.class_id AND c.is_active=1 {$classJoin} WHERE NOT EXISTS (SELECT 1 FROM front_test_methods fm WHERE fm.method_key=d.method_key AND fm.method_session_id=d.id) {$classFilter}";
+        $methodActive = $countQuery("SELECT COUNT(*)" . $methodBase . " AND d.status='open' AND d.expires_at>NOW()");
+        $methodCompleted = $countQuery("SELECT COUNT(*)" . $methodBase . " AND (d.status<>'open' OR d.expires_at<=NOW())");
+        psyspace_json(['ok'=>true,'summary'=>[
+            'active'=>$frontActive+$socioActive+$methodActive,
+            'completed'=>$frontCompleted+$socioCompleted+$methodCompleted
+        ]]);
+    }
+
     $rows = [];
     // Aggregate results screen uses bounded, status-specific batches. Legacy callers
     // keep the complete response when these parameters are absent.
@@ -36,7 +56,7 @@ try {
     $status = $paged ? (string)$_GET['status'] : '';
     $limit = $paged ? max(1, min(50, (int)($_GET['limit'] ?? 30))) : 0;
     $offset = $paged ? max(0, (int)($_GET['offset'] ?? 0)) : 0;
-    $fetchLimit = $paged ? $offset + $limit : 0;
+    $fetchLimit = $paged ? $offset + $limit + 1 : 0;
     $frontStatusFilter = !$paged ? '' : ($status === 'active' ? " AND f.status='open' " : " AND f.status<>'open' ");
     $socioStatusFilter = !$paged ? '' : ($status === 'active' ? " AND d.status='open' " : " AND d.status<>'open' ");
     $methodStatusFilter = !$paged ? '' : ($status === 'active'
