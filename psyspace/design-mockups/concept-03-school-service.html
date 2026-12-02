@@ -2334,12 +2334,30 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 </style>
 
 <style id="home-dashboard-grid-alignment">
-/* Keep the lower dashboard columns aligned with the three-column top row:
-   main directions ends exactly under Quick Actions; sidebar matches Calendar. */
+/* Keep dashboard columns aligned while allowing each top card its own height. */
+.topgrid{
+  align-items:start!important;
+}
+.topgrid>.welcome,
+.topgrid>.quick,
+.topgrid>.calendar{
+  align-self:start!important;
+}
 @media (min-width:1251px){
   .contentgrid{
     grid-template-columns:minmax(0,calc(74.2424% - 6.3px)) minmax(0,1fr);
     gap:13px;
+    align-items:stretch;
+  }
+  .contentgrid>.mainpanel,
+  .contentgrid>.side{
+    min-width:0;
+  }
+  .contentgrid>.mainpanel{
+    align-self:stretch;
+  }
+  .contentgrid>.side{
+    align-self:start;
   }
 }
 </style>
