@@ -2417,86 +2417,53 @@ body.opw-active .home-dashboard-right{display:none!important}
   max-width:54%!important;
 }
 
-/* Restore the module cards' original composition: text and icon on the left,
-   decorative artwork contained on the right, with no crop or overlay. */
-.home-dashboard-layout .mainpanel{
-  padding-top:19px!important;
-  padding-bottom:19px!important;
-}
-.home-dashboard-layout .tiles .tile.module-tile{
-  min-height:130px!important;
-  padding:15px!important;
-  display:flex!important;
-  align-items:center!important;
+
+/* Module cards use complete, precomposed artwork images. Render each image
+   edge-to-edge as the card surface; do not shrink it into a thumbnail. */
+.home-dashboard-layout .tiles{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   gap:12px!important;
+}
+.home-dashboard-layout .tile.module-tile{
   position:relative!important;
+  display:block!important;
+  width:100%!important;
+  min-height:118px!important;
+  height:118px!important;
+  padding:0!important;
   overflow:hidden!important;
-}
-.home-dashboard-layout .tile.module-tile .tile-icon{
-  position:relative!important;
-  z-index:3!important;
-  flex:0 0 40px!important;
-  min-width:40px!important;
-}
-.home-dashboard-layout .tile.module-tile>div:not(.tile-icon){
-  position:relative!important;
-  z-index:3!important;
-  flex:1 1 auto!important;
-  min-width:0!important;
-  margin:0!important;
+  border:0!important;
+  border-radius:19px!important;
+  background:#edf5f1!important;
+  isolation:isolate!important;
 }
 .home-dashboard-layout .tile.module-tile .tile-illustration{
   position:absolute!important;
-  top:auto!important;
-  left:auto!important;
-  right:5px!important;
-  bottom:4px!important;
-  width:43%!important;
-  height:88%!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
   max-width:none!important;
   max-height:none!important;
-  object-fit:contain!important;
-  object-position:center bottom!important;
+  object-fit:cover!important;
+  object-position:center!important;
   transform:none!important;
   clip-path:none!important;
   border:0!important;
-  border-radius:0!important;
+  border-radius:inherit!important;
   box-shadow:none!important;
-  z-index:1!important;
+  opacity:1!important;
+  z-index:0!important;
   pointer-events:none!important;
 }
-.home-dashboard-layout .tile.module-tile h3,
-.home-dashboard-layout .tile.module-tile p{
-  position:relative!important;
-  z-index:3!important;
-  max-width:62%!important;
+.home-dashboard-layout .tile.module-tile .tile-icon,
+.home-dashboard-layout .tile.module-tile>div{
+  display:none!important;
 }
 @media(max-width:760px){
-  .home-dashboard-layout .tiles .tile.module-tile{min-height:118px!important}
-  .home-dashboard-layout .tile.module-tile .tile-illustration{
-    right:2px!important;
-    bottom:3px!important;
-    width:40%!important;
-    height:82%!important;
-    object-fit:contain!important;
-  }
-}
-@media(max-width:760px){
-  .home-dashboard-layout .welcome-illustration{
-    top:0!important;
-    right:-12px!important;
-    width:58%!important;
-    height:100%!important;
-  }
-  .home-dashboard-layout .welcome-content{max-width:60%!important}
-  .home-dashboard-layout .tiles .tile.module-tile{min-height:118px!important}
-  .home-dashboard-layout .tile.module-tile .tile-illustration{
-    right:-6px!important;
-    top:0!important;
-    bottom:0!important;
-    width:48%!important;
-    height:100%!important;
-    clip-path:inset(4% 0 4% 18%)!important;
+  .home-dashboard-layout .tile.module-tile{
+    min-height:112px!important;
+    height:112px!important;
   }
 }
 </style>
