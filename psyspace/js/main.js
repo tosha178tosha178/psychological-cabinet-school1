@@ -3272,7 +3272,7 @@ async function loadDiagnosticsAggregate(status,allClasses=false,append=false){
  psyspaceDiagnosticsAggregateAllClasses=Boolean(allClasses);
  psyspaceDiagnosticsAggregateStatus=status==="completed"?"completed":"active";
  const cid=Number(byId("sociometryClass").value),cls=psyspaceClasses.find(x=>Number(x.id)===cid),root=byId("diagnosticsAggregateFolder"),wrap=byId("diagnosticsAggregateList"),active=psyspaceDiagnosticsAggregateStatus==="active";
- const classes=allClasses?psyspaceClasses.filter(x=>Number(x.id)>0):(cls?[cls]:[]);if(!classes.length)return;
+ const classes=allClasses?psyspaceClasses.filter(x=>Number(x.id)>0):(cls?[cls]:[]);if(!classes.length){loadDiagnosticsAggregate._loading=false;return;}
  ["diagnosticsClassFolder","diagnosticsAllTestsHome","sociometryFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryInsightScreen"].forEach(id=>{const el=byId(id);if(el)el.hidden=true;});
  root.hidden=false;byId("diagnosticsAggregateTitle").textContent=(active?"Активные":"Завершённые")+" тестирования"+(allClasses?" · все классы":" · "+cls.name);byId("diagnosticsAggregateContext").textContent=allClasses?"Общий архив всех доступных классов":(active?"Тестирования в работе":"Архив завершённых тестирований");
  byId("diagnosticsAggregateDescription").textContent=allClasses?"Фронтальные, социометрические, авторские и стандартизированные тестирования всех доступных классов.":"Сводный список фронтальных, социометрических, авторских и стандартизированных тестирований класса.";
@@ -3283,7 +3283,7 @@ async function loadDiagnosticsAggregate(status,allClasses=false,append=false){
  if(!allClasses)params.set("class_id",String(cid));
  let data;
  try{data=await apiRequest("api/diagnostics-sessions.php?"+params.toString());}
- catch(error){wait.remove();if(!append){const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить тестирования. Попробуйте обновить список.";wrap.append(p);}throw error;}
+ catch(error){wait.remove();loadDiagnosticsAggregate._loading=false;const p=document.createElement("p");p.className="data-status";p.textContent="Не удалось загрузить тестирования. Попробуйте обновить список.";wrap.append(p);console.warn("Ошибка загрузки результатов диагностики:",error);return;}
  wait.remove();
  const rows=(Array.isArray(data.sessions)?data.sessions:[]).map(row=>({kind:row.kind,item:row.item,classId:Number(row.class_id),className:row.class_name,label:row.label,title:row.item.title||"Тестирование"}));
  const list=rows;
@@ -3292,6 +3292,7 @@ async function loadDiagnosticsAggregate(status,allClasses=false,append=false){
  if(!group){wrap.replaceChildren();group=document.createElement("section");group.className="sociometry-session-group "+(active?"active":"completed");wrap.append(group);}
  let h=group.querySelector(".sociometry-session-group-title");
  if(!h){h=document.createElement("h4");h.className="sociometry-session-group-title";group.append(h);}
+ h.textContent=(active?"Активные":"Завершённые")+" · "+(offset+list.length)+(data.has_more?"+":"");
 
  list.forEach(row=>{
   const b=document.createElement("button");b.type="button";b.className="sociometry-session-card "+(active?"is-active":"is-completed");
