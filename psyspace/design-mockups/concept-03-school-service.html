@@ -4226,7 +4226,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  const pad=n=>String(n).padStart(2,'0');
  const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
  const parse=k=>new Date(k+'T12:00:00');
- const pretty=k=>parse(k).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const pretty=k=>parse(k).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
  let selected=key(new Date()),tasks=[],csrf='',sessionReady=false,requestSeq=0,busy=false;
  const showError=(message)=>{const e=document.createElement('div');e.className='htw-empty';e.style.color='#a34840';e.textContent=message;return e;};
  async function ensureSession(){if(sessionReady&&csrf)return;const res=await fetch('/psyspace/api/auth/me.php',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok||!data.user)throw new Error(res.status===401?'Необходимо войти в кабинет.':'Не удалось проверить авторизацию.');csrf=data.csrf_token||'';if(!csrf)throw new Error('Не получен токен безопасности. Обновите страницу.');sessionReady=true;}
