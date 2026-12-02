@@ -547,24 +547,23 @@ function orbitDiagnosticsHistory(panel,tab){
   const completed=rows.filter(x=>x.item.status!=="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
   odSessions=rows;list.replaceChildren();
   const section=(heading,items,isActive)=>{
-   const box=odNode("section",null,"od-history-section "+(isActive?"is-active":"is-completed"));
-   const title=odNode("h3",heading+" · "+items.length,"od-history-heading");box.append(title);
+   const box=odNode("section",null,"sociometry-session-group "+(isActive?"active":"completed"));
+   box.append(odNode("h3",heading+" · "+items.length,"sociometry-session-group-title"));
    if(!items.length){box.append(odNode("div",isActive?"Активных тестирований сейчас нет.":"Завершённых тестирований пока нет.","od-alert"));list.append(box);return;}
-   const cards=odNode("div",null,"od-history-cards");
    items.forEach(row=>{
-    const item=row.item||{},card=odNode("article",null,"od-session od-history-card");
-    const body=odNode("div",null,"od-history-card-main");
-    const top=odNode("div",null,"od-history-card-top");
-    top.append(odNode("span",row.label||row.kind||"Тестирование","od-history-kind"),odNode("span",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","od-history-state"));
-    const heading=odNode("h4",item.title||row.label||"Тестирование");
-    const meta=odNode("small",(row.class_name||"")+" · "+(item.created_at||"Дата не указана"));
-    const count=Number(item.response_count||item.completed_students||0);
-    const desc=odNode("p",count+" ответов · "+(item.methods_count||1)+" методик");
-    body.append(top,heading,meta,desc);
-    const btn=odNode("button","Открыть карточку тестирования","omw-action");btn.type="button";btn.onclick=()=>orbitDiagnosticsSessionDetails(row);
-    card.append(body,btn);cards.append(card);
+    const item=row.item||{},wrap=odNode("div",null,"sociometry-session-card-wrap");
+    const card=odNode("button",null,"sociometry-session-card"+(isActive?" is-active":" is-completed"));card.type="button";
+    const top=odNode("span",null,"sociometry-session-card-top");
+    top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
+    const name=odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name");
+    const date=odNode("span",(row.class_name||"Класс")+" · "+(item.created_at||"Дата не указана"),"sociometry-session-date");
+    const total=Math.max(0,Number(item.students_total||item.students_count||item.total_students)||0),done=Math.max(0,Number(item.response_count||item.completed_students)||0);
+    const meta=odNode("span",null,"sociometry-session-card-meta");
+    meta.append(odNode("span",done+" ответов"+(total?" из "+total:""),"sociometry-session-progress"));
+    if(total){const pct=Math.min(100,Math.round(done/total*100));meta.append(odNode("span",pct+"% завершено","sociometry-session-progress-badge"));}
+    card.append(top,name,date,meta);card.onclick=()=>orbitDiagnosticsSessionDetails(row);wrap.append(card);box.append(wrap);
    });
-   box.append(cards);list.append(box);
+   list.append(box);
   };
   section("Активные тестирования",active,true);
   section("Завершённые тестирования",completed,false);
