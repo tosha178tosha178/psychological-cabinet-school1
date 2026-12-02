@@ -372,6 +372,9 @@ body.profile-modal-open::before{content:"";position:fixed;inset:0;background:rgb
 .oa-role-tree{display:grid;gap:8px}.oa-role-group{border:1px solid #dce9df;border-radius:12px;background:#fbfdfb;padding:8px 12px}.oa-role-group>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:600}.oa-role-group>summary::-webkit-details-marker{display:none}.oa-role-group>summary:after{content:'⌄';margin-left:auto;color:#52745c}.oa-role-group[open]>summary:after{content:'⌃'}.oa-role-parent{margin:0!important;display:flex!important;align-items:center;gap:9px}.oa-role-parent input{width:17px;height:17px}.oa-role-tabs{margin:8px 0 2px 27px;padding:8px 10px;border-left:2px solid #d8e9dc;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.oa-role-tabs .oa-check{font-size:13px}@media(max-width:650px){.oa-role-tabs{grid-template-columns:1fr}}
 /* Role-filtered dashboard elements must leave layout flow, then remaining cards reflow. */
 .nav button[hidden],.module-tile[hidden],.quickbtn[hidden],.modulegroup[hidden],.quick[hidden],.panel[hidden],.mainpanel[hidden],.catalog-head[hidden],.modulecatalog[hidden]{display:none!important}
+
+/* ROLE VISIBILITY: hidden must win over component display rules */
+[hidden]{display:none!important}
 </style><style id="orbit-module-workspace-styles">
 .orbit-module-workspace{max-width:1600px;margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important;color:#243b31}
 body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orbit-module-active #cataloggrid,body.orbit-module-active .footer{display:none!important}
@@ -3946,7 +3949,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
 (()=>{
  const endpoint='/psyspace/api/my-access.php';
  const map={home:'home',students:'students',diagnostics:'diagnostics',prevention:'prevention',consult:'consultations',calendar:'calendar',trust:'trust-box',library:'library',analytics:'reports',events:'events',support:'students',week:'week',emergency:'emergency'};
- const hide=(node,allowed)=>{if(node)node.hidden=!allowed;};
+ const hide=(node,allowed)=>{if(!node)return;node.hidden=!allowed;if(allowed){node.style.removeProperty('display');}else{node.style.setProperty('display','none','important');}};
  async function apply(){
   try{
    const res=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
