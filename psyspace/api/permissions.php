@@ -19,7 +19,7 @@ function psyspace_text_length(string $value): int
 
 function psyspace_sidebar_menu_codes(): array
 {
-    return ['home', 'students', 'diagnostics', 'consultations', 'development', 'prevention', 'trust-box', 'events', 'calendar', 'documents', 'reports', 'audit', 'library', 'assistant', 'quick-diagnostics', 'home-today-work', 'week', 'emergency', 'visibility-v2'];
+    return ["home","students","diagnostics","consultations","development","prevention","trust-box","events","calendar","documents","reports","audit","library","assistant","quick-diagnostics","home-today-work","week","emergency","visibility-v2","visibility-v3","tab-diagnostics-0","tab-diagnostics-1","tab-diagnostics-2","tab-consult-0","tab-consult-1","tab-consult-2","tab-consult-3","tab-calendar-0","tab-calendar-1","tab-calendar-2","tab-trust-0","tab-trust-1","tab-trust-2","tab-trust-3","tab-library-0","tab-library-1","tab-analytics-0","tab-analytics-1","tab-analytics-2","tab-analytics-3","tab-week-0","tab-week-1","tab-week-2","tab-emergency-0","tab-emergency-1","tab-emergency-2","tab-emergency-3","tab-events-0","tab-events-1","tab-events-2","tab-docs-0","tab-docs-1","tab-docs-2","tab-docs-3","tab-prevention-0","tab-prevention-1","tab-prevention-2","tab-development-0","tab-development-1","tab-development-2"];
 }
 
 function psyspace_permission_codes(): array
