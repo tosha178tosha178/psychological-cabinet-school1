@@ -2537,10 +2537,10 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape")closeHeaderP
 (()=>{
  const panel=document.getElementById('profile-panel'),trigger=document.getElementById('profileTrigger'),form=document.getElementById('conceptAuthForm'),login=document.getElementById('conceptAuthLogin'),password=document.getElementById('conceptAuthPassword'),error=document.getElementById('conceptAuthError'),authContent=document.getElementById('profileAuthContent'),loggedContent=document.getElementById('profileLoggedContent'),nameNode=document.getElementById('profileLoggedName'),roleNode=document.getElementById('profileLoggedRole'),avatar=document.getElementById('profileAvatar'),logout=document.getElementById('profileLogoutButton'),connect=document.getElementById('conceptConnectPsychologist'),disconnect=document.getElementById('conceptDisconnectPsychologist'),cancel=document.getElementById('conceptAuthCancel'),intro=document.getElementById('conceptAuthIntro'),title=document.getElementById('profilePanelTitle'),submit=document.getElementById('conceptAuthSubmit');
  if(!panel||!trigger||!form)return;
- const closeButton=document.getElementById('profile-panel-close');closeButton?.addEventListener('click',close);
  let user=null,csrf='',mode='login';
  const roleLabels={admin:'Администратор',psychologist:'Психолог',class_teacher:'Классный руководитель'};
  const close=()=>{panel.classList.add('hidden');document.body.classList.remove('profile-modal-open');mode='login';form.reset();error.hidden=true;cancel.hidden=true;submit.textContent='Войти';title.textContent='Профиль';intro.textContent='Войдите под существующей учётной записью психологического кабинета.';};
+ const closeButton=document.getElementById('profile-panel-close');closeButton?.addEventListener('click',close);
  const setAvatar=(node,url,initial)=>{node.replaceChildren();if(url){const img=document.createElement('img');img.src=url;img.alt='';img.onerror=()=>node.textContent=initial;node.append(img);}else node.textContent=initial;};
  const render=()=>{
   const logged=!!user;authContent.hidden=logged;loggedContent.hidden=!logged;
