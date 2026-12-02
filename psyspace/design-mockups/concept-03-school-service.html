@@ -4135,7 +4135,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
   panel.dataset.initialized='1';
   const status=document.getElementById('home-kpi-status');
   const set=(key,value)=>{const el=panel.querySelector('[data-kpi="'+key+'"]');if(el)el.textContent=Number.isFinite(Number(value))?Number(value).toLocaleString('ru-RU'):'—';};
-  const get=async(path)=>{const response=await fetch(path,{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json();if(!response.ok||data.ok===false)throw new Error(data.error||('HTTP '+response.status));return data;};
+  const get=async(path)=>{const response=await fetch('/psyspace/'+path.replace(/^\\/+/,''),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json();if(!response.ok||data.ok===false)throw new Error(data.error||('HTTP '+response.status));return data;};
   async function load(){
     status.textContent='Обновляем показатели…';
     const jobs=[
