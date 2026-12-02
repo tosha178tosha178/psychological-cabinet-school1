@@ -2238,43 +2238,56 @@ function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textVa
 function orbitRenderDiagnostics(tab,root){root.replaceChildren();root.append(odNode("h2",tab));const note=odNode("div","Проверяем доступ и загружаем диагностические данные…","od-alert");root.append(note);const panel=odNode("div");root.append(panel);orbitDiagnosticsInit(tab,panel,note).catch(e=>{note.className="od-alert error";note.textContent="Не удалось загрузить диагностику: "+e.message;});}
 async function orbitDiagnosticsInit(tab,panel,note){await oswEnsureSession();const classesData=await odApi("api/classes-list.php");odClasses=classesData.classes||[];try{const methodData=await odApi("api/testing-request.php");odMethods=methodData.methods||[];}catch(methodErr){odMethods=[["sociometry","Социометрия"],["class_climate","Социально-психологический климат"],["school_anxiety","Школьное волнение"],["psychological_safety","Психологическая безопасность"],["learning_motivation","Учебная мотивация"],["self_esteem","Уверенность в себе"],["conflict_strategies","Поведение в конфликте"],["emotional_wellbeing","Эмоциональное благополучие"],["communication_skills","Навыки общения и сотрудничества"],["career_interests","Профессиональные интересы"],["leadership_potential","Инициативность и организаторские навыки"],["values_orientation","Личные ценности и жизненные ориентиры"],["school_adaptation","Адаптация к школьной жизни"],["luscher","Тест Люшера"],["raven_spm_a","Матрицы Равена"],["spielberger_state_anxiety","Тревожность Спилбергера"],["spielberger_andreeva_learning_motivation","Мотивация учения"],["mipt_khvan_zaitseva","ММИП Хван-Зайцева"],["intellectual_lability","Интеллектуальная лабильность"],["tree_with_little_people","Дерево с человечками"],["school_subject_interests","Мир моих учебных интересов"]].map(x=>({key:x[0],title:x[1]}));}note.textContent="Доступ подтверждён. Загружены доступные диагностические методики.";if(tab==="Создание тестирования"){orbitDiagnosticsCreate(panel);return;}if(tab==="Библиотека методик"){orbitDiagnosticsLibrary(panel);return;}orbitDiagnosticsHistory(panel,tab);}
 function orbitDiagnosticsHistory(panel,tab){
- const selector=odNode("select");selector.style.maxWidth="360px";
- const blank=odNode("option","Выберите класс");blank.value="";selector.append(blank);
- odClasses.forEach(c=>{const o=odNode("option",c.name);o.value=c.id;selector.append(o);});
- selector.value=odSelectedClass;
- selector.onchange=()=>{odSelectedClass=selector.value;orbitDiagnosticsHistory(panel,tab);};
- const field=odNode("div",null,"od-field");field.append(odNode("label","Класс"),selector);panel.append(field);
- const list=odNode("div",null,"od-history-list");panel.append(list);
- if(!odSelectedClass){list.append(odNode("div","Выберите класс, чтобы загрузить существующие тестирования и результаты.","od-alert"));return;}
- list.append(odNode("div","Загрузка тестирований…","od-alert"));
- odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass)).then(d=>{
-  const rows=Array.isArray(d.sessions)?d.sessions.filter(x=>x&&x.item):[];
-  const active=rows.filter(x=>x.item.status==="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
-  const completed=rows.filter(x=>x.item.status!=="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
-  odSessions=rows;list.replaceChildren();
-  const section=(heading,items,isActive)=>{
-   const box=odNode("section",null,"sociometry-session-group "+(isActive?"active":"completed"));
-   box.append(odNode("h3",heading+" · "+items.length,"sociometry-session-group-title"));
-   if(!items.length){box.append(odNode("div",isActive?"Активных тестирований сейчас нет.":"Завершённых тестирований пока нет.","od-alert"));list.append(box);return;}
-   items.forEach(row=>{
-    const item=row.item||{},wrap=odNode("div",null,"sociometry-session-card-wrap");
-    const card=odNode("button",null,"sociometry-session-card"+(isActive?" is-active":" is-completed"));card.type="button";
-    const top=odNode("span",null,"sociometry-session-card-top");
-    top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
-    const name=odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name");
-    const date=odNode("span",null,"sociometry-session-dates");date.append(odNode("span","▶ Начато: "+orbitConsultHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)date.append(odNode("span","✓ Завершено: "+orbitConsultHistoryDate(item.closed_at),"sociometry-session-completed-date"));date.append(odNode("span","Класс: "+(row.class_name||"—"),"sociometry-session-class"));
-    const total=Math.max(0,Number(item.students_total||item.students_count||item.total_students)||0),done=Math.max(0,Number(item.response_count||item.completed_students)||0);
-    const meta=odNode("span",null,"sociometry-session-card-meta");
-    meta.append(odNode("span",done+" ответов"+(total?" из "+total:""),"sociometry-session-progress"));
-    if(total){const pct=Math.min(100,Math.round(done/total*100));meta.append(odNode("span",pct+"% завершено","sociometry-session-progress-badge"));}
-    card.append(top,name,date,meta);card.onclick=()=>orbitDiagnosticsSessionDetails(row);wrap.append(card);box.append(wrap);
-   });
-   list.append(box);
-  };
-  section("Активные тестирования",active,true);
-  section("Завершённые тестирования",completed,false);
- }).catch(e=>{list.replaceChildren(odNode("div","Ошибка загрузки: "+e.message,"od-alert error"));});
-}
+  // Диагностика работает как последовательность экранов: выбор класса,
+  // список тестирований и карточка. Каждый уровень заменяет предыдущий.
+  panel.replaceChildren();
+  if(!odSelectedClass){
+   const heading=odNode("h2","Выбор класса");
+   const intro=odNode("p","Выберите класс, чтобы открыть его тестирования и результаты.","od-alert");
+   const selector=odNode("select");selector.style.maxWidth="360px";
+   const blank=odNode("option","Выберите класс");blank.value="";selector.append(blank);
+   odClasses.forEach(c=>{const o=odNode("option",c.name);o.value=c.id;selector.append(o);});
+   selector.value="";
+   selector.onchange=()=>{odSelectedClass=selector.value;orbitDiagnosticsHistory(panel,tab);};
+   const field=odNode("div",null,"od-field");field.append(odNode("label","Класс"),selector);
+   panel.append(heading,intro,field);
+   return;
+  }
+  const selectedClass=odClasses.find(c=>String(c.id)===String(odSelectedClass));
+  const back=odNode("button","← К выбору класса","omw-action");back.type="button";
+  back.onclick=()=>{odSelectedClass="";orbitDiagnosticsHistory(panel,tab);};
+  const heading=odNode("h2","Тестирования · "+(selectedClass?.name||"Выбранный класс"));
+  const list=odNode("div",null,"od-history-list");
+  panel.append(back,heading,list);
+  list.append(odNode("div","Загрузка тестирований…","od-alert"));
+  odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass)).then(d=>{
+   const rows=Array.isArray(d.sessions)?d.sessions.filter(x=>x&&x.item):[];
+   const active=rows.filter(x=>x.item.status==="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
+   const completed=rows.filter(x=>x.item.status!=="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
+   odSessions=rows;list.replaceChildren();
+   const section=(heading,items,isActive)=>{
+    const box=odNode("section",null,"sociometry-session-group "+(isActive?"active":"completed"));
+    box.append(odNode("h3",heading+" · "+items.length,"sociometry-session-group-title"));
+    if(!items.length){box.append(odNode("div",isActive?"Активных тестирований сейчас нет.":"Завершённых тестирований пока нет.","od-alert"));list.append(box);return;}
+    items.forEach(row=>{
+     const item=row.item||{},wrap=odNode("div",null,"sociometry-session-card-wrap");
+     const card=odNode("button",null,"sociometry-session-card"+(isActive?" is-active":" is-completed"));card.type="button";
+     const top=odNode("span",null,"sociometry-session-card-top");
+     top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
+     const name=odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name");
+     const date=odNode("span",null,"sociometry-session-dates");date.append(odNode("span","▶ Начато: "+orbitConsultHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)date.append(odNode("span","✓ Завершено: "+orbitConsultHistoryDate(item.closed_at),"sociometry-session-completed-date"));date.append(odNode("span","Класс: "+(row.class_name||selectedClass?.name||"—"),"sociometry-session-class"));
+     const total=Math.max(0,Number(item.students_total||item.students_count||item.total_students)||0),done=Math.max(0,Number(item.response_count||item.completed_students)||0);
+     const meta=odNode("span",null,"sociometry-session-card-meta");
+     meta.append(odNode("span",done+" ответов"+(total?" из "+total:""),"sociometry-session-progress"));
+     if(total){const pct=Math.min(100,Math.round(done/total*100));meta.append(odNode("span",pct+"% завершено","sociometry-session-progress-badge"));}
+     card.append(top,name,date,meta);card.onclick=()=>orbitDiagnosticsSessionDetails(row);wrap.append(card);box.append(wrap);
+    });
+    list.append(box);
+   };
+   section("Активные тестирования",active,true);
+   section("Завершённые тестирования",completed,false);
+  }).catch(e=>{list.replaceChildren(odNode("div","Ошибка загрузки: "+e.message,"od-alert error"));});
+ }
 function orbitDiagnosticsCreate(panel){const form=odNode("form",null,"od-form"),classField=odNode("div",null,"od-field"),classSelect=odNode("select");classSelect.required=true;const blank=odNode("option","Выберите класс");blank.value="";classSelect.append(blank);odClasses.forEach(c=>{const o=odNode("option",c.name);o.value=c.id;classSelect.append(o);});classField.append(odNode("label","Класс"),classSelect);form.append(classField);const titleField=odNode("div",null,"od-field"),titleInput=odNode("input");titleInput.type="text";titleInput.maxLength=150;titleInput.value="Фронтальное тестирование";titleInput.required=true;titleField.append(odNode("label","Название тестирования"),titleInput);form.append(titleField);form.append(odNode("h3","Выберите методики"));const methodsBox=odNode("div",null,"od-methods");odMethods.forEach(m=>{const label=odNode("label",null,"od-method"),check=odNode("input");check.type="checkbox";check.value=m.key;check.checked=odSelectedMethods.has(m.key);check.onchange=()=>{check.checked?odSelectedMethods.add(m.key):odSelectedMethods.delete(m.key);};const textBox=odNode("span");textBox.append(odNode("strong",m.title),odNode("small",m.key));label.append(check,textBox);methodsBox.append(label);});form.append(methodsBox);const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";const status=odNode("div",null,"od-alert");form.append(submit,status);form.onsubmit=async ev=>{ev.preventDefault();if(!classSelect.value||!odSelectedMethods.size){status.className="od-alert error";status.textContent="Выберите класс и хотя бы одну методику.";return;}submit.disabled=true;status.textContent="Создаём тестирование…";try{const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:Number(classSelect.value),title:titleInput.value.trim(),source:"custom",methods:Array.from(odSelectedMethods)})});status.textContent="Тестирование создано. ID: "+data.session_id+" · ";if(data.url){const linkEl=odNode("a","Открыть тестирование");linkEl.href="/psyspace/"+data.url;linkEl.target="_blank";linkEl.rel="noopener";status.append(linkEl);}odSelectedClass=classSelect.value;orbitDiagnosticsHistory(panel,"Результаты");}catch(e){status.className="od-alert error";status.textContent="Не удалось создать: "+e.message;}finally{submit.disabled=false;}};panel.append(form);}
 async function orbitDiagnosticsSessionDetails(row){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row);throw new Error("Карточка диагностики ещё не инициализирована");}
 function orbitDiagnosticsLibrary(panel){const filter=odNode("input");filter.placeholder="Поиск методики…";filter.type="search";panel.append(filter);const list=odNode("div",null,"omw-list");panel.append(list);const render=()=>{list.replaceChildren();const q=filter.value.trim().toLowerCase();const found=odMethods.filter(m=>(m.title+" "+m.key).toLowerCase().includes(q));if(!found.length){list.append(odNode("div","Методики не найдены.","od-alert"));return;}found.forEach(m=>{const row=odNode("article",null,"od-session"),txt=odNode("div");txt.append(odNode("h3",m.title),odNode("small",m.key));row.append(txt);const use=odNode("button","Включить в тестирование","omw-action");use.onclick=()=>{odSelectedMethods.add(m.key);orbitRenderModuleTab("diagnostics","Создание тестирования");};row.append(use);list.append(row);});};filter.oninput=render;render();}
@@ -2389,7 +2402,7 @@ $('oa-refresh-audit').onclick=loadAudit;
 (()=>{
 const $=id=>document.getElementById(id),api=(url,opt={})=>oswApi(url,opt);
 let activeSession=null,refreshTimer=null,overlay=null,body=null;
-const ensurePanel=()=>{if(overlay&&overlay.isConnected)return;const root=$("omw-content");overlay=node("section",null,"od-native-inline");overlay.hidden=true;const head=node("header",null,"od-native-inline-head"),titles=node("div"),title=node("h2","Карточка тестирования"),subtitle=node("p","");title.id="odNativeTitle";subtitle.id="odNativeSubtitle";titles.append(title,subtitle);const close=node("button","← К результатам","od-native-close");close.type="button";close.onclick=hide;head.append(titles,close);body=node("div",null,"od-native-inline-body");body.id="odNativeBody";overlay.append(head,body);root.append(overlay);};
+const ensurePanel=()=>{if(overlay&&overlay.isConnected)return;const root=$("omw-content");overlay=node("section",null,"od-native-inline");overlay.hidden=true;const head=node("header",null,"od-native-inline-head"),titles=node("div"),title=node("h2","Карточка тестирования"),subtitle=node("p","");title.id="odNativeTitle";subtitle.id="odNativeSubtitle";titles.append(title,subtitle);const close=node("button","← К результатам","od-native-close");close.type="button";close.onclick=hide;head.append(titles,close);body=node("div",null,"od-native-inline-body");body.id="odNativeBody";overlay.append(head,body);root.replaceChildren(overlay);};
 const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined&&txt!==null)n.textContent=txt;if(cls)n.className=cls;return n};
 const show=(title,sub="")=>{ensurePanel();$("odNativeTitle").textContent=title;$("odNativeSubtitle").textContent=sub;overlay.hidden=false;};
 function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if(overlay)overlay.remove();overlay=null;body=null;if(orbitModuleCurrent==="diagnostics")orbitRenderModuleTab("diagnostics","Результаты");}
