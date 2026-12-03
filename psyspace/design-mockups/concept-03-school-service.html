@@ -4308,8 +4308,8 @@ function renderSociometryWorkspace(data,row,method){
   });
  };
  const analysis=()=>{
-  content.replaceChildren(backButton("← Результаты тестирования",landing));
-  loadOriginalSociometryAnalysis(row.class_id,method.method_session_id).catch(e=>content.append(node("p","Не удалось построить анализ: "+e.message,"od-alert error")));
+  content.replaceChildren(node("p","Формируем аналитическую панель по актуальным ответам…","od-alert"));
+  loadOriginalSociometryAnalysis(row.class_id,method.method_session_id).then(()=>{const back=backButton("← Результаты тестирования",landing);body.prepend(back);}).catch(e=>content.append(node("p","Не удалось построить анализ: "+e.message,"od-alert error")));
  };
  landing();
 }
