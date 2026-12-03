@@ -4450,4 +4450,40 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
   window.addEventListener('focus',load);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 })();
-</script></body></html>
+</script><script id="disable-search-autofill">
+(()=> {
+ const protectSearch = (root=document) => {
+  const fields = root.querySelectorAll
+   ? root.querySelectorAll('input[type="search"], input[placeholder*="Поиск"], input[aria-label="Поиск"]')
+   : [];
+  fields.forEach((field, index) => {
+   if (field.dataset.searchAutofillProtected === "1") return;
+   field.dataset.searchAutofillProtected = "1";
+   field.setAttribute("autocomplete", "off");
+   field.setAttribute("autocorrect", "off");
+   field.setAttribute("autocapitalize", "none");
+   field.setAttribute("spellcheck", "false");
+   field.setAttribute("data-lpignore", "true");
+   field.setAttribute("data-1p-ignore", "true");
+   if (!field.name || field.name === "search" || field.name === "q") {
+    field.name = "cabinet_search_" + (field.id || "field") + "_" + index;
+   }
+   // Prevent password managers from injecting a saved login before the user interacts.
+   field.setAttribute("readonly", "readonly");
+   field.addEventListener("focus", () => field.removeAttribute("readonly"), { once: true });
+  });
+ };
+ protectSearch();
+ const observer = new MutationObserver(records => {
+  records.forEach(record => record.addedNodes.forEach(node => {
+   if (node.nodeType === 1) {
+    if (node.matches?.('input[type="search"], input[placeholder*="Поиск"], input[aria-label="Поиск"]')) {
+     protectSearch(node.parentNode || document);
+    } else protectSearch(node);
+   }
+  }));
+ });
+ observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+</body></html>
