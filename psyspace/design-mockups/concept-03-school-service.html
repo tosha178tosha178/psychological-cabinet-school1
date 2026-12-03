@@ -4486,4 +4486,68 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
+<style id="osw-roster-one-row-gender-colors">
+/* Список класса: один ученик на всю ширину строки, как в оригинальном кабинете */
+body.osw-active .osw-roster{
+ display:flex!important;
+ flex-direction:column!important;
+ grid-template-columns:1fr!important;
+ gap:7px!important;
+ width:100%!important;
+}
+body.osw-active .osw-roster-row{
+ display:flex!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:48px!important;
+ box-sizing:border-box!important;
+ border-radius:12px!important;
+ padding:9px 13px!important;
+ align-items:center!important;
+ gap:11px!important;
+}
+body.osw-active .osw-roster-row.is-boy{
+ background:#eaf3ff!important;
+ border:1px solid #d5e7fb!important;
+}
+body.osw-active .osw-roster-row.is-girl{
+ background:#fff0f5!important;
+ border:1px solid #f5dce6!important;
+}
+body.osw-active .osw-roster-row.is-boy:hover{background:#e2efff!important}
+body.osw-active .osw-roster-row.is-girl:hover{background:#ffe9f1!important}
+body.osw-active .osw-roster-number{
+ display:grid!important;
+ place-items:center!important;
+ width:29px!important;
+ height:29px!important;
+ flex:0 0 29px!important;
+ border-radius:9px!important;
+ font-weight:750!important;
+ text-align:center!important;
+ color:#245b91!important;
+ background:#d8eaff!important;
+}
+body.osw-active .osw-roster-row.is-girl .osw-roster-number{
+ color:#a33c68!important;
+ background:#ffdfeb!important;
+}
+body.osw-active .osw-gender-icon{
+ display:grid!important;
+ place-items:center!important;
+ width:34px!important;
+ height:34px!important;
+ flex:0 0 34px!important;
+ border-radius:10px!important;
+ background:#dcecff!important;
+ font-size:20px!important;
+}
+body.osw-active .osw-roster-row.is-girl .osw-gender-icon{background:#ffdfeb!important}
+body.osw-active .osw-roster-name{flex:1 1 auto!important;min-width:0!important}
+body.osw-active .osw-roster-gender{margin-left:auto!important;white-space:nowrap!important}
+@media(max-width:580px){
+ body.osw-active .osw-roster-row{padding:8px 9px!important;gap:8px!important}
+ body.osw-active .osw-roster-gender{font-size:11px!important}
+}
+</style>
 </body></html>
