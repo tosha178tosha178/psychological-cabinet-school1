@@ -2745,7 +2745,41 @@ const originalPageMap={students:"students",support:"student-support",diagnostics
 let originalFrameReady=false,originalFramePage="home",originalFrameTimer=null;
 function closeOriginalWorkspace(){const host=document.getElementById("orbit-original-workspace");if(host)host.hidden=true;document.body.classList.remove("orbit-original-active");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active","opw-active");setTopNavActive("home");}
 function openOriginalWorkspace(page){const host=document.getElementById("orbit-original-workspace"),frame=document.getElementById("orbit-original-frame");if(!host||!frame)return;const titleMap={students:"Учащиеся и сопровождение", "student-support":"Индивидуальное сопровождение",diagnostics:"Психодиагностика",prevention:"Профилактическая работа",development:"Коррекционно-развивающая работа",consultations:"Консультирование",events:"Занятия и школьные мероприятия",calendar:"Планирование и календарь","trust-box":"Ящик доверия",library:"Методическая библиотека",reports:"Отчётность и аналитика",settings:"Настройки кабинета","autumn-week":"Неделя психологии",documents:"Документы и журналы",assistant:"ИИ-помощник",audit:"Журнал действий"};const navKey=({consultations:"consult","trust-box":"trust",reports:"analytics",documents:"docs","autumn-week":"week","student-support":"students"})[page]||page;setTopNavActive(navKey);document.body.classList.add("orbit-original-active");host.hidden=false;document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active","opw-active");document.getElementById("oow-title").textContent=titleMap[page]||"Рабочее пространство";document.getElementById("oow-description").textContent="Используются исходные экраны, функции и данные психологического кабинета";originalFramePage=page;if(!frame.dataset.loaded){frame.dataset.loaded="1";frame.onload=()=>{originalFrameReady=false;const doc=frame.contentDocument;if(!doc)return;const css=doc.createElement("style");css.id="orbit-embed-shell";css.textContent='html,body{margin:0!important;padding:0!important;width:100%!important;min-width:0!important;min-height:100%!important;background:#f3f7f4!important;overflow-x:hidden!important}body{overflow-y:auto!important}.auth-loading-screen{display:none!important}.app{visibility:visible!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important}.sidebar,.sidebar-backdrop,.topbar{display:none!important}.main{display:block!important;box-sizing:border-box!important;margin:0!important;padding:0!important;min-height:0!important;width:100%!important;max-width:none!important;min-width:0!important}.content{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:26px 28px 48px!important}.page-view{width:100%!important;max-width:none!important;min-width:0!important}.panel,.page-intro,.classes-grid,.modules,.stats{max-width:none!important}';doc.head.append(css);const call=()=>{try{const w=frame.contentWindow;if(typeof w.showPage==="function"&&w.psyspaceCurrentUser&&!w.document.body.classList.contains("auth-pending")&&w.eval("typeof psyspaceAuthReady !== 'undefined' && psyspaceAuthReady")){w.showPage(originalFramePage);originalFrameReady=true;clearInterval(originalFrameTimer);originalFrameTimer=null;return true;}}catch(e){}return false;};if(!call()){clearInterval(originalFrameTimer);originalFrameTimer=setInterval(()=>{if(call()){return;}},300);setTimeout(()=>{if(!originalFrameReady&&originalFrameTimer){clearInterval(originalFrameTimer);originalFrameTimer=null;const d=frame.contentDocument?.querySelector(".content");if(d)d.insertAdjacentHTML("afterbegin",'<div style="padding:16px;border:1px solid #e8c6b8;border-radius:12px;background:#fff5f1;color:#8b4637">Не удалось подключить исходный рабочий экран. Проверьте авторизацию в кабинете и обновите страницу.</div>');}},30000);}};frame.src="../index.html?embedded_workspace="+encodeURIComponent(page);}else{const call=()=>{try{const w=frame.contentWindow;if(typeof w.showPage==="function"&&w.psyspaceCurrentUser&&!w.document.body.classList.contains("auth-pending")&&w.eval("typeof psyspaceAuthReady !== 'undefined' && psyspaceAuthReady")){w.showPage(page);originalFramePage=page;return true;}}catch(e){}return false;};if(!call()){if(originalFrameTimer)clearInterval(originalFrameTimer);originalFrameTimer=setInterval(()=>{if(call()){clearInterval(originalFrameTimer);originalFrameTimer=null;}},300);}}window.scrollTo({top:0,behavior:"smooth"});}
-function jump(key){if(key==="top"||key==="home"){closeOriginalWorkspace();setTopNavActive("home");window.scrollTo({top:0,behavior:"smooth"});return;}const page=originalPageMap[key]||key;if(page==="students"||page==="student-support"||page==="diagnostics"||page==="prevention"||page==="development"||page==="consultations"||page==="events"||page==="calendar"||page==="trust-box"||page==="library"||page==="reports"||page==="settings"||page==="autumn-week"||page==="documents"||page==="assistant"||page==="audit"){openOriginalWorkspace(page);return;}openOriginalWorkspace("home");}
+function jump(key){
+ if(key==="top"||key==="home"){
+  closeOriginalWorkspace();
+  setTopNavActive("home");
+  window.scrollTo({top:0,behavior:"smooth"});
+  return;
+ }
+ const page=originalPageMap[key]||key;
+
+ // Эти три экрана уже реализованы непосредственно в макете и работают
+ // с существующими API кабинета. Не загружаем для них оригинальный index.html.
+ if(page==="students"){
+  closeOriginalWorkspace();
+  openStudentsWorkspace();
+  return;
+ }
+ if(page==="diagnostics"){
+  closeOriginalWorkspace();
+  orbitOpenModule("diagnostics");
+  return;
+ }
+ if(page==="prevention"){
+  closeOriginalWorkspace();
+  openPreventionWorkspace();
+  return;
+ }
+
+ // Остальные разделы пока используют прежний маршрут. Их переносим
+ // поэтапно, чтобы не потерять уже работающие функции.
+ if(["student-support","development","consultations","events","calendar","trust-box","library","reports","settings","autumn-week","documents","assistant","audit"].includes(page)){
+  openOriginalWorkspace(page);
+  return;
+ }
+ openOriginalWorkspace("home");
+}
 
 let odClasses=[],odMethods=[],odSelectedClass="",odSelectedMethods=new Set(),odSessions=[];
 function odApi(path,opts={}){return oswApi(path,opts);}
