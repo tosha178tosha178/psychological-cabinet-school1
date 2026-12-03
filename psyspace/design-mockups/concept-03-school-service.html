@@ -3028,7 +3028,501 @@ const show=(title,sub="")=>{ensurePanel();$("odNativeTitle").textContent=title;$
 function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if(overlay)overlay.remove();overlay=null;body=null;if(orbitModuleCurrent==="diagnostics")orbitRenderModuleTab("diagnostics","Обзор");}
 function endpoint(kind){return kind==="front"?"api/front-test-admin.php":kind==="socio"?"api/sociometry-admin.php":"api/method-test-admin.php"}
 function renderRows(rows){const t=node("table"),h=node("thead"),hr=node("tr");["Учащийся","Результат","Дата","Ответы"].forEach(x=>hr.append(node("th",x)));h.append(hr);t.append(h);const b=node("tbody");(rows||[]).forEach(r=>{const tr=node("tr");tr.append(node("td",r.display_name||r.student_name||("ID "+r.student_id)),node("td",r.score==null?"—":String(r.score)),node("td",r.submitted_at||"—"));const td=node("td"),d=node("details"),sm=node("summary","Показать ответы"),pre=node("pre",JSON.stringify(r.answers||{},null,2));d.append(sm,pre);td.append(d);tr.append(td);b.append(tr)});t.append(b);return t}
-async function openMethod(row,m){ensurePanel();const methodKind=m.method_key==="sociometry"?"socio":"method";const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));body.replaceChildren();const back=node("button","← К комплексу","od-native-close");back.onclick=()=>openDetail(row);body.append(back);if(m.method_key==="sociometry"){renderSociometryWorkspace(data,row,m);show(m.title||"Социометрия","Аналитические разделы, социограмма и индивидуальные ответы");return;}body.append(node("div","Получено ответов: "+(data.responses||[]).length,"od-alert"));body.append(renderRows(data.responses||[]));show(m.title||m.method_key,"Результаты отдельной методики")}
+function renderRestoredMethodResults(data,row,method,target,backButton){
+ let psyspaceExtraMethodResultsOpenFolder="";
+ let psyspaceExtraMethodResultsHistory=[];
+ target.replaceChildren();
+ const restoreFolder=psyspaceExtraMethodResultsOpenFolder;
+ 
+ if(backButton)backButton.textContent=restoreFolder?"← Результаты тестирования":"← Карточка тестирования";
+ const responses=Array.isArray(data.responses)?data.responses:[];
+ const roster=Array.isArray(data.roster)?data.roster:[];
+ const questions=Array.isArray(data.method?.questions)?data.method.questions:[];
+ const total=Number(data.students_total)||roster.length;
+ const answered=responses.length;
+ const isRaven=String(data.method?.key||'').startsWith('raven_spm_');
+ const isSpielberger=data.method?.key==='spielberger_state_anxiety';
+ const isMipt=data.method?.key==='mipt_khvan_zaitseva';
+ const isAndreeva=data.method?.key==='spielberger_andreeva_learning_motivation';
+ const makeFolder=(icon,title,description,count,unit,handler)=>{
+  const card=document.createElement("button");card.type="button";card.className="sociometry-results-folder-card";
+  card.setAttribute("aria-label","Открыть раздел: "+title);
+  const top=document.createElement("span");top.className="sociometry-results-folder-top";
+  const symbol=document.createElement("span");symbol.className="sociometry-results-folder-icon";symbol.textContent=icon;
+  const arrow=document.createElement("span");arrow.className="sociometry-results-folder-arrow";arrow.textContent="↗";top.append(symbol,arrow);
+  const name=document.createElement("strong");name.textContent=title;
+  const note=document.createElement("span");note.className="sociometry-results-folder-description";note.textContent=description;
+  const meta=document.createElement("span");meta.className="sociometry-results-folder-count";meta.textContent=count+" "+unit;
+  card.append(top,name,note,meta);card.addEventListener("click",handler);return card;
+ };
+ const openSection=(title,description,render)=>{
+  const previousContent=document.createDocumentFragment();
+  while(target.firstChild)previousContent.append(target.firstChild);
+  psyspaceExtraMethodResultsHistory.push({content:previousContent,folder:psyspaceExtraMethodResultsOpenFolder});
+  psyspaceExtraMethodResultsOpenFolder=title;
+  const backButton=backButton;
+  if(backButton){
+   const previous=psyspaceExtraMethodResultsHistory[psyspaceExtraMethodResultsHistory.length-1];
+   backButton.textContent="← "+(previous.folder||"Результаты тестирования");
+  }
+  target.replaceChildren();
+  const page=document.createElement("section");page.className="sociometry-result-section-screen";
+  const heading=document.createElement("div");heading.className="sociometry-result-section-heading";
+  const h=document.createElement("h3");h.textContent=title;
+  const p=document.createElement("p");p.textContent=description;heading.append(h,p);
+  const body=document.createElement("div");body.className="sociometry-result-section-content";
+  page.append(heading,body);target.append(page);render(body);
+  requestAnimationFrame(()=>target.scrollIntoView({block:"start",behavior:"smooth"}));
+ };
+ if(data.method?.key==="intellectual_lability"||questions.some(question=>question.type==="answer_sheet")){
+  if(isMipt){
+  const scaleDefs=[
+   {key:"overall",title:"Общая тревожность",items:Array.from({length:30},(_,i)=>i+1),max:90,limits:[7,14,21,28,35,42,49,56,63,90],interpretation:"Общий показатель субъективной тревожности по всем 30 ситуациям."},
+   {key:"peers",title:"Отношения со сверстниками",items:[4,9,11,15,20,23,24,27],max:24,limits:[0,1,3,5,7,9,11,13,15,24],interpretation:"Высокие значения: значимость оценок сверстников и групповых норм; собственные критерии оценки могут быть недостаточно сформированы."},
+   {key:"parents",title:"Отношения с родителями",items:[1,3,5,10,14,18,19],max:21,limits:[1,3,5,7,9,11,13,15,17,21],interpretation:"Высокие значения: недостаточное чувство защищённости в семье; возможны высокие требования родителей и неудовлетворённость своими возможностями."},
+   {key:"future",title:"Тревожность будущего",items:[2,7,16,17,21,25,26,30],max:24,limits:[1,3,6,8,11,14,16,18,21,24],interpretation:"Высокие значения: неуверенность в завтрашнем дне и в способности адаптироваться к меняющимся условиям."},
+   {key:"self",title:"Тревожность самооценки",items:[6,8,12,13,22,28,29],max:21,limits:[0,2,4,6,8,10,12,14,16,21],interpretation:"Высокие значения связаны с низкой самооценкой; низкие — с высокой или завышенной самооценкой."}
+  ];
+  const stenLevel=sten=>sten<=2?"Низкий":sten<=4?"Средний, ближе к низкому":sten<=6?"Средний, ближе к высокому":sten===7?"Высокий":"Очень высокий";
+  const getSten=(raw,limits)=>{for(let i=0;i<limits.length;i++)if(raw<=limits[i])return i+1;return 10;};
+  const calculate=response=>{
+   const values=response.answers||{},rawByQuestion={};
+   questions.forEach((q,index)=>{const value=Number(values[q.id]);rawByQuestion[index+1]=Number.isFinite(value)&&value>=0&&value<=3?value:0;});
+   return scaleDefs.map(scale=>{
+    const raw=scale.items.reduce((sum,n)=>sum+rawByQuestion[n],0),sten=getSten(raw,scale.limits);
+    return {...scale,raw,sten,level:stenLevel(sten)};
+   });
+  };
+  const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+  const makeMiptRows=()=>{
+   const list=document.createElement("div");list.className="sociometry-result-individual-list";
+   if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных ответов пока нет.";list.append(empty);return list;}
+   responses.forEach(response=>{
+    const scores=calculate(response),overall=scores[0];
+    const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+    const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+    const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+    const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+    const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+    const note=document.createElement("small");note.textContent="Общий показатель: "+overall.raw+"/90 · стен "+overall.sten+" · "+overall.level.toLocaleLowerCase("ru-RU");
+    copy.append(name,note);
+    const badge=document.createElement("span");badge.className="sociometry-result-student-count";badge.textContent=overall.raw+"/90";
+    const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+    summary.append(avatar,copy,badge,chevron);card.append(summary);
+    const table=document.createElement("div");table.className="answer-processing-list";
+    scores.forEach(score=>{
+     const row=document.createElement("div");row.className="answer-processing-row";
+     const label=document.createElement("strong");label.textContent=score.title;
+     const value=document.createElement("span");value.textContent=score.raw+"/"+score.max+" баллов · стен "+score.sten+" · "+score.level;
+     const meaning=document.createElement("small");meaning.textContent=score.interpretation;
+     row.append(label,value,meaning);table.append(row);
+    });
+    const noteText=document.createElement("p");noteText.className="data-status";noteText.textContent="Уровень по стенам: 1–2 — низкий; 3–4 — средний, ближе к низкому; 5–6 — средний, ближе к высокому; 7 — высокий; 8–10 — очень высокий. Показатели требуют профессиональной интерпретации.";
+    card.append(table,noteText);list.append(card);
+   });
+   return list;
+  };
+  grid.append(makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл методику.",content=>{
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const done=student.responded===1||student.responded==="1";const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Ответы отправлены":"Ожидает заполнения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }));
+  grid.append(makeFolder("📊","Индивидуальные результаты","Общий показатель и четыре частные шкалы в стенах",answered,"участников",()=>{
+   openSection("Индивидуальные результаты","Откройте карточку ученика, чтобы увидеть сырые баллы, стен и уровень по каждой шкале.",content=>content.append(makeMiptRows()));
+  }));
+  target.append(grid);
+  if(restoreFolder){const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);if(card)card.click();}
+  return;
+ }
+ const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+  grid.append(makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил бланк, а кто ещё не завершил тестирование.",content=>{
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const done=student.responded===1||student.responded==="1";const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Бланк отправлен":"Ожидает заполнения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }));
+  grid.append(makeFolder("🧮","Обработка ответов","Проверка 20 заданий и подсчёт правильных ответов и ошибок",roster.length||responses.length,"учеников",()=>{
+   openSection("Обработка ответов","Локальный анализ рисунков выполняется без внешних сервисов. Однозначные геометрические ответы проверяются автоматически, а рукописные и неоднозначные ответы остаются на подтверждение психологу.",content=>{
+    const tasks=[
+     {n:1,cell:1,expected:"Буквы «СЬ»"},
+     {n:2,cell:2,expected:"Цифры 1, 6, 3; обведены 1 и 3"},
+     {n:3,cell:4,expected:"Слово «рап»"},
+     {n:4,cell:5,expected:"Прямоугольник, разделённый на 9 частей"},
+     {n:5,cell:6,expected:"Четыре круга; первый зачёркнут, третий подчёркнут"},
+     {n:6,cell:7,expected:"Пересекающиеся треугольник и квадрат"},
+     {n:7,cell:8,expected:"«мел»: стрелки вниз под м и л, влево под е"},
+     {n:8,cell:10,expected:"Не среда — буква «Г»; среда — ячейка пустая"},
+     {n:9,cell:12,expected:"Прямоугольник с 7 и ромб с 3"},
+     {n:10,cell:13,expected:"Три точки, образующие треугольник"},
+     {n:11,cell:15,expected:"«ручка», зачёркнуты у и а"},
+     {n:12,cell:17,expected:"Квадрат с диагоналями и буквой Р в точке пересечения"},
+     {n:13,cell:18,expected:"Цифра 1"},
+     {n:14,cell:20,expected:"Треугольник с окружностью внутри"},
+     {n:15,cell:21,expected:"82365; зачёркнуты 3 и 5"},
+     {n:16,cell:22,expected:"Галочка"},
+     {n:17,cell:19,expected:"Число 9; запись 6+3=9 тоже верна"},
+     {n:18,cell:23,expected:"Тире"},
+     {n:19,cell:24,expected:"М в квадрате, К в круге, О в треугольнике"},
+     {n:20,cell:25,expected:"«салют», обведены с, л и т"}
+    ];
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";
+    const statusOptions=[["","Не проверено"],["correct","Верно"],["wrong","Ошибка"],["review","Нужно уточнить"]];
+    const autoToolbar=document.createElement("div");autoToolbar.className="answer-processing-actions";
+    const autoAll=document.createElement("button");autoAll.type="button";autoAll.className="primary-btn";autoAll.textContent="Запустить автообработку всех бланков";
+    const autoInfo=document.createElement("span");autoInfo.className="data-status";autoInfo.textContent="Работает локально: без платных API и передачи рисунков наружу. Неоднозначные рукописные ответы отправляются на ручную проверку.";
+    autoToolbar.append(autoAll,autoInfo);
+    const processingUi={};
+    const canGrade=hasPermission("diagnostics.manage")&&psyspaceCurrentUser?.role!=="class_teacher";
+    autoAll.hidden=!canGrade;
+    responses.forEach(response=>{
+     const processing=response.answers?.q1?.processing||{};
+     const saved=processing.grades||{};
+     const timing=response.answers?.q1?.meta||{};
+     const timingLabel=timing.started_at?" · "+new Date(timing.started_at).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"}):"";
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");copy.append(name,note);
+     const badge=document.createElement("span");badge.className="sociometry-result-student-count";
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,badge,chevron);card.append(summary);
+     const controls=document.createElement("div");controls.className="answer-processing-list";
+     const selects={};
+     const updateSummary=()=>{
+      const values=Object.values(selects).map(x=>x.value);
+      const correct=values.filter(x=>x==="correct").length,wrong=values.filter(x=>x==="wrong").length,review=values.filter(x=>x==="review").length,blank=20-correct-wrong-review;
+      note.textContent=correct+" из 20 верно · "+wrong+" ошибок · "+(review+blank)+" требуют проверки"+timingLabel;
+      badge.textContent=correct+"/20";
+     };
+     tasks.forEach(task=>{
+      const row=document.createElement("label");row.className="answer-processing-row";
+      const taskTitle=document.createElement("strong");taskTitle.textContent="Задание "+task.n+" · ячейка "+task.cell;
+      const answerSheetWeekday=String(timing.weekday_name||"").trim().toLocaleLowerCase("ru-RU")|| (timing.started_at?new Intl.DateTimeFormat("ru-RU",{weekday:"long",timeZone:"Europe/Moscow"}).format(new Date(timing.started_at)).toLocaleLowerCase("ru-RU"):"");
+      const expected=document.createElement("span");expected.textContent=task.n===8?(answerSheetWeekday==="среда"?"Среда ("+(timing.date||timing.started_at||"дата не указана")+"): квадрат должен быть пустым":answerSheetWeekday?"Не среда ("+answerSheetWeekday+"): правильный ответ — буква «Г»":"День тестирования не определён: требуется дата начала тестирования для проверки"):task.expected;
+      const select=document.createElement("select");select.className="field answer-processing-select";
+      statusOptions.forEach(([value,label])=>select.add(new Option(label,value)));
+      select.value=String(saved[String(task.n)]||"");select.disabled=!canGrade;selects[String(task.n)]=select;
+      const previousDetail=processing.auto_analysis?.details?.[String(task.n)];if(previousDetail)select.title=previousDetail.reason+" Уверенность: "+Math.round((previousDetail.confidence||0)*100)+"%";
+      select.addEventListener("change",updateSummary);
+      row.append(taskTitle,expected,select);controls.append(row);
+     });
+     const actions=document.createElement("div");actions.className="answer-processing-actions";
+     const autoResult=document.createElement("span");autoResult.className="data-status";autoResult.textContent=processing.auto_analysis?"Автоанализ выполнен ранее.":"Автоанализ ещё не запускался.";
+     const save=document.createElement("button");save.type="button";save.className="primary-btn";save.textContent="Сохранить обработку";
+     const result=document.createElement("span");result.className="data-status";
+     save.hidden=!canGrade;
+     if(!canGrade)result.textContent="Доступ только для просмотра. Проверку ответов выполняет пользователь с правом управления диагностикой.";
+     save.addEventListener("click",async()=>{
+      save.disabled=true;result.textContent="Сохраняем…";
+      try{
+       const grades={};Object.entries(selects).forEach(([key,select])=>grades[key]=select.value);
+       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_grade",student_id:Number(response.student_id),grades})});
+       result.textContent="Сохранено: "+savedResult.correct+" из 20 верно, "+savedResult.wrong+" ошибок";
+       const ui=processingUi[String(response.student_id)];if(ui){Object.entries(grades).forEach(([key,value])=>ui.saved[key]=value);ui.sources=Object.fromEntries(Object.keys(grades).map(key=>[key,"manual"]));}
+       updateSummary();
+      }catch(error){result.textContent="Не удалось сохранить. Повторите попытку.";}
+      finally{save.disabled=false;}
+     });
+     actions.append(save,result,autoResult);controls.append(actions);card.append(controls);list.append(card);updateSummary();
+     processingUi[String(response.student_id)]={selects,updateSummary,autoResult,saved,sources:processing.sources||{},timing};
+    });
+    const submittedIds=new Set(responses.map(response=>Number(response.student_id)));
+    roster.filter(student=>!submittedIds.has(Number(student.id))).forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const state=document.createElement("span");state.className="sociometry-result-response-state is-waiting";state.textContent="—/20 · Бланк не отправлен";
+     row.append(name,state);list.append(row);
+    });
+    autoAll.addEventListener("click",async()=>{
+     if(typeof window.PsyspaceIntellectualLabilityProcessor?.analyze!=="function"){autoInfo.textContent="Модуль локального анализа не загрузился. Обновите страницу и повторите попытку.";return;}
+     autoAll.disabled=true;let completed=0,failed=0;autoInfo.textContent="Анализируем рисунки…";
+     for(const response of responses){
+      const ui=processingUi[String(response.student_id)];if(!ui)continue;
+      try{
+       const analysis=window.PsyspaceIntellectualLabilityProcessor.analyze(response.answers?.q1||{},ui.timing||{});
+       const savedResult=await apiRequest("api/method-test-admin.php",{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"save_answer_sheet_auto_grade",student_id:Number(response.student_id),analysis})});
+       Object.entries(analysis.grades).forEach(([key,value])=>{if(!ui.saved?.[key]||ui.sources?.[key]==="auto")ui.selects[key].value=value;});
+       ui.updateSummary();ui.autoResult.textContent="Автоанализ: "+analysis.summary.correct+" верно · "+analysis.summary.wrong+" ошибок · "+analysis.summary.review+" на уточнение. Применено "+savedResult.applied+", сохранено вручную "+savedResult.preserved_manual+".";
+       Object.entries(analysis.details).forEach(([key,detail])=>{if(ui.selects[key])ui.selects[key].title=detail.reason+" Уверенность: "+Math.round((detail.confidence||0)*100)+"%";});
+       completed++;
+      }catch(error){failed++;ui.autoResult.textContent="Не удалось выполнить автоанализ. Повторите попытку.";
+      }
+     }
+     autoInfo.textContent="Готово: "+completed+" бланков обработано"+(failed?"; ошибок: "+failed:"")+". Рукописные ответы без надёжного распознавания оставлены на ручную проверку.";
+     autoAll.disabled=false;
+    });
+    content.append(autoToolbar,list);
+   });
+  }));
+  grid.append(makeFolder("📝","Бланки ответов","Рисунки учащихся в сетке 5 × 5",answered,"участников",()=>{
+   openSection("Бланки ответов","Каждый бланк показан в исходной сетке 5 × 5; рисунки доступны для визуальной проверки.",content=>{
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных бланков пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";const ns="http://www.w3.org/2000/svg";
+    responses.forEach(response=>{
+     const answer=response.answers?.q1,cellData=Array.isArray(answer?.cells)?answer.cells:[];
+     const filled=cellData.filter(cell=>Array.isArray(cell?.strokes)&&cell.strokes.length).length;
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");note.textContent=filled+" из 25 ячеек содержат рисунок";copy.append(name,note);
+     const badge=document.createElement("span");badge.className="sociometry-result-student-count";badge.textContent=filled+"/25";
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,badge,chevron);card.append(summary);
+     const sheet=document.createElement("div");sheet.className="method-answer-sheet-results";
+     for(let i=0;i<25;i++){
+      const cell=cellData[i]&&typeof cellData[i]==="object"?cellData[i]:{};
+      const cellEl=document.createElement("div");cellEl.className="method-answer-sheet-result-cell";
+      const number=document.createElement("span");number.className="method-answer-sheet-result-number";number.textContent=String(i+1);cellEl.append(number);
+      const strokes=Array.isArray(cell.strokes)?cell.strokes:[];
+      if(strokes.length){
+       const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 70");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-label","Рисунок в ячейке "+(i+1));
+       strokes.forEach(stroke=>{
+        const points=Array.isArray(stroke?.points)?stroke.points:[];if(!points.length)return;
+        if(points.length===1){const circle=document.createElementNS(ns,"circle");circle.setAttribute("cx",String(Number(points[0][0])*100));circle.setAttribute("cy",String(Number(points[0][1])*70));circle.setAttribute("r","2.2");circle.setAttribute("fill","#20352b");svg.append(circle);return;}
+        const path=document.createElementNS(ns,"path");const d=points.map((point,index)=>(index?"L":"M")+(Number(point[0])*100).toFixed(2)+" "+(Number(point[1])*70).toFixed(2)).join(" ");
+        path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke","#20352b");path.setAttribute("stroke-width","2.2");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");svg.append(path);
+       });cellEl.append(svg);
+      }else{const empty=document.createElement("span");empty.className="method-answer-sheet-result-empty";empty.textContent="—";cellEl.append(empty);}
+      sheet.append(cellEl);
+     }
+     card.append(sheet);list.append(card);
+    });content.append(list);
+   });
+  }));
+  target.append(grid);
+  if(restoreFolder){const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);if(card)card.click();}
+  return;
+ }
+
+ const grid=document.createElement("div");grid.className="sociometry-results-folder-grid";
+ if(isAndreeva){
+  const scaleDefinitions=[
+   {key:"ПА",title:"Познавательная активность",items:[2,6,10,14,18,22,26,30,34,38],reverse:[14,30,38]},
+   {key:"МД",title:"Мотивация достижения",items:[4,8,12,16,20,24,28,32,36,40],reverse:[4,20,32]},
+   {key:"ТР",title:"Тревожность",items:[1,5,9,13,17,21,25,29,33,37],reverse:[1,9,25,33]},
+   {key:"ГН",title:"Гнев",items:[3,7,11,15,19,23,27,31,35,39],reverse:[]}
+  ];
+  const integralLevels=[
+   {min:45,max:60,roman:"I",description:"Продуктивная мотивация, сильная познавательная мотивация и положительное эмоциональное отношение к учению."},
+   {min:29,max:44,roman:"II",description:"Продуктивная мотивация, положительное отношение к учению и принятие школьных норм."},
+   {min:13,max:28,roman:"III",description:"Средний уровень; познавательная мотивация несколько снижена."},
+   {min:-2,max:12,roman:"IV",description:"Сниженная мотивация; возможны школьная скука и отрицательное эмоциональное отношение к учению."},
+   {min:-60,max:-3,roman:"V",description:"Резко отрицательное отношение к школе и учению."}
+  ];
+  const calculateAndreeva=response=>{
+   const answers=response.answers&&typeof response.answers==="object"?response.answers:{};
+   const scales=scaleDefinitions.map(definition=>{
+    let sum=0,missing=0;
+    definition.items.forEach(number=>{
+     const raw=answers["q"+number];
+     if(raw===undefined||raw===null||raw===""){missing++;return;}
+     const value=Number(raw);
+     if(!Number.isInteger(value)||value<1||value>4){missing++;return;}
+     sum+=definition.reverse.includes(number)?5-value:value;
+    });
+    const valid=missing<=1;
+    const score=!valid?null:(missing===1?Math.ceil(sum/9*10):sum);
+    return {...definition,score,missing,valid};
+   });
+   const integralValid=scales.every(scale=>scale.valid);
+   const integral=integralValid?scales[0].score+scales[1].score-scales[2].score-scales[3].score:null;
+   const level=integral===null?null:integralLevels.find(item=>integral>=item.min&&integral<=item.max)||null;
+   return {scales,integral,level,integralValid};
+  };
+  const calculated=responses.map(response=>({response,result:calculateAndreeva(response)}));
+  const renderIndicators=content=>{
+   if(!responses.length){
+    const empty=document.createElement("p");empty.className="data-status";empty.textContent="Отправленных ответов пока нет. Показатели появятся после прохождения методики учениками.";content.append(empty);return;
+   }
+   const caveat=document.createElement("p");caveat.className="data-status";
+   caveat.textContent="Показаны сырые баллы по шкалам (10–40) и интегральный результат (−60…+60). Возрастно-половые нормативы для ПА, ТР и ГН требуют точного возраста ученика; возраст сейчас не передаётся в API карточки результатов, поэтому нормативные уровни шкал не присваиваются. Один пропуск в шкале пересчитывается по среднему девяти ответов с округлением вверх; при двух и более пропусках шкала не рассчитывается.";
+   content.append(caveat);
+   const summary=document.createElement("article");summary.className="sociometry-result-summary-card";
+   const summaryTitle=document.createElement("h4");summaryTitle.textContent="Сводка по классу";summary.append(summaryTitle);
+   const summaryList=document.createElement("div");summaryList.className="sociometry-result-summary-list";
+   const averageRow=(label,values)=>{
+    const row=document.createElement("div");row.className="sociometry-result-summary-row";
+    const name=document.createElement("span");name.textContent=label;
+    const value=document.createElement("strong");
+    value.textContent=values.length?(values.reduce((sum,item)=>sum+item,0)/values.length).toLocaleString("ru-RU",{maximumFractionDigits:1})+" балла · "+values.length+" валидн.":"нет валидных данных";
+    row.append(name,value);summaryList.append(row);
+   };
+   scaleDefinitions.forEach((definition,index)=>averageRow(definition.key+" — "+definition.title,calculated.map(item=>item.result.scales[index]).filter(scale=>scale.valid).map(scale=>scale.score)));
+   const integralValues=calculated.map(item=>item.result.integral).filter(value=>value!==null);
+   averageRow("Интегральный показатель",integralValues);
+   summary.append(summaryList);
+   const formula=document.createElement("p");formula.className="data-status";formula.textContent="Формула: ПА + МД − ТР − ГН. Интегральный уровень рассчитывается только при наличии всех четырёх валидных шкал.";summary.append(formula);
+   content.append(summary);
+   const list=document.createElement("div");list.className="sociometry-result-individual-list";
+   calculated.forEach(({response,result})=>{
+    const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+    const head=document.createElement("summary");head.className="sociometry-result-individual-summary";
+    const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+    const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+    const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+    const note=document.createElement("small");
+    note.textContent=result.integralValid?"Интегральный результат: "+(result.integral>0?"+":"")+result.integral+" баллов · уровень "+result.level.roman:"Интегральный результат не рассчитан";
+    copy.append(name,note);
+    const badge=document.createElement("span");badge.className="sociometry-result-student-count";
+    badge.textContent=result.integralValid?(result.integral>0?"+":"")+result.integral:"—";
+    const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+    head.append(avatar,copy,badge,chevron);card.append(head);
+    const rows=document.createElement("div");rows.className="answer-processing-list";
+    result.scales.forEach(scale=>{
+     const row=document.createElement("div");row.className="answer-processing-row";
+     const label=document.createElement("strong");label.textContent=scale.key+" — "+scale.title;
+     const value=document.createElement("span");value.textContent=scale.valid?scale.score+"/40 баллов"+(scale.missing===1?" · расчёт по 9 ответам":""):"не рассчитана · пропусков: "+scale.missing;
+     const meaning=document.createElement("small");meaning.textContent=scale.reverse.length?"Обратные пункты учтены при подсчёте.":"Прямое начисление баллов.";
+     row.append(label,value,meaning);rows.append(row);
+    });
+    const overallRow=document.createElement("div");overallRow.className="answer-processing-row";
+    const overallLabel=document.createElement("strong");overallLabel.textContent="Общая сумма баллов — интегральный показатель";
+    const overallValue=document.createElement("span");overallValue.textContent=result.integralValid?(result.integral>0?"+":"")+result.integral+" баллов · уровень "+result.level.roman:"не рассчитан";
+    const overallMeaning=document.createElement("small");overallMeaning.textContent=result.integralValid?result.level.description:"Нужно не менее девяти ответов в каждой из четырёх шкал.";
+    overallRow.append(overallLabel,overallValue,overallMeaning);rows.append(overallRow);
+    card.append(rows);list.append(card);
+   });
+   content.append(list);
+  };
+  grid.append(makeFolder("📈","Показатели и интегральный результат","ПА, МД, ТР, ГН и общая сумма баллов по каждому ученику и по классу",answered,"участников",()=>{
+   openSection("Показатели и интегральный результат","Индивидуальные шкалы, средние значения по классу и интегральный уровень I–V.",renderIndicators);
+  }));
+ }
+ grid.append(
+  makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",answered,"из "+total,()=>{
+   openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",content=>{
+    const stat=document.createElement("div");stat.className="sociometry-result-stat";
+    const value=document.createElement("strong");value.textContent=answered+" / "+total;
+    const caption=document.createElement("span");caption.textContent="Учащихся завершили тестирование";stat.append(value,caption);content.append(stat);
+    const list=document.createElement("div");list.className="sociometry-result-roster";
+    if(!roster.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Список учащихся для этого класса не найден.";list.append(empty);}
+    roster.forEach(student=>{
+     const row=document.createElement("div");row.className="sociometry-result-roster-row";
+     const name=document.createElement("strong");name.className="student-name-with-gender";name.append(createStudentGenderIcon(student.gender),document.createTextNode(String(student.display_name||"Ученик")));
+     const done=student.responded===1||student.responded==="1";
+     const state=document.createElement("span");state.className="sociometry-result-response-state "+(done?"is-done":"is-waiting");state.textContent=done?"Ответ отправлен":"Ожидает прохождения";
+     row.append(name,state);list.append(row);
+    });content.append(list);
+   });
+  }),
+  makeFolder("📊","Сводка ответов","Распределение ответов по каждому утверждению",questions.length,"вопросов",()=>{
+   openSection("Сводка ответов","Распределение вариантов ответов по каждому утверждению анкеты.",content=>{
+    questions.forEach(question=>{
+     const card=document.createElement("article");card.className="sociometry-result-summary-card";
+     const h=document.createElement("h4");h.textContent=question.text||"Вопрос";card.append(h);
+     const type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
+     const list=document.createElement("div");list.className="sociometry-result-summary-list";
+     if(type==="text"){
+      const textAnswers=responses.map(r=>String(r.answers?.[question.id]||"").trim()).filter(Boolean);
+      const note=document.createElement("p");note.textContent="Получено текстовых ответов: "+textAnswers.length;list.append(note);
+      textAnswers.forEach(answer=>{const row=document.createElement("div");row.className="sociometry-result-summary-row";row.textContent=answer;list.append(row);});
+     }else if(type==="ranking"){
+      for(let position=0;position<options.length;position++){
+       const positionHead=document.createElement("strong");positionHead.className="sociometry-result-summary-position";positionHead.textContent=(position+1)+". "+(position===0?"Самый приятный":position===options.length-1?"Самый неприятный":"Позиция")+" цвет";list.append(positionHead);
+       const counts=new Map(options.map(option=>[String(option.value),0]));
+       responses.forEach(response=>{const raw=response.answers?.[question.id];const value=Array.isArray(raw)?raw[position]:null;if(value!==undefined&&value!==null&&counts.has(String(value)))counts.set(String(value),counts.get(String(value))+1);});
+       options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.style.display="inline-flex";name.style.alignItems="center";name.style.gap="9px";if(option.color){const swatch=document.createElement("span");swatch.style.cssText="display:inline-block;width:16px;height:16px;flex:0 0 16px;border:1px solid #00000018;border-radius:5px;background:"+option.color;name.append(swatch);}const label=document.createElement("span");label.textContent=option.label;name.append(label);const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
+      }
+     }else{
+      const counts=new Map(options.map(o=>[String(o.value),0]));
+      responses.forEach(response=>{const raw=response.answers?.[question.id],values=Array.isArray(raw)?raw:[raw];values.forEach(v=>{const key=String(v);if(counts.has(key))counts.set(key,counts.get(key)+1);});});
+      options.forEach(option=>{const countValue=counts.get(String(option.value))||0;const row=document.createElement("div");row.className="sociometry-result-summary-row";const name=document.createElement("span");name.style.display="inline-flex";name.style.alignItems="center";name.style.gap="9px";if(option.color){const swatch=document.createElement("span");swatch.style.cssText="display:inline-block;width:16px;height:16px;flex:0 0 16px;border:1px solid #00000018;border-radius:5px;background:"+option.color;name.append(swatch);}const label=document.createElement("span");label.textContent=option.label;name.append(label);const count=document.createElement("strong");count.textContent=countValue+" ("+(answered?Math.round(countValue/answered*100):0)+"%)";row.append(name,count);list.append(row);});
+     }
+     card.append(list);content.append(card);
+    });
+    if(!questions.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Вопросы методики не найдены.";content.append(empty);}
+   });
+  }),
+  makeFolder("📝","Индивидуальные ответы","Ответы каждого участника по всем утверждениям",responses.length,"участников",()=>{
+   openSection("Индивидуальные ответы","Ответы учащихся по каждому утверждению выбранного тестирования.",content=>{
+    if(!responses.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Ответов пока нет.";content.append(empty);return;}
+    const list=document.createElement("div");list.className="sociometry-result-individual-list";
+    responses.forEach(response=>{
+     const answeredCount=questions.reduce((count,question)=>{
+      const raw=response.answers?.[question.id];
+      return count+(raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0)?1:0);
+     },0);
+     const card=document.createElement("details");card.className="sociometry-result-individual-card method-result-individual-card";
+     const summary=document.createElement("summary");summary.className="sociometry-result-individual-summary";
+     const avatar=createStudentGenderIcon(response.gender||response.sex,"sociometry-result-student-icon");
+     const copy=document.createElement("span");copy.className="sociometry-result-student-copy";
+     const name=document.createElement("strong");name.textContent=String(response.display_name||"Ученик");
+     const note=document.createElement("small");if(isRaven){const correct=Math.round(Number(response.score||0)*questions.length);note.textContent=answeredCount+" из "+questions.length+" заданий с ответами · "+correct+" из "+questions.length+" верно · "+Math.round(Number(response.score||0)*100)+"%";}else if(isSpielberger){note.textContent=answeredCount+" из 20 ответов · "+Math.round(Number(response.score||0)*20)+" из 80 баллов";}else note.textContent=answeredCount+" из "+questions.length+" вопросов с ответами";
+     copy.append(name,note);
+     const countBadge=document.createElement("span");countBadge.className="sociometry-result-student-count";countBadge.textContent=answeredCount+"/"+questions.length;
+     const chevron=document.createElement("span");chevron.className="sociometry-result-individual-chevron";chevron.textContent="⌄";
+     summary.append(avatar,copy,countBadge,chevron);card.append(summary);
+     const body=document.createElement("div");body.className="sociometry-result-individual-body";
+     questions.forEach((question,index)=>{
+      const row=document.createElement("section");row.className="sociometry-result-individual-question";
+      const head=document.createElement("div");head.className="sociometry-result-individual-question-head";
+      const questionIcon=document.createElement("span");questionIcon.className="sociometry-result-individual-question-icon";questionIcon.textContent=String(index+1);
+      const label=document.createElement("strong");label.className="sociometry-result-individual-question-title";label.textContent=question.text||("Вопрос "+(index+1));
+      head.append(questionIcon,label);
+      const choices=document.createElement("div");choices.className="sociometry-result-individual-choices";
+      const raw=response.answers?.[question.id],type=question.type||"scale",options=question.options||Object.entries(data.method?.scale||{}).map(([value,label])=>({value,label}));
+      const optionLabel=v=>{const found=options.find(o=>String(o.value)===String(v));return found?found.label:String(v);};
+      const values=(type==="multiple"||type==="ranking")?(Array.isArray(raw)?raw:[]):[raw];
+      const hasAnswer=raw!==undefined&&raw!==null&&raw!==""&&(!Array.isArray(raw)||raw.length>0);
+      if(!hasAnswer){const empty=document.createElement("span");empty.className="sociometry-result-individual-empty";empty.textContent="Нет ответа";choices.append(empty);}
+      else if(type==="tree_positions"){
+       [["Текущее положение",raw.current],["Желаемое положение",raw.desired]].forEach(([caption,number])=>{
+        const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
+        choice.textContent=caption+": человечек №"+String(number||"—");choices.append(choice);
+       });
+      }else{
+       values.forEach(value=>{
+        const choice=document.createElement("span");choice.className="sociometry-result-individual-choice";
+        choice.textContent=type==="text"?String(value):optionLabel(value);const option=options.find(o=>String(o.value)===String(value));if(isSpielberger&&option&&Number.isFinite(Number(option.score)))choice.textContent+=" · "+Number(option.score)+" б.";if(option?.color)choice.style.borderLeft="7px solid "+option.color;if(type==="ranking")choice.textContent=(values.indexOf(value)+1)+". "+choice.textContent;choices.append(choice);
+       });
+      }
+      row.append(head,choices);body.append(row);
+     });
+     card.append(body);list.append(card);
+    });content.append(list);
+   });
+  })
+ );
+ target.append(grid);
+ if(restoreFolder){
+  const card=Array.from(target.querySelectorAll(".sociometry-results-folder-card")).find(el=>el.querySelector("strong")?.textContent===restoreFolder);
+  if(card)card.click();
+ }
+}
+async function openMethod(row,m){
+ ensurePanel();
+ const methodKind=m.method_key==="sociometry"?"socio":"method";
+ const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));
+ body.replaceChildren();
+ const back=node("button","← К комплексу","od-native-close");back.type="button";back.onclick=()=>openDetail(row);body.append(back);
+ if(m.method_key==="sociometry"){
+  renderSociometryWorkspace(data,row,m);
+  show(m.title||"Социометрия","Аналитические разделы, социограмма и индивидуальные ответы");
+  return;
+ }
+ const resultRoot=node("div",null,"od-restored-method-results");
+ const resultBack=node("button","← Карточка тестирования","od-native-close");resultBack.type="button";resultBack.onclick=()=>openDetail(row);
+ body.append(resultRoot);
+ renderRestoredMethodResults(data,row,m,resultRoot,resultBack);
+ body.insertBefore(resultBack,resultRoot);
+ show(m.title||m.method_key,"Полный набор результатов и аналитических экранов методики");
+}
 function createStudentGenderIcon(gender,className="student-gender-inline-icon"){const raw=String(gender||"").trim().toUpperCase().replace(/Ё/g,"Е");const kind=(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(raw)||raw.startsWith("ЖЕН"))?"girl":(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(raw)||raw.startsWith("МУЖ"))?"boy":"unknown";const icon=document.createElement("span");icon.className=className+(kind==="boy"?" is-boy":kind==="girl"?" is-girl":"");icon.textContent=kind==="boy"?"💁‍♂️":kind==="girl"?"💁‍♀️":"";icon.hidden=kind==="unknown";icon.setAttribute("aria-hidden","true");return icon;}
 async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderTitle="") {
     const target=body;
@@ -4608,4 +5102,40 @@ body.osw-active .osw-roster-gender{margin-left:auto!important;white-space:nowrap
 .od-socio-ranking-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:#e8f3eb;color:#39734e}
 .od-socio-ranking-row b{margin-left:auto;min-width:34px;text-align:center;padding:6px 9px;border-radius:9px;background:#edf5ef;color:#286b46;font-size:15px}
 @media(max-width:600px){.od-socio-participant-row,.od-socio-ranking-row{align-items:flex-start;flex-wrap:wrap}.od-socio-participant-status{margin-left:auto}}
+</style><style id="od-restored-method-results-style">
+.od-restored-method-results{margin-top:12px;min-width:0}
+.od-restored-method-results .sociometry-results-folder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.od-restored-method-results .sociometry-results-folder-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;min-height:180px;padding:18px;border:1px solid #dce9df;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbf8);text-align:left;box-shadow:0 4px 14px rgba(31,75,45,.045);cursor:pointer}
+.od-restored-method-results .sociometry-results-folder-card:hover{border-color:#9fc8aa;box-shadow:0 8px 20px rgba(31,75,45,.09)}
+.od-restored-method-results .sociometry-results-folder-top{display:flex;align-items:center;justify-content:space-between;width:100%}
+.od-restored-method-results .sociometry-results-folder-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#e8f3eb;font-size:22px}
+.od-restored-method-results .sociometry-results-folder-arrow{margin-left:auto;color:#7a9c83;font-size:20px}
+.od-restored-method-results .sociometry-results-folder-card>strong{font-size:15px;color:#234c35;line-height:1.35}
+.od-restored-method-results .sociometry-results-folder-description{font-size:11px;line-height:1.55;color:#718078}
+.od-restored-method-results .sociometry-results-folder-count{margin-top:auto;padding:6px 9px;border-radius:20px;background:#edf5ef;color:#39734e;font-size:10px;font-weight:800}
+.od-restored-method-results .sociometry-result-section-screen{padding:4px 0}
+.od-restored-method-results .sociometry-result-section-heading{margin:8px 0 16px;padding-bottom:14px;border-bottom:1px solid #e3ece5}
+.od-restored-method-results .sociometry-result-section-heading h3{margin:0 0 6px;color:#1f4630;font-size:18px}
+.od-restored-method-results .sociometry-result-section-heading p{margin:0;color:#77857b;font-size:12px;line-height:1.5}
+.od-restored-method-results .sociometry-result-section-content{display:grid;gap:12px;min-width:0}
+.od-restored-method-results .sociometry-result-roster-row,.od-restored-method-results .sociometry-result-summary-row,.od-restored-method-results .answer-processing-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e1ebe3;border-radius:12px;background:#fff}
+.od-restored-method-results .sociometry-result-response-state{padding:6px 10px;border-radius:20px;font-size:10px;font-weight:800}
+.od-restored-method-results .sociometry-result-response-state.is-done{background:#e8f6ec;color:#247243}
+.od-restored-method-results .sociometry-result-response-state.is-waiting{background:#fff1ef;color:#b24b40}
+.od-restored-method-results .sociometry-result-individual-list{display:grid;gap:10px}
+.od-restored-method-results .sociometry-result-individual-card{border:1px solid #dfeae2;border-radius:14px;background:#fff;overflow:hidden}
+.od-restored-method-results .sociometry-result-individual-summary{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none}
+.od-restored-method-results .sociometry-result-individual-summary::-webkit-details-marker{display:none}
+.od-restored-method-results .sociometry-result-student-copy{display:grid;gap:4px;min-width:0;flex:1}
+.od-restored-method-results .sociometry-result-student-copy small{color:#7b887e;font-size:10px}
+.od-restored-method-results .sociometry-result-student-count{padding:6px 9px;border-radius:9px;background:#edf5ef;color:#276b45;font-size:11px;font-weight:800}
+.od-restored-method-results .sociometry-result-individual-body{display:grid;gap:8px;padding:0 14px 14px}
+.od-restored-method-results .sociometry-result-individual-question{padding:10px;border-radius:10px;background:#f7faf7}
+.od-restored-method-results .sociometry-result-individual-question-head{display:flex;gap:9px;align-items:flex-start}
+.od-restored-method-results .sociometry-result-individual-question-icon{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:8px;background:#e6f1e9;color:#3b7650;font-size:10px}
+.od-restored-method-results .sociometry-result-individual-question-title{font-size:11px;color:#34533f}
+.od-restored-method-results .sociometry-result-individual-choices{display:flex;flex-wrap:wrap;gap:7px;padding:8px 0 0 32px}
+.od-restored-method-results .sociometry-result-individual-choice,.od-restored-method-results .sociometry-result-individual-empty{padding:6px 9px;border:1px solid #dce9df;border-radius:8px;background:#fff;color:#47644f;font-size:10px}
+.od-restored-method-results .sociometry-result-summary-card{padding:14px;border:1px solid #e1ebe3;border-radius:13px;background:#fff}
+@media(max-width:760px){.od-restored-method-results .sociometry-results-folder-grid{grid-template-columns:1fr}.od-restored-method-results .sociometry-results-folder-card{min-height:140px;padding:14px}.od-restored-method-results .sociometry-result-roster-row,.od-restored-method-results .sociometry-result-summary-row,.od-restored-method-results .answer-processing-row{align-items:flex-start;flex-wrap:wrap}}
 </style></body></html>
