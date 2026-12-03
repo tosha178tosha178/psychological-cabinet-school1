@@ -3510,8 +3510,8 @@ async function openMethod(row,m){
  const methodKind=m.method_key==="sociometry"?"socio":"method";
  const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));
  body.replaceChildren();
- const back=node("button","← К комплексу","od-native-close");back.type="button";back.onclick=()=>openDetail(row);body.append(back);
- if(m.method_key==="sociometry"){
+ const back=node("button","← К комплексу","od-native-close");back.type="button";back.onclick=()=>openDetail(row);
+ if(m.method_key==="sociometry"){body.append(back);
   renderSociometryWorkspace(data,row,m);
   show(m.title||"Социометрия","Аналитические разделы, социограмма и индивидуальные ответы");
   return;
