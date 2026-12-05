@@ -2548,6 +2548,131 @@ body.opw-active .home-dashboard-right{display:none!important}
 #orbit-module-workspace #page-diagnostics .answer-processing-row>span{min-width:0;color:#52675a;font-size:12px;line-height:1.45}
 #orbit-module-workspace #page-diagnostics .answer-processing-row small{grid-column:1/-1;color:#77857b;font-size:11px;line-height:1.5}
 @media(max-width:680px){#orbit-module-workspace #page-diagnostics .answer-processing-row{grid-template-columns:1fr}}
+
+/* Original diagnostics catalogue and answer-processing rules, retained verbatim. */
+    #diagnosticsMethodFilterRow{display:flex;align-items:center;gap:14px;margin:14px 0 18px}
+    #diagnosticsMethodFilterRow .search{flex:1;min-width:0}
+    .diagnostics-method-count{flex:0 0 auto;color:#819087;font-size:12px;white-space:nowrap}
+    #additionalMethodCategories>.diagnostics-flat-method-card{min-width:0;min-height:154px;padding:19px 21px;border:1px solid #e1ebe3;border-radius:17px;background:linear-gradient(135deg,#fff 0%,#f8fbf8 72%,#f1f7f2 100%);box-shadow:0 4px 15px rgba(31,75,45,.045);transition:border-color .18s,box-shadow .18s,transform .18s}
+    #additionalMethodCategories>.diagnostics-flat-method-card:hover{transform:translateY(-2px);border-color:#c7ddcc;box-shadow:0 10px 24px rgba(35,79,49,.085)}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-main{display:grid;grid-template-columns:48px minmax(0,1fr) 24px;grid-template-rows:auto auto auto;align-items:start;column-gap:13px;row-gap:7px;width:100%;min-height:112px;border:0;background:transparent;padding:0;text-align:left}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-symbol{grid-column:1;grid-row:1 / span 3;align-self:start;width:46px;height:46px;border-radius:15px;background:#eaf4ed;color:#287454;font-size:22px}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading{grid-column:2;grid-row:1;display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading strong{color:#294235;font-size:15px;font-weight:780;line-height:1.35;overflow-wrap:anywhere}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-question-count{padding:4px 8px;border:1px solid #e0eae2;border-radius:8px;background:#f4f8f4;color:#6b8170;font-size:10px;white-space:nowrap}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-teaser{grid-column:2;grid-row:2;display:block;min-width:0;color:#718078;font-size:12px;line-height:1.55}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta{grid-column:2;grid-row:3;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta span{padding:5px 8px;border:1px solid #e5eee7;border-radius:8px;background:#f5f9f5;color:#718078;font-size:10px}
+    #additionalMethodCategories>.diagnostics-flat-method-card .method-card-open-arrow{grid-column:3;grid-row:1;width:24px;height:24px;color:#6d9a78;font-size:20px;text-align:center}
+    @media(max-width:760px){
+      #diagnosticsMethodFilterRow{align-items:stretch;flex-direction:column;gap:7px;margin:12px 0 14px}
+      .diagnostics-method-count{align-self:flex-end;font-size:11px}
+      #additionalMethodCategories>.diagnostics-flat-method-card{width:100%;min-height:0;padding:14px 15px}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-card-main{grid-template-columns:38px minmax(0,1fr) 20px;grid-template-rows:auto auto auto;column-gap:10px;row-gap:6px;min-height:0}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-card-symbol{width:38px;height:38px;border-radius:12px;font-size:19px}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading strong{font-size:13px}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-question-count{font-size:9px}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-card-teaser{font-size:10.5px;line-height:1.5}
+      #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta span{padding:4px 7px;font-size:9px}
+    }
+    /* Карточки отдельных методик внутри тематических папок каталога. */
+    .method-card-item{
+      min-height:154px!important;padding:19px 21px!important;
+      border:1px solid #e1ebe3!important;border-radius:17px!important;
+      background:linear-gradient(135deg,#fff 0%,#f8fbf8 72%,#f1f7f2 100%)!important;
+      box-shadow:0 4px 15px rgba(31,75,45,.045)!important;
+      transition:border-color .18s,box-shadow .18s,transform .18s!important
+    }
+    .method-card-item:before{
+      width:118px;height:118px;right:-48px;top:-61px;
+      background:radial-gradient(circle,var(--method-glow,rgba(70,139,91,.10)),transparent 70%)!important
+    }
+    .method-card-item:after{
+      top:17px;bottom:17px;width:3px;
+      background:var(--method-accent,#5b9870)!important
+    }
+    .method-card-item:hover{
+      transform:translateY(-2px)!important;border-color:var(--method-border,#c7ddcc)!important;
+      box-shadow:0 10px 24px rgba(35,79,49,.085)!important
+    }
+    .method-card-item .method-card-main{
+      grid-template-columns:48px minmax(0,1fr) 24px;
+      grid-template-rows:auto auto auto;column-gap:13px;row-gap:7px;min-height:112px
+    }
+    .method-card-item .method-card-symbol{
+      grid-column:1;grid-row:1 / span 3;align-self:start;
+      width:46px;height:46px;border-radius:15px;
+      background:var(--method-icon-bg,#eaf4ed)!important;color:var(--method-accent,#287454)!important;
+      font-size:22px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.05),0 3px 9px rgba(35,75,45,.05)
+    }
+    .method-card-item .method-card-heading{
+      grid-column:2;grid-row:1;display:flex;align-items:center;gap:9px;min-width:0
+    }
+    .method-card-item .method-card-heading strong{
+      color:#294235;font-size:15px!important;font-weight:780;line-height:1.35
+    }
+    .method-card-item .method-question-count{
+      padding:4px 8px;border-color:#e0eae2;background:#f2f7f3;color:#577261;
+      font-size:10px;box-shadow:none
+    }
+    .method-card-item .method-question-count:before{content:"▤";font-size:11px}
+    .method-card-item .method-card-teaser{
+      grid-column:2;grid-row:2;margin:0;max-width:570px;
+      color:#718078;font-size:11.5px;line-height:1.55
+    }
+    .method-card-item .method-card-meta{
+      grid-column:2;grid-row:3;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+      color:#176b40;font-size:10px;font-weight:750;line-height:1.3
+    }
+    .method-card-item .method-card-meta span{
+      display:inline-flex;align-items:center;gap:5px;padding:5px 9px;
+      border:1px solid #b9e2c5;border-radius:8px;
+      background:linear-gradient(135deg,#effbf1 0%,#dcf5e3 100%);
+      color:#176b40;font-weight:800;
+      box-shadow:0 0 0 1px rgba(91,181,116,.06),0 2px 9px rgba(54,151,82,.13);
+      text-shadow:0 1px 0 rgba(255,255,255,.8)
+    }
+    .method-card-item .method-card-meta span:before{
+      content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;
+      background:#39a85f;box-shadow:0 0 0 3px rgba(57,168,95,.13),0 0 7px rgba(57,168,95,.28)
+    }
+    .method-card-item .method-card-open-arrow{
+      grid-column:3;grid-row:1 / span 3;align-self:center;justify-self:end;
+      width:27px;height:27px;display:grid;place-items:center;border-radius:9px;
+      background:#f0f6f1;color:var(--method-accent,#4c8b62);font-size:20px
+    }
+    .method-card-item--class_climate{--method-accent:#548b70;--method-icon-bg:#e9f4ec;--method-glow:rgba(84,139,112,.13);--method-border:#c4ddcc}
+    .method-card-item--school_anxiety{--method-accent:#6489a6;--method-icon-bg:#edf4f8;--method-glow:rgba(100,137,166,.13);--method-border:#cadce8}
+    .method-card-item--psychological_safety{--method-accent:#668c85;--method-icon-bg:#edf5f2;--method-glow:rgba(102,140,133,.13);--method-border:#c9ded8}
+    .method-card-item--learning_motivation{--method-accent:#a17d48;--method-icon-bg:#f7f1e7;--method-glow:rgba(161,125,72,.12);--method-border:#e5d7bd}
+    .method-card-item--self_esteem{--method-accent:#8a78a8;--method-icon-bg:#f2eef8;--method-glow:rgba(138,120,168,.13);--method-border:#ddd4eb}
+    .method-card-item--conflict_strategies{--method-accent:#668b91;--method-icon-bg:#edf5f5;--method-glow:rgba(102,139,145,.13);--method-border:#cbdfe0}
+    .method-card-item--emotional_wellbeing{--method-accent:#b18a4e;--method-icon-bg:#faf4e8;--method-glow:rgba(177,138,78,.13);--method-border:#e9ddc5}
+    .method-card-item--communication_skills{--method-accent:#628b9d;--method-icon-bg:#edf4f7;--method-glow:rgba(98,139,157,.13);--method-border:#cbdde4}
+    .method-card-item--career_interests{--method-accent:#7d8b63;--method-icon-bg:#f0f4e9;--method-glow:rgba(125,139,99,.13);--method-border:#d8e1c9}
+    .method-card-item--leadership_potential{--method-accent:#a17d50;--method-icon-bg:#f7f1e8;--method-glow:rgba(161,125,80,.13);--method-border:#e5d9c4}
+    .method-card-item--values_orientation{--method-accent:#89799d;--method-icon-bg:#f2eff6;--method-glow:rgba(137,121,157,.13);--method-border:#ddd6e7}
+    .method-card-item--school_adaptation{--method-accent:#668b72;--method-icon-bg:#edf5ef;--method-glow:rgba(102,139,114,.13);--method-border:#d0e0d3}
+    @media(max-width:760px){
+      .method-card-item{min-height:0!important;padding:15px 14px!important}
+      .method-card-item .method-card-main{
+        grid-template-columns:40px minmax(0,1fr) 19px;column-gap:9px;row-gap:7px;min-height:0
+      }
+      .method-card-item .method-card-symbol{width:39px;height:39px;border-radius:13px;font-size:19px}
+      .method-card-item .method-card-heading{gap:6px;align-items:flex-start;flex-wrap:wrap}
+      .method-card-item .method-card-heading strong{font-size:13px!important}
+      .method-card-item .method-question-count{font-size:9px;padding:4px 7px}
+      .method-card-item .method-card-teaser{font-size:10.5px;line-height:1.5}
+      .method-card-item .method-card-meta{gap:5px;font-size:9px}
+      .method-card-item .method-card-meta span{padding:3px 6px}
+      .method-card-item .method-card-open-arrow{width:23px;height:23px;font-size:17px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .method-card-item,.method-card-item:hover{transform:none!important;transition:none!important}
+    .answer-processing-row strong{font-size:12px}.answer-processing-row>span{font-size:11px;line-height:1.4;color:var(--muted)}
+    .answer-processing-select{min-height:36px;padding:7px 9px;font-size:12px}
+    .answer-processing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0}
+    .answer-processing-actions .data-status{margin:0;font-size:11px}
 </style>
 </head>
 <body><main class="shell">
