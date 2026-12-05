@@ -7844,7 +7844,7 @@ function orbitDiagnosticsOriginalShowLanding(){
 }
 function orbitDiagnosticsOriginalShowCatalog(){
  orbitDiagnosticsOriginalHideScreens();
- const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");screen.hidden=false;
+ const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");screen.hidden=false;if("open" in screen)screen.open=true;
  const host=orbitDiagnosticsOriginalHost(orbitDiagnosticsOriginalPage.querySelector("#additionalMethodCategories"),"orbit-diagnostics-original-catalog-host");
  orbitDiagnosticsLibrary(host);
 }
