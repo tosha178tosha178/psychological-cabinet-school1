@@ -7854,6 +7854,32 @@ body #orbit-module-workspace #page-diagnostics:has(.consultation-registration-mo
 #orbit-module-workspace #page-diagnostics .data-toolbar .secondary-btn{min-height:42px}
 }
 
+
+/* Mobile layout and original diagnostics screens */
+#orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
+#orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
+#orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
+#orbit-module-workspace #page-diagnostics .class-level-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+#orbit-module-workspace #page-diagnostics .class-level-content{grid-column:1/-1;width:100%;min-width:0}
+#orbit-module-workspace #page-diagnostics .class-level-inner{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-top:14px}
+#orbit-module-workspace #page-diagnostics .class-level-card .class-level-count{color:var(--muted);font-size:12px}
+#orbit-module-workspace #page-diagnostics .diagnostics-results-intro{display:flex;align-items:center;justify-content:space-between;gap:20px}
+#orbit-module-workspace #page-diagnostics .diagnostics-results-copy{min-width:0;flex:1}
+#orbit-module-workspace #page-diagnostics .diagnostics-class-count{flex:0 0 auto}
+#orbit-module-workspace #page-diagnostics .front-test-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+#orbit-module-workspace #page-diagnostics .front-test-create-form>.form-field{min-width:0}
+#orbit-module-workspace #page-diagnostics .front-test-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#orbit-module-workspace #page-diagnostics .od-diagnostics-create-host{width:100%;min-width:0}
+#orbit-module-workspace #page-diagnostics .od-diagnostics-create-host .od-form{width:100%;box-sizing:border-box}
+@media(max-width:680px){
+ #orbit-module-workspace #page-diagnostics .classes-grid,#orbit-module-workspace #page-diagnostics .class-level-picker,#orbit-module-workspace #page-diagnostics .class-level-inner{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{min-height:112px;padding:15px}
+ #orbit-module-workspace #page-diagnostics .diagnostics-results-intro{align-items:flex-start;flex-direction:column;gap:12px;padding:20px}
+ #orbit-module-workspace #page-diagnostics .diagnostics-class-count{align-self:flex-start}
+ #orbit-module-workspace #page-diagnostics .front-test-create-form,#orbit-module-workspace #page-diagnostics .front-test-source-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-mode-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-source-grid{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .front-test-source-field{grid-column:1}
+ #orbit-module-workspace #page-diagnostics .panel-head{align-items:flex-start;flex-direction:column}
+}
 </style>
 <script id="orbit-diagnostics-original-transfer">
 const orbitOriginalDiagnosticGroups=[
@@ -7976,19 +8002,45 @@ function orbitDiagnosticsOriginalShowClasses(){
  const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsClassesDropdown");screen.hidden=false;screen.open=true;
  const grid=screen.querySelector("#diagnosticsClassFolders");grid.hidden=false;
  const folder=screen.querySelector("#diagnosticsClassFolder");folder.hidden=true;
+ const allHome=screen.querySelector("#diagnosticsAllTestsHome");if(allHome)allHome.hidden=true;
+ const aggregate=screen.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
+ const intro=screen.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=false;
+ const status=screen.querySelector("#sociometryStatus");if(status){status.hidden=true;status.textContent="";}
+ const count=screen.querySelector("#diagnosticsClassCount strong");if(count)count.textContent=String(odClasses.length);
  const host=orbitDiagnosticsOriginalHost(folder,"orbit-diagnostics-original-history-host");
- host.replaceChildren();grid.replaceChildren();
- if(!odClasses.length){grid.append(odNode("div","Нет доступных классов.","data-status"));return;}
- odClasses.forEach(cls=>{
-  const card=odNode("button",null,"class-card");card.type="button";
-  card.append(odNode("span","🏫","class-card-icon"),odNode("strong",cls.name),odNode("span","Открыть результаты тестирований","class-card-arrow"));
-  card.addEventListener("click",()=>{
-   odSelectedClass=String(cls.id);grid.hidden=true;folder.hidden=false;
-   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
-   host.replaceChildren();orbitDiagnosticsHistory(host,"Результаты");
+ host.replaceChildren();grid.replaceChildren();grid.classList.add("class-level-picker");
+ const levels=[{key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},{key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},{key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},{key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}];
+ const levelOf=cls=>{const m=String(cls.name||"").trim().match(/^(10|11|[1-9])/);if(!m)return "other";const n=Number(m[1]);return n<=4?"primary":n<=9?"middle":"senior";};
+ const groups=new Map(levels.map(x=>[x.key,odClasses.filter(c=>levelOf(c)===x.key)]));
+ const renderLevels=()=>{
+  grid.replaceChildren();grid.classList.add("class-level-picker");
+  levels.filter(x=>groups.get(x.key).length).forEach(level=>{
+   const card=odNode("button",null,"class-card class-level-card");card.type="button";
+   card.append(odNode("span",level.icon,"class-card-icon"),odNode("strong",level.title),odNode("span",level.description+" · "+groups.get(level.key).length+" классов","class-level-count"),odNode("span","Открыть ступень","class-card-arrow"));
+   card.addEventListener("click",()=>renderLevel(level));grid.append(card);
   });
-  grid.append(card);
- });
+  if(!odClasses.length)grid.append(odNode("div","Нет доступных классов.","data-status"));
+ };
+ const renderLevel=level=>{
+  grid.replaceChildren();grid.classList.remove("class-level-picker");
+  const panel=odNode("section",null,"class-level-content");
+  const backbar=odNode("div",null,"folder-backbar");
+  const back=odNode("button","← Все ступени обучения","secondary-btn");back.type="button";back.addEventListener("click",renderLevels);backbar.append(back);
+  const heading=odNode("div",null,"page-intro");heading.append(odNode("h2",level.title),odNode("p",level.description+" · выберите нужный класс."));
+  const classes=odNode("div",null,"classes-grid class-level-inner");
+  groups.get(level.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(cls=>{
+   const card=odNode("button",null,"class-card");card.type="button";
+   card.append(odNode("span","🏫","class-card-icon"),odNode("strong",cls.name),odNode("span","Открыть результаты тестирований","class-card-arrow"));
+   card.addEventListener("click",()=>{
+    odSelectedClass=String(cls.id);grid.hidden=true;folder.hidden=false;
+    const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
+    host.replaceChildren();orbitDiagnosticsHistory(host,"Результаты");
+   });
+   classes.append(card);
+  });
+  panel.append(backbar,heading,classes);grid.append(panel);
+ };
+ renderLevels();
 }
 function orbitDiagnosticsOriginalBind(){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
