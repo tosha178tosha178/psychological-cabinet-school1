@@ -2531,6 +2531,17 @@ body.opw-active .home-dashboard-right{display:none!important}
 .od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:1/-1}
 .od-diagnostics-request-form .od-alert{margin:0}
 @media(max-width:680px){.od-diagnostics-home-grid,.od-diagnostics-method-grid,.od-diagnostics-request-form{grid-template-columns:1fr}.od-diagnostics-library-toolbar{align-items:stretch;flex-direction:column}.od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:auto}}
+/* Exact original gender markers in every diagnostics result list */
+#orbit-module-workspace #page-diagnostics .student-gender-inline-icon{display:inline-grid;place-items:center;flex:0 0 auto;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.2em;line-height:1}
+#orbit-module-workspace #page-diagnostics .student-gender-inline-icon[hidden],#orbit-module-workspace #page-diagnostics .sociometry-result-roster-avatar[hidden],#orbit-module-workspace #page-diagnostics .sociometry-result-student-icon[hidden]{display:none!important}
+#orbit-module-workspace #page-diagnostics .sociometry-result-roster-avatar.is-boy{border-color:#cbdff3;background:linear-gradient(145deg,#f0f7ff,#dfedfc)}
+#orbit-module-workspace #page-diagnostics .sociometry-result-roster-avatar.is-girl{border-color:#f0d4df;background:linear-gradient(145deg,#fff4f8,#fce5ee)}
+#orbit-module-workspace #page-diagnostics .student-name-with-gender{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
+@media(max-width:680px){
+ #orbit-module-workspace #page-diagnostics .sociometry-action-grid{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .front-test-method-results-grid{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .sociometry-result-roster-row{align-items:flex-start}
+}
 </style>
 </head>
 <body><main class="shell">
@@ -8298,6 +8309,20 @@ function orbitDiagnosticsLibrary(panel){
   });
  };
  filter.addEventListener("input",render);render();
+}
+</script>
+<script>
+function studentGenderKind(value){
+ const gender=String(value??"").trim().toUpperCase().replace(/Ё/g,"Е");
+ if(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(gender)||gender.startsWith("ЖЕН"))return "girl";
+ if(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(gender)||gender.startsWith("МУЖ"))return "boy";
+ return "unknown";
+}
+function createStudentGenderIcon(gender,className="student-gender-inline-icon"){
+ const kind=studentGenderKind(gender),icon=document.createElement("span");
+ icon.className=className+(kind==="boy"?" is-boy":kind==="girl"?" is-girl":"");
+ icon.textContent=kind==="boy"?"💁‍♂️":kind==="girl"?"💁‍♀️":"";
+ icon.hidden=kind==="unknown";icon.setAttribute("aria-hidden","true");return icon;
 }
 </script>
 </body></html>
