@@ -2494,6 +2494,33 @@ body.opw-active .home-dashboard-right{display:none!important}
   display:none!important;
 }
 </style>
+<style id="orbit-diagnostics-native-entry-style">
+.od-diagnostics-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:4px 0 18px}
+.od-diagnostics-home-card{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px 12px;align-items:center;text-align:left;min-width:0;padding:16px;border:1px solid #dce9e1;border-radius:16px;background:linear-gradient(135deg,#fff,#f1f8f3);color:#254b35;cursor:pointer;box-shadow:0 4px 15px #244b3508}
+.od-diagnostics-home-card:hover{border-color:#82b995;transform:translateY(-1px)}
+.od-diagnostics-home-icon{grid-row:1/4;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e5f2e8;font-size:22px}
+.od-diagnostics-home-card strong{font-size:14px;line-height:1.35}
+.od-diagnostics-home-card small{font-size:11px;line-height:1.45;color:#718078}
+.od-diagnostics-home-link{font-size:11px;font-weight:750;color:#28734b}
+.od-diagnostics-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px}
+.od-diagnostics-library-toolbar input{width:min(440px,100%);min-width:0;padding:11px 13px;border:1px solid #dce9e1;border-radius:11px;background:#fff;color:#254b35;font:inherit}
+.od-diagnostics-library-count{flex:0 0 auto;color:#718078;font-size:12px}
+.od-diagnostics-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.od-diagnostics-method-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #dce9e1;border-radius:15px;background:#fff}
+.od-diagnostics-method-head{display:flex;align-items:center;gap:10px;min-width:0}
+.od-diagnostics-method-head strong{font-size:13px;line-height:1.4}
+.od-diagnostics-method-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:11px;background:#eaf4ed;font-size:19px}
+.od-diagnostics-method-card p{margin:0;color:#526b76;font-size:12px;line-height:1.5}
+.od-diagnostics-method-card small{color:#718078;font-size:10px}
+.od-diagnostics-method-card .omw-action{margin-top:auto}
+.od-diagnostics-request-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:17px;border:1px solid #dce9e1;border-radius:16px;background:#fbfdfb}
+.od-diagnostics-request-form .od-field{display:grid;gap:6px;min-width:0}
+.od-diagnostics-request-form .od-field label{font-size:12px;font-weight:700;color:#365b45}
+.od-diagnostics-request-form input,.od-diagnostics-request-form select{width:100%;min-width:0;padding:10px 11px;border:1px solid #dce9e1;border-radius:10px;background:#fff;color:#254b35;font:inherit}
+.od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:1/-1}
+.od-diagnostics-request-form .od-alert{margin:0}
+@media(max-width:680px){.od-diagnostics-home-grid,.od-diagnostics-method-grid,.od-diagnostics-request-form{grid-template-columns:1fr}.od-diagnostics-library-toolbar{align-items:stretch;flex-direction:column}.od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:auto}}
+</style>
 </head>
 <body><main class="shell">
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../assets/01_logo-emblem.png" alt="Эмблема психологического кабинета"></div><div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div></div><div class="head-actions"><button class="round header-notifications-btn" id="headerNotificationsButton" title="Уведомления" aria-label="Открыть уведомления" onclick="openNotificationsDropdown()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="badge" id="headerNotificationsBadge" hidden>0</span></button><button class="round header-messages-btn" title="Ящик доверия и сообщения" aria-label="Открыть сообщения" onclick="jump('trust')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></button><button id="profileTrigger" class="profile profile-photo-only" title="Профиль" aria-label="Открыть профиль"><div class="avatar" id="profileAvatar">♙</div></button></div></header><div class="header-popover hidden" id="notifications-panel"><h3>Уведомления</h3><div class="muted" id="notifications-dropdown-summary">Загрузка уведомлений…</div><div id="notifications-dropdown-list"><div class="on-empty">Загружаем…</div></div><button class="on-view-all" type="button" onclick="openNotificationsModal()">Все уведомления <span aria-hidden="true">→</span></button></div><div id="orbit-notifications-overlay" hidden><section id="orbit-notifications-dialog" role="dialog" aria-modal="true" aria-labelledby="orbit-notifications-title"><header class="on-head"><div><h2 id="orbit-notifications-title">Уведомления</h2><p id="orbit-notifications-summary">Загрузка уведомлений…</p></div><button class="on-close" type="button" aria-label="Закрыть" onclick="closeNotificationsModal()">×</button></header><div class="on-toolbar"><span id="orbit-notifications-count">Все уведомления</span><div><button type="button" id="orbit-notifications-read-all">Отметить все прочитанными</button> <button type="button" id="orbit-notifications-clear">Очистить список</button></div></div><div class="on-list" id="orbit-notifications-list"><div class="on-empty">Загружаем уведомления…</div></div></section></div><div class="header-popover hidden" id="profile-panel"><h3 id="profilePanelTitle">Профиль</h3><button type="button" id="profile-panel-close" class="profile-panel-close" aria-label="Закрыть профиль" title="Закрыть">×</button><div id="profileAuthContent"><p class="muted" id="conceptAuthIntro">Войдите под существующей учётной записью психологического кабинета.</p><form id="conceptAuthForm" class="profile-auth-form"><label for="conceptAuthLogin">Логин</label><input id="conceptAuthLogin" name="login" autocomplete="username" required><label for="conceptAuthPassword">Пароль</label><input id="conceptAuthPassword" name="password" type="password" autocomplete="current-password" required><div id="conceptAuthError" class="concept-auth-error" role="alert" hidden></div><button id="conceptAuthSubmit" type="submit">Войти</button><button id="conceptAuthCancel" type="button" hidden>Отмена подключения</button></form></div><div id="profileLoggedContent" hidden><div id="profileLoggedName" class="muted"></div><div id="profileLoggedRole" class="muted"></div><button onclick="orbitOpenProfileSettings();closeHeaderPanels()">Настройки профиля</button><button id="conceptConnectPsychologist" type="button" hidden>Подключить психолога</button><button id="conceptDisconnectPsychologist" type="button" hidden>Отключить психолога</button><button id="profileLogoutButton" type="button">Выйти</button></div></div>
@@ -2704,7 +2731,7 @@ document.getElementById("osw-modal-close").onclick=oswCloseStudent;document.getE
 
 /* ORBIT module activation bridge: routes to the cabinet's existing functional sections. */
 const orbitModuleConfig={
- diagnostics:{title:"Психодиагностика",description:"Диагностические методики, тестирования и результаты.",tabs:["Обзор","Результаты","Создание тестирования"],cards:[]},
+ diagnostics:{title:"Психодиагностика",description:"Каталог методик, индивидуальные и фронтальные тестирования, запросы и результаты.",tabs:["Обзор","Каталог методик","Создание тестирования","Фронтальное тестирование","Запросить тестирование","Результаты"],cards:[]},
  consult:{title:"Консультирование",description:"Рабочее пространство для планирования и учета консультаций.",tabs:["Обзор","Запланированные","Запросы","История"],endpoint:"api/consultations.php?summary=1",cards:[["Записать на консультацию","Создание записи на консультацию"],["Запросы","Обработка обращений"],["История","Ранее проведенные консультации"],["Онлайн","Организация дистанционной консультации"]]},
  calendar:{title:"Календарь и планирование",description:"События, консультации, диагностика и мероприятия в расписании.",tabs:["Обзор","События месяца","Добавить событие"],endpoint:"api/calendar.php?upcoming=1",cards:[["Месячный календарь","Просмотр запланированных событий"],["Дневное расписание","План работы на день"],["Добавить событие","Запланировать мероприятие или консультацию"]]},
  trust:{title:"Ящик доверия",description:"Обращения, диалоги по секретному слову и материалы для QR-точки.",tabs:["Обзор","Входящие","Закрытые","QR"],cards:[["Входящие обращения","Обработка новых обращений"],["Диалог по секретному слову","Работа с анонимным обращением"],["Закрытые обращения","Архив завершенных диалогов"],["QR-код","Публичная точка входа"]]},
@@ -2774,12 +2801,29 @@ async function orbitDiagnosticsInit(tab,panel,note){
  try{const methodData=await odApi("api/testing-request.php");odMethods=(methodData.methods||[]).map(m=>Array.isArray(m)?{key:m[0],title:m[1]}:m).filter(m=>m&&m.key);}
  catch(methodErr){odMethods=[["sociometry","Социометрия"],["class_climate","Социально-психологический климат"],["school_anxiety","Школьное волнение"],["psychological_safety","Психологическая безопасность"],["learning_motivation","Учебная мотивация"],["self_esteem","Уверенность в себе"],["conflict_strategies","Поведение в конфликте"],["emotional_wellbeing","Эмоциональное благополучие"],["communication_skills","Навыки общения и сотрудничества"],["career_interests","Профессиональные интересы"],["leadership_potential","Инициативность и организаторские навыки"],["values_orientation","Личные ценности и жизненные ориентиры"],["school_adaptation","Адаптация к школьной жизни"],["luscher","Тест Люшера"],["raven_spm_a","Матрицы Равена"],["spielberger_state_anxiety","Тревожность Спилбергера"],["spielberger_andreeva_learning_motivation","Мотивация учения"],["mipt_khvan_zaitseva","ММИП Хван-Зайцева"],["intellectual_lability","Интеллектуальная лабильность"],["tree_with_little_people","Дерево с человечками"],["school_subject_interests","Мир моих учебных интересов"]].map(x=>({key:x[0],title:x[1]}));}
  note.textContent="Доступ подтверждён. Загружены доступные диагностические методики.";
- if(tab==="Создание тестирования"){orbitDiagnosticsCreate(panel);return;}
+ if(tab==="Каталог методик"){orbitDiagnosticsLibrary(panel);return;}
+ if(tab==="Создание тестирования"){orbitDiagnosticsCreate(panel,"single");return;}
+ if(tab==="Фронтальное тестирование"){orbitDiagnosticsCreate(panel,"front");return;}
+ if(tab==="Запросить тестирование"){orbitDiagnosticsRequest(panel);return;}
  if(tab==="Обзор"){orbitDiagnosticsOverview(panel);return;}
  orbitDiagnosticsHistory(panel,"Результаты");
 }
 async function orbitDiagnosticsOverview(panel){
  panel.replaceChildren();
+ const launchGrid=odNode("div",null,"od-diagnostics-home-grid");
+ const launchItems=[
+  ["🧠","Создать тестирование","Выбрать одну методику и подготовить запуск","Создание тестирования"],
+  ["▤","Провести фронтальное тестирование","Объединить методики в один комплекс с общей ссылкой и PIN-кодами","Фронтальное тестирование"],
+  ["✉","Запросить тестирование","Отправить психологам запрос на проведение диагностики","Запросить тестирование"],
+  ["📊","Результаты тестирований","Открыть архив активных и завершённых обследований","Результаты"]
+ ];
+ launchItems.forEach(([icon,title,description,target])=>{
+  const card=odNode("button",null,"od-diagnostics-home-card");card.type="button";
+  card.append(odNode("span",icon,"od-diagnostics-home-icon"),odNode("strong",title),odNode("small",description),odNode("span","Открыть ↗","od-diagnostics-home-link"));
+  card.addEventListener("click",()=>{const button=[...document.querySelectorAll("#omw-nav button")].find(x=>x.textContent.trim()===target);if(button)button.click();});
+  launchGrid.append(card);
+ });
+ panel.append(launchGrid);
  const toolbar=odNode("div",null,"od-diagnostics-toolbar");
  const refresh=odNode("button","↻ Обновить","omw-action");refresh.type="button";toolbar.append(refresh);panel.append(toolbar);
  const note=odNode("p","Загружаем все тестирования…","od-alert");panel.append(note);
@@ -2853,7 +2897,7 @@ function orbitDiagnosticsHistory(panel,tab){
   section("Активные тестирования",active,true);section("Завершённые тестирования",completed,false);
  }).catch(e=>list.replaceChildren(odNode("div","Ошибка загрузки: "+e.message,"od-alert error")));
 }
-function orbitDiagnosticsCreate(panel){
+function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  panel.replaceChildren();
  const intro=odNode("p","Выберите формат диагностического обследования.","od-alert");panel.append(intro);
  const modes=odNode("div",null,"od-diagnostics-mode-grid");
@@ -2870,7 +2914,9 @@ function orbitDiagnosticsCreate(panel){
   if(mode==="single"){
    const cls=classSelect(),method=odNode("select");method.required=true;method.append(Object.assign(odNode("option","Выберите одну методику"),{value:""}));
    odMethods.forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
-   const title=titleInput("Тестирование по методике");
+   if(preselectedMethod&&Array.from(method.options).some(option=>option.value===String(preselectedMethod)))method.value=String(preselectedMethod);
+   const selectedMethod=odMethods.find(item=>String(item.key)===String(method.value));
+   const title=titleInput(selectedMethod?.title||"Тестирование по методике");
    form.append(field("Класс",cls),field("Методика (только одна)",method),field("Название тестирования",title));
    const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";const status=odNode("div",null,"od-alert");form.append(submit,status);
    form.onsubmit=async ev=>{ev.preventDefault();if(!cls.value||!method.value){status.className="od-alert error";status.textContent="Выберите класс и одну методику.";return;}submit.disabled=true;status.textContent="Создаём тестирование…";
@@ -2923,9 +2969,66 @@ function orbitDiagnosticsCreate(panel){
   }
  };
  single.addEventListener("click",()=>showMode("single"));front.addEventListener("click",()=>showMode("front"));
+ if(initialMode==="single"||initialMode==="front")showMode(initialMode);
 };
 async function orbitDiagnosticsSessionDetails(row){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row);throw new Error("Карточка диагностики ещё не инициализирована");}
-function orbitDiagnosticsLibrary(panel){const filter=odNode("input");filter.placeholder="Поиск методики…";filter.type="search";panel.append(filter);const list=odNode("div",null,"omw-list");panel.append(list);const render=()=>{list.replaceChildren();const q=filter.value.trim().toLowerCase();const found=odMethods.filter(m=>(m.title+" "+m.key).toLowerCase().includes(q));if(!found.length){list.append(odNode("div","Методики не найдены.","od-alert"));return;}found.forEach(m=>{const row=odNode("article",null,"od-session"),txt=odNode("div");txt.append(odNode("h3",m.title),odNode("small",m.key));row.append(txt);const use=odNode("button","Включить в тестирование","omw-action");use.onclick=()=>{odSelectedMethods.add(m.key);orbitRenderModuleTab("diagnostics","Создание тестирования");};row.append(use);list.append(row);});};filter.oninput=render;render();}
+function orbitDiagnosticsLibrary(panel){
+ panel.replaceChildren();
+ const intro=odNode("p","Выберите диагностическую методику из доступного каталога. Список учитывает методики, разрешённые для вашей учётной записи.","od-alert");panel.append(intro);
+ const toolbar=odNode("div",null,"od-diagnostics-library-toolbar"),filter=odNode("input");filter.type="search";filter.placeholder="Поиск по названию методики…";filter.setAttribute("aria-label","Поиск диагностических методик");
+ const count=odNode("span","Загрузка…","od-diagnostics-library-count");toolbar.append(filter,count);panel.append(toolbar);
+ const grid=odNode("div",null,"od-diagnostics-method-grid");panel.append(grid);
+ const metadata=new Map();
+ try{(typeof getAllDiagnosticMethods==="function"?getAllDiagnosticMethods():[]).forEach(item=>metadata.set(String(item.key),item));}catch(e){}
+ const render=()=>{
+  grid.replaceChildren();const q=filter.value.trim().toLocaleLowerCase("ru");
+  const items=odMethods.filter(m=>(String(m.title||"")+" "+String(m.key||"")+" "+String(metadata.get(String(m.key))?.summary||"")).toLocaleLowerCase("ru").includes(q));
+  count.textContent=items.length+" методик";
+  if(!items.length){grid.append(odNode("div","По вашему запросу методики не найдены.","od-alert"));return;}
+  items.forEach(method=>{
+   const info=metadata.get(String(method.key))||{};
+   const card=odNode("article",null,"od-diagnostics-method-card");
+   const head=odNode("div",null,"od-diagnostics-method-head");head.append(odNode("span","🧠","od-diagnostics-method-icon"),odNode("strong",method.title||method.key));
+   const summary=odNode("p",info.summary||"Методика доступна для подготовки и проведения тестирования.");
+   const meta=odNode("small",(info.group?info.group+" · ":"")+"Возраст: "+(info.age||"по решению педагога-психолога"));
+   const action=odNode("button","Подготовить тестирование ↗","omw-action");action.type="button";
+   action.addEventListener("click",()=>orbitDiagnosticsCreate(panel,"single",method.key));
+   card.append(head,summary,meta,action);grid.append(card);
+  });
+ };
+ filter.addEventListener("input",render);render();
+}
+async function orbitDiagnosticsRequest(panel){
+ panel.replaceChildren();
+ panel.append(odNode("p","Укажите класс, методику и удобное время. После отправки запрос поступит психологам и будет добавлен в их календарь.","od-alert"));
+ const form=odNode("form",null,"od-diagnostics-request-form");
+ const field=(label,control)=>{const box=odNode("div",null,"od-field");box.append(odNode("label",label),control);return box;};
+ const cls=odNode("select");cls.required=true;cls.append(Object.assign(odNode("option","Выберите класс"),{value:""}));
+ odClasses.forEach(item=>cls.append(Object.assign(odNode("option",item.name),{value:String(item.id)})));
+ const method=odNode("select");method.required=true;method.append(Object.assign(odNode("option","Выберите методику"),{value:""}));
+ odMethods.forEach(item=>method.append(Object.assign(odNode("option",item.title||item.name||item.key),{value:String(item.key)})));
+ const date=odNode("input");date.type="date";date.required=true;
+ const now=new Date(),tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+ const localDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ date.min=localDate(now);date.value=localDate(tomorrow);
+ const time=odNode("input");time.type="time";time.required=true;time.value="10:00";
+ form.append(field("Класс",cls),field("Методика",method),field("Дата",date),field("Время",time));
+ const submit=odNode("button","Отправить запрос психологам","omw-action");submit.type="submit";
+ const status=odNode("p","", "od-alert");status.setAttribute("aria-live","polite");form.append(submit,status);panel.append(form);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();status.className="od-alert";
+  if(!cls.value||!method.value||!date.value||!time.value){status.textContent="Заполните все поля.";status.classList.add("error");return;}
+  submit.disabled=true;status.textContent="Отправляем запрос психологам…";
+  try{
+   const result=await odApi("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:Number(cls.value),method_key:method.value,start_at:date.value+"T"+time.value})});
+   status.textContent="Запрос отправлен. Событие «Тестирование для "+(result.class_name||"выбранного класса")+"» добавлено в календарь на "+(result.date_label||date.value+" "+time.value)+".";
+   form.reset();date.value=localDate(tomorrow);time.value="10:00";
+  }catch(error){
+   const messages={forbidden:"У вашей учётной записи нет доступа к выбранному классу.",method_unavailable:"Выбранная методика скрыта или недоступна.",invalid_datetime:"Проверьте дату и время.",datetime_in_past:"Нельзя запросить тестирование на прошедшее время.",invalid_class:"Выбранный класс недоступен."};
+   status.textContent=messages[error.message]||"Не удалось отправить запрос: "+error.message;status.classList.add("error");
+  }finally{submit.disabled=false;}
+ });
+}
 function orbitLiveNode(tag,textValue,cls){return odNode(tag,textValue,cls);}
 function orbitConsultHistoryDate(v){if(!v)return "Дата не указана";const d=new Date(String(v).replace(" ","T"));return Number.isNaN(d.getTime())?String(v):d.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});}
 function orbitConsultHistoryDetails(row){const d=document.createElement("dialog");d.style.cssText="max-width:860px;width:min(92vw,860px);border:1px solid #dcebe2;border-radius:20px;padding:24px;color:#23402e;background:#fff;box-shadow:0 20px 60px rgba(30,70,50,.18)";const h=odNode("h2",row.participant_label||"Консультация");h.style.marginTop="0";d.append(h);const info=odNode("div",null,"od-alert");info.style.cssText="display:grid;gap:7px";info.append(odNode("div","Дата: "+orbitConsultHistoryDate(row.consultation_date||row.desired_datetime||row.created_at)),odNode("div","Класс: "+(row.class_name||"не указан")),odNode("div","Специалист: "+(row.provider_name||"не указан")),odNode("div","Статус: "+(row.status==="completed"?"Завершена":row.status||"—")));d.append(info);const addSection=(heading,value)=>{const box=document.createElement("section");box.style.cssText="margin-top:14px;padding:16px;border:1px solid #e1ece5;border-radius:14px;background:#f7faf8";const title=odNode("h3",heading);title.style.margin="0 0 8px";const p=odNode("p",value||"Не заполнено");p.style.cssText="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6";box.append(title,p);d.append(box);};addSection("Запрос / повод обращения",row.request_text);addSection("Результат консультации",row.result_text);if(row.protocol_path)addSection("Протокол","К консультации прикреплён протокол. В этой версии интерфейса просмотр файла не подключён.");const close=odNode("button","Закрыть","omw-action");close.style.marginTop="16px";close.onclick=()=>d.close();d.append(close);document.body.append(d);d.showModal();d.addEventListener("close",()=>d.remove());}
