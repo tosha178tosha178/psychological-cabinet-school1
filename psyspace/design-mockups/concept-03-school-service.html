@@ -2857,6 +2857,2931 @@ const consultationsRootIntro=document.querySelector("#page-consultations > .page
 " +
       "#frontMethodSetupToggle[aria-expanded='true']{if(button!==keep && !button.contains(keep)) closeCustomBlock(button);}
 </style>
+
+<style id="orbit-original-diagnostics-css">
+/* Exact original Diagnostics component rules, scoped to the mounted original page. */
+#page-diagnostics .student-shortcuts .class-card
+{
+ min-height:108px; cursor:pointer; 
+}
+
+#page-diagnostics .class-card
+{
+ position:relative; min-height:126px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:17px; text-align:left; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #183d2808; transition:border-color .18s,transform .18s,box-shadow .18s; 
+}
+
+#page-diagnostics .class-card:hover
+{
+ border-color:#a8d4b6; transform:translateY(-2px); box-shadow:var(--shadow); 
+}
+
+#page-diagnostics .class-card-icon
+{
+ width:31px; height:31px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:var(--green-soft); font-size:17px; 
+}
+
+#page-diagnostics .class-card strong
+{
+ font-size:19px; 
+}
+
+#page-diagnostics .class-card > span:nth-of-type(2)
+{
+ color:var(--muted); font-size:11px; 
+}
+
+#page-diagnostics .class-card-arrow
+{
+ position:absolute; top:16px; right:17px; color:#9aa89f; font-size:17px; 
+}
+
+#page-diagnostics .diagnostics-aggregate-entry
+{
+min-height:158px!important;gap:8px;padding:18px 19px!important;overflow:visible
+}
+
+#page-diagnostics .diagnostics-aggregate-entry .diagnostics-aggregate-icon
+{
+width:43px;height:43px;border-radius:14px;font-size:25px;box-shadow:inset 0 0 0 1px rgba(40,90,55,.06),0 4px 10px rgba(35,85,50,.07)
+}
+
+#page-diagnostics .diagnostics-aggregate-entry strong
+{
+font-size:17px!important;line-height:1.3
+}
+
+#page-diagnostics .diagnostics-aggregate-entry .diagnostics-aggregate-description
+{
+font-size:11px;line-height:1.45;color:#748178
+}
+
+#page-diagnostics .diagnostics-aggregate-count
+{
+display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:5px 10px;border:1px solid #dce9df;border-radius:999px;background:#f7faf7;color:#587362;font-size:10px;font-weight:800;letter-spacing:.02em
+}
+
+#page-diagnostics .diagnostics-aggregate-entry--active
+{
+border-color:#91c5a0;background:linear-gradient(120deg,#f1faf3 0%,#fff 72%);animation:sociometryActiveBorder 2.4s ease-in-out infinite
+}
+
+#page-diagnostics .diagnostics-aggregate-entry--active .diagnostics-aggregate-icon
+{
+color:#267447;background:linear-gradient(145deg,#dcf2e2,#edf9f0)
+}
+
+#page-diagnostics .diagnostics-aggregate-entry--active .diagnostics-aggregate-count
+{
+border-color:#b9ddc2;background:#eaf6ed;color:#287447
+}
+
+#page-diagnostics .diagnostics-aggregate-entry--completed .diagnostics-aggregate-icon
+{
+color:#557c65;background:linear-gradient(145deg,#e8f1e9,#f4f8f4)
+}
+
+#page-diagnostics .diagnostics-aggregate-entry--completed .diagnostics-aggregate-count
+{
+border-color:#dce8de;background:#f2f7f3;color:#60786a
+}
+
+@media(max-width:760px){
+#page-diagnostics .diagnostics-aggregate-entry
+{
+min-height:148px!important;padding:15px!important
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .diagnostics-aggregate-entry strong
+{
+font-size:15px!important
+}
+}
+
+#page-diagnostics .diagnostics-all-entry-wrap
+{
+display:flex;justify-content:center;margin:22px 0 8px;padding:18px 0 4px;border-top:1px solid #e5ede7
+}
+
+#page-diagnostics .diagnostics-all-entry
+{
+position:relative;display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:52px;padding:0 25px;border:1px solid #2f8758;border-radius:15px;background:linear-gradient(115deg,#1d6844,#2c8a59 58%,#4ba56d);color:#fff;font-size:13px;font-weight:800;box-shadow:0 9px 22px #236f4533,inset 0 1px 0 #ffffff35;transition:transform .18s,box-shadow .18s
+}
+
+#page-diagnostics .diagnostics-all-entry::before
+{
+content:"";position:absolute;inset:4px;border:1px solid #ffffff30;border-radius:11px;pointer-events:none
+}
+
+#page-diagnostics .diagnostics-all-entry:hover
+{
+transform:translateY(-2px);box-shadow:0 13px 28px #236f4545
+}
+
+#page-diagnostics .diagnostics-all-entry-icon
+{
+width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#ffffff20;font-size:17px
+}
+
+#page-diagnostics .diagnostics-all-folders
+{
+margin:18px 0 22px
+}
+
+@media(max-width:600px){
+#page-diagnostics .diagnostics-all-entry
+{
+width:100%;padding:0 15px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .class-card
+{
+ min-height:112px; padding:13px; 
+}
+}
+
+#page-diagnostics .diagnostics-results-intro
+{
+display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 27px;margin-bottom:20px;background:linear-gradient(115deg,#fff 0%,#f4faf5 58%,#eaf5ed 100%);border:1px solid #d9e9dd;border-left:5px solid #39865a;box-shadow:0 10px 28px rgba(28,83,51,.075)
+}
+
+#page-diagnostics .diagnostics-results-copy
+{
+position:relative;z-index:1;min-width:0
+}
+
+#page-diagnostics .diagnostics-results-eyebrow
+{
+display:inline-block;margin-bottom:7px;color:#548666;font-size:10px;font-weight:800;letter-spacing:1.5px
+}
+
+#page-diagnostics .diagnostics-results-intro h2
+{
+margin:0 0 7px;color:#205c3c;font-size:clamp(21px,2.4vw,26px);letter-spacing:-.55px;text-shadow:none
+}
+
+#page-diagnostics .diagnostics-results-intro p
+{
+max-width:720px;font-size:13px;line-height:1.6;color:#687b6e
+}
+
+#page-diagnostics .diagnostics-class-count
+{
+position:relative;z-index:1;display:flex;flex:0 0 auto;align-items:center;gap:9px;min-width:126px;padding:12px 16px;border:1px solid #cde4d3;border-radius:14px;background:linear-gradient(145deg,#f0f9f2,#e2f2e6);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(35,105,69,.07);color:#286b45
+}
+
+#page-diagnostics .diagnostics-class-count strong
+{
+font-size:27px;line-height:1;font-weight:850;letter-spacing:-1px
+}
+
+#page-diagnostics .diagnostics-class-count small
+{
+font-size:11px;font-weight:750;color:#5e8068
+}
+
+@media(max-width:560px){
+#page-diagnostics .diagnostics-results-intro
+{
+align-items:flex-start;gap:12px;padding:18px 16px
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .diagnostics-results-intro p
+{
+font-size:12px;line-height:1.5
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .diagnostics-class-count
+{
+min-width:0;gap:5px;padding:10px 11px;border-radius:12px
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .diagnostics-class-count strong
+{
+font-size:23px
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .diagnostics-class-count small
+{
+font-size:10px
+}
+}
+
+#page-diagnostics .sociometry-method-description
+{
+display:block;margin:0 0 20px;border:1px solid #dcebe0;border-radius:15px;background:#fff;overflow:hidden
+}
+
+#page-diagnostics .socio-method-summary
+{
+display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none;background:linear-gradient(120deg,#fff 0%,#edf7f0 100%);transition:background .18s ease,box-shadow .18s ease
+}
+
+#page-diagnostics .socio-method-summary::-webkit-details-marker
+{
+display:none
+}
+
+#page-diagnostics .socio-method-summary::marker
+{
+content:""
+}
+
+#page-diagnostics .socio-method-summary:hover
+{
+background:#e7f4ea;box-shadow:inset 0 0 0 1px #c9e4d0
+}
+
+#page-diagnostics .socio-method-summary:focus-visible
+{
+outline:3px solid #72ad83;outline-offset:-3px;border-radius:12px
+}
+
+#page-diagnostics .socio-method-summary-copy
+{
+display:grid;gap:5px;min-width:0
+}
+
+#page-diagnostics .socio-method-summary .socio-method-eyebrow
+{
+margin:0
+}
+
+#page-diagnostics .socio-method-summary-title
+{
+color:#245f40;font-size:15px;font-weight:750;line-height:1.35
+}
+
+#page-diagnostics .socio-method-summary-subtitle
+{
+color:#64766a;font-size:11px;line-height:1.5
+}
+
+#page-diagnostics .socio-method-chevron
+{
+position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:2px solid #2e8050;border-radius:13px;background:linear-gradient(145deg,#49a66a 0%,#267447 100%);color:#fff;font-size:29px;font-weight:800;line-height:1;text-shadow:0 1px 2px #174b2b66;box-shadow:0 4px 11px rgba(35,112,66,.25),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .22s ease,background .18s ease,box-shadow .18s ease
+}
+
+#page-diagnostics .socio-method-summary:hover .socio-method-chevron
+{
+background:linear-gradient(145deg,#58b879 0%,#1f6b40 100%);box-shadow:0 5px 14px rgba(35,112,66,.32),inset 0 1px 0 rgba(255,255,255,.35)
+}
+
+#page-diagnostics .sociometry-method-description[open] .socio-method-chevron
+{
+transform:rotate(180deg);background:linear-gradient(145deg,#367e51 0%,#205d39 100%)
+}
+
+#page-diagnostics .socio-method-content
+{
+display:grid;gap:14px;padding:0 14px 14px
+}
+
+#page-diagnostics .socio-method-lead
+{
+padding:21px 22px;border:1px solid #dcebe0;border-left:4px solid #4b9b69;border-radius:15px;background:linear-gradient(120deg,#fff 0%,#f1f8f3 100%)
+}
+
+#page-diagnostics .socio-method-eyebrow
+{
+display:block;margin-bottom:7px;color:#4b8c61;font-size:10px;font-weight:800;letter-spacing:1.25px
+}
+
+#page-diagnostics .socio-method-lead h4
+{
+margin:0 0 9px;color:#245f40;font-size:18px;line-height:1.35
+}
+
+#page-diagnostics .socio-method-lead p,
+#page-diagnostics .socio-method-block p,
+#page-diagnostics .socio-method-warning p,
+#page-diagnostics .socio-method-privacy p
+{
+margin:0;color:#64766a;font-size:12px;line-height:1.7
+}
+
+#page-diagnostics .socio-method-grid
+{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+
+#page-diagnostics .socio-method-block
+{
+min-width:0;padding:17px 18px;border:1px solid var(--line);border-radius:13px;background:#fff
+}
+
+#page-diagnostics .socio-method-block h5
+{
+margin:0 0 9px;color:#285f40;font-size:13px;line-height:1.4
+}
+
+#page-diagnostics .socio-method-block ul,
+#page-diagnostics .socio-method-block ol
+{
+margin:8px 0 0;padding-left:20px;color:#64766a;font-size:12px;line-height:1.7
+}
+
+#page-diagnostics .socio-method-block li+li
+{
+margin-top:4px
+}
+
+#page-diagnostics .socio-method-block p+p
+{
+margin-top:8px
+}
+
+#page-diagnostics .socio-method-warning
+{
+padding:16px 18px;border:1px solid #f0e3c8;border-radius:13px;background:#fffaf0
+}
+
+#page-diagnostics .socio-method-warning strong
+{
+display:block;margin-bottom:6px;color:#80643a;font-size:12px
+}
+
+#page-diagnostics .socio-method-warning p
+{
+color:#796b53
+}
+
+#page-diagnostics .socio-method-privacy
+{
+display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border:1px solid #e0eee3;border-radius:12px;background:#f3f8f4
+}
+
+#page-diagnostics .socio-method-privacy>span
+{
+font-size:17px;line-height:1.4
+}
+
+#page-diagnostics .socio-method-privacy p
+{
+flex:1
+}
+
+#page-diagnostics .socio-method-privacy strong
+{
+color:#315d40
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-grid
+{
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-summary
+{
+padding:14px;gap:10px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-summary-title
+{
+font-size:14px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-chevron
+{
+flex-basis:42px;width:42px;height:42px;border-radius:12px;font-size:28px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-content
+{
+padding:0 10px 10px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-lead
+{
+padding:18px 16px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-lead h4
+{
+font-size:16px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-block
+{
+padding:15px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .socio-method-block p,
+#page-diagnostics .socio-method-block ul,
+#page-diagnostics .socio-method-block ol,
+#page-diagnostics .socio-method-warning p,
+#page-diagnostics .socio-method-privacy p
+{
+font-size:12px
+}
+}
+
+#page-diagnostics #sociometryQrCode
+{
+width:min(68vmin,620px,100%);height:auto;aspect-ratio:1/1;max-width:100%;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden
+}
+
+#page-diagnostics #sociometryQrCode canvas
+{
+display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain
+}
+
+#page-diagnostics #sociometryQrCode img
+{
+display:none!important
+}
+
+@media(max-width:680px){
+#page-diagnostics #sociometryQrCode
+{
+width:min(66vw,42dvh,340px)
+}
+}
+
+#page-diagnostics #sociometryPinsOverlay
+{
+position:fixed;inset:0;padding:0;align-items:stretch;justify-content:stretch
+}
+
+@media print{
+#page-diagnostics #sociometryPinsOverlay,
+#page-diagnostics #sociometryPinsOverlay *
+{
+visibility:visible!important
+}
+}
+
+@media print{
+#page-diagnostics #sociometryPinsOverlay
+{
+position:static!important;display:block!important;background:#fff!important;padding:0!important
+}
+}
+
+@media print{
+#page-diagnostics #sociometryPinsOverlay[hidden]
+{
+display:block!important
+}
+}
+
+@media(max-width:520px){
+#page-diagnostics #sociometryQrCode
+{
+width:min(62vw,38dvh);height:min(62vw,38dvh)
+}
+}
+
+#page-diagnostics .folder-screen
+{
+animation:folderEnter .16s ease-out
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics .folder-screen
+{
+animation:none
+}
+}
+
+#page-diagnostics .direction-entry-grid .class-card
+{
+min-height:132px
+}
+
+#page-diagnostics .stat-icon,
+#page-diagnostics .module-icon,
+#page-diagnostics .class-card-icon,
+#page-diagnostics .class-empty-icon
+{
+
+      background:#edf5ef;color:var(--green)
+    
+}
+
+#page-diagnostics .module:hover,
+#page-diagnostics .class-card:hover
+{
+
+      border-color:#b8d3bf;box-shadow:0 12px 27px rgba(35,79,49,.085)
+    
+}
+
+#page-diagnostics .class-card
+{
+
+      border-radius:17px;min-height:132px;padding:18px;
+      box-shadow:0 4px 16px rgba(35,65,45,.035)
+    
+}
+
+#page-diagnostics .class-card strong
+{
+letter-spacing:-.25px
+}
+
+#page-diagnostics .class-card-icon
+{
+border-radius:11px
+}
+
+@media(max-width:760px){
+#page-diagnostics .class-card
+{
+border-radius:14px
+}
+}
+
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:42px;height:42px
+}
+
+@media(max-width:760px){
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:36px;height:36px
+}
+}
+
+#page-diagnostics .direction-card .class-card-icon,
+#page-diagnostics .method-card .class-card-icon
+{
+
+      width:46px;height:46px;border-radius:15px;
+      background:var(--folder-icon-bg,#eaf4ed);color:var(--folder-accent,#287454);
+      font-size:21px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.035)
+    
+}
+
+#page-diagnostics .direction-card .class-card-arrow,
+#page-diagnostics .method-card .class-card-arrow
+{
+
+      top:20px;right:21px;width:29px;height:29px;display:grid;place-items:center;
+      border-radius:10px;background:rgba(255,255,255,.82);color:var(--folder-accent,#287454);
+      font-size:15px
+    
+}
+
+#page-diagnostics .direction-card--diagnostics
+{
+--folder-accent:#527b72;--folder-icon-bg:#e8f2ef;--folder-tint:#f4f8f6;--folder-orb:rgba(82,123,114,.10);--folder-border:#dce9e4;--folder-border-hover:#b8d2c7
+}
+
+#page-diagnostics .method-card--sociometry
+{
+--folder-accent:#527b72;--folder-icon-bg:#e8f2ef;--folder-tint:#f5f9f6;--folder-orb:rgba(82,123,114,.10);--folder-border:#dce9e4;--folder-border-hover:#b8d2c7
+}
+
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+grid-column:1;grid-row:1 / span 2;align-self:center
+}
+
+#page-diagnostics .folder-screen
+{
+border-radius:17px
+}
+
+@media(max-width:760px){
+#page-diagnostics .direction-card .class-card-icon,
+#page-diagnostics .method-card .class-card-icon
+{
+width:42px;height:42px
+}
+}
+
+#page-diagnostics #diagnosticsMethodScreen
+{
+
+      background:linear-gradient(180deg,#fff 0%,#fcfdfc 100%);
+      border-color:#dfe9e2;box-shadow:0 9px 28px rgba(35,65,45,.055)
+    
+}
+
+#page-diagnostics #diagnosticsMethodScreen>.panel-head
+{
+
+      padding:2px 2px 14px;border-bottom:1px solid #e9efea
+    
+}
+
+#page-diagnostics #diagnosticsMethodScreen>.planned-item
+{
+
+      position:relative;padding:17px 18px 17px 21px;
+      border:1px solid #e2ece4;border-radius:14px;
+      background:linear-gradient(110deg,#f4f8f4,#fbfcfa);
+      box-shadow:none
+    
+}
+
+#page-diagnostics #diagnosticsMethodScreen>.planned-item:before
+{
+
+      content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+      border-radius:0 4px 4px 0;background:#6f9a79
+    
+}
+
+#page-diagnostics #sociometryCreateForm
+{
+
+      padding:19px;border:1px solid #e4ece5;border-radius:15px;
+      background:#fff;gap:14px;align-items:end
+    
+}
+
+#page-diagnostics #sociometryCreateForm .form-field
+{
+margin:0;min-width:0
+}
+
+#page-diagnostics #sociometryCreateForm .form-field:last-child
+{
+grid-column:1/-1;margin-top:2px
+}
+
+#page-diagnostics #sociometryCreateForm label
+{
+font-size:12px;color:#52675a
+}
+
+#page-diagnostics #sociometryCreateForm input,
+#page-diagnostics #sociometryCreateForm select
+{
+
+      min-height:43px;padding:11px 12px;font-size:13px;background:#fbfdfb
+    
+}
+
+#page-diagnostics #sociometryCreateForm .primary-btn
+{
+
+      min-height:43px;padding:11px 17px;font-size:12px
+    
+}
+
+#page-diagnostics #sociometryCreatedLink
+{
+margin-top:14px
+}
+
+#page-diagnostics #sociometryCreatedLink:empty
+{
+display:none
+}
+
+#page-diagnostics #sociometryCreatedLink .mini-row
+{
+
+      padding:13px 14px;border-radius:12px;background:#f4f9f5;
+      border-color:#dce9df;line-height:1.5
+    
+}
+
+#page-diagnostics #sociometrySessions
+{
+gap:10px;margin-top:14px
+}
+
+#page-diagnostics #sociometrySessions .mini-row
+{
+
+      padding:13px 14px;border-radius:12px;background:#fff;
+      border-color:#e3ebe4;box-shadow:0 3px 12px rgba(35,65,45,.025);
+      line-height:1.5
+    
+}
+
+#page-diagnostics #sociometrySessions .mini-row:hover
+{
+border-color:#c5d9c9;background:#fbfdfb
+}
+
+#page-diagnostics #sociometrySessions
+{
+gap:22px
+}
+
+#page-diagnostics .sociometry-session-group
+{
+display:flex;flex-direction:column;gap:11px
+}
+
+#page-diagnostics .sociometry-session-group-title
+{
+margin:0;color:#344b3a;font-size:14px;font-weight:800
+}
+
+#page-diagnostics .sociometry-session-group.completed .sociometry-session-group-title
+{
+color:#66756a
+}
+
+#page-diagnostics .sociometry-session-card-wrap
+{
+display:flex;align-items:stretch;gap:8px;width:100%
+}
+
+#page-diagnostics .sociometry-session-card
+{
+width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s
+}
+
+#page-diagnostics .sociometry-session-delete
+{
+flex:0 0 auto;align-self:center;min-height:44px;padding:9px 12px;border:1px solid #efd5d2;border-radius:12px;background:#fff8f7;color:#a0443b;font-size:11px;font-weight:800;cursor:pointer
+}
+
+#page-diagnostics .sociometry-session-delete:hover
+{
+background:#fff0ee;border-color:#dfaaa4
+}
+
+@media(max-width:480px){
+#page-diagnostics .sociometry-session-card-wrap
+{
+gap:6px
+}
+}
+
+@media(max-width:480px){
+#page-diagnostics .sociometry-session-delete
+{
+padding:8px;font-size:10px
+}
+}
+
+#page-diagnostics .sociometry-session-card:hover
+{
+border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)
+}
+
+#page-diagnostics .sociometry-results-heading
+{
+display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:2px 0 14px
+}
+
+#page-diagnostics .sociometry-results-heading h3
+{
+margin:0 0 5px;color:#2b4034;font-size:18px;letter-spacing:-.3px
+}
+
+#page-diagnostics .sociometry-results-heading p
+{
+margin:0;color:#708077;font-size:12px;line-height:1.5
+}
+
+#page-diagnostics .sociometry-results-toolbar
+{
+margin:0 0 14px
+}
+
+#page-diagnostics .sociometry-results-folder-grid
+{
+display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px
+}
+
+#page-diagnostics .sociometry-results-folder-card
+{
+min-width:0;min-height:184px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;text-align:left;border:1px solid #dfe9e1;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#f8fbf8 100%);color:#294033;box-shadow:0 4px 15px rgba(35,65,45,.035);transition:border-color .18s,box-shadow .18s,transform .18s
+}
+
+#page-diagnostics .sociometry-results-folder-card:hover
+{
+border-color:#a9cfb3;box-shadow:0 9px 22px rgba(35,85,50,.09);transform:translateY(-2px)
+}
+
+#page-diagnostics .sociometry-results-folder-top
+{
+width:100%;display:flex;align-items:center;justify-content:space-between
+}
+
+#page-diagnostics .sociometry-results-folder-icon
+{
+width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#e8f4eb;color:#286c47;font-size:21px
+}
+
+#page-diagnostics .sociometry-results-folder-arrow
+{
+color:#8aa294;font-size:20px
+}
+
+#page-diagnostics .sociometry-results-folder-card>strong
+{
+font-size:15px;line-height:1.35
+}
+
+#page-diagnostics .sociometry-results-folder-description
+{
+color:#718078;font-size:11px;line-height:1.55
+}
+
+#page-diagnostics .sociometry-results-folder-count
+{
+margin-top:auto;padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert
+{
+border:1px solid #e7a5a0;background:linear-gradient(145deg,#fffafa 0%,#fff0ef 100%);color:#7d302d;box-shadow:0 5px 18px rgba(160,48,42,.09)
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert:hover
+{
+border-color:#d97870;box-shadow:0 10px 24px rgba(160,48,42,.16)
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-icon
+{
+background:#ffe0dd;color:#a9322d
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-arrow
+{
+color:#b44a43
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-description
+{
+color:#8e5651
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-folder-alert .sociometry-results-folder-count
+{
+background:#f9d9d6;color:#9c302b
+}
+
+#page-diagnostics /* Отдельная папка заключения службы — визуальный приоритет в результатах тестирования. */
+    .sociometry-results-folder-card.socio-conclusion-folder-card
+{
+
+      grid-column:1/-1;min-height:174px;padding:21px 23px;border:1px solid #c9dfcf;
+      background:radial-gradient(circle at 92% 12%,rgba(221,241,225,.85),transparent 34%),linear-gradient(112deg,#f3faf4 0%,#fff 58%,#eef7f0 100%);
+      box-shadow:0 8px 24px rgba(38,100,58,.085);position:relative;overflow:hidden
+    
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card::after
+{
+
+      content:"";position:absolute;right:42px;bottom:-82px;width:190px;height:190px;border:1px solid rgba(58,126,77,.13);
+      border-radius:50%;box-shadow:0 0 0 20px rgba(58,126,77,.035),0 0 0 40px rgba(58,126,77,.025);pointer-events:none
+    
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-icon
+{
+
+      width:53px;height:53px;border-radius:16px;background:linear-gradient(145deg,#e0f2e4,#c8e5d0);font-size:27px
+    
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card>strong
+{
+font-size:17px;color:#245d3b
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-description
+{
+max-width:760px;font-size:12px
+}
+
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card .sociometry-results-folder-count
+{
+background:#dff0e3;color:#286842
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-card.socio-conclusion-folder-card
+{
+padding:17px;min-height:160px
+}
+}
+
+#page-diagnostics .front-test-method-results
+{
+display:grid;gap:12px;margin:0 0 18px;padding:17px;border:1px solid #e2ebe4;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf8);box-shadow:0 4px 15px rgba(35,65,45,.035)
+}
+
+#page-diagnostics .front-test-method-results-heading
+{
+display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+
+#page-diagnostics .front-test-cok-export-btn
+{
+margin-left:auto;min-height:34px;padding:8px 13px;border:1px solid #b9d8c2;border-radius:10px;background:linear-gradient(135deg,#edf8f0,#dff0e4);color:#28623d;font-size:11px;font-weight:800;box-shadow:0 3px 9px rgba(40,98,61,.08);transition:transform .18s,box-shadow .18s,background .18s
+}
+
+#page-diagnostics .front-test-cok-export-btn:hover
+{
+transform:translateY(-1px);background:linear-gradient(135deg,#e4f4e8,#d2ead9);box-shadow:0 5px 13px rgba(40,98,61,.13)
+}
+
+#page-diagnostics .front-test-cok-export-btn:disabled
+{
+opacity:.65;cursor:wait;transform:none
+}
+
+#page-diagnostics .front-test-method-results-heading strong
+{
+color:#344b3a;font-size:13px;font-weight:800
+}
+
+#page-diagnostics .front-test-method-results-heading>span
+{
+padding:5px 9px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:10px;font-weight:750;white-space:nowrap
+}
+
+#page-diagnostics .front-test-method-results-grid
+{
+grid-template-columns:repeat(3,minmax(0,1fr));gap:14px
+}
+
+#page-diagnostics .front-test-method-result-card
+{
+min-height:184px
+}
+
+#page-diagnostics .socio-analysis-folder-screen
+{
+min-width:0
+}
+
+#page-diagnostics .sociometry-analysis-folder-grid
+{
+margin-top:4px
+}
+
+#page-diagnostics .sociometry-result-section-screen
+{
+min-width:0
+}
+
+#page-diagnostics .sociometry-result-section-heading
+{
+margin:5px 0 17px;padding:0 0 14px;border-bottom:1px solid #e8eee9
+}
+
+#page-diagnostics .sociometry-result-section-heading h3
+{
+margin:0 0 6px;color:#2b4034;font-size:19px
+}
+
+#page-diagnostics .sociometry-result-section-heading p
+{
+margin:0;color:#718078;font-size:12px;line-height:1.6
+}
+
+#page-diagnostics .sociometry-result-section-content
+{
+display:grid;gap:13px;min-width:0
+}
+
+#page-diagnostics .sociometry-result-stat
+{
+display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #dcebe0;border-radius:14px;background:linear-gradient(110deg,#f1f8f3,#fff)
+}
+
+#page-diagnostics .sociometry-result-stat strong
+{
+color:#27744b;font-size:27px;line-height:1
+}
+
+#page-diagnostics .sociometry-result-stat span
+{
+color:#617469;font-size:12px
+}
+
+#page-diagnostics .sociometry-result-roster,
+#page-diagnostics .sociometry-result-individual-list
+{
+display:grid;gap:9px
+}
+
+#page-diagnostics .sociometry-result-roster-row
+{
+display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:11px 13px;border:1px solid #e1ebe3;border-radius:14px;background:linear-gradient(110deg,#fbfefb,#fff);box-shadow:0 3px 10px rgba(35,65,45,.035);transition:border-color .18s,box-shadow .18s
+}
+
+#page-diagnostics .sociometry-result-roster-person
+{
+display:flex;align-items:center;gap:11px;min-width:0;flex:1 1 auto
+}
+
+#page-diagnostics .sociometry-result-roster-avatar
+{
+width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid #dce9df;border-radius:12px;background:linear-gradient(145deg,#edf7ef,#e0f0e4);font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:23px;line-height:1
+}
+
+#page-diagnostics .sociometry-result-roster-avatar.is-boy
+{
+border-color:#cbdff3;background:linear-gradient(145deg,#f0f7ff,#dfedfc)
+}
+
+#page-diagnostics .sociometry-result-roster-avatar.is-girl
+{
+border-color:#f0d4df;background:linear-gradient(145deg,#fff4f8,#fce5ee)
+}
+
+#page-diagnostics .sociometry-result-roster-row>strong,
+#page-diagnostics .sociometry-result-roster-person>strong
+{
+min-width:0;font-size:12px;line-height:1.4;color:#344b3a;overflow-wrap:anywhere
+}
+
+#page-diagnostics .sociometry-result-response-state
+{
+display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;max-width:48%;padding:7px 10px;border:1px solid transparent;border-radius:20px;font-size:10px;font-weight:750;line-height:1.25;white-space:normal;text-align:center
+}
+
+#page-diagnostics .sociometry-result-response-state-icon
+{
+font-size:13px;line-height:1
+}
+
+#page-diagnostics .sociometry-result-response-state.is-done
+{
+background:#eaf7ed;border-color:#cfe8d5;color:#287348
+}
+
+#page-diagnostics .sociometry-result-response-state.is-waiting
+{
+background:#fff2f0;border-color:#f1d8d3;color:#a84d43
+}
+
+@media(hover:hover){
+#page-diagnostics .sociometry-result-roster-row:hover
+{
+border-color:#c6ddcc;box-shadow:0 6px 16px rgba(35,85,48,.08)
+}
+}
+
+#page-diagnostics .sociometry-result-summary-card,
+#page-diagnostics .sociometry-result-individual-card
+{
+min-width:0;padding:16px;border:1px solid #e2ebe4;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(35,65,45,.025)
+}
+
+#page-diagnostics .sociometry-result-summary-card h4,
+#page-diagnostics .sociometry-result-individual-card h4
+{
+margin:0 0 12px;color:#344b3a;font-size:13px;line-height:1.45
+}
+
+#page-diagnostics .sociometry-result-summary-list
+{
+display:grid;gap:7px
+}
+
+#page-diagnostics .sociometry-result-summary-row
+{
+display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:9px;background:#f7faf7
+}
+
+#page-diagnostics .sociometry-result-summary-row span
+{
+min-width:0;font-size:12px;overflow-wrap:anywhere
+}
+
+#page-diagnostics .sociometry-result-summary-row strong
+{
+flex:0 0 auto;min-width:28px;text-align:center;padding:4px 7px;border-radius:8px;background:#e7f2e9;color:#2c7048
+}
+
+#page-diagnostics .student-gender-inline-icon[hidden],
+#page-diagnostics .sociometry-result-roster-avatar[hidden],
+#page-diagnostics .sociometry-result-student-icon[hidden]
+{
+display:none!important
+}
+
+#page-diagnostics .sociometry-result-answer-row
+{
+display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:12px;padding:9px 0;border-top:1px solid #edf1ed
+}
+
+#page-diagnostics .sociometry-result-answer-row span
+{
+color:#738078;font-size:11px;line-height:1.5
+}
+
+#page-diagnostics .sociometry-result-answer-row strong
+{
+font-size:12px;line-height:1.55;overflow-wrap:anywhere
+}
+
+#page-diagnostics /* Индивидуальные ответы: компактные раскрывающиеся карточки учеников. */
+    .sociometry-result-individual-list
+{
+gap:11px
+}
+
+#page-diagnostics .sociometry-result-individual-card
+{
+padding:0;overflow:hidden;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfdfb 100%);box-shadow:0 4px 15px rgba(32,76,48,.045);transition:border-color .18s,box-shadow .18s
+}
+
+#page-diagnostics .sociometry-result-individual-card[open]
+{
+border-color:#a9d2b5;box-shadow:0 8px 22px rgba(32,76,48,.085)
+}
+
+#page-diagnostics .sociometry-result-individual-summary
+{
+display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 15px;cursor:pointer;list-style:none;user-select:none
+}
+
+#page-diagnostics .sociometry-result-individual-summary::-webkit-details-marker
+{
+display:none
+}
+
+#page-diagnostics .sociometry-result-individual-summary::marker
+{
+content:""
+}
+
+#page-diagnostics .sociometry-result-student-icon
+{
+width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border:1px solid #d7eadc;border-radius:14px;background:linear-gradient(145deg,#eaf6ed,#dcefe1);color:#34764b;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:25px;line-height:1;box-shadow:0 3px 9px rgba(45,105,63,.09)
+}
+
+#page-diagnostics .sociometry-result-student-icon.is-boy
+{
+border-color:#cbdff3;background:linear-gradient(145deg,#f0f7ff,#dfedfc)
+}
+
+#page-diagnostics .sociometry-result-student-icon.is-girl
+{
+border-color:#f0d4df;background:linear-gradient(145deg,#fff4f8,#fce5ee)
+}
+
+#page-diagnostics .sociometry-result-student-copy
+{
+display:grid;gap:3px;min-width:0;flex:1
+}
+
+#page-diagnostics .sociometry-result-student-copy strong
+{
+color:#294936;font-size:13px;line-height:1.35;overflow-wrap:anywhere
+}
+
+#page-diagnostics .sociometry-result-student-copy small
+{
+color:#829087;font-size:10px;line-height:1.35
+}
+
+#page-diagnostics .sociometry-result-student-count
+{
+flex:0 0 auto;padding:5px 9px;border:1px solid #dcebe0;border-radius:20px;background:#f1f8f3;color:#39734d;font-size:10px;font-weight:750;white-space:nowrap
+}
+
+#page-diagnostics .sociometry-result-individual-chevron
+{
+width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #d7e8db;border-radius:12px;background:linear-gradient(145deg,#f5faf6,#e7f2e9);color:#34764b;font-size:24px;font-weight:800;line-height:1;box-shadow:0 3px 9px rgba(45,105,63,.08);transition:transform .22s ease,background .22s,border-color .22s,box-shadow .22s
+}
+
+#page-diagnostics .sociometry-result-individual-card[open] .sociometry-result-individual-chevron
+{
+transform:rotate(180deg);background:linear-gradient(145deg,#e5f4e9,#d7eddd);border-color:#b8d9c1;box-shadow:inset 0 1px 3px rgba(45,105,63,.08)
+}
+
+#page-diagnostics .sociometry-result-individual-body
+{
+display:grid;gap:9px;padding:0 14px 14px
+}
+
+#page-diagnostics .sociometry-result-individual-question
+{
+padding:12px 13px;border:1px solid #e7eee8;border-radius:12px;background:#f8fbf8
+}
+
+#page-diagnostics .sociometry-result-individual-question-head
+{
+display:flex;align-items:flex-start;gap:9px;margin-bottom:9px
+}
+
+#page-diagnostics .sociometry-result-individual-question-icon
+{
+width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:9px;background:#e8f2ea;color:#477653;font-size:13px
+}
+
+#page-diagnostics .sociometry-result-individual-question-title
+{
+padding-top:2px;color:#506458;font-size:11px;font-weight:750;line-height:1.45
+}
+
+#page-diagnostics .sociometry-result-individual-choices
+{
+display:flex;flex-wrap:wrap;gap:7px;padding-left:36px
+}
+
+#page-diagnostics .sociometry-result-individual-choice
+{
+display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid #d9e9dd;border-radius:9px;background:#fff;color:#315b3e;font-size:11px;font-weight:650;line-height:1.35;overflow-wrap:anywhere
+}
+
+#page-diagnostics .sociometry-result-individual-empty
+{
+padding:7px 10px;border:1px dashed #e2e8e2;border-radius:9px;background:#fff;color:#8a948d;font-size:11px
+}
+
+@media(hover:hover){
+#page-diagnostics .sociometry-result-individual-summary:hover
+{
+background:#f7fbf7
+}
+}
+
+@media(hover:hover){
+#page-diagnostics .sociometry-result-individual-card:not([open]):hover
+{
+border-color:#c3ddc9;box-shadow:0 6px 18px rgba(32,76,48,.07)
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-individual-summary
+{
+min-height:64px;gap:9px;padding:11px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-student-icon
+{
+width:35px;height:35px;flex-basis:35px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-student-copy strong
+{
+font-size:12px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-student-count
+{
+padding:4px 7px;font-size:9px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-individual-body
+{
+padding:0 9px 10px;gap:8px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-individual-question
+{
+padding:10px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-individual-choices
+{
+padding-left:0
+}
+}
+
+@media(max-width:900px){
+#page-diagnostics .sociometry-results-folder-grid
+{
+grid-template-columns:repeat(2,minmax(0,1fr))
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .front-test-method-results-grid
+{
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-heading
+{
+align-items:flex-start;flex-direction:column
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-grid
+{
+grid-template-columns:1fr;gap:9px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-card
+{
+min-height:0;padding:15px;display:grid;grid-template-columns:43px minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-top
+{
+display:contents
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-icon
+{
+grid-row:1 / span 3;grid-column:1
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-arrow
+{
+grid-row:1;grid-column:3
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-card>strong
+{
+grid-row:1;grid-column:2;padding-right:6px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-description
+{
+grid-row:2;grid-column:2 / 4
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-results-folder-count
+{
+grid-row:3;grid-column:2;margin-top:5px;justify-self:start
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-roster-row
+{
+align-items:flex-start;flex-direction:column;gap:7px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-answer-row
+{
+grid-template-columns:1fr;gap:4px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-section-heading h3
+{
+font-size:17px
+}
+}
+
+@media(max-width:600px){
+#page-diagnostics .sociometry-result-stat strong
+{
+font-size:24px
+}
+}
+
+#page-diagnostics .sociometry-session-card.is-active
+{
+border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite
+}
+
+#page-diagnostics .sociometry-session-card-top
+{
+display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+
+#page-diagnostics .sociometry-method-label
+{
+color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em
+}
+
+#page-diagnostics .sociometry-session-state
+{
+font-size:9px;font-weight:850;letter-spacing:.06em;color:#6e7c71
+}
+
+#page-diagnostics .is-active .sociometry-session-state
+{
+color:#287647
+}
+
+#page-diagnostics .sociometry-session-name
+{
+font-size:15px;line-height:1.4;color:#2d4935
+}
+
+#page-diagnostics .sociometry-session-date,
+#page-diagnostics .sociometry-session-progress
+{
+font-size:11px;line-height:1.5;color:#718077
+}
+
+#page-diagnostics .sociometry-session-card-meta
+{
+display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px
+}
+
+#page-diagnostics .sociometry-session-date
+{
+min-width:0
+}
+
+#page-diagnostics .sociometry-session-progress-badge
+{
+--progress:0%;width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;padding:3px;border-radius:50%;background:conic-gradient(#4b9b69 var(--progress),#e5eee7 var(--progress));box-shadow:0 2px 7px rgba(35,95,52,.10)
+}
+
+#page-diagnostics .sociometry-session-progress-badge-inner
+{
+width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2d704d;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.4px
+}
+
+#page-diagnostics .sociometry-session-card.is-active .sociometry-session-progress-badge-inner
+{
+background:#f8fcf9
+}
+
+#page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge
+{
+background:conic-gradient(#91a99a var(--progress),#edf0ed var(--progress))
+}
+
+#page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge-inner
+{
+color:#68776d
+}
+
+@media(max-width:420px){
+#page-diagnostics .sociometry-session-progress-badge
+{
+width:50px;height:50px;flex-basis:50px
+}
+}
+
+@media(max-width:420px){
+#page-diagnostics .sociometry-session-progress-badge-inner
+{
+font-size:12px
+}
+}
+
+#page-diagnostics .sociometry-session-arrow
+{
+align-self:flex-end;margin-top:2px;color:#43825a;font-size:11px;font-weight:700
+}
+
+#page-diagnostics .sociometry-session-detail
+{
+margin-top:8px;padding-top:4px
+}
+
+#page-diagnostics .sociometry-session-overview
+{
+display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px
+}
+
+#page-diagnostics .sociometry-overview-card
+{
+min-width:0;padding:15px 16px;border:1px solid #dfeae1;border-radius:15px;background:linear-gradient(145deg,#fff,#f7fbf8);box-shadow:0 4px 14px rgba(35,75,45,.045)
+}
+
+#page-diagnostics .sociometry-overview-card.is-start
+{
+border-top:3px solid #76a985
+}
+
+#page-diagnostics .sociometry-overview-card.is-end
+{
+border-top:3px solid #4c9b6b;background:linear-gradient(145deg,#f5fbf6,#fff)
+}
+
+#page-diagnostics .sociometry-overview-card.is-pending
+{
+border-top:3px solid #9ab5a1
+}
+
+#page-diagnostics .sociometry-overview-card.is-progress
+{
+border-top:3px solid #62a98b
+}
+
+#page-diagnostics .sociometry-overview-label
+{
+display:flex;align-items:center;gap:7px;margin-bottom:9px;color:#718076;font-size:10px;font-weight:800;letter-spacing:.045em;text-transform:uppercase
+}
+
+#page-diagnostics .sociometry-overview-value
+{
+display:block;color:#315d40;font-size:15px;line-height:1.45;font-weight:850;overflow-wrap:anywhere
+}
+
+#page-diagnostics .sociometry-overview-note
+{
+display:block;margin-top:5px;color:#819087;font-size:10px;line-height:1.45
+}
+
+#page-diagnostics .sociometry-overview-card.is-end .sociometry-overview-value
+{
+color:#287647
+}
+
+#page-diagnostics .sociometry-overview-card.is-progress .sociometry-overview-value
+{
+font-size:23px;letter-spacing:-.5px;font-variant-numeric:tabular-nums
+}
+
+#page-diagnostics .sociometry-overview-track
+{
+height:8px;margin-top:11px;overflow:hidden;border-radius:99px;background:#e8f0ea
+}
+
+#page-diagnostics .sociometry-overview-fill
+{
+height:100%;border-radius:99px;background:linear-gradient(90deg,#8bb99a,#39875d);transition:width .35s ease
+}
+
+#page-diagnostics .sociometry-session-dates
+{
+display:flex;flex:1;min-width:0;flex-direction:column;gap:4px
+}
+
+#page-diagnostics .sociometry-session-completed-date
+{
+color:#43815a;font-size:10px;line-height:1.45;font-weight:750
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview
+{
+grid-template-columns:1fr;gap:9px
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-overview-card
+{
+padding:12px 14px
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-overview-card.is-progress .sociometry-overview-value
+{
+font-size:20px
+}
+}
+
+#page-diagnostics /* Единая компактная сводка тестирования вместо трёх разрозненных карточек. */
+    .sociometry-session-overview
+{
+
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,1.05fr);
+      align-items:center;gap:0;margin:12px 0 18px;padding:12px 16px;
+      border:1px solid #dce9df;border-radius:14px;
+      background:linear-gradient(112deg,#fff 0%,#f7fbf8 58%,#eff7f1 100%);
+      box-shadow:0 4px 14px rgba(35,75,45,.045);
+    
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card
+{
+
+      min-width:0;padding:4px 16px;border:0;border-radius:0;background:transparent;
+      box-shadow:none;border-top:0;border-right:1px solid #e0ebe3;
+    
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child
+{
+padding-left:4px
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child
+{
+padding-right:4px;border-right:0
+}
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-label
+{
+margin-bottom:5px;font-size:9px;letter-spacing:.055em
+}
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-value
+{
+font-size:14px;line-height:1.35
+}
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-note
+{
+margin-top:3px;font-size:9px;line-height:1.35
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card.is-progress .sociometry-overview-value
+{
+font-size:21px
+}
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-track
+{
+height:6px;margin-top:8px
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview
+{
+grid-template-columns:1fr 1fr;gap:0;padding:10px 12px
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card
+{
+padding:9px 10px;border-right:0
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child
+{
+padding-left:10px
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:nth-child(2)
+{
+border-left:1px solid #e0ebe3
+}
+}
+
+@media(max-width:620px){
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child
+{
+grid-column:1/-1;padding:10px;border-top:1px solid #e0ebe3
+}
+}
+
+#page-diagnostics .sociometry-session-detail>.panel-head
+{
+margin:8px 0 12px
+}
+
+#page-diagnostics #sociometrySessionActions
+{
+display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px
+}
+
+#page-diagnostics #sociometrySessionActions.sociometry-actions-layout
+{
+display:flex;flex-direction:column;gap:18px;margin:16px 0 22px
+}
+
+#page-diagnostics #methodTestResultActions.sociometry-actions-layout
+{
+display:flex;flex-direction:column;gap:18px;margin:16px 0 22px
+}
+
+#page-diagnostics .sociometry-action-group
+{
+padding:16px;border:1px solid #e2ebe4;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf8);box-shadow:0 4px 15px rgba(35,65,45,.035)
+}
+
+#page-diagnostics .sociometry-action-group-head
+{
+margin:0 0 12px
+}
+
+#page-diagnostics .sociometry-action-group-head h4
+{
+margin:0 0 4px;color:#315d40;font-size:14px;font-weight:800
+}
+
+#page-diagnostics .sociometry-action-group-head p
+{
+margin:0;color:#7a897e;font-size:11px;line-height:1.5
+}
+
+#page-diagnostics .sociometry-action-grid
+{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
+}
+
+#page-diagnostics .sociometry-action-card
+{
+min-width:0;min-height:76px;display:flex;align-items:center;gap:11px;padding:12px;text-align:left;border:1px solid #e1eae3;border-radius:13px;background:#fff;color:#304b38;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s
+}
+
+#page-diagnostics .sociometry-action-card:hover
+{
+background:#f5faf6;border-color:#b9d6c0;box-shadow:0 4px 13px rgba(35,95,52,.08);transform:translateY(-1px)
+}
+
+#page-diagnostics .sociometry-action-icon
+{
+width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#edf6ef;font-size:19px
+}
+
+#page-diagnostics .sociometry-action-copy
+{
+min-width:0;display:flex;flex:1;flex-direction:column;gap:4px
+}
+
+#page-diagnostics .sociometry-action-copy strong
+{
+font-size:12px;line-height:1.35;color:#315b3e
+}
+
+#page-diagnostics .sociometry-action-copy small
+{
+font-size:10px;line-height:1.4;color:#78877d;font-weight:450
+}
+
+#page-diagnostics .sociometry-action-arrow
+{
+flex:0 0 auto;color:#83a18a;font-size:23px;line-height:1
+}
+
+#page-diagnostics .sociometry-action-card.is-danger
+{
+border-color:#f0d9d6;background:#fffafa
+}
+
+#page-diagnostics .sociometry-action-card.is-danger .sociometry-action-icon
+{
+background:#fff0ed
+}
+
+#page-diagnostics .sociometry-action-card.is-danger .sociometry-action-copy strong,
+#page-diagnostics .sociometry-action-card.is-danger .sociometry-action-arrow
+{
+color:#a84e45
+}
+
+#page-diagnostics .sociometry-action-card.is-danger:hover
+{
+border-color:#e6b9b3;background:#fff5f3
+}
+
+@media(max-width:560px){
+#page-diagnostics .sociometry-action-grid
+{
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .sociometry-action-group
+{
+padding:13px
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics .sociometry-action-card
+{
+min-height:68px
+}
+}
+
+#page-diagnostics #sociometrySessionStatus
+{
+display:inline-flex;margin-bottom:8px
+}
+
+#page-diagnostics .sociometry-status-active
+{
+color:#287647;background:#e8f5eb;border-color:#cce5d2
+}
+
+#page-diagnostics .sociometry-status-complete
+{
+color:#69766d;background:#f0f3f0;border-color:#e0e6e1
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics .sociometry-session-card.is-active
+{
+animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,151,91,.10)
+}
+}
+
+#page-diagnostics #sociometryFolder>.panel-head
+{
+padding:0 0 13px;border-bottom:1px solid var(--line)
+}
+
+#page-diagnostics #sociometryFolderTitle
+{
+font-size:18px
+}
+
+#page-diagnostics #sociometryResults
+{
+padding-top:5px
+}
+
+@media(max-width:760px){
+#page-diagnostics #diagnosticsMethodScreen
+{
+padding:15px!important
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #sociometryCreateForm
+{
+grid-template-columns:1fr;padding:14px;gap:9px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #sociometryCreateForm .form-field:last-child
+{
+grid-column:auto
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #sociometryCreateForm .primary-btn
+{
+width:100%
+}
+}
+
+@media(max-width:480px){
+#page-diagnostics #diagnosticsMethodScreen>.panel-head h3
+{
+font-size:16px
+}
+}
+
+#page-diagnostics #page-home .security-folder-card .class-card-icon
+{
+grid-column:1;grid-row:1/3;width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#e4f2e7;font-size:27px
+}
+
+#page-diagnostics #page-home .security-folder-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+grid-column:2;grid-row:2;font-size:13px!important;line-height:1.5!important;color:#718078!important
+}
+
+#page-diagnostics #page-home .security-folder-card .class-card-arrow
+{
+grid-column:3;grid-row:1/3;justify-self:end;align-self:start;width:44px;height:44px;display:grid;place-items:center;border:1px solid #cfe4d5;border-radius:14px;background:#e8f4eb;color:#28764f;font-size:22px!important
+}
+
+@media(max-width:560px){
+#page-diagnostics #page-home .security-folder-card .class-card-icon
+{
+width:52px;height:52px
+}
+}
+
+@media(max-width:560px){
+#page-diagnostics #page-home .security-folder-card .class-card-arrow
+{
+width:38px;height:38px
+}
+}
+
+#page-diagnostics #page-home>.modules>.module[data-page="diagnostics"]
+{
+border-top:3px solid #829b87
+}
+
+#page-diagnostics .security-folder-card .class-card-icon
+{
+width:44px;height:44px;font-size:22px;background:#dff1e4
+}
+
+#page-diagnostics .security-folder-card .class-card-arrow
+{
+top:17px;right:17px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#dff1e4;color:#247a55;font-size:18px
+}
+
+#page-diagnostics /* Единый формат внутренних страниц разделов */
+    .diagnostics-classes-page,
+#page-diagnostics .work-classes-page
+{
+background:transparent;border:0;box-shadow:none;overflow:visible;margin:0;padding:0
+}
+
+#page-diagnostics .diagnostics-classes-page>.page-intro,
+#page-diagnostics .work-classes-page>.page-intro
+{
+margin:0 0 16px
+}
+
+#page-diagnostics .diagnostics-classes-page>.classes-grid,
+#page-diagnostics .work-classes-page>.classes-grid
+{
+margin:0
+}
+
+#page-diagnostics .diagnostics-classes-page>.data-status
+{
+margin-top:12px
+}
+
+#page-diagnostics .create-testing-card .class-card-icon
+{
+
+      width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e3f6e9,#c9ebd4);
+      color:#176f43;font-size:29px;font-weight:500;box-shadow:inset 0 0 0 1px #b8dfc4;
+    
+}
+
+#page-diagnostics .create-testing-card .class-card-arrow
+{
+
+      top:20px;right:21px;color:#176f43;background:linear-gradient(145deg,#e8f8ed,#ccebd6);
+      border:1px solid #a9d9b8;border-radius:10px;
+    
+}
+
+#page-diagnostics /* Единый заметный зелёный стиль навигационных стрелок */
+    .module-arrow,
+#page-diagnostics .class-card-arrow
+{
+
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border:1px solid #b9dfc5;
+      border-radius:10px;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      color:#187346;
+      font-size:18px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 2px 7px rgba(30,116,69,.12);
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    
+}
+
+#page-diagnostics .module:hover .module-arrow,
+#page-diagnostics .class-card:hover .class-card-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3);
+      border-color:#83c99a;
+      box-shadow:0 3px 10px rgba(30,116,69,.2);
+      transform:translateX(2px);
+    
+}
+
+#page-diagnostics .direction-card .class-card-arrow,
+#page-diagnostics .method-card .class-card-arrow
+{
+
+      color:#187346;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      border:1px solid #b9dfc5;
+    
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics .module-arrow,
+#page-diagnostics .class-card-arrow
+{
+ transition:none; 
+}
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics .module:hover .module-arrow,
+#page-diagnostics .class-card:hover .class-card-arrow
+{
+ transform:none; 
+}
+}
+
+#page-diagnostics /* Плоский каталог психодиагностики и поиск по методикам. */
+    #diagnosticsMethodFilterRow
+{
+display:flex;align-items:center;gap:14px;margin:14px 0 18px
+}
+
+#page-diagnostics #diagnosticsMethodFilterRow .search
+{
+flex:1;min-width:0
+}
+
+#page-diagnostics .diagnostics-method-count
+{
+flex:0 0 auto;color:#819087;font-size:12px;white-space:nowrap
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card
+{
+min-width:0;min-height:154px;padding:19px 21px;border:1px solid #e1ebe3;border-radius:17px;background:linear-gradient(135deg,#fff 0%,#f8fbf8 72%,#f1f7f2 100%);box-shadow:0 4px 15px rgba(31,75,45,.045);transition:border-color .18s,box-shadow .18s,transform .18s
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card:hover
+{
+transform:translateY(-2px);border-color:#c7ddcc;box-shadow:0 10px 24px rgba(35,79,49,.085)
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-main
+{
+display:grid;grid-template-columns:48px minmax(0,1fr) 24px;grid-template-rows:auto auto auto;align-items:start;column-gap:13px;row-gap:7px;width:100%;min-height:112px;border:0;background:transparent;padding:0;text-align:left
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-symbol
+{
+grid-column:1;grid-row:1 / span 3;align-self:start;width:46px;height:46px;border-radius:15px;background:#eaf4ed;color:#287454;font-size:22px
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading
+{
+grid-column:2;grid-row:1;display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading strong
+{
+color:#294235;font-size:15px;font-weight:780;line-height:1.35;overflow-wrap:anywhere
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-question-count
+{
+padding:4px 8px;border:1px solid #e0eae2;border-radius:8px;background:#f4f8f4;color:#6b8170;font-size:10px;white-space:nowrap
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-teaser
+{
+grid-column:2;grid-row:2;display:block;min-width:0;color:#718078;font-size:12px;line-height:1.55
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta
+{
+grid-column:2;grid-row:3;display:flex;flex-wrap:wrap;gap:6px;min-width:0
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta span
+{
+padding:5px 8px;border:1px solid #e5eee7;border-radius:8px;background:#f5f9f5;color:#718078;font-size:10px
+}
+
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-open-arrow
+{
+grid-column:3;grid-row:1;width:24px;height:24px;color:#6d9a78;font-size:20px;text-align:center
+}
+
+@media(max-width:760px){
+#page-diagnostics #diagnosticsMethodFilterRow
+{
+align-items:stretch;flex-direction:column;gap:7px;margin:12px 0 14px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics .diagnostics-method-count
+{
+align-self:flex-end;font-size:11px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card
+{
+width:100%;min-height:0;padding:14px 15px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-main
+{
+grid-template-columns:38px minmax(0,1fr) 20px;grid-template-rows:auto auto auto;column-gap:10px;row-gap:6px;min-height:0
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-symbol
+{
+width:38px;height:38px;border-radius:12px;font-size:19px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-heading strong
+{
+font-size:13px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-question-count
+{
+font-size:9px
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-teaser
+{
+font-size:10.5px;line-height:1.5
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.diagnostics-flat-method-card .method-card-meta span
+{
+padding:4px 7px;font-size:9px
+}
+}
+
+@media(max-width:420px){
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+
+        width:36px;height:36px;font-size:17px;
+      
+}
+}
+
+@media(max-width:420px){
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:34px;height:34px;font-size:17px
+}
+}
+
+@media(max-width:360px){
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+width:32px;height:32px
+}
+}
+
+@media(max-width:360px){
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:32px;height:32px
+}
+}
+
+@media(max-width:390px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder .class-card-icon,
+#page-diagnostics #methodCategoryScreen .method-card-item .method-card-symbol
+{
+width:34px!important;height:34px!important;font-size:17px
+}
+}
+
+#page-diagnostics /* PsySpace unified diagnostics-card format 2026-11-07
+       Каталог методик использует тот же базовый вид,
+#page-diagnostics что и основные разделы психодиагностики. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      display:grid!important;
+      grid-template-columns:minmax(0,1fr)!important;
+      grid-auto-flow:row;
+      gap:12px!important;
+      width:100%;
+      min-width:0;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      display:grid!important;
+      place-items:center;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px;
+      margin:0!important;
+      border-radius:11px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:19px!important;
+      box-shadow:none!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center;
+      width:27px!important;
+      height:27px!important;
+      margin:0!important;
+      border:0;
+      border-radius:9px!important;
+      background:#edf5ef!important;
+      color:#789482!important;
+      font-size:17px!important;
+      line-height:1;
+    
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+        width:31px!important;height:31px!important;min-width:31px;
+        font-size:17px!important;
+      
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+top:12px!important;right:12px!important
+}
+}
+
+#page-diagnostics /* PsySpace exact class-card parity 2026-11-07
+       Desktop: two cards per row. Mobile: one card per row.
+       Folder and method cards reuse the same geometry,
+#page-diagnostics icon and arrow language as the diagnostics landing cards. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      display:grid!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      grid-auto-flow:row;
+      align-items:stretch;
+      gap:17px!important;
+      width:100%;
+      min-width:0;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      margin:0!important;
+      border:0!important;
+      border-radius:10px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:17px!important;
+      box-shadow:none!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      pointer-events:none;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px);
+    
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+}
+
+@media(hover:none){
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+transform:none!important
+}
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics #additionalMethodCategories>.method-category-folder,
+#page-diagnostics #methodCategoryItems>.method-card-item,
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+transition:none!important
+}
+}
+
+#page-diagnostics /* Final exact match to the native .class-card metrics and icon/arrow placement. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:17px!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      min-height:31px!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:11px!important;
+      background:var(--green-soft)!important;
+      color:var(--green)!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:block!important;
+      width:auto!important;
+      height:auto!important;
+      min-width:0!important;
+      min-height:0!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      color:#9aa89f!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:transparent!important;
+      border:0!important;
+      color:#9aa89f!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+        width:31px!important;
+        height:31px!important;
+        min-width:31px!important;
+        min-height:31px!important;
+        font-size:17px!important;
+      
+}
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+}
+
+#page-diagnostics \n
+    /* PsySpace catalog cards — strict native class-card parity.
+       Keep the catalog content,
+#page-diagnostics but use the exact geometry and arrow treatment
+       of the primary Psychodiagnostics .class-card samples. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;
+    
+}
+
+#page-diagnostics /* Folder icon is the first item at the upper left,
+#page-diagnostics never vertically centered. */
+    #additionalMethodCategories>.method-category-folder>.class-card-icon
+{
+
+      position:static;
+      grid-column:auto;
+      grid-row:auto;
+      align-self:flex-start;
+      width:31px;
+      height:31px;
+      flex:0 0 31px;
+      display:grid;
+      place-items:center;
+      margin:0;
+      border-radius:11px;
+      color:var(--green);
+      background:var(--green-soft);
+      font-size:17px;
+      box-shadow:none;
+    
+}
+
+#page-diagnostics /* Both folder and method-card arrows reproduce the plain native arrow. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow
+{
+
+      position:absolute;
+      top:16px;
+      right:17px;
+      width:auto;
+      height:auto;
+      display:block;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      color:#9aa89f;
+      font-size:17px;
+      line-height:1;
+      font-weight:400;
+      box-shadow:none;
+    
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px;
+        right:12px;
+      
+}
+}
+
+#page-diagnostics /* Restore the exact green navigation-arrow treatment used by the
+       primary .class-card samples,
+#page-diagnostics including the green hover highlight. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      min-width:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      text-align:center!important;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      color:#176f43!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px)!important;
+    
+}
+
+@media(max-width:760px){
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+}
+
+#page-diagnostics /* Выбор набора и компактная кнопка запуска фронтального тестирования. */
+    .front-test-create-form
+{
+align-items:start;gap:14px 16px
+}
+
+#page-diagnostics .front-test-create-form>.form-field
+{
+min-width:0;margin:0
+}
+
+#page-diagnostics .front-test-source-field
+{
+grid-column:1/-1;padding:17px;border:1px solid #e0ebe2;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f5faf6)
+}
+
+#page-diagnostics .front-test-section-label
+{
+display:block;margin:0 0 12px;color:#294b38;font-size:13px;font-weight:800;letter-spacing:.01em
+}
+
+#page-diagnostics .front-test-source-grid
+{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+
+#page-diagnostics .front-test-source-card
+{
+position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:86px;padding:14px;border:1px solid #dfe9e1;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s
+}
+
+#page-diagnostics .front-test-source-card:hover
+{
+border-color:#9fc9aa;background:#fbfefb
+}
+
+#page-diagnostics .front-test-source-card.is-selected
+{
+border-color:#4c9a68;background:linear-gradient(145deg,#f1faf3,#e8f5eb);box-shadow:0 0 0 2px #d9efdf inset,0 4px 12px rgba(43,112,67,.07)
+}
+
+#page-diagnostics .front-test-source-card.is-disabled
+{
+opacity:.55;cursor:not-allowed
+}
+
+#page-diagnostics .front-test-source-card>input
+{
+position:absolute;width:1px!important;height:1px!important;opacity:0;pointer-events:none
+}
+
+#page-diagnostics .front-test-source-icon
+{
+display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#edf5ef;color:#34764c;font-size:20px
+}
+
+#page-diagnostics .front-test-source-card.is-selected .front-test-source-icon
+{
+background:#d8eddd
+}
+
+#page-diagnostics .front-test-source-copy
+{
+display:grid;gap:4px;min-width:0;flex:1
+}
+
+#page-diagnostics .front-test-source-copy strong
+{
+color:#203b2b;font-size:13px;font-weight:800;line-height:1.3
+}
+
+#page-diagnostics .front-test-source-copy small
+{
+color:#738078;font-size:11px;font-weight:500;line-height:1.45
+}
+
+#page-diagnostics .front-test-source-check
+{
+display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid #dce6de;border-radius:50%;background:#fff;color:transparent;font-size:12px;font-weight:900
+}
+
+#page-diagnostics .front-test-source-card.is-selected .front-test-source-check
+{
+border-color:#3b8b57;background:#3b8b57;color:#fff
+}
+
+#page-diagnostics .front-test-source-card:focus-within
+{
+outline:3px solid #c8e6cf;outline-offset:3px
+}
+
+#page-diagnostics .front-test-selected-panel,
+#page-diagnostics .front-test-custom-panel
+{
+margin-top:12px;padding:14px;border:1px solid #dfeae1;border-radius:13px;background:#fff
+}
+
+#page-diagnostics .front-test-selected-panel[hidden],
+#page-diagnostics .front-test-custom-panel[hidden]
+{
+display:none
+}
+
+#page-diagnostics .front-test-selected-heading
+{
+display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px
+}
+
+#page-diagnostics .front-test-selected-heading strong
+{
+color:#31533d;font-size:12px;font-weight:800
+}
+
+#page-diagnostics .front-test-selected-heading>span
+{
+padding:4px 8px;border-radius:20px;background:#edf6ef;color:#4a7956;font-size:10px;font-weight:750;white-space:nowrap
+}
+
+#page-diagnostics .front-test-selected-list
+{
+display:grid;gap:7px;margin:0;padding:0;list-style:none
+}
+
+#page-diagnostics .front-test-selected-list li
+{
+display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border-radius:9px;background:#f7faf7;color:#34483a;font-size:12px;line-height:1.4
+}
+
+#page-diagnostics .front-test-selected-number
+{
+display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:#e4f1e7;color:#36744a;font-size:10px;font-weight:800
+}
+
+#page-diagnostics .front-test-source-note
+{
+display:block;margin:11px 1px 0;color:#78847c;font-size:10px;line-height:1.55
+}
+
+#page-diagnostics .front-test-custom-panel
+{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+
+#page-diagnostics .front-test-method-option
+{
+display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #e4ebe5;border-radius:10px;background:#fbfdfb;cursor:pointer;transition:border-color .15s,background .15s
+}
+
+#page-diagnostics .front-test-method-option:has(input:checked)
+{
+border-color:#78b88a;background:#eff8f1
+}
+
+#page-diagnostics .front-test-method-option>input
+{
+flex:0 0 17px;width:17px;height:17px;margin:0;accent-color:#328653
+}
+
+#page-diagnostics .front-test-method-option-title
+{
+flex:1;min-width:0;color:#33483a;font-size:11px;font-weight:650;line-height:1.4
+}
+
+#page-diagnostics .front-test-method-option-check
+{
+display:none;color:#38834f;font-size:12px;font-weight:900
+}
+
+#page-diagnostics .front-test-method-option:has(input:checked) .front-test-method-option-check
+{
+display:block
+}
+
+#page-diagnostics .front-test-submit-row
+{
+grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;padding-top:2px
+}
+
+#page-diagnostics .front-test-submit
+{
+display:inline-flex;align-items:center;justify-content:center;gap:9px;width:auto;min-width:245px;max-width:100%;padding:11px 18px;border:1px solid #216d49;border-radius:11px;background:linear-gradient(135deg,#32875a,#216d49);box-shadow:0 5px 13px rgba(34,112,71,.17);font-size:12px;font-weight:750;letter-spacing:.01em;white-space:normal
+}
+
+#page-diagnostics .front-test-submit:hover
+{
+background:linear-gradient(135deg,#27784e,#194f37);box-shadow:0 7px 17px rgba(34,112,71,.22);transform:translateY(-1px)
+}
+
+#page-diagnostics .front-test-submit>span
+{
+font-size:15px;color:#d8f3df
+}
+
+@media(max-width:650px){
+#page-diagnostics .front-test-source-grid
+{
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:650px){
+#page-diagnostics .front-test-custom-panel
+{
+grid-template-columns:1fr
+}
+}
+
+@media(max-width:650px){
+#page-diagnostics .front-test-submit-row
+{
+justify-content:stretch
+}
+}
+
+@media(max-width:650px){
+#page-diagnostics .front-test-submit
+{
+width:100%;min-width:0
+}
+}
+
+@media(prefers-reduced-motion:reduce){
+#page-diagnostics .front-test-source-card,
+#page-diagnostics .front-test-submit
+{
+transition:none
+}
+}
+
+#page-diagnostics .consultation-booking-entry .class-card-icon
+{
+background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c
+}
+
+#page-diagnostics #page-library .library-folder-card .class-card-icon
+{
+position:absolute;left:24px;top:25px;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f5eb,#d6ecdc);font-size:29px
+}
+
+#page-diagnostics #page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+font-size:13px;line-height:1.55;color:#718078;max-width:440px
+}
+
+#page-diagnostics #page-library .library-folder-card .class-card-arrow
+{
+position:absolute;right:20px;bottom:18px;color:#39845a;font-size:20px
+}
+
+@media(max-width:720px){
+#page-diagnostics #page-library .library-folder-card .class-card-icon
+{
+left:17px;top:19px;width:54px;height:54px;border-radius:16px;font-size:25px
+}
+}
+
+#page-diagnostics .class-card,
+#page-diagnostics .module
+{
+border:1px solid #e0e9e2;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(26,66,43,.035);transition:border-color .18s,box-shadow .18s,transform .18s
+}
+
+#page-diagnostics .class-card
+{
+padding:21px;min-height:142px
+}
+
+#page-diagnostics .class-card:hover,
+#page-diagnostics .module:hover
+{
+border-color:#b8d7c1;box-shadow:0 10px 24px rgba(26,66,43,.075);transform:translateY(-2px)
+}
+
+#page-diagnostics .class-card strong,
+#page-diagnostics .module h3
+{
+font-size:15px;line-height:1.35
+}
+
+#page-diagnostics .class-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+font-size:12px;line-height:1.5;color:#718278
+}
+
+#page-diagnostics .class-card-icon,
+#page-diagnostics .module-icon
+{
+width:42px;height:42px;border-radius:13px;background:#e6f2e9;color:#286c49
+}
+
+#page-diagnostics #page-autumn-week .aw-folder-card .class-card-icon
+{
+width:45px;height:45px;border-radius:14px;font-size:24px
+}
+
+@media(max-width:640px){
+#page-diagnostics .class-card
+{
+padding:17px;min-height:125px
+}
+}
+</style>
 </head>
 <body><main class="shell">
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../assets/01_logo-emblem.png" alt="Эмблема психологического кабинета"></div><div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div></div><div class="head-actions"><button class="round header-notifications-btn" id="headerNotificationsButton" title="Уведомления" aria-label="Открыть уведомления" onclick="openNotificationsDropdown()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="badge" id="headerNotificationsBadge" hidden>0</span></button><button class="round header-messages-btn" title="Ящик доверия и сообщения" aria-label="Открыть сообщения" onclick="jump('trust')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></button><button id="profileTrigger" class="profile profile-photo-only" title="Профиль" aria-label="Открыть профиль"><div class="avatar" id="profileAvatar">♙</div></button></div></header><div class="header-popover hidden" id="notifications-panel"><h3>Уведомления</h3><div class="muted" id="notifications-dropdown-summary">Загрузка уведомлений…</div><div id="notifications-dropdown-list"><div class="on-empty">Загружаем…</div></div><button class="on-view-all" type="button" onclick="openNotificationsModal()">Все уведомления <span aria-hidden="true">→</span></button></div><div id="orbit-notifications-overlay" hidden><section id="orbit-notifications-dialog" role="dialog" aria-modal="true" aria-labelledby="orbit-notifications-title"><header class="on-head"><div><h2 id="orbit-notifications-title">Уведомления</h2><p id="orbit-notifications-summary">Загрузка уведомлений…</p></div><button class="on-close" type="button" aria-label="Закрыть" onclick="closeNotificationsModal()">×</button></header><div class="on-toolbar"><span id="orbit-notifications-count">Все уведомления</span><div><button type="button" id="orbit-notifications-read-all">Отметить все прочитанными</button> <button type="button" id="orbit-notifications-clear">Очистить список</button></div></div><div class="on-list" id="orbit-notifications-list"><div class="on-empty">Загружаем уведомления…</div></div></section></div><div class="header-popover hidden" id="profile-panel"><h3 id="profilePanelTitle">Профиль</h3><button type="button" id="profile-panel-close" class="profile-panel-close" aria-label="Закрыть профиль" title="Закрыть">×</button><div id="profileAuthContent"><p class="muted" id="conceptAuthIntro">Войдите под существующей учётной записью психологического кабинета.</p><form id="conceptAuthForm" class="profile-auth-form"><label for="conceptAuthLogin">Логин</label><input id="conceptAuthLogin" name="login" autocomplete="username" required><label for="conceptAuthPassword">Пароль</label><input id="conceptAuthPassword" name="password" type="password" autocomplete="current-password" required><div id="conceptAuthError" class="concept-auth-error" role="alert" hidden></div><button id="conceptAuthSubmit" type="submit">Войти</button><button id="conceptAuthCancel" type="button" hidden>Отмена подключения</button></form></div><div id="profileLoggedContent" hidden><div id="profileLoggedName" class="muted"></div><div id="profileLoggedRole" class="muted"></div><button onclick="orbitOpenProfileSettings();closeHeaderPanels()">Настройки профиля</button><button id="conceptConnectPsychologist" type="button" hidden>Подключить психолога</button><button id="conceptDisconnectPsychologist" type="button" hidden>Отключить психолога</button><button id="profileLogoutButton" type="button">Выйти</button></div></div>
