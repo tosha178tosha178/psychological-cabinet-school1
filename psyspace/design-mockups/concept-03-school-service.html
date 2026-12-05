@@ -8241,40 +8241,6 @@ function orbitDiagnosticsOriginalRenderClassFolders(targetId,items,onChoose,opti
  if(options.initialLevel&&groups.has(options.initialLevel)&&groups.get(options.initialLevel).length){
   const initialDefinition=definitions.find(item=>item.key===options.initialLevel);if(initialDefinition)renderLevel(initialDefinition);else renderLevels();
  }else renderLevels();
-}){
- const definitions=[
-  {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
-  {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
-  {key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},
-  {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
- ];
- const groups=new Map(definitions.map(item=>[item.key,[]]));
- (items||[]).forEach(item=>{const key=oswClassLevel(item);groups.get(groups.has(key)?key:"other").push(item);});
- const renderLevels=()=>{
-  target.replaceChildren();target.classList.add("class-level-picker");
-  definitions.filter(def=>groups.get(def.key).length).forEach(def=>{
-   const button=odNode("button",null,"class-card");button.type="button";
-   button.append(odNode("span",def.icon,"class-card-icon"),odNode("strong",def.title),odNode("span",groups.get(def.key).length+" классов"),odNode("span","↗","class-card-arrow"));
-   button.addEventListener("click",()=>{const intro=orbitDiagnosticsOriginalPage.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=true;renderLevel(def);});target.append(button);
-  });
-  if(!items.length)target.append(odNode("div","Нет доступных классов.","data-status"));
- };
- const renderLevel=def=>{
-  target.replaceChildren();target.classList.remove("class-level-picker");
-  const panel=odNode("div",null,"class-level-content");
-  const backbar=odNode("div",null,"folder-backbar"),back=odNode("button","← Все уровни обучения","secondary-btn");back.type="button";
-  back.addEventListener("click",()=>{const intro=orbitDiagnosticsOriginalPage.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=false;renderLevels();});backbar.append(back);
-  const intro=odNode("div",null,"page-intro");intro.append(odNode("h2",def.title),odNode("p",def.description+" · выберите нужный класс."));
-  const grid=odNode("div",null,"class-level-inner");
-  groups.get(def.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(item=>{
-   const button=odNode("button",null,"class-card");button.type="button";
-   button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Открыть папку класса"),odNode("span","↗","class-card-arrow"));
-   button.addEventListener("click",()=>onChoose(item));grid.append(button);
-  });
-  panel.append(backbar,intro,grid);target.append(panel);
- };
- if(oswRole()==="class_teacher"&&items.length===1){target.replaceChildren();target.classList.remove("class-level-picker");const item=items[0],button=odNode("button",null,"class-card");button.type="button";button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Открыть папку класса"),odNode("span","↗","class-card-arrow"));button.addEventListener("click",()=>onChoose(item));target.append(button);return;}
- renderLevels();
 }
 function orbitDiagnosticsOriginalShowClasses(){
  if(!oswHas("diagnostics.view")&&!oswHas("diagnostics.manage")){alert("У вашей учётной записи нет доступа к результатам диагностики.");return;}
