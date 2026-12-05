@@ -11368,8 +11368,11 @@ async function orbitDiagnosticsOriginalPrepareFrontForm(){
  classSelect.replaceChildren(new Option("Выберите класс",""));
  odClasses.forEach(item=>classSelect.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
  if(selectedClass&&Array.from(classSelect.options).some(option=>option.value===selectedClass))classSelect.value=selectedClass;
+
  const configuredRadio=form.querySelector("#frontTestSourceConfigured");
  const customRadio=form.querySelector("#frontTestSourceCustom");
+ const configuredCard=configuredRadio.closest(".front-test-source-card");
+ const customCard=customRadio.closest(".front-test-source-card");
  const summary=form.querySelector("#frontTestConfiguredSummary");
  const custom=form.querySelector("#frontTestCustomMethods");
  const created=form.querySelector("#frontTestCreated");
@@ -11378,53 +11381,78 @@ async function orbitDiagnosticsOriginalPrepareFrontForm(){
  try{
   const data=await odApi("api/front-test-set.php");
   configured=Array.isArray(data.methods)?Array.from(new Set(data.methods.map(String))).filter(key=>options.some(item=>item[0]===key)):[];
- }catch(e){configured=[];}
- summary.replaceChildren();custom.replaceChildren();
+ }catch(error){configured=[];}
+
+ configuredRadio.disabled=!configured.length;
+ configuredRadio.checked=!!configured.length;
+ customRadio.checked=!configured.length;
+ configuredCard.classList.toggle("is-selected",configuredRadio.checked);
+ customCard.classList.toggle("is-selected",customRadio.checked);
+ customCard.classList.toggle("is-disabled",customRadio.disabled);
+
+ summary.replaceChildren();
  if(configured.length){
   const heading=odNode("div",null,"front-test-selected-heading");
   heading.append(odNode("strong","В комплекс войдут"),odNode("span",configured.length+" "+(configured.length===1?"методика":configured.length<5?"методики":"методик")));
   const list=odNode("ol",null,"front-test-selected-list");
-  configured.forEach((key,index)=>{const li=odNode("li",null);li.append(odNode("span",String(index+1),"front-test-selected-number"),odNode("span",options.find(item=>item[0]===key)?.[1]||key));list.append(li);});
+  configured.forEach((key,index)=>{
+   const li=odNode("li",null);
+   li.append(odNode("span",String(index+1),"front-test-selected-number"),odNode("span",options.find(item=>item[0]===key)?.[1]||key));
+   list.append(li);
+  });
   summary.append(heading,list);
- }else summary.append(odNode("p","Сохранённый набор пока не содержит доступных методик. Выберите свой набор методик или обратитесь к администратору.","data-status"));
+ }else{
+  summary.append(odNode("p","Сохранённая настройка пока не содержит доступных методик. Выберите самостоятельный набор или сначала заполните настройку в каталоге.","data-status"));
+ }
+ custom.replaceChildren();
  options.forEach(([key,title])=>{
   const label=odNode("label",null,"front-test-method-option");
-  const input=document.createElement("input");input.type="checkbox";input.name="frontTestMethod";input.value=key;input.checked=configured.length?configured.includes(key):key==="sociometry";
-  label.append(input,odNode("span",title,"front-test-method-option-title"),odNode("span","✓","front-test-method-option-check"));custom.append(label);
+  const input=document.createElement("input");
+  input.type="checkbox";input.name="frontTestMethod";input.value=key;
+  input.checked=configured.length?configured.includes(key):key==="sociometry";
+  label.append(input,odNode("span",title,"front-test-method-option-title"),odNode("span","✓","front-test-method-option-check"));
+  custom.append(label);
  });
- configuredRadio.disabled=!configured.length;
- configuredRadio.checked=!!configured.length;
- customRadio.checked=!configured.length;
- summary.hidden=!configuredRadio.checked;
+ summary.hidden=customRadio.checked;
  custom.hidden=!customRadio.checked;
+
  form.querySelectorAll('input[name="frontTestMethodSource"]').forEach(input=>{
   input.onchange=()=>{
    summary.hidden=input.value!=="configured";
    custom.hidden=input.value!=="custom";
-   form.querySelectorAll(".front-test-source-card").forEach(card=>card.classList.toggle("is-selected",!!card.querySelector('input[name="frontTestMethodSource"]')?.checked));
+   configuredCard.classList.toggle("is-selected",configuredRadio.checked);
+   customCard.classList.toggle("is-selected",customRadio.checked);
   };
  });
- form.querySelectorAll(".front-test-source-card").forEach(card=>card.classList.toggle("is-selected",!!card.querySelector('input[name="frontTestMethodSource"]')?.checked));
+
  if(form.dataset.orbitBound!=="1"){
   form.dataset.orbitBound="1";
   form.addEventListener("submit",async event=>{
    event.preventDefault();
    const classId=Number(classSelect.value);
    const source=form.querySelector('input[name="frontTestMethodSource"]:checked')?.value||"configured";
-   const methods=source==="configured"?configured:Array.from(custom.querySelectorAll('input[name="frontTestMethod"]:checked')).map(input=>input.value);
+   const methods=source==="configured"
+    ?configured.slice()
+    :Array.from(custom.querySelectorAll('input[name="frontTestMethod"]:checked')).map(input=>input.value);
    if(!classId||!methods.length){alert("Выберите класс и хотя бы одну методику.");return;}
-   const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+   const submit=event.submitter||form.querySelector('button[type="submit"]');
+   if(submit)submit.disabled=true;
    try{
     const title=form.querySelector("#frontTestTitle").value.trim()||"Фронтальное тестирование";
     const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title,source,methods})});
-    created.replaceChildren(odNode("p","Фронтальное тестирование создано. Подготовьте QR-код и дождитесь подключений учащихся.","data-status"));
+    created.replaceChildren();
+    created.append(odNode("p","Фронтальное тестирование создано. Покажите ученикам QR-код, дождитесь подключений и затем перейдите к индивидуальным PIN-кодам.","data-status"));
+    const url=new URL(data.url,location.href).href;
     const row={kind:"front",class_id:classId,class_name:odClasses.find(item=>Number(item.id)===classId)?.name||"",label:"Фронтальное тестирование",item:{id:Number(data.session_id),title,status:"open",created_at:new Date().toISOString()}};
-    if(typeof window.orbitNativeDiagnosticsOpenQr==="function")window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title},new URL(data.url,location.href).href);
-    else{
-     const link=odNode("a","Открыть ссылку тестирования","front-test-created-link");link.href=new URL(data.url,location.href).href;link.target="_blank";link.rel="noopener";created.append(link);
+    if(typeof window.orbitNativeDiagnosticsOpenQr==="function"){
+     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title},url);
+    }else{
+     const link=odNode("a","Открыть ссылку тестирования","front-test-created-link");
+     link.href=url;link.target="_blank";link.rel="noopener";created.append(link);
     }
-   }catch(error){created.replaceChildren(odNode("p","Не удалось создать фронтальное тестирование: "+error.message,"od-alert error"));}
-   finally{if(submit)submit.disabled=false;}
+   }catch(error){
+    created.replaceChildren(odNode("p","Не удалось создать фронтальное тестирование: "+(error?.message||"проверьте подключение и миграцию БД."),"od-alert error"));
+   }finally{if(submit)submit.disabled=false;}
   });
  }
 }
