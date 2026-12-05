@@ -2542,6 +2542,12 @@ body.opw-active .home-dashboard-right{display:none!important}
  #orbit-module-workspace #page-diagnostics .front-test-method-results-grid{grid-template-columns:1fr}
  #orbit-module-workspace #page-diagnostics .sociometry-result-roster-row{align-items:flex-start}
 }
+#orbit-module-workspace #page-diagnostics .answer-processing-list{display:grid;gap:10px;margin-top:12px}
+#orbit-module-workspace #page-diagnostics .answer-processing-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px;padding:12px;border:1px solid #e3ebe5;border-radius:12px;background:#fff}
+#orbit-module-workspace #page-diagnostics .answer-processing-row strong{min-width:0;color:#344b3a;font-size:12px;line-height:1.45}
+#orbit-module-workspace #page-diagnostics .answer-processing-row>span{min-width:0;color:#52675a;font-size:12px;line-height:1.45}
+#orbit-module-workspace #page-diagnostics .answer-processing-row small{grid-column:1/-1;color:#77857b;font-size:11px;line-height:1.5}
+@media(max-width:680px){#orbit-module-workspace #page-diagnostics .answer-processing-row{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="shell">
@@ -8171,7 +8177,69 @@ function orbitDiagnosticsOriginalShowRequest(){
  const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-request-host");
  orbitDiagnosticsRequest(host);
 }
-function orbitDiagnosticsOriginalRenderClassFolders(target,items,onChoose,options={}){
+function orbitDiagnosticsOriginalRenderClassFolders(targetId,items,onChoose,options={}){
+ const target=orbitDiagnosticsOriginalPage.querySelector("#"+targetId);
+ if(!target)return;
+ const getClassLevel=item=>{
+  const match=String(item.name||"").match(/^\s*(\d{1,2})/);
+  if(!match)return null;
+  const grade=Number(match[1]);
+  return grade>=1&&grade<=4?"primary":grade>=5&&grade<=9?"middle":grade>=10&&grade<=11?"senior":null;
+ };
+ const definitions=[
+  {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
+  {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
+  {key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},
+  {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
+ ];
+ const groups=new Map(definitions.map(item=>[item.key,[]]));
+ (items||[]).forEach(item=>{const level=getClassLevel(item)||"other";groups.get(level).push(item);});
+ if(options.directClass&&(items||[]).length===1){
+  target.replaceChildren();target.classList.remove("class-level-picker");
+  const item=items[0],button=document.createElement("button");button.type="button";button.className="class-card";
+  const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="📁";
+  const title=document.createElement("strong");title.textContent=item.name;
+  const desc=document.createElement("span");desc.textContent=options.itemDescription?options.itemDescription(item):"Открыть папку класса";
+  const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+  button.append(icon,title,desc,arrow);button.addEventListener("click",()=>onChoose(item));target.append(button);return;
+ }
+ const renderLevels=()=>{
+  target.replaceChildren();target.classList.add("class-level-picker");
+  definitions.filter(def=>groups.get(def.key).length).forEach(def=>{
+   const button=document.createElement("button");button.type="button";button.className="class-card";
+   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent=def.icon;
+   const title=document.createElement("strong");title.textContent=def.title;
+   const count=document.createElement("span");count.textContent=groups.get(def.key).length+" "+(options.countLabel||"классов");
+   const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+   button.append(icon,title,count,arrow);button.addEventListener("click",()=>{if(typeof options.onLevelOpen==="function")options.onLevelOpen(def.key);renderLevel(def);});target.append(button);
+  });
+  if(!(items||[]).length){const empty=document.createElement("div");empty.className="data-status";empty.textContent=options.emptyText||"Нет доступных классов.";target.append(empty);}
+ };
+ const renderLevel=definition=>{
+  target.replaceChildren();target.classList.remove("class-level-picker");
+  const panel=document.createElement("div");panel.className="class-level-content";
+  const backbar=document.createElement("div");backbar.className="folder-backbar";
+  const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← Все уровни обучения";
+  back.addEventListener("click",()=>{if(typeof options.onLevelBack==="function")options.onLevelBack();renderLevels();});backbar.append(back);
+  const intro=document.createElement("div");intro.className="page-intro";
+  const heading=document.createElement("h2");heading.textContent=definition.title;
+  const description=document.createElement("p");description.textContent=definition.description+" · выберите нужный класс.";
+  intro.append(heading,description);
+  const grid=document.createElement("div");grid.className="class-level-inner";
+  groups.get(definition.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(item=>{
+   const button=document.createElement("button");button.type="button";button.className="class-card";
+   const icon=document.createElement("span");icon.className="class-card-icon";icon.textContent="📁";
+   const title=document.createElement("strong");title.textContent=item.name;
+   const desc=document.createElement("span");desc.textContent=options.itemDescription?options.itemDescription(item):"Открыть папку класса";
+   const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+   button.append(icon,title,desc,arrow);button.addEventListener("click",()=>onChoose(item));grid.append(button);
+  });
+  panel.append(backbar,intro,grid);target.append(panel);window.scrollTo({top:0,behavior:"smooth"});
+ };
+ if(options.initialLevel&&groups.has(options.initialLevel)&&groups.get(options.initialLevel).length){
+  const initialDefinition=definitions.find(item=>item.key===options.initialLevel);if(initialDefinition)renderLevel(initialDefinition);else renderLevels();
+ }else renderLevels();
+}){
  const definitions=[
   {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
   {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
