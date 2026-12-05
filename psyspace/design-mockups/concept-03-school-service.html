@@ -2876,8 +2876,11 @@ function orbitDiagnosticsHistory(panel,tab){
  const selectedClass=odClasses.find(c=>String(c.id)===String(odSelectedClass));
  const back=odNode("button","← К выбору класса","omw-action");back.type="button";back.onclick=()=>{odSelectedClass="";orbitDiagnosticsHistory(panel,tab);};
  const heading=odNode("h2","Результаты · "+(selectedClass?.name||"Выбранный класс"));
- const list=odNode("div",null,"od-history-list");panel.append(back,heading,list);list.append(odNode("div","Загрузка тестирований…","od-alert"));
- odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass)).then(d=>{
+ const list=odNode("div",null,"od-history-list");panel.append(back,heading,list);
+ const loading=odNode("div","Загружаем тестирования класса…","od-alert");list.append(loading);
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),20000);
+ odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass),{signal:controller.signal}).then(d=>{
   const rows=Array.isArray(d.sessions)?d.sessions.filter(x=>x&&x.item):[];
   const active=rows.filter(x=>x.item.status==="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
   const completed=rows.filter(x=>x.item.status!=="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
@@ -2895,7 +2898,11 @@ function orbitDiagnosticsHistory(panel,tab){
    });list.append(box);
   };
   section("Активные тестирования",active,true);section("Завершённые тестирования",completed,false);
- }).catch(e=>list.replaceChildren(odNode("div","Ошибка загрузки: "+e.message,"od-alert error")));
+ }).catch(e=>{
+  const message=e.name==="AbortError"?"Сервер не ответил за 20 секунд. Проверьте соединение и повторите загрузку.":"Не удалось загрузить тестирования: "+e.message;
+  const retry=odNode("button","Повторить загрузку","omw-action");retry.type="button";retry.addEventListener("click",()=>orbitDiagnosticsHistory(panel,tab));
+  list.replaceChildren(odNode("div",message,"od-alert error"),retry);
+ }).finally(()=>clearTimeout(timeout));
 }
 function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  panel.replaceChildren();
