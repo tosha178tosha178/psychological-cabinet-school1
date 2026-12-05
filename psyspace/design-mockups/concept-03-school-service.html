@@ -3126,11 +3126,71 @@ function odApi(path,opts={}){return oswApi(path,opts);}
 function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textValue!=null)n.textContent=textValue;if(cls)n.className=cls;return n;}
 function orbitRenderDiagnostics(tab,root){
  root.replaceChildren();
- const heading=odNode("h2",tab);root.append(heading);
- const note=odNode("div","Проверяем доступ и загружаем диагностические данные…","od-alert");root.append(note);
- const panel=odNode("div");root.append(panel);
- orbitDiagnosticsInit(tab,panel,note).catch(e=>{note.className="od-alert error";note.textContent="Не удалось загрузить диагностику: "+e.message;});
+ root.closest("#orbit-module-workspace")?.classList.add("orbit-diagnostics-original-active");
+ const frame=document.createElement("iframe");
+ frame.className="orbit-diagnostics-original-frame";
+ frame.title="Оригинальный раздел психодиагностики";
+ frame.loading="eager";
+ frame.referrerPolicy="same-origin";
+ frame.src="/psyspace/index.html?embedded-diagnostics=1";
+ frame.style.cssText="display:block;width:100%;height:min(84vh,1100px);min-height:680px;border:0;border-radius:16px;background:transparent";
+ const fallback=document.createElement("div");
+ fallback.className="od-alert";
+ fallback.textContent="Открываем оригинальный раздел психодиагностики…";
+ root.append(fallback,frame);
+ let finished=false;
+ const fail=message=>{
+  if(finished)return;finished=true;
+  fallback.className="od-alert error";
+  fallback.textContent=message+" Откройте оригинальный раздел в отдельной вкладке: ";
+  const link=document.createElement("a");link.href="/psyspace/index.html";link.target="_blank";link.rel="noopener";link.textContent="Психодиагностика";fallback.append(link);
+ };
+ frame.addEventListener("error",()=>fail("Не удалось загрузить оригинальный модуль."));
+ frame.addEventListener("load",()=>{
+  try{
+   const win=frame.contentWindow,doc=frame.contentDocument;
+   if(!win||!doc||!doc.body)throw new Error("Нет доступа к содержимому оригинального кабинета.");
+   const style=doc.createElement("style");
+   style.id="embedded-diagnostics-only";
+   style.textContent=`
+    html,body{margin:0!important;min-height:0!important;width:100%!important;overflow-x:hidden!important;background:transparent!important}
+    body{padding:0!important}
+    .auth-loading-screen{display:none!important}
+    .app{display:block!important;min-height:0!important;width:100%!important}
+    .sidebar,.sidebar-backdrop,.topbar{display:none!important}
+    .main{display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important}
+    .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+    .page-view:not(#page-diagnostics){display:none!important}
+    #page-diagnostics{display:block!important;visibility:visible!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+    #page-diagnostics[hidden]{display:block!important}
+    #page-diagnostics .page-intro:first-child{margin-top:0!important}
+   `;
+   doc.head.append(style);
+   const activate=()=>{
+    try{
+     if(!doc.body||doc.body.classList.contains("auth-pending")){
+      if(Date.now()-started>25000){fail("Не удалось подтвердить вход в оригинальном кабинете. Проверьте авторизацию.");return;}
+      setTimeout(activate,180);return;
+     }
+     if(typeof win.showPage!=="function"){
+      if(Date.now()-started>25000){fail("Оригинальный модуль не завершил инициализацию.");return;}
+      setTimeout(activate,180);return;
+     }
+     win.showPage("diagnostics");
+     const page=doc.getElementById("page-diagnostics");
+     if(!page){fail("В оригинальном кабинете не найден раздел психодиагностики.");return;}
+     page.classList.add("active");
+     page.style.setProperty("display","block","important");
+     fallback.remove();
+     finished=true;
+    }catch(error){fail("Ошибка подключения оригинального раздела: "+(error.message||"неизвестная ошибка."));}
+   };
+   const started=Date.now();
+   activate();
+  }catch(error){fail("Не удалось встроить оригинальный раздел: "+(error.message||"ошибка доступа."));}
+ });
 }
+
 async function orbitDiagnosticsInit(tab,panel,note){
  await oswEnsureSession();
  const classesData=await odApi("api/classes-list.php");odClasses=classesData.classes||[];
