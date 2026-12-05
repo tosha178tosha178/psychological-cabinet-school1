@@ -471,6 +471,17 @@ body.profile-modal-open::before{content:"";position:fixed;inset:0;background:rgb
  border-color:#83b99a;
  box-shadow:0 0 0 2px #83b99a55,0 0 14px 3px #4c9b6b35,var(--shadow);
 }
+/* Original diagnostics gender indicators and result layout */
+.student-gender-inline-icon{display:inline-grid;place-items:center;flex:0 0 auto;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:1.2em;line-height:1}
+.student-gender-inline-icon[hidden],.sociometry-result-roster-avatar[hidden],.sociometry-result-student-icon[hidden]{display:none!important}
+#orbit-module-workspace #page-diagnostics .sociometry-result-roster-avatar.is-boy{border-color:#cbdff3;background:linear-gradient(145deg,#f0f7ff,#dfedfc)}
+#orbit-module-workspace #page-diagnostics .sociometry-result-roster-avatar.is-girl{border-color:#f0d4df;background:linear-gradient(145deg,#fff4f8,#fce5ee)}
+#orbit-module-workspace #page-diagnostics .student-name-with-gender{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
+@media(max-width:680px){
+ #orbit-module-workspace #page-diagnostics .sociometry-action-grid{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .sociometry-results-folder-grid{grid-template-columns:1fr}
+ #orbit-module-workspace #page-diagnostics .sociometry-result-roster-row{align-items:flex-start}
+}
 </style><style id="orbit-module-workspace-styles">
 .orbit-module-workspace{max-width:1600px;margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important;color:#243b31}
 body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orbit-module-active #cataloggrid,body.orbit-module-active .footer{display:none!important}
@@ -2790,10 +2801,14 @@ function odApi(path,opts={}){return oswApi(path,opts);}
 function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textValue!=null)n.textContent=textValue;if(cls)n.className=cls;return n;}
 function orbitRenderDiagnostics(tab,root){
  root.replaceChildren();
- const heading=odNode("h2",tab);root.append(heading);
- const note=odNode("div","Проверяем доступ и загружаем диагностические данные…","od-alert");root.append(note);
- const panel=odNode("div");root.append(panel);
- orbitDiagnosticsInit(tab,panel,note).catch(e=>{note.className="od-alert error";note.textContent="Не удалось загрузить диагностику: "+e.message;});
+ root.closest("#orbit-module-workspace")?.classList.add("orbit-diagnostics-original-active");
+ root.insertAdjacentHTML("beforeend",orbitDiagnosticsOriginalMarkup);
+ orbitDiagnosticsOriginalPage=root.querySelector("#page-diagnostics");
+ if(!orbitDiagnosticsOriginalPage){root.textContent="Не удалось открыть оригинальный раздел психодиагностики.";return;}
+ orbitDiagnosticsOriginalMount().catch(error=>{
+  const note=odNode("div","Не удалось загрузить данные психодиагностики: "+error.message,"od-alert error");
+  orbitDiagnosticsOriginalPage.prepend(note);
+ });
 }
 async function orbitDiagnosticsInit(tab,panel,note){
  await oswEnsureSession();
@@ -4885,63 +4900,105 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       target.append(message);
     }
   }
+function studentGenderKind(value){
+ const gender=String(value??"").trim().toUpperCase().replace(/Ё/g,"Е");
+ if(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(gender)||gender.startsWith("ЖЕН"))return "girl";
+ if(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(gender)||gender.startsWith("МУЖ"))return "boy";
+ return "unknown";
+}
+function createStudentGenderIcon(gender,className="student-gender-inline-icon"){
+ const kind=studentGenderKind(gender),icon=document.createElement("span");
+ icon.className=className+(kind==="boy"?" is-boy":kind==="girl"?" is-girl":"");
+ icon.textContent=kind==="boy"?"💁‍♂️":kind==="girl"?"💁‍♀️":"";
+ icon.hidden=kind==="unknown";icon.setAttribute("aria-hidden","true");return icon;
+}
 function renderSociometryWorkspace(data,row,method){
  const roster=Array.isArray(data.class_students)?data.class_students:[],responses=Array.isArray(data.responses)?data.responses:[],labels={seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
  const content=node("div",null,"od-socio-content");body.append(content);
- const backButton=(label,fn)=>{const b=node("button",label,"od-native-close");b.type="button";b.onclick=fn;return b;};
- const openPage=(title,description,render)=>{
+ const openSection=(title,description,render)=>{
   content.replaceChildren();
-  const back=backButton("← Результаты тестирования",landing);
-  const head=node("div",null,"sociometry-results-heading");head.append(node("h3",title),node("p",description));
-  content.append(back,head);render();
+  const page=node("section",null,"sociometry-result-section-screen");
+  const backbar=node("div",null,"folder-backbar"),back=node("button","← Все разделы результатов","secondary-btn");back.type="button";back.onclick=landing;
+  const context=node("span","Результаты тестирования · "+title,"folder-context");backbar.append(back,context);
+  const heading=node("div",null,"sociometry-result-section-heading");heading.append(node("h3",title),node("p",description));
+  const sectionBody=node("div",null,"sociometry-result-section-content");page.append(backbar,heading,sectionBody);content.append(page);render(sectionBody);
+ };
+ const makeFolder=(icon,title,description,count,unit,handler)=>{
+  const card=node("button",null,"sociometry-results-folder-card");card.type="button";
+  const top=node("span",null,"sociometry-results-folder-top");top.append(node("span",icon,"sociometry-results-folder-icon"),node("span","↗","sociometry-results-folder-arrow"));
+  card.append(top,node("strong",title),node("span",description,"sociometry-results-folder-description"),node("span",count+" "+unit,"sociometry-results-folder-count"));card.addEventListener("click",handler);return card;
  };
  const landing=()=>{
-  content.replaceChildren();
-  const head=node("div",null,"sociometry-results-heading");head.append(node("h3","Результаты · Социометрия"),node("p","Выберите раздел, чтобы открыть соответствующий блок результатов тестирования."));
+  content.replaceChildren();const head=node("div",null,"sociometry-results-heading");head.append(node("h3","Результаты · Социометрия"),node("p","Выберите раздел, чтобы открыть соответствующий блок результатов тестирования."));
   const grid=node("div",null,"sociometry-results-folder-grid");
-  const folders=[
-   ["📋","Участие класса","Список учащихся и отметки о прохождении",roster.filter(x=>x.responded===1||x.responded==="1").length+" из "+(Number(data.students_total)||roster.length),()=>participation()],
-   ["📊","Сводка выборов","Четыре отдельных рейтинга по вопросам социометрии",Object.keys(labels).length+" вопроса",()=>summaryLanding()],
-   ["📝","Индивидуальные ответы","Ответы каждого участника по всем вопросам",responses.length+" участников",()=>individual()],
-   ["📈","Социометрический анализ","Аналитическая справка, взаимность выборов и структура отношений в классе","Полный анализ",()=>analysis()]
-  ];
-  folders.forEach(([icon,title,desc,count,action])=>{const card=node("button",null,"sociometry-results-folder-card");card.type="button";const top=node("span",null,"sociometry-results-folder-top");top.append(node("span",icon,"sociometry-results-folder-icon"),node("span","↗","sociometry-results-folder-arrow"));card.append(top,node("strong",title),node("span",desc,"sociometry-results-folder-description"),node("span",count,"sociometry-results-folder-count"));card.onclick=action;grid.append(card)});
+  grid.append(
+   makeFolder("📋","Участие класса","Список учащихся и отметки о прохождении",roster.filter(x=>x.responded===1||x.responded==="1").length,"из "+(Number(data.students_total)||roster.length),participation),
+   makeFolder("📊","Сводка выборов","Четыре отдельных рейтинга по вопросам социометрии",4,"вопроса",summaryLanding),
+   makeFolder("📝","Индивидуальные ответы","Ответы каждого участника по всем вопросам",responses.length,"участников",individual),
+   makeFolder("📈","Социометрический анализ","Аналитическая справка, взаимность выборов и структура отношений в классе","Полный анализ",analysis)
+  );
   content.append(head,grid);
  };
- const participation=()=>{
-  openPage("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",()=>{
-   const answered=roster.filter(x=>x.responded===1||x.responded==="1").length,total=Number(data.students_total)||roster.length;
-   const metric=node("div",null,"od-socio-participation-total");metric.append(node("strong",answered+" / "+total),node("span","Учащихся завершили тестирование"));content.append(metric);
-   const list=node("div",null,"od-socio-participation-list");
-   roster.forEach(st=>{const done=st.responded===1||st.responded==="1";const row=node("div",null,"od-socio-participant-row");row.append(node("strong",st.display_name||"Учащийся"),node("span",done?"✓ Пройдено":"✕ Ожидает прохождения","od-socio-participant-status "+(done?"is-done":"is-pending")));list.append(row)});
-   if(!roster.length)list.append(node("p","Список учащихся не получен от сервера.","od-alert"));content.append(list);
+ const participation=()=>openSection("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",sectionBody=>{
+  const answered=roster.filter(x=>x.responded===1||x.responded==="1").length,total=Number(data.students_total)||roster.length;
+  const stat=node("div",null,"sociometry-result-stat");stat.append(node("strong",answered+" / "+total),node("span","Учащихся завершили тестирование"));sectionBody.append(stat);
+  const list=node("div",null,"sociometry-result-roster");
+  roster.forEach(student=>{
+   const done=student.responded===1||student.responded==="1",item=node("div",null,"sociometry-result-roster-row"),person=node("div",null,"sociometry-result-roster-person");
+   const avatar=createStudentGenderIcon(student.gender,"sociometry-result-roster-avatar");
+   person.append(avatar,node("strong",String(student.display_name||"Ученик")));
+   const state=node("span",null,"sociometry-result-response-state "+(done?"is-done":"is-waiting"));
+   state.append(node("span",done?"✓":"×","sociometry-result-response-state-icon"),node("span",done?"Пройдено":"Ожидает прохождения"));
+   item.append(person,state);list.append(item);
   });
- };
- const summaryLanding=()=>{
-  openPage("Сводка выборов","Выберите вопрос, чтобы посмотреть рейтинг учащихся по количеству полученных выборов.",()=>{
-   const grid=node("div",null,"sociometry-results-folder-grid");
-   Object.entries(labels).forEach(([key,label])=>{const counts=new Map(((data.summary||{})[key]||[]).map(x=>[Number(x.student_id),Number(x.count)||0]));const count=(data.summary||{})[key]?.length||0;const card=node("button",null,"sociometry-results-folder-card");card.type="button";const top=node("span",null,"sociometry-results-folder-top");top.append(node("span",key.endsWith("positive")?"🪑":"🚫","sociometry-results-folder-icon"),node("span","↗","sociometry-results-folder-arrow"));card.append(top,node("strong",label),node("span","Рейтинг по количеству полученных выборов","sociometry-results-folder-description"),node("span",count+" учащихся","sociometry-results-folder-count"));card.onclick=()=>summaryDetail(key,label,counts);grid.append(card)});
-   content.append(grid);
+  if(!roster.length)list.append(node("p","Список учащихся для этого класса не найден.","data-status"));sectionBody.append(list);
+ });
+ const summaryLanding=()=>openSection("Сводка выборов","Выберите вопрос, чтобы посмотреть рейтинг учащихся по количеству полученных выборов.",sectionBody=>{
+  const grid=node("div",null,"sociometry-results-folder-grid");
+  const meta={
+   seat_positive:{icon:"🪑",positive:true,description:"Кто чаще всего получает положительные выборы для совместной посадки"},
+   seat_negative:{icon:"🚫",positive:false,description:"Кого чаще всего не выбирают для совместной посадки"},
+   birthday_positive:{icon:"🎂",positive:true,description:"Кого чаще всего хотели бы пригласить на день рождения"},
+   birthday_negative:{icon:"💔",positive:false,description:"Кого чаще всего не хотели бы приглашать на день рождения"}
+  };
+  Object.keys(labels).forEach(key=>{
+   const question=meta[key],summaryItems=(data.summary&&data.summary[key])||[],counts=new Map(summaryItems.map(item=>[Number(item.student_id),Number(item.count)||0]));
+   const items=roster.map(student=>({name:String(student.display_name||"Ученик"),gender:student.gender,count:counts.get(Number(student.id))||0}));
+   grid.append(makeFolder(question.icon,labels[key],question.description,items.length,"учащ.",()=>openSection(labels[key],question.positive
+    ?"Положительные выборы: сверху учащиеся, получившие больше всего выборов. По мере уменьшения количества цвет плавно меняется с зелёного на красный."
+    :"Отрицательные выборы: сверху учащиеся, получившие больше всего отрицательных выборов. По мере уменьшения количества цвет плавно меняется с красного на зелёный.",list=>{
+     const sorted=items.slice().sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)||String(a.name).localeCompare(String(b.name),"ru"));
+     if(!sorted.length){list.append(node("p","Пока нет выборов по этому вопросу.","data-status"));return;}
+     const range=Math.max(1,sorted.length-1);
+     sorted.forEach((item,index)=>{
+      const progress=index/range,hue=question.positive?Math.round(125-progress*120):Math.round(5+progress*120);
+      const line=node("div",null,"sociometry-result-summary-row");
+      line.style.background="hsl("+hue+" 58% 94%)";line.style.border="1px solid hsl("+hue+" 38% 84%)";
+      const name=node("span",null,"student-name-with-gender");name.append(createStudentGenderIcon(item.gender),document.createTextNode(item.name));
+      const count=node("strong",String(Number(item.count)||0));count.style.background="hsl("+hue+" 52% 86%)";count.style.color="hsl("+hue+" 48% 27%)";
+      line.append(name,count);list.append(line);
+     });
+    })));
   });
- };
- const summaryDetail=(key,label,counts)=>{
-  openPage(label,"Количество положительных или отрицательных выборов, полученных каждым учащимся.",()=>{
-   const list=node("div",null,"od-socio-ranking-list");
-   const ranked=roster.map(st=>({student:st,count:counts.get(Number(st.id))||0})).sort((a,b)=>b.count-a.count||String(a.student.display_name||"").localeCompare(String(b.student.display_name||""),"ru"));
-   ranked.forEach((entry,i)=>{const item=node("div",null,"od-socio-ranking-row");item.append(node("span",String(i+1),"od-socio-ranking-number"),node("strong",entry.student.display_name||"Учащийся"),node("b",String(entry.count)));list.append(item)});
-   if(!ranked.length)list.append(node("p","Нет данных для построения рейтинга.","od-alert"));content.append(list);
+  sectionBody.append(grid);
+ });
+ const individual=()=>openSection("Индивидуальные ответы","Персональные ответы учащихся в рамках выбранного тестирования. Нажмите на участника, чтобы раскрыть ответы.",sectionBody=>{
+  const list=node("div",null,"sociometry-result-individual-list"),names=new Map(roster.map(x=>[Number(x.id),x]));
+  responses.forEach(response=>{
+   const student=names.get(Number(response.student_id)),gender=student?.gender||response.gender||response.sex;
+   const card=node("details",null,"sociometry-result-individual-card"),summary=node("summary",null,"sociometry-result-individual-summary");
+   summary.append(createStudentGenderIcon(gender,"sociometry-result-student-icon"),node("span",response.display_name||student?.display_name||"Ученик","sociometry-result-student-copy"),node("span","⌄","sociometry-result-individual-chevron"));card.append(summary);
+   const answers=response.answers||{};
+   Object.entries(labels).forEach(([key,label])=>{const values=Array.isArray(answers[key])?answers[key]:[],section=node("section",null,"sociometry-result-individual-question");section.append(node("strong",label),node("p",values.length?values.map(value=>value?.name||value?.display_name||String(value)).join(", "):"Ученик никого не выбрал"));card.append(section);});
+   list.append(card);
   });
- };
- const individual=()=>{
-  openPage("Индивидуальные ответы","Персональные ответы учащихся в рамках выбранного тестирования. Нажмите на участника, чтобы раскрыть ответы.",()=>{
-   const list=node("div",null,"od-socio-individual-list"),names=new Map(roster.map(x=>[Number(x.id),x]));
-   responses.forEach(r=>{const student=names.get(Number(r.student_id)),card=node("details",null,"od-socio-person");const summary=node("summary",r.display_name||student?.display_name||"Ученик");card.append(summary);const answers=r.answers||{};Object.entries(labels).forEach(([key,label])=>{const values=Array.isArray(answers[key])?answers[key]:[];const section=node("section",null,"od-socio-answer");section.append(node("strong",label),node("p",values.length?values.map(v=>v?.name||v?.display_name||String(v)).join(", "):"Ученик никого не выбрал"));card.append(section)});list.append(card)});
-   if(!responses.length)list.append(node("p","Ответов пока нет.","od-alert"));content.append(list);
-  });
- };
+  if(!responses.length)list.append(node("p","Ответов пока нет.","data-status"));sectionBody.append(list);
+ });
  const analysis=()=>{
   content.replaceChildren(node("p","Формируем аналитическую панель по актуальным ответам…","od-alert"));
-  loadOriginalSociometryAnalysis(row.class_id,method.method_session_id).then(()=>{const back=backButton("← Результаты тестирования",landing);body.prepend(back);}).catch(e=>content.append(node("p","Не удалось построить анализ: "+e.message,"od-alert error")));
+  loadOriginalSociometryAnalysis(row.class_id,method.method_session_id).then(()=>{
+   const back=node("button","← Результаты тестирования","od-native-close");back.onclick=landing;body.prepend(back);
+  }).catch(error=>content.append(node("p","Не удалось построить анализ: "+error.message,"od-alert error")));
  };
  landing();
 }
@@ -4952,7 +5009,28 @@ const dateText=v=>{if(!v)return "Не указано";const d=new Date(String(v)
 [[ "🟢","Начало",dateText(created),"Дата запуска"],[data.session?.status==="open"?"⏳":"🏁","Завершение",data.session?.status==="open"?"В работе":dateText(closed),data.session?.status==="open"?"Сбор ответов продолжается":"Дата закрытия"],["📊","Участие учащихся",done+" / "+total,pct+"% класса прошли тестирование"]].forEach((v,i)=>{const card=node("div",null,"od-session-overview-card");card.append(node("span",v[0]+" "+v[1],"od-session-overview-label"),node("strong",v[2],"od-session-overview-value"),node("small",v[3],"od-session-overview-note"));if(i===2){const track=node("div",null,"od-session-overview-track"),fill=node("div",null,"od-session-overview-fill");fill.style.width=pct+"%";track.append(fill);card.append(track)}overview.append(card)});body.append(overview);
 if(row.kind==="front"){const exportBtn=node("button","Файл КОК","front-test-cok-export-btn");exportBtn.type="button";exportBtn.title="Скачать Excel-файл результатов этого класса";exportBtn.onclick=async()=>{if(exportBtn.disabled)return;exportBtn.disabled=true;exportBtn.textContent="Формируем…";try{const u=new URL(oswApiUrl("api/cok-export.php"),location.origin);u.searchParams.set("class_id",String(row.class_id));u.searchParams.set("session_id",String(item.id));const response=await fetch(u.toString(),{credentials:"same-origin",headers:{Accept:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}});if(!response.ok){let msg="Ошибка экспорта КОК (HTTP "+response.status+").";let raw="";try{raw=await response.text();const p=JSON.parse(raw);if(p?.error==="export_failed")msg=p?.detail?"Ошибка формирования Excel: "+p.detail:"Сервер не сформировал Excel. Проверьте журнал PHP.";else if(p?.error==="forbidden")msg="Недостаточно прав для экспорта результатов.";else if(p?.error)msg="Ошибка экспорта КОК: "+String(p.error).slice(0,120);}catch(parseError){console.error("KOK export non-JSON response",response.status,response.headers.get("content-type"),raw.slice(0,2000));msg="Сервер вернул ошибку HTTP "+response.status+" вместо корректного ответа. Тип ответа: "+(response.headers.get("content-type")||"не указан")+". Проверьте, что api/cok-export.php обновлён на хостинге и посмотрите журнал PHP."; }throw Error(msg)}const blob=await response.blob(),url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="Файл КОК — "+(row.class_name||"класс")+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(e){alert(e.message||"Не удалось скачать файл КОК.")}finally{exportBtn.disabled=false;exportBtn.textContent="Файл КОК"}};body.append(exportBtn);}
 if(row.kind==="front"){const heading=node("h3","Методики комплекса");body.append(heading);const grid=node("div",null,"sociometry-results-folder-grid");(data.methods||[]).forEach(m=>{const card=node("button",null,"sociometry-results-folder-card");card.type="button";const top=node("span",null,"sociometry-results-folder-top");top.append(node("span",m.method_key==="sociometry"?"📊":"📝","sociometry-results-folder-icon"),node("span","↗","sociometry-results-folder-arrow"));const count=Number(m.response_count)||0;card.append(top,node("strong",m.title||m.method_key),node("span",m.method_key==="sociometry"?"Социометрическая сводка и индивидуальные ответы":"Ответы учащихся и аналитические разделы","sociometry-results-folder-description"),node("span",count+" ответов","sociometry-results-folder-count"));card.onclick=()=>openMethod(row,m).catch(e=>alert("Не удалось открыть результаты: "+e.message));grid.append(card)});body.append(grid);
-if(data.session&&data.session.public_token){const actions=node("div",null,"od-native-actions");const qr=node("button","Ссылка и QR-код");qr.onclick=()=>openQr(row,data.session);actions.append(qr);if(data.session.status==="open"){const pins=node("button","Основные PIN-коды");pins.onclick=()=>openPins(row,"get_pins",false);actions.append(pins);const recovery=node("button","Резервные PIN-коды");recovery.onclick=()=>openPins(row,"get_pins",true);actions.append(recovery);const close=node("button","Завершить тестирование");close.onclick=async()=>{if(!confirm("Завершить тестирование? Ученики больше не смогут отправлять ответы."))return;try{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});hide()}catch(e){alert("Не удалось завершить: "+e.message)}};actions.append(close)}body.append(actions)}
+if(data.session&&data.session.public_token){
+ const actions=node("div",null,"sociometry-actions-layout"),group=node("section",null,"sociometry-action-group");
+ const head=node("div",null,"sociometry-action-group-head");head.append(node("h4","Управление тестированием"),node("p","Ссылки и инструменты для организации участия и завершения комплекса."));
+ const grid=node("div",null,"sociometry-action-grid");
+ const addAction=(icon,title,description,handler,danger=false)=>{
+  const button=node("button",null,"sociometry-action-card"+(danger?" is-danger":""));button.type="button";
+  button.append(node("span",icon,"sociometry-action-icon"));
+  const copy=node("span",null,"sociometry-action-copy");copy.append(node("strong",title),node("small",description));
+  button.append(copy,node("span","›","sociometry-action-arrow"));button.addEventListener("click",handler);grid.append(button);
+ };
+ addAction("▦","Ссылка и QR-код","Открыть QR-код и счётчик подключений",()=>openQr(row,data.session));
+ if(data.session.status==="open"){
+  addAction("🔢","Основные PIN-коды","Показать основные PIN-коды учащихся",()=>openPins(row,"get_pins",false));
+  addAction("🛟","Резервные PIN-коды","Служебные коды для восстановления незавершённых попыток",()=>openPins(row,"get_pins",true));
+  addAction("✓","Завершить тестирование","Закрыть комплекс и зафиксировать полученные результаты",async()=>{
+   if(!confirm("Завершить фронтальное тестирование? После этого ученики не смогут отправлять ответы."))return;
+   try{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});await openDetail(row);}
+   catch(error){alert("Не удалось завершить тестирование: "+error.message);}
+  },true);
+ }
+ group.append(head,grid);actions.append(group);body.append(actions);
+}
 }else{body.append(renderRows(data.responses||[]))}
 }catch(e){body.replaceChildren(node("div","Ошибка загрузки карточки: "+e.message,"od-alert error"))}}
 async function openQr(row,session,explicitUrl){ensurePanel();const url=explicitUrl?new URL(explicitUrl,location.href):new URL("/psyspace/front-test.html",location.origin);if(!explicitUrl&&session.public_token)url.searchParams.set("token",session.public_token);body.replaceChildren();const layout=node("div",null,"od-native-qr-layout"),qr=node("div",null,"od-native-qr-code"),side=node("div",null,"od-native-counter");layout.append(qr,side);body.append(layout);const copy=node("button","Скопировать ссылку","od-native-close");copy.onclick=()=>navigator.clipboard?.writeText(url.href);body.append(copy);show("QR-код · "+(session.title||"Тестирование"),"Ученики сканируют код и подключаются к тестированию");if(typeof QRCode!=="undefined")new QRCode(qr,{text:url.href,width:360,height:360,correctLevel:QRCode.CorrectLevel.H});else qr.textContent=url.href;const refresh=async()=>{try{const d=await api(endpoint(row.kind)+"?class_id="+row.class_id+"&session_id="+session.id+"&action=connection_status");side.replaceChildren(node("strong",d.connected+"/"+d.students_total),node("div",d.connections_open?"Подключение открыто":"Подключение закрыто"));if(d.connections_open&&!side.querySelector("button")){const b=node("button","Закрыть подключение и перейти к PIN-кодам","od-native-close");b.onclick=async()=>{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(session.id),action:"close_connections"})});await refresh();openPins(row,"get_pins",false)};side.append(b)}}catch(e){side.replaceChildren(node("div","Счётчик временно недоступен"))}};await refresh();refreshTimer=setInterval(refresh,3000)}
