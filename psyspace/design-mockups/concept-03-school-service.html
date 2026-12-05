@@ -2863,7 +2863,18 @@ async function orbitDiagnosticsOverview(panel){
  };
  refresh.addEventListener("click",load);await load();
 }
-function orbitDiagnosticsHistory(panel,tab){
+let orbitDiagnosticsOriginalHistoryStatus="active";
+function orbitDiagnosticsOriginalOpenClassHistory(status){
+ orbitDiagnosticsOriginalHistoryStatus=status;
+ const p=orbitDiagnosticsOriginalPage,folder=p.querySelector("#diagnosticsClassFolder"),aggregate=p.querySelector("#diagnosticsAggregateFolder");
+ if(!odSelectedClass){orbitDiagnosticsOriginalShowClasses();return;}
+ folder.hidden=true;aggregate.hidden=false;
+ const title=aggregate.querySelector("#diagnosticsAggregateTitle");if(title)title.textContent=(status==="active"?"Активные":"Завершённые")+" тестирования";
+ const context=aggregate.querySelector("#diagnosticsAggregateContext");if(context)context.textContent="Класс · "+(odClasses.find(c=>String(c.id)===String(odSelectedClass))?.name||"");
+ const desc=aggregate.querySelector("#diagnosticsAggregateDescription");if(desc)desc.textContent=status==="active"?"Тестирования, которые ещё продолжаются.":"Архив завершённых тестирований.";
+ const host=orbitDiagnosticsOriginalHost(aggregate,"orbit-diagnostics-original-history-host");orbitDiagnosticsHistory(host,status==="active"?"Активные тестирования":"Завершённые тестирования",status);
+}
+function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
  panel.replaceChildren();
  if(!odSelectedClass){
   const intro=odNode("p","Выберите класс, чтобы открыть его тестирования и результаты.","od-alert");
@@ -2897,10 +2908,10 @@ function orbitDiagnosticsHistory(panel,tab){
     card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row));list.append(card);
    });list.append(box);
   };
-  section("Активные тестирования",active,true);section("Завершённые тестирования",completed,false);
+  if(!statusFilter||statusFilter==="active")section("Активные тестирования",active,true);if(!statusFilter||statusFilter==="completed")section("Завершённые тестирования",completed,false);
  }).catch(e=>{
   const message=e.name==="AbortError"?"Сервер не ответил за 20 секунд. Проверьте соединение и повторите загрузку.":"Не удалось загрузить тестирования: "+e.message;
-  const retry=odNode("button","Повторить загрузку","omw-action");retry.type="button";retry.addEventListener("click",()=>orbitDiagnosticsHistory(panel,tab));
+  const retry=odNode("button","Повторить загрузку","omw-action");retry.type="button";retry.addEventListener("click",()=>orbitDiagnosticsHistory(panel,tab,statusFilter));
   list.replaceChildren(odNode("div",message,"od-alert error"),retry);
  }).finally(()=>clearTimeout(timeout));
 }
@@ -7988,13 +7999,81 @@ function orbitDiagnosticsOriginalShowCreate(methodKey){
  const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-create-host");
  orbitDiagnosticsCreate(host,"single",methodKey||"");
 }
-function orbitDiagnosticsOriginalShowFront(){
+async function orbitDiagnosticsOriginalPrepareFrontForm(){
+ const screen=orbitDiagnosticsOriginalPage.querySelector("#frontTestCreateScreen");
+ const form=screen?.querySelector("#frontTestCreateForm");
+ if(!form)return;
+ const classSelect=form.querySelector("#frontTestCreateClass");
+ const selectedClass=classSelect.value;
+ classSelect.replaceChildren(new Option("Выберите класс",""));
+ odClasses.forEach(item=>classSelect.append(new Option(item.name+(item.academic_year?" · "+item.academic_year:""),String(item.id))));
+ if(selectedClass&&Array.from(classSelect.options).some(option=>option.value===selectedClass))classSelect.value=selectedClass;
+ const configuredRadio=form.querySelector("#frontTestSourceConfigured");
+ const customRadio=form.querySelector("#frontTestSourceCustom");
+ const summary=form.querySelector("#frontTestConfiguredSummary");
+ const custom=form.querySelector("#frontTestCustomMethods");
+ const created=form.querySelector("#frontTestCreated");
+ const options=odMethods.map(item=>[String(item.key),String(item.title||item.name||item.key)]);
+ let configured=[];
+ try{
+  const data=await odApi("api/front-test-set.php");
+  configured=Array.isArray(data.methods)?Array.from(new Set(data.methods.map(String))).filter(key=>options.some(item=>item[0]===key)):[];
+ }catch(e){configured=[];}
+ summary.replaceChildren();custom.replaceChildren();
+ if(configured.length){
+  const heading=odNode("div",null,"front-test-selected-heading");
+  heading.append(odNode("strong","В комплекс войдут"),odNode("span",configured.length+" "+(configured.length===1?"методика":configured.length<5?"методики":"методик")));
+  const list=odNode("ol",null,"front-test-selected-list");
+  configured.forEach((key,index)=>{const li=odNode("li",null);li.append(odNode("span",String(index+1),"front-test-selected-number"),odNode("span",options.find(item=>item[0]===key)?.[1]||key));list.append(li);});
+  summary.append(heading,list);
+ }else summary.append(odNode("p","Сохранённый набор пока не содержит доступных методик. Выберите свой набор методик или обратитесь к администратору.","data-status"));
+ options.forEach(([key,title])=>{
+  const label=odNode("label",null,"front-test-method-option");
+  const input=document.createElement("input");input.type="checkbox";input.name="frontTestMethod";input.value=key;input.checked=configured.length?configured.includes(key):key==="sociometry";
+  label.append(input,odNode("span",title,"front-test-method-option-title"),odNode("span","✓","front-test-method-option-check"));custom.append(label);
+ });
+ configuredRadio.disabled=!configured.length;
+ configuredRadio.checked=!!configured.length;
+ customRadio.checked=!configured.length;
+ summary.hidden=!configuredRadio.checked;
+ custom.hidden=!customRadio.checked;
+ form.querySelectorAll('input[name="frontTestMethodSource"]').forEach(input=>{
+  input.onchange=()=>{
+   summary.hidden=input.value!=="configured";
+   custom.hidden=input.value!=="custom";
+   form.querySelectorAll(".front-test-source-card").forEach(card=>card.classList.toggle("is-selected",!!card.querySelector('input[name="frontTestMethodSource"]')?.checked));
+  };
+ });
+ form.querySelectorAll(".front-test-source-card").forEach(card=>card.classList.toggle("is-selected",!!card.querySelector('input[name="frontTestMethodSource"]')?.checked));
+ if(form.dataset.orbitBound!=="1"){
+  form.dataset.orbitBound="1";
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();
+   const classId=Number(classSelect.value);
+   const source=form.querySelector('input[name="frontTestMethodSource"]:checked')?.value||"configured";
+   const methods=source==="configured"?configured:Array.from(custom.querySelectorAll('input[name="frontTestMethod"]:checked')).map(input=>input.value);
+   if(!classId||!methods.length){alert("Выберите класс и хотя бы одну методику.");return;}
+   const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+   try{
+    const title=form.querySelector("#frontTestTitle").value.trim()||"Фронтальное тестирование";
+    const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title,source,methods})});
+    created.replaceChildren(odNode("p","Фронтальное тестирование создано. Подготовьте QR-код и дождитесь подключений учащихся.","data-status"));
+    const row={kind:"front",class_id:classId,class_name:odClasses.find(item=>Number(item.id)===classId)?.name||"",label:"Фронтальное тестирование",item:{id:Number(data.session_id),title,status:"open",created_at:new Date().toISOString()}};
+    if(typeof window.orbitNativeDiagnosticsOpenQr==="function")window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title},new URL(data.url,location.href).href);
+    else{
+     const link=odNode("a","Открыть ссылку тестирования","front-test-created-link");link.href=new URL(data.url,location.href).href;link.target="_blank";link.rel="noopener";created.append(link);
+    }
+   }catch(error){created.replaceChildren(odNode("p","Не удалось создать фронтальное тестирование: "+error.message,"od-alert error"));}
+   finally{if(submit)submit.disabled=false;}
+  });
+ }
+}
+async function orbitDiagnosticsOriginalShowFront(){
  if(!oswHas("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на проведение фронтального тестирования.");return;}
  orbitDiagnosticsOriginalHideScreens();
  const screen=orbitDiagnosticsOriginalPage.querySelector("#frontTestCreateScreen");screen.hidden=false;
- const form=screen.querySelector("#frontTestCreateForm");if(form)form.hidden=true;
- const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-front-host");
- orbitDiagnosticsCreate(host,"front");
+ const form=screen.querySelector("#frontTestCreateForm");if(form)form.hidden=false;
+ await orbitDiagnosticsOriginalPrepareFrontForm();
 }
 function orbitDiagnosticsOriginalShowRequest(){
  orbitDiagnosticsOriginalHideScreens();
@@ -8002,6 +8081,41 @@ function orbitDiagnosticsOriginalShowRequest(){
  const form=screen.querySelector("#testingRequestForm");if(form)form.hidden=true;
  const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-request-host");
  orbitDiagnosticsRequest(host);
+}
+function orbitDiagnosticsOriginalRenderClassFolders(target,items,onChoose,options={}){
+ const definitions=[
+  {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
+  {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
+  {key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},
+  {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
+ ];
+ const groups=new Map(definitions.map(item=>[item.key,[]]));
+ (items||[]).forEach(item=>{const key=oswClassLevel(item);groups.get(groups.has(key)?key:"other").push(item);});
+ const renderLevels=()=>{
+  target.replaceChildren();target.classList.add("class-level-picker");
+  definitions.filter(def=>groups.get(def.key).length).forEach(def=>{
+   const button=odNode("button",null,"class-card");button.type="button";
+   button.append(odNode("span",def.icon,"class-card-icon"),odNode("strong",def.title),odNode("span",groups.get(def.key).length+" классов"),odNode("span","↗","class-card-arrow"));
+   button.addEventListener("click",()=>{const intro=orbitDiagnosticsOriginalPage.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=true;renderLevel(def);});target.append(button);
+  });
+  if(!items.length)target.append(odNode("div","Нет доступных классов.","data-status"));
+ };
+ const renderLevel=def=>{
+  target.replaceChildren();target.classList.remove("class-level-picker");
+  const panel=odNode("div",null,"class-level-content");
+  const backbar=odNode("div",null,"folder-backbar"),back=odNode("button","← Все уровни обучения","secondary-btn");back.type="button";
+  back.addEventListener("click",()=>{const intro=orbitDiagnosticsOriginalPage.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=false;renderLevels();});backbar.append(back);
+  const intro=odNode("div",null,"page-intro");intro.append(odNode("h2",def.title),odNode("p",def.description+" · выберите нужный класс."));
+  const grid=odNode("div",null,"class-level-inner");
+  groups.get(def.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(item=>{
+   const button=odNode("button",null,"class-card");button.type="button";
+   button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Открыть папку класса"),odNode("span","↗","class-card-arrow"));
+   button.addEventListener("click",()=>onChoose(item));grid.append(button);
+  });
+  panel.append(backbar,intro,grid);target.append(panel);
+ };
+ if(oswRole()==="class_teacher"&&items.length===1){target.replaceChildren();target.classList.remove("class-level-picker");const item=items[0],button=odNode("button",null,"class-card");button.type="button";button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Открыть папку класса"),odNode("span","↗","class-card-arrow"));button.addEventListener("click",()=>onChoose(item));target.append(button);return;}
+ renderLevels();
 }
 function orbitDiagnosticsOriginalShowClasses(){
  if(!oswHas("diagnostics.view")&&!oswHas("diagnostics.manage")){alert("У вашей учётной записи нет доступа к результатам диагностики.");return;}
@@ -8014,40 +8128,24 @@ function orbitDiagnosticsOriginalShowClasses(){
  const intro=screen.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=false;
  const status=screen.querySelector("#sociometryStatus");if(status){status.hidden=true;status.textContent="";}
  const count=screen.querySelector("#diagnosticsClassCount strong");if(count)count.textContent=String(odClasses.length);
- const host=orbitDiagnosticsOriginalHost(folder,"orbit-diagnostics-original-history-host");
- host.replaceChildren();grid.replaceChildren();grid.classList.add("class-level-picker");
- const levels=[{key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},{key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},{key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},{key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}];
- const levelOf=cls=>{const m=String(cls.name||"").trim().match(/^(10|11|[1-9])/);if(!m)return "other";const n=Number(m[1]);return n<=4?"primary":n<=9?"middle":"senior";};
- const groups=new Map(levels.map(x=>[x.key,odClasses.filter(c=>levelOf(c)===x.key)]));
- const renderLevels=()=>{
-  grid.replaceChildren();grid.classList.add("class-level-picker");
-  levels.filter(x=>groups.get(x.key).length).forEach(level=>{
-   const card=odNode("button",null,"class-card class-level-card");card.type="button";
-   card.append(odNode("span",level.icon,"class-card-icon"),odNode("strong",level.title),odNode("span",level.description+" · "+groups.get(level.key).length+" классов","class-level-count"),odNode("span","Открыть ступень","class-card-arrow"));
-   card.addEventListener("click",()=>renderLevel(level));grid.append(card);
-  });
-  if(!odClasses.length)grid.append(odNode("div","Нет доступных классов.","data-status"));
+ const select=screen.querySelector("#sociometryClass");
+ const host=orbitDiagnosticsOriginalHost(aggregate||folder,"orbit-diagnostics-original-history-host");
+ const openClass=cls=>{
+  odSelectedClass=String(cls.id);if(select)select.value=odSelectedClass;
+  grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;
+  const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
+  const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
+  if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
+  odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass)).then(data=>{
+   const rows=Array.isArray(data.sessions)?data.sessions:[];
+   const a=rows.filter(row=>row.item?.status==="open").length,c=rows.length-a;
+   if(active)active.textContent=a+" "+(a===1?"тестирование":a<5?"тестирования":"тестирований");
+   if(completed)completed.textContent=c+" "+(c===1?"тестирование":c<5?"тестирования":"тестирований");
+  }).catch(()=>{if(active)active.textContent="Нет данных";if(completed)completed.textContent="Нет данных";});
+  host.replaceChildren();
  };
- const renderLevel=level=>{
-  grid.replaceChildren();grid.classList.remove("class-level-picker");
-  const panel=odNode("section",null,"class-level-content");
-  const backbar=odNode("div",null,"folder-backbar");
-  const back=odNode("button","← Все ступени обучения","secondary-btn");back.type="button";back.addEventListener("click",renderLevels);backbar.append(back);
-  const heading=odNode("div",null,"page-intro");heading.append(odNode("h2",level.title),odNode("p",level.description+" · выберите нужный класс."));
-  const classes=odNode("div",null,"classes-grid class-level-inner");
-  groups.get(level.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(cls=>{
-   const card=odNode("button",null,"class-card");card.type="button";
-   card.append(odNode("span","🏫","class-card-icon"),odNode("strong",cls.name),odNode("span","Открыть результаты тестирований","class-card-arrow"));
-   card.addEventListener("click",()=>{
-    odSelectedClass=String(cls.id);grid.hidden=true;folder.hidden=false;
-    const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
-    host.replaceChildren();orbitDiagnosticsHistory(host,"Результаты");
-   });
-   classes.append(card);
-  });
-  panel.append(backbar,heading,classes);grid.append(panel);
- };
- renderLevels();
+ grid.classList.remove("class-level-picker");
+ orbitDiagnosticsOriginalRenderClassFolders(grid,odClasses,openClass);
 }
 function orbitDiagnosticsOriginalBind(){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
@@ -8058,6 +8156,10 @@ function orbitDiagnosticsOriginalBind(){
  p.querySelector("#backFromDiagnosticsCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromDiagnosticsClasses")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromDiagnosticsFolder")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
+ p.querySelector("#openDiagnosticsActiveTests")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory("active"));
+ p.querySelector("#openDiagnosticsCompletedTests")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory("completed"));
+ p.querySelector("#backFromDiagnosticsAggregate")?.addEventListener("click",()=>{const a=p.querySelector("#diagnosticsAggregateFolder"),f=p.querySelector("#diagnosticsClassFolder");if(a)a.hidden=true;if(f)f.hidden=false;});
+ p.querySelector("#refreshDiagnosticsAggregate")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory(orbitDiagnosticsOriginalHistoryStatus||"active"));
  p.querySelector("#backFromFrontTestCreate")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#closeTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromMethodDetail")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
