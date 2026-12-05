@@ -6315,31 +6315,66 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  if(initialMode==="single"||initialMode==="front")showMode(initialMode);
 };
 async function orbitDiagnosticsSessionDetails(row){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row);throw new Error("Карточка диагностики ещё не инициализирована");}
-function orbitDiagnosticsLibrary(panel){
- panel.replaceChildren();
- const intro=odNode("p","Выберите диагностическую методику из доступного каталога. Список учитывает методики, разрешённые для вашей учётной записи.","od-alert");panel.append(intro);
- const toolbar=odNode("div",null,"od-diagnostics-library-toolbar"),filter=odNode("input");filter.type="search";filter.placeholder="Поиск по названию методики…";filter.setAttribute("aria-label","Поиск диагностических методик");
- const count=odNode("span","Загрузка…","od-diagnostics-library-count");toolbar.append(filter,count);panel.append(toolbar);
- const grid=odNode("div",null,"od-diagnostics-method-grid");panel.append(grid);
- const metadata=new Map();
- try{(typeof getAllDiagnosticMethods==="function"?getAllDiagnosticMethods():[]).forEach(item=>metadata.set(String(item.key),item));}catch(e){}
- const render=()=>{
-  grid.replaceChildren();const q=filter.value.trim().toLocaleLowerCase("ru");
-  const items=odMethods.filter(m=>(String(m.title||"")+" "+String(m.key||"")+" "+String(metadata.get(String(m.key))?.summary||"")).toLocaleLowerCase("ru").includes(q));
-  count.textContent=items.length+" методик";
-  if(!items.length){grid.append(odNode("div","По вашему запросу методики не найдены.","od-alert"));return;}
-  items.forEach(method=>{
-   const info=metadata.get(String(method.key))||{};
-   const card=odNode("article",null,"od-diagnostics-method-card");
-   const head=odNode("div",null,"od-diagnostics-method-head");head.append(odNode("span","🧠","od-diagnostics-method-icon"),odNode("strong",method.title||method.key));
-   const summary=odNode("p",info.summary||"Методика доступна для подготовки и проведения тестирования.");
-   const meta=odNode("small",(info.group?info.group+" · ":"")+"Возраст: "+(info.age||"по решению педагога-психолога"));
-   const action=odNode("button","Подготовить тестирование ↗","omw-action");action.type="button";
-   action.addEventListener("click",()=>orbitDiagnosticsCreate(panel,"single",method.key));
-   card.append(head,summary,meta,action);grid.append(card);
+function orbitDiagnosticsLibrary(){
+ const root=orbitDiagnosticsOriginalPage?.querySelector("#additionalMethodCategories");
+ if(!root)return;
+ root.replaceChildren();
+ const search=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodSearch");
+ const query=(search?.value||"").trim().toLocaleLowerCase("ru");
+ const methods=[],seen=new Set();
+ orbitOriginalDiagnosticGroups.forEach(group=>{
+  (group.items||[]).forEach(item=>{
+   const key=String(item[0]);
+   if(seen.has(key)||orbitDiagnosticsOriginalHiddenMethodKeys.has(key))return;
+   seen.add(key);
+   methods.push({key,title:String(item[1]||""),summary:String(item[2]||""),age:String(item[3]||""),group:group.title,groupKey:group.key});
   });
+ });
+ const filtered=methods.filter(method=>(method.title+" "+method.summary+" "+method.group).toLocaleLowerCase("ru").includes(query));
+ const count=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodCount");
+ if(count)count.textContent=filtered.length+" "+(filtered.length===1?"методика":filtered.length>=2&&filtered.length<=4?"методики":"методик");
+ const icons={
+  class_climate:"🌿",school_anxiety:"🫧",psychological_safety:"🛡️",
+  learning_motivation:"🎓",school_subject_interests:"📚",self_esteem:"✨",conflict_strategies:"🤝",
+  emotional_wellbeing:"☀️",communication_skills:"💬",career_interests:"🧭",
+  leadership_potential:"🌟",values_orientation:"💎",school_adaptation:"🏫",
+  raven_spm_a:"🧩",raven_spm_b:"🧩",raven_spm_c:"🧩",raven_spm_d:"🧩",raven_spm_e:"🧩",
+  spielberger_state_anxiety:"🫧",mipt_khvan_zaitseva:"🧭",sociometry:"👥"
  };
- filter.addEventListener("input",render);render();
+ filtered.forEach(method=>{
+  const info=orbitOriginalDiagnosticPresentation[method.key]||{questions:8};
+  const card=document.createElement("article");card.className="class-card method-card method-card-item diagnostics-flat-method-card";
+  const main=document.createElement("button");main.type="button";main.className="method-card-main";
+  main.setAttribute("aria-label","Открыть методику: "+method.title);
+  const icon=document.createElement("span");icon.className="class-card-icon method-card-symbol";icon.textContent=icons[method.key]||"✳";
+  const heading=document.createElement("span");heading.className="method-card-heading";
+  const name=document.createElement("strong");name.textContent=method.title;
+  const questions=document.createElement("span");questions.className="method-question-count";
+  questions.textContent=info.questions+" "+(info.questions===1?"вопрос":info.questions<5?"вопроса":"вопросов");
+  heading.append(name,questions);
+  const teaser=document.createElement("span");teaser.className="method-card-teaser";teaser.textContent=method.summary;
+  const meta=document.createElement("span");meta.className="method-card-meta";
+  const groupLabel=document.createElement("span");groupLabel.textContent=method.group;
+  const ageLabel=document.createElement("span");ageLabel.textContent="Возраст: "+(method.age||"по решению психолога");
+  const timeLabel=document.createElement("span");
+  timeLabel.textContent=String(method.key).startsWith("raven_spm_")?"Время задаёт психолог":method.key==="mipt_khvan_zaitseva"?"Около 5 минут":"5–7 минут";
+  meta.append(groupLabel,ageLabel,timeLabel);
+  const arrow=document.createElement("span");arrow.className="method-card-open-arrow";arrow.textContent="↗";
+  main.append(icon,heading,teaser,meta,arrow);
+  main.addEventListener("click",()=>{
+   orbitDiagnosticsOriginalShowCreate(method.key);
+  });
+  card.append(main);root.append(card);
+ });
+ if(!filtered.length){
+  const empty=document.createElement("div");empty.className="data-status";
+  empty.textContent=query?"По вашему запросу методики не найдены.":"В каталоге пока нет доступных методик.";
+  root.append(empty);
+ }
+ if(search&&!search.dataset.orbitBound){
+  search.dataset.orbitBound="1";
+  search.addEventListener("input",()=>orbitDiagnosticsLibrary());
+ }
 }
 async function orbitDiagnosticsRequest(panel){
  panel.replaceChildren();
@@ -11308,9 +11343,9 @@ function orbitDiagnosticsOriginalShowLanding(){
 }
 function orbitDiagnosticsOriginalShowCatalog(){
  orbitDiagnosticsOriginalHideScreens();
- const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");screen.hidden=false;if("open" in screen)screen.open=true;
- const host=orbitDiagnosticsOriginalHost(orbitDiagnosticsOriginalPage.querySelector("#additionalMethodCategories"),"orbit-diagnostics-original-catalog-host");
- orbitDiagnosticsLibrary(host);
+ const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");
+ screen.hidden=false;if("open" in screen)screen.open=true;
+ orbitDiagnosticsLibrary();
 }
 function orbitDiagnosticsOriginalShowCreate(methodKey){
  if(!oswHas("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
