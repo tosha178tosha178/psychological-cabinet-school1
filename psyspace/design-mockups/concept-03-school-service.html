@@ -11821,7 +11821,7 @@ async function orbitDiagnosticsOriginalMount(){
  orbitDiagnosticsOriginalBindCatalog();
 }
 function orbitDiagnosticsOriginalInitNavigation(page){
- const screenIds=["sociometryInsightScreen","sociometryFolder","frontTestFolder","methodTestResultsScreen","methodTestFolder","diagnosticsAggregateFolder","diagnosticsClassFolder","methodDetailScreen","methodCategoryScreen","diagnosticsMethodScreen","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","diagnosticsLanding"];
+ const screenIds=["sociometryInsightScreen","sociometryFolder","frontTestFolder","methodTestResultsScreen","methodTestFolder","diagnosticsAggregateFolder","diagnosticsAllTestsHome","diagnosticsClassFolder","methodDetailScreen","methodCategoryScreen","diagnosticsMethodScreen","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","diagnosticsLanding"];
  const parents={sociometryInsightScreen:["diagnosticsClassFolder","sociometryFolder"],sociometryFolder:["diagnosticsClassFolder"],frontTestFolder:["diagnosticsClassFolder"],methodTestResultsScreen:["diagnosticsClassFolder","methodTestFolder"],methodTestFolder:["diagnosticsClassFolder"],diagnosticsAggregateFolder:["diagnosticsClassesDropdown"],diagnosticsClassFolder:["diagnosticsClassesDropdown"],diagnosticsAllTestsHome:["diagnosticsClassesDropdown"],methodDetailScreen:["diagnosticsMethodScreen"],methodCategoryScreen:["diagnosticsMethodScreen"]};
  const intro=page.querySelector("#diagnosticsPageIntro");
  if(!intro||page.querySelector(".diagnostics-navigation-toolbar"))return;
@@ -11851,6 +11851,8 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){detail.querySelector(".od-native-close")?.click();return;}
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
+  if(target==="diagnosticsClassesDropdown"){orbitDiagnosticsOriginalShowClasses();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
+  if(target==="diagnosticsLanding"){orbitDiagnosticsOriginalShowLanding();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   (parents[target]||[]).forEach(id=>{const parent=page.querySelector("#"+id);if(parent)parent.hidden=false;});
   const el=page.querySelector("#"+target);if(el)el.hidden=false;
   if(intro)intro.hidden=target!=="diagnosticsLanding";
