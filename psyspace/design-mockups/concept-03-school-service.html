@@ -8557,7 +8557,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
   $("headerNotificationsButton")?.setAttribute("aria-expanded","false");
  };
  window.closeHeaderPanels=closeHeaderPanels;
- const initials=name=>String(name||"Профиль").trim().split(/\\s+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]||"").join("")||"П";
+ const initials=name=>String(name||"Профиль").trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]||"").join("")||"П";
  const paintAvatar=(url,name)=>{
   if(!avatar)return;avatar.replaceChildren();
   if(url){const img=document.createElement("img");img.alt="Фото профиля";img.draggable=false;img.onerror=()=>{avatar.textContent=initials(name);};img.src=url;avatar.append(img);}
