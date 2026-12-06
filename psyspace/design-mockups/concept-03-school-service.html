@@ -8200,7 +8200,6 @@ if(data.session&&data.session.public_token){const actions=node("div",null,"od-na
   body.append(actions);
  }
 }
-}
 if(oswRole()==="admin"){
  const remove=node("button","Удалить тестирование безвозвратно","od-native-close");remove.type="button";remove.classList.add("is-danger");
  remove.onclick=async()=>{if(!confirm("Удалить тестирование и все связанные ответы и результаты без возможности восстановления?"))return;const password=prompt("Для подтверждения введите пароль администратора:");if(!password)return;remove.disabled=true;try{const deleteKind=row.kind==="front"?"front_test":row.kind==="method"?"method_test":"sociometry";await api("api/diagnostics-session-delete.php",{method:"POST",body:JSON.stringify({kind:deleteKind,session_id:Number(item.id),admin_password:password})});hide();}catch(error){remove.disabled=false;alert("Не удалось удалить тестирование: "+error.message)}};
