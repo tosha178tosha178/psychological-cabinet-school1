@@ -6213,7 +6213,16 @@ function jump(key){
 }
  
 let odClasses=[],odMethods=[],odSelectedClass="",odSelectedMethods=new Set(),odSessions=[];
-function odApi(path,opts={}){return oswApi(path,opts);}
+async function odApi(path,opts={}){
+ if(opts.method&&opts.method!=="GET"&&!oswCsrf){
+  const response=await oswFetchWithTimeout("/psyspace/api/auth/me.php",{headers:{Accept:"application/json"}},12000);
+  const auth=await response.json().catch(()=>({}));
+  if(!response.ok||!auth.ok||!auth.user)throw new Error(auth.error||"Не удалось подтвердить сессию. Обновите страницу и войдите повторно.");
+  oswCsrf=String(auth.csrf_token||"");
+  if(!oswCsrf)throw new Error("Сервер не выдал CSRF-токен. Обновите страницу и войдите повторно.");
+ }
+ return oswApi(path,opts);
+}
 function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textValue!=null)n.textContent=textValue;if(cls)n.className=cls;return n;}
 /* Diagnostics renderer is defined once, after the original markup and mount helpers. */
 
@@ -6275,7 +6284,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  const modes=odNode("div",null,"od-diagnostics-mode-grid");
  const single=odNode("button",null,"od-diagnostics-mode-card");single.type="button";single.append(odNode("span","01","od-diagnostics-mode-number"),odNode("strong","Отдельное тестирование"),odNode("small","Одна методика для выбранного класса"));
  const front=odNode("button",null,"od-diagnostics-mode-card");front.type="button";front.append(odNode("span","02","od-diagnostics-mode-number"),odNode("strong","Фронтальное тестирование"),odNode("small","Комплекс методик, одна ссылка и индивидуальные PIN-коды"));
- front.hidden=true;modes.append(single);panel.append(modes);
+ front.hidden=false;modes.append(single,front);panel.append(modes);
  const formHost=odNode("div",null,"od-diagnostics-create-host");panel.append(formHost);
  const field=(title,control)=>{const box=odNode("div",null,"od-field");box.append(odNode("label",title),control);return box;};
  const classSelect=()=>{const sel=odNode("select");sel.required=true;const blank=odNode("option","Выберите класс");blank.value="";sel.append(blank);odClasses.forEach(c=>sel.append(Object.assign(odNode("option",c.name),{value:String(c.id)})));return sel;};
@@ -6332,16 +6341,19 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
     if(!cls.value||!methods.length){status.className="od-alert error";status.textContent="Выберите класс и хотя бы одну методику.";return;}
     submit.disabled=true;status.textContent="Создаём фронтальное тестирование…";
     try{const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:Number(cls.value),title:title.value.trim()||"Фронтальное тестирование",source,methods})});
-     const row={kind:"front",class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:"Фронтальное тестирование",item:{id:Number(data.session_id),title:title.value.trim()||"Фронтальное тестирование",status:"open",created_at:new Date().toISOString()}};
+     const sessionId=Number(data.session_id);
+     if(!data.ok||!Number.isInteger(sessionId)||sessionId<1||!data.url)throw new Error(data.error||"Сервер не вернул идентификатор и ссылку созданного комплекса.");
+     const row={kind:"front",class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:"Фронтальное тестирование",item:{id:sessionId,title:title.value.trim()||"Фронтальное тестирование",status:"open",created_at:new Date().toISOString()}};
      status.textContent="Комплекс создан. Открываем QR-код и счётчик подключений…";
-     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title:row.item.title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
+     if(typeof window.orbitNativeDiagnosticsOpenQr!=="function")throw new Error("Модуль QR-кода не инициализирован. Обновите страницу и повторите попытку.");
+     window.orbitNativeDiagnosticsOpenQr(row,{id:sessionId,title:row.item.title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
     }catch(e){status.className="od-alert error";status.textContent="Не удалось создать фронтальное тестирование: "+e.message;}
     finally{submit.disabled=false;}
    };
   }
  };
  single.addEventListener("click",()=>showMode("single"));
- if(initialMode==="single"||initialMode==="front")showMode("single");
+ if(initialMode==="front")showMode("front");else if(initialMode==="single")showMode("single");
 };
 async function orbitDiagnosticsSessionDetails(row,context={}){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row,context);throw new Error("Карточка диагностики ещё не инициализирована");}
 async function orbitDiagnosticsOriginalReadFrontSet(){
