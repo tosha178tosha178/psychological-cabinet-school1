@@ -8455,7 +8455,7 @@ const apiRequest=(url,options={})=>oswApi(url,options);
 async function openQr(row,session,explicitUrl){
  const mode=row.kind==="front"?"front":row.kind==="method"?"method":"sociometry";
  const page=mode==="front"?"front-test.html":mode==="method"?"method-test.html":"sociometry.html";
- const url=explicitUrl?new URL(explicitUrl,location.href):new URL(page,location.origin);
+ const url=explicitUrl?new URL(explicitUrl,location.href):new URL("/psyspace/"+page,location.origin);
  if(!explicitUrl&&session.public_token)url.searchParams.set("token",session.public_token);
  openSociometryQr(url.href,session.title||"Фронтальное тестирование",Number(session.id||row.item?.id),Number(row.class_id),mode);
 }
