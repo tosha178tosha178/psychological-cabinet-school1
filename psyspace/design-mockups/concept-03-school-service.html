@@ -6172,6 +6172,12 @@ function setTopNavActive(key){
  return matched;
 }
 function jump(key){
+ if(key==="settings"){
+  if(["admin","administrator","school_admin"].includes(oswRole())){if(typeof window.orbitOpenAdminSettings==="function")window.orbitOpenAdminSettings();else alert("Настройки администратора ещё загружаются.");}
+  else if(typeof window.orbitOpenProfileSettings==="function")window.orbitOpenProfileSettings();
+  else document.getElementById("profileTrigger")?.click();
+  return;
+ }
  if(key==="top"||key==="home"){
   if(document.body.classList.contains("osw-active"))closeStudentsWorkspace();
   else if(document.body.classList.contains("orbit-module-active"))closeOrbitModuleWorkspace();
@@ -8538,6 +8544,58 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  // Keep the header badge current without inserting demo counters.
  const poll=()=>{if(document.visibilityState==='visible'&&overlay.hidden){session().then(()=>api()).then(d=>{items=Array.isArray(d.notifications)?d.notifications:[];updateBadge(d.unread_count);drawDropdown();}).catch(()=>{});}};
  poll();document.addEventListener('visibilitychange',poll);setInterval(poll,60000);
+})();
+</script>
+<script id="concept-header-controls">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const profile=$("profile-panel"),avatar=$("profileAvatar"),trigger=$("profileTrigger");
+ const notifications=$("notifications-panel");
+ const closeHeaderPanels=()=>{
+  profile?.classList.add("hidden");notifications?.classList.add("hidden");
+  trigger?.setAttribute("aria-expanded","false");
+  $("headerNotificationsButton")?.setAttribute("aria-expanded","false");
+ };
+ window.closeHeaderPanels=closeHeaderPanels;
+ const initials=name=>String(name||"Профиль").trim().split(/\\s+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]||"").join("")||"П";
+ const paintAvatar=(url,name)=>{
+  if(!avatar)return;avatar.replaceChildren();
+  if(url){const img=document.createElement("img");img.alt="Фото профиля";img.draggable=false;img.onerror=()=>{avatar.textContent=initials(name);};img.src=url;avatar.append(img);}
+  else avatar.textContent=initials(name);
+ };
+ let profileUser=null,profileCsrf="";
+ async function loadProfile(){
+  const r=await fetch("/psyspace/api/auth/me.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok||!d.user){profileUser=null;profileCsrf="";paintAvatar(null,"Профиль");return null;}
+  profileUser=d.user;profileCsrf=d.csrf_token||"";
+  const name=profileUser.full_name||profileUser.login||"Профиль";
+  paintAvatar(profileUser.avatar_url,name);
+  $("profileLoggedName").textContent=name;$("profileLoggedRole").textContent="Роль: "+(profileUser.role||"пользователь");
+  $("profileAuthContent").hidden=true;$("profileLoggedContent").hidden=false;
+  const connect=$("conceptConnectPsychologist"),disconnect=$("conceptDisconnectPsychologist");
+  if(connect)connect.hidden=profileUser.role!=="class_teacher";
+  if(disconnect)disconnect.hidden=profileUser.role!=="class_teacher";
+  return profileUser;
+ }
+ window.refreshConceptHeaderProfile=loadProfile;
+ async function openProfile(){
+  const wasOpen=!!profile&&!profile.classList.contains("hidden");closeHeaderPanels();if(wasOpen)return;
+  profile?.classList.remove("hidden");trigger?.setAttribute("aria-expanded","true");
+  try{const user=await loadProfile();if(!user){$("profileLoggedContent").hidden=true;$("profileAuthContent").hidden=false;$("conceptAuthIntro").textContent="Для входа в психологический кабинет используйте страницу авторизации.";const form=$("conceptAuthForm");if(form)form.onsubmit=e=>{e.preventDefault();location.href="/psyspace/login.html";};}}
+  catch(e){$("profileLoggedContent").hidden=true;$("profileAuthContent").hidden=false;$("conceptAuthIntro").textContent="Не удалось загрузить профиль. Проверьте соединение и обновите страницу.";}
+ }
+ trigger?.addEventListener("click",openProfile);
+ $("profile-panel-close")?.addEventListener("click",closeHeaderPanels);
+ $("profileLogoutButton")?.addEventListener("click",async()=>{
+  const btn=$("profileLogoutButton");btn.disabled=true;
+  try{if(!profileCsrf)await loadProfile();const r=await fetch("/psyspace/api/auth/logout.php",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({csrf_token:profileCsrf})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||"logout_failed");location.href="/psyspace/login.html";}
+  catch(e){alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");btn.disabled=false;}
+ });
+ $("headerNotificationsButton")?.setAttribute("aria-haspopup","dialog");trigger?.setAttribute("aria-haspopup","dialog");
+ document.addEventListener("click",e=>{if(!e.target.closest(".head-actions")&&!e.target.closest("#profile-panel")&&!e.target.closest("#notifications-panel"))closeHeaderPanels();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHeaderPanels();});
+ loadProfile().catch(()=>paintAvatar(null,"Профиль"));
 })();
 </script>
 <div id="home-calendar-modal" hidden><section id="home-calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="hcm-title"><header class="hcm-head"><div><h2 id="hcm-title">Календарь мероприятий</h2><p>Все школьные события и консультации</p></div><button type="button" class="hcm-close" id="hcm-close">Закрыть ×</button></header><div class="hcm-toolbar"><button type="button" id="hcm-prev">‹</button><strong id="hcm-month">Загрузка…</strong><button type="button" id="hcm-next">›</button><button type="button" id="hcm-today">Сегодня</button></div><div class="hcm-grid"><div class="hcm-weekday">Пн</div><div class="hcm-weekday">Вт</div><div class="hcm-weekday">Ср</div><div class="hcm-weekday">Чт</div><div class="hcm-weekday">Пт</div><div class="hcm-weekday">Сб</div><div class="hcm-weekday">Вс</div><div id="hcm-days" style="display:contents"></div></div><div class="hcm-agenda" id="hcm-agenda"></div></section></div>
