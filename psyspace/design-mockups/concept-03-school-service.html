@@ -11676,6 +11676,38 @@ function orbitDiagnosticsOriginalBind(){
  p.querySelector("#closeTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromMethodDetail")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
  p.querySelector("#backOneFromMethodDetail")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
+ p.querySelector("#backFromFrontTestFolder")?.addEventListener("click",()=>{
+  const front=p.querySelector("#frontTestFolder"),folder=p.querySelector("#diagnosticsClassFolder");
+  if(front)front.hidden=true;if(folder)folder.hidden=false;
+ });
+ p.querySelector("#backFromFrontTestDetail")?.addEventListener("click",()=>{
+  const detail=p.querySelector("#frontTestDetail"),sessions=p.querySelector("#frontTestSessions");
+  if(detail)detail.hidden=true;if(sessions)sessions.hidden=false;
+ });
+ p.querySelector("#backFromMethodTestFolder")?.addEventListener("click",()=>{
+  const folder=p.querySelector("#methodTestFolder"),parent=p.querySelector("#diagnosticsClassFolder");
+  if(folder)folder.hidden=true;if(parent)parent.hidden=false;
+ });
+ p.querySelector("#backFromMethodTestResult")?.addEventListener("click",()=>{
+  const detail=p.querySelector("#methodTestResultDetail"),sessions=p.querySelector("#methodTestSessions");
+  if(detail)detail.hidden=true;if(sessions)sessions.hidden=false;
+ });
+ p.querySelector("#backFromMethodTestResults")?.addEventListener("click",()=>{
+  const screen=p.querySelector("#methodTestResultsScreen"),detail=p.querySelector("#methodTestResultDetail");
+  if(screen)screen.hidden=true;if(detail)detail.hidden=false;
+ });
+ p.querySelector("#backFromDiagnosticsSociometry")?.addEventListener("click",()=>{
+  const socio=p.querySelector("#sociometryFolder"),parent=p.querySelector("#diagnosticsClassFolder");
+  if(socio)socio.hidden=true;if(parent)parent.hidden=false;
+ });
+ p.querySelector("#backFromSociometrySession")?.addEventListener("click",()=>{
+  const detail=p.querySelector("#sociometrySessionDetail"),sessions=p.querySelector("#sociometrySessions");
+  if(detail)detail.hidden=true;if(sessions)sessions.hidden=false;
+ });
+ p.querySelector("#backFromSociometryInsight")?.addEventListener("click",()=>{
+  const insight=p.querySelector("#sociometryInsightScreen");if(insight)insight.hidden=true;
+  const detail=p.querySelector("#sociometrySessionDetail");if(detail)detail.hidden=false;
+ });
  const request=p.querySelector("#openTestingRequest");if(request)request.hidden=!(oswRole()==="class_teacher"||oswHas("diagnostics.view")||oswHas("diagnostics.manage"));
  const front=p.querySelector("#openFrontTestCreate");if(front)front.hidden=!oswHas("diagnostics.manage")||oswRole()==="class_teacher";
  const create=p.querySelector("#openDiagnosticsCatalog");if(create)create.hidden=!oswHas("diagnostics.manage");
