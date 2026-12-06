@@ -11819,7 +11819,8 @@ async function orbitDiagnosticsOriginalMount(){
  orbitDiagnosticsOriginalBindCatalog();
 }
 function orbitDiagnosticsOriginalInitNavigation(page){
- const screenIds=["diagnosticsLanding","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","methodCategoryScreen","methodDetailScreen","diagnosticsMethodScreen","diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryFolder","sociometryInsightScreen"];
+ const screenIds=["sociometryInsightScreen","sociometryFolder","frontTestFolder","methodTestResultsScreen","methodTestFolder","diagnosticsAggregateFolder","diagnosticsClassFolder","methodDetailScreen","methodCategoryScreen","diagnosticsMethodScreen","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","diagnosticsLanding"];
+ const parents={sociometryInsightScreen:["diagnosticsClassFolder","sociometryFolder"],sociometryFolder:["diagnosticsClassFolder"],frontTestFolder:["diagnosticsClassFolder"],methodTestResultsScreen:["diagnosticsClassFolder","methodTestFolder"],methodTestFolder:["diagnosticsClassFolder"],diagnosticsAggregateFolder:["diagnosticsClassFolder"],methodDetailScreen:["diagnosticsMethodScreen"],methodCategoryScreen:["diagnosticsMethodScreen"]};
  const intro=page.querySelector("#diagnosticsPageIntro");
  if(!intro||page.querySelector(".diagnostics-navigation-toolbar"))return;
  const toolbar=document.createElement("nav");
@@ -11847,6 +11848,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  back.addEventListener("click",()=>{
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
+  (parents[target]||[]).forEach(id=>{const parent=page.querySelector("#"+id);if(parent)parent.hidden=false;});
   const el=page.querySelector("#"+target);if(el)el.hidden=false;
   if(intro)intro.hidden=target!=="diagnosticsLanding";
   current=target;restoring=false;update();
