@@ -94,7 +94,7 @@ try{
   $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at,connections_open) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),1)");
   $q->execute(['cid'=>(int)$classId,'uid'=>(int)$user['id'],'key'=>$key,'title'=>$title,'token'=>$token]);$id=(int)$pdo->lastInsertId();
   psyspace_audit($pdo,$user,'method_test.session.create','method_test_session',$id);
-  psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'method-test.html?token='.$token],201);
+  psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'/psyspace/method-test.html?token='.$token],201);
  }
  $sessionId=filter_var($input['session_id']??null,FILTER_VALIDATE_INT);if(!$sessionId||$sessionId<1)psyspace_json(['ok'=>false,'error'=>'invalid_session'],400);
  $q=$pdo->prepare('SELECT id,class_id,method_key,status,expires_at,connections_open FROM method_test_sessions WHERE id=:id');$q->execute(['id'=>(int)$sessionId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
