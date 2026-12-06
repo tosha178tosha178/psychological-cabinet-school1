@@ -11401,18 +11401,70 @@ function orbitDiagnosticsOriginalShowClasses(){
  grid.classList.remove("class-level-picker");
  orbitDiagnosticsOriginalRenderClassFolders(grid,odClasses,openClass,{directClass:oswRole()==="class_teacher",itemDescription:()=>"Открыть папку класса"});
 }
+
+async function orbitDiagnosticsOriginalShowAllTests(){
+ const p=orbitDiagnosticsOriginalPage;if(!p)return;
+ orbitDiagnosticsOriginalHideScreens();
+ const screen=p.querySelector("#diagnosticsClassesDropdown");if(screen){screen.hidden=false;screen.open=true;}
+ const allHome=p.querySelector("#diagnosticsAllTestsHome");if(allHome)allHome.hidden=false;
+ const classGrid=p.querySelector("#diagnosticsClassFolders");if(classGrid)classGrid.hidden=true;
+ const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
+ const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
+ const intro=p.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=true;
+}
+async function orbitDiagnosticsOriginalOpenAllHistory(status){
+ const p=orbitDiagnosticsOriginalPage;if(!p)return;
+ const normalized=status==="completed"?"completed":"active";
+ const allHome=p.querySelector("#diagnosticsAllTestsHome");if(allHome)allHome.hidden=true;
+ const grid=p.querySelector("#diagnosticsClassFolders");if(grid)grid.hidden=true;
+ const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
+ const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=false;
+ const title=aggregate?.querySelector("#diagnosticsAggregateTitle");if(title)title.textContent=normalized==="active"?"Активные тестирования всех классов":"Завершённые тестирования всех классов";
+ const context=aggregate?.querySelector("#diagnosticsAggregateContext");if(context)context.textContent="Все доступные классы";
+ const description=aggregate?.querySelector("#diagnosticsAggregateDescription");if(description)description.textContent="Единая история фронтальных комплексов, социометрии и самостоятельных методик.";
+ const host=orbitDiagnosticsOriginalHost(aggregate?.querySelector("#diagnosticsAggregateList"),"orbit-diagnostics-original-global-history");
+ host.replaceChildren(odNode("p","Загружаем тестирования…","data-status"));
+ let offset=0,hasMore=true,busy=false;
+ const load=async(reset=false)=>{
+  if(busy||(!hasMore&&!reset))return;busy=true;
+  if(reset){offset=0;hasMore=true;host.replaceChildren(odNode("p","Загружаем тестирования…","data-status"));}
+  const oldMore=host.querySelector("[data-global-more]");if(oldMore)oldMore.remove();
+  try{
+   const data=await odApi("api/diagnostics-sessions.php?status="+normalized+"&limit=50&offset="+offset);
+   const rows=Array.isArray(data.sessions)?data.sessions:[];
+   if(reset)host.replaceChildren();
+   if(!rows.length&&offset===0)host.append(odNode("p",normalized==="active"?"Активных тестирований нет.":"Завершённых тестирований пока нет.","data-status"));
+   rows.forEach(row=>{
+    const item=row.item||{},card=odNode("button",null,"sociometry-session-card "+(normalized==="active"?"is-active":"is-completed"));card.type="button";
+    const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",normalized==="active"?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
+    const date=item.created_at?new Date(String(item.created_at).replace(" ","T")).toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"}):"Дата не указана";
+    card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),odNode("span","Класс: "+(row.class_name||"—"),"sociometry-session-class"),odNode("span","Начато: "+date,"sociometry-session-date"));
+    card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row));host.append(card);
+   });
+   offset+=rows.length;hasMore=Boolean(data.has_more);
+   if(hasMore){const more=odNode("button","Загрузить ещё тестирования","secondary-btn");more.type="button";more.dataset.globalMore="1";more.addEventListener("click",()=>load(false));host.append(more);}
+  }catch(error){host.append(odNode("p","Не удалось загрузить историю: "+(error.message||"ошибка сервера"),"od-alert error"));const retry=odNode("button","Повторить загрузку","secondary-btn");retry.type="button";retry.addEventListener("click",()=>load(true));host.append(retry);}
+  finally{busy=false;}
+ };
+ await load(true);
+ const refresh=p.querySelector("#refreshDiagnosticsAggregate");if(refresh){refresh.onclick=()=>load(true);}
+}
 function orbitDiagnosticsOriginalBind(){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
  p.querySelector("#openDiagnosticsCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
  p.querySelector("#openFrontTestCreate")?.addEventListener("click",orbitDiagnosticsOriginalShowFront);
  p.querySelector("#openTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowRequest);
  p.querySelector("#openDiagnosticsClassCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
+ p.querySelector("#showAllDiagnosticsTests")?.addEventListener("click",orbitDiagnosticsOriginalShowAllTests);
+ p.querySelector("#backFromAllDiagnosticsTests")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
+ p.querySelector("#openAllDiagnosticsActive")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenAllHistory("active"));
+ p.querySelector("#openAllDiagnosticsCompleted")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenAllHistory("completed"));
  p.querySelector("#backFromDiagnosticsCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromDiagnosticsClasses")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromDiagnosticsFolder")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
  p.querySelector("#openDiagnosticsActiveTests")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory("active"));
  p.querySelector("#openDiagnosticsCompletedTests")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory("completed"));
- p.querySelector("#backFromDiagnosticsAggregate")?.addEventListener("click",()=>{const a=p.querySelector("#diagnosticsAggregateFolder"),f=p.querySelector("#diagnosticsClassFolder");if(a)a.hidden=true;if(f)f.hidden=false;});
+ p.querySelector("#backFromDiagnosticsAggregate")?.addEventListener("click",()=>{const a=p.querySelector("#diagnosticsAggregateFolder"),f=p.querySelector("#diagnosticsClassFolder"),all=p.querySelector("#diagnosticsAllTestsHome");if(a)a.hidden=true;if(all&&!all.hidden){all.hidden=false;}else if(f)f.hidden=false;});
  p.querySelector("#refreshDiagnosticsAggregate")?.addEventListener("click",()=>orbitDiagnosticsOriginalOpenClassHistory(orbitDiagnosticsOriginalHistoryStatus||"active"));
  p.querySelector("#backFromFrontTestCreate")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#closeTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
