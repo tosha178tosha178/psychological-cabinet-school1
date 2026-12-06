@@ -11548,7 +11548,28 @@ function orbitDiagnosticsLibrary(panel){
   const sync=()=>{const hidden=orbitDiagnosticsOriginalHiddenMethodKeys.has(select.value);toggle.textContent=hidden?"Вернуть в каталог":"Скрыть методику";status.textContent=hidden?"Методика скрыта":"Методика доступна";};
   select.addEventListener("change",sync);
   toggle.addEventListener("click",async()=>{const key=select.value;if(!key)return;toggle.disabled=true;try{const hidden=orbitDiagnosticsOriginalHiddenMethodKeys.has(key);await odApi("api/method-catalog-admin.php",{method:"PATCH",body:JSON.stringify({method_key:key,action:hidden?"restore":"hide"})});if(hidden)orbitDiagnosticsOriginalHiddenMethodKeys.delete(key);else orbitDiagnosticsOriginalHiddenMethodKeys.add(key);const method=odMethods.find(x=>String(x.key)===key);if(method)method.hidden=!hidden;Array.from(select.options).forEach(option=>{if(option.value===key)option.textContent=(hidden?"Доступна · ":"Скрыта · ")+(method?.title||key);});sync();render();}catch(error){status.textContent="Не удалось изменить доступность: "+error.message;}finally{toggle.disabled=false;}});
-  controls.append(select,toggle,status);admin.append(heading,note,controls);panel.append(admin);sync();
+  controls.append(select,toggle,status);admin.append(heading,note,controls);
+  const preset=odNode("section",null,"od-diagnostics-configured");
+  preset.append(odNode("strong","Готовый набор фронтального тестирования"),odNode("p","Выберите методики, которые будут автоматически предлагаться как стандартный комплекс. Сохранённый набор можно заменить при создании конкретного тестирования.","data-status"));
+  const presetList=odNode("div",null,"od-diagnostics-custom");
+  const presetStatus=odNode("p","Загружаем сохранённый набор…","od-alert");
+  const savePreset=odNode("button","Сохранить готовый набор","omw-action");savePreset.type="button";savePreset.disabled=true;
+  preset.append(presetList,presetStatus,savePreset);admin.append(preset);panel.append(admin);sync();
+  odApi("api/front-test-set.php").then(data=>{
+   const selected=new Set(Array.isArray(data.methods)?data.methods.map(String):[]);
+   presetList.replaceChildren();
+   odMethods.filter(method=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(method.key))).forEach(method=>{
+    const label=odNode("label",null,"od-diagnostics-method-option"),check=odNode("input");check.type="checkbox";check.value=String(method.key);check.checked=selected.has(String(method.key));label.append(check,odNode("span",method.title));presetList.append(label);
+   });
+   presetStatus.textContent="Выбрано методик: "+selected.size;savePreset.disabled=false;
+  }).catch(error=>{presetStatus.className="od-alert error";presetStatus.textContent="Не удалось загрузить готовый набор: "+error.message;});
+  savePreset.addEventListener("click",async()=>{
+   const methods=Array.from(presetList.querySelectorAll('input[type="checkbox"]:checked')).map(input=>input.value);
+   savePreset.disabled=true;presetStatus.className="od-alert";presetStatus.textContent="Сохраняем набор…";
+   try{await odApi("api/front-test-set.php",{method:"PUT",body:JSON.stringify({methods})});presetStatus.textContent="Готовый набор сохранён. Методик: "+methods.length;}
+   catch(error){presetStatus.className="od-alert error";presetStatus.textContent="Не удалось сохранить набор: "+error.message;}
+   finally{savePreset.disabled=false;}
+  });
  }
  const toolbar=odNode("div",null,"od-diagnostics-library-toolbar");
  const filter=odNode("input");filter.type="search";filter.placeholder="Поиск методики…";filter.setAttribute("aria-label","Поиск методики");
