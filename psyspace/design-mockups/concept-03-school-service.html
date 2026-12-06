@@ -6084,7 +6084,7 @@ function oswContent(){return document.getElementById("osw-content");}
 function oswStatus(message,cls="osw-empty"){oswContent().replaceChildren();const d=document.createElement("div");d.className=cls;d.textContent=message;oswContent().append(d);}
 function oswBtn(label,cls,handler){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",handler);return b;}
 function oswApiUrl(path){return path.startsWith("/psyspace/api/")?path:"/psyspace/"+path.replace(/^\/+/, "");}
-async function oswApi(path,opts={}){const headers={"Accept":"application/json",...(opts.headers||{})};if(opts.method&&opts.method!=="GET"){headers["Content-Type"]="application/json";if(oswCsrf)headers["X-CSRF-Token"]=oswCsrf;}const res=await fetch(oswApiUrl(path),{credentials:"same-origin",cache:"no-store",...opts,headers});const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false||data.success===false){const e=new Error(data.error||data.message||"request_failed");e.status=res.status;throw e;}return data;}
+async function oswFetchWithTimeout(url,options={},timeoutMs=12000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{credentials:"same-origin",cache:"no-store",...options,signal:controller.signal});}catch(error){if(error&&error.name==="AbortError")throw new Error("Превышено время ожидания ответа API ("+Math.round(timeoutMs/1000)+" с): "+url);throw error;}finally{clearTimeout(timer);}}\nasync function oswApi(path,opts={}){const headers={"Accept":"application/json",...(opts.headers||{})};if(opts.method&&opts.method!=="GET"){headers["Content-Type"]="application/json";if(oswCsrf)headers["X-CSRF-Token"]=oswCsrf;}const {timeoutMs=12000,...fetchOptions}=opts;const res=await oswFetchWithTimeout(oswApiUrl(path),{...fetchOptions,headers},timeoutMs);const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false||data.success===false){const e=new Error(data.error||data.message||"request_failed");e.status=res.status;throw e;}return data;}
 function oswGender(g){const x=String(g||"").trim().toUpperCase().replace(/Ё/g,"Е");if(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(x)||x.startsWith("ЖЕН"))return "girl";if(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(x)||x.startsWith("МУЖ"))return "boy";return "unknown";}
 function oswGenderIcon(g){return oswGender(g)==="boy"?"💁‍♂️":oswGender(g)==="girl"?"💁‍♀️":"";}
 function oswClassLevel(c){const n=String(c?.name||"").trim().match(/^(10|11|[1-9])/);if(!n)return "other";const k=Number(n[1]);return k>=1&&k<=4?"primary":k<=9?"middle":"senior";}
@@ -6123,7 +6123,7 @@ async function oswArchiveStudent(){const id=Number(document.getElementById("osw-
 async function oswTransferStudent(){if(!oswActiveStudent)return;const classId=Number(document.getElementById("osw-transfer-class").value);if(!classId||!confirm("Перевести учащегося в выбранный класс? История классов сохранится."))return;try{await oswApi("api/student-transfer.php",{method:"POST",body:JSON.stringify({student_id:Number(oswActiveStudent.id),class_id:classId})});oswCloseStudent();await oswFetchRoster();alert("Учащийся переведён. История классов сохранена.");}catch(e){alert("Не удалось выполнить перевод: "+e.message);}}
 async function oswAddContact(e){e.preventDefault();if(!oswActiveStudent)return;try{await oswApi("api/student-contacts.php",{method:"POST",body:JSON.stringify({student_id:Number(oswActiveStudent.id),contact_type:document.getElementById("osw-contact-type").value,contact_value:document.getElementById("osw-contact-value").value.trim()})});document.getElementById("osw-contact-value").value="";await oswLoadContacts(oswActiveStudent.id);}catch(e){alert("Не удалось добавить контакт: "+e.message);}}
 async function oswSaveSupportEdit(e){e.preventDefault();if(!oswActiveStudent)return;try{await oswApi("api/student-support.php",{method:"POST",body:JSON.stringify({student_id:Number(oswActiveStudent.id),support_id:document.getElementById("osw-support-id").value?Number(document.getElementById("osw-support-id").value):null,request_type:document.getElementById("osw-support-type").value.trim(),status:document.getElementById("osw-support-status").value,start_date:document.getElementById("osw-support-start").value||null,end_date:document.getElementById("osw-support-end").value||null})});document.getElementById("osw-support-id").value="";document.getElementById("osw-support-edit-form").reset();document.getElementById("osw-support-edit-form").hidden=true;await oswLoadStudentSupport(oswActiveStudent.id);}catch(e){alert("Не удалось сохранить сопровождение: "+e.message);}}
-async function oswEnsureSession(){const me=await fetch("/psyspace/api/auth/me.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const md=await me.json();if(!me.ok||!md.ok||!md.user)throw Error("unauthorized");oswUser=md.user;oswCsrf=md.csrf_token||"";const ac=await fetch("/psyspace/api/my-access.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const ad=await ac.json();if(!ac.ok||!ad.ok)throw Error(ad.error||"access_failed");oswAccess={role:ad.role||oswUser.role,permissions:ad.permissions||[],class_ids:ad.class_ids||[]};}
+async function oswEnsureSession(){const me=await oswFetchWithTimeout("/psyspace/api/auth/me.php",{headers:{Accept:"application/json"}},12000);const md=await me.json().catch(()=>({}));if(!me.ok||!md.ok||!md.user)throw Error(md.error||"unauthorized");oswUser=md.user;oswCsrf=md.csrf_token||"";const ac=await oswFetchWithTimeout("/psyspace/api/my-access.php",{headers:{Accept:"application/json"}},12000);const ad=await ac.json().catch(()=>({}));if(!ac.ok||!ad.ok)throw Error(ad.error||"access_failed");oswAccess={role:ad.role||oswUser.role,permissions:ad.permissions||[],class_ids:ad.class_ids||[]};}
 async function openStudentsWorkspace(initialView="classes"){setTopNavActive("students");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("opw-active");document.body.classList.add("osw-active");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));const view=document.getElementById("orbit-students-workspace");if(!view)return;view.hidden=false;document.getElementById("osw-search").value="";oswClasses=[];oswHomeClasses();oswStatus("Проверяем сессию и права доступа…","osw-loading");try{await oswEnsureSession();await oswLoadClasses();await oswLoadSupportCount();if(initialView==="support")await oswOpenSupport();}catch(e){oswStatus("Не удалось проверить сессию или права: "+e.message,"osw-error");}window.scrollTo({top:0,behavior:"smooth"});}
 function closeStudentsWorkspace(){setTopNavActive("home");window.psyspaceResetHomeTasksDate?.();document.body.classList.remove("osw-active");document.getElementById("orbit-students-workspace").hidden=true;document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
 async function oswLoadSupportCount(){try{const d=await oswApi("api/student-support-list.php");document.getElementById("osw-support-count").textContent=String((d.students||[]).length);}catch(e){document.getElementById("osw-support-count").textContent="—";}}
@@ -11860,15 +11860,12 @@ function orbitDiagnosticsOriginalBind(){
  const create=p.querySelector("#openDiagnosticsCatalog");if(create)create.hidden=!oswHas("diagnostics.manage");
  const results=p.querySelector("#openDiagnosticsClassCatalog");if(results)results.hidden=!oswHas("diagnostics.view")&&!oswHas("diagnostics.manage");
 }
-async function orbitDiagnosticsOriginalMount(){
- await oswEnsureSession();
- const classesData=await odApi("api/classes-list.php");odClasses=Array.isArray(classesData.classes)?classesData.classes:[];
- try{
-  const methodsData=await odApi("api/testing-request.php");
+async function orbitDiagnosticsOriginalMount(){\n const status=orbitDiagnosticsOriginalPage?.parentElement?.querySelector(":scope > .od-alert");\n const stage=message=>{if(status)status.textContent=message;};\n stage("Проверяем авторизацию и права доступа…");\n await oswEnsureSession();\n stage("Загружаем список классов…");\n const classesData=await odApi("api/classes-list.php",{timeoutMs:12000});odClasses=Array.isArray(classesData.classes)?classesData.classes:[];\n stage("Загружаем доступные методики…");\n try{
+  const methodsData=await odApi("api/testing-request.php",{timeoutMs:12000});
   odRequestMethods=(Array.isArray(methodsData.methods)?methodsData.methods:[]).map(m=>Array.isArray(m)?{key:m[0],title:m[1]}:m).filter(m=>m&&m.key);
  }catch(e){odRequestMethods=[];}
  try{
-  const catalogData=await odApi("api/method-catalog-admin.php");
+  stage("Проверяем настройки каталога методик…");\n  const catalogData=await odApi("api/method-catalog-admin.php",{timeoutMs:12000});
   orbitDiagnosticsOriginalHiddenMethodKeys=new Set((catalogData.hidden_methods||[]).map(String));
  }catch(e){orbitDiagnosticsOriginalHiddenMethodKeys=new Set();}
  const seen=new Set();odMethods=[];
@@ -11973,16 +11970,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   if(descriptionNode){descriptionNode.textContent=description;descriptionNode.hidden=!description;}
  };
  const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
- const observer=new MutationObserver(()=>{
-  if(restoring)return;
-  const next=active();
-  if(next!==current){
-   if(current&&current!==next)history.push(current);
-   current=next;
-  }
-  update();
- });
- observer.observe(page,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
+ const observer=new MutationObserver(()=>{\n  if(restoring)return;\n  const next=active();\n  if(next===current)return;\n  if(current&&current!==next)history.push(current);\n  current=next;\n  update();\n });\n /* Track only visibility transitions. Avoid rescanning the large original DOM for every rendered child/text node. */\n observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden"]});
  back.addEventListener("click",()=>{
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){detail.querySelector(".od-native-close")?.click();return;}
   const target=history.pop();if(!target)return;
