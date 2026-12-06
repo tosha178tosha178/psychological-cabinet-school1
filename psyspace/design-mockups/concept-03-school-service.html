@@ -11729,6 +11729,8 @@ async function orbitDiagnosticsOriginalShowAllTests(){
  const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
  const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
  const intro=p.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=true;
+ const allEntry=p.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntry)allEntry.hidden=true;
+ const status=p.querySelector("#sociometryStatus");if(status)status.hidden=true;
  const activeCount=p.querySelector("#allDiagnosticsActiveCount"),completedCount=p.querySelector("#allDiagnosticsCompletedCount");
  if(activeCount)activeCount.textContent="Загружаем…";if(completedCount)completedCount.textContent="Загружаем…";
  try{const data=await odApi("api/diagnostics-sessions.php?summary=1");if(data?.ok===false)throw new Error(data.error||"summary_failed");if(activeCount)activeCount.textContent=String(Number(data.summary?.active)||0)+" тестирований";if(completedCount)completedCount.textContent=String(Number(data.summary?.completed)||0)+" тестирований";}
@@ -11967,6 +11969,8 @@ function orbitDiagnosticsLibraryLegacy(panel){
 
 
 <style id="orbit-diagnostics-navigation-and-archive-layout">
+/* Уважать hidden у всех вложенных экранов: авторские display:grid/flex не должны их переопределять. */
+#orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
 /* Диагностика: один общий шаговый навигатор вместо старых локальных панелей возврата. */
 #orbit-module-workspace #page-diagnostics .folder-backbar{display:none!important}
 /* Архив — экран внутри раздела, не модальное окно и не дополнительный блок под списком классов. */
