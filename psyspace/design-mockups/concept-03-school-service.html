@@ -6235,7 +6235,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
     const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
     const meta=odNode("span",null,"sociometry-session-dates");meta.append(odNode("span","▶ Начато: "+formatHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)meta.append(odNode("span","✓ Завершено: "+formatHistoryDate(item.closed_at),"sociometry-session-completed-date"));
     card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),meta,odNode("span","Класс: "+(row.class_name||selectedClass?.name||"—"),"sociometry-session-class"));
-    card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row));list.append(card);
+    card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row,{historyPanel:panel,historyList:list}));list.append(card);
    });list.append(box);
   };
   if(!statusFilter||statusFilter==="active")section("Активные тестирования",active,true);if(!statusFilter||statusFilter==="completed")section("Завершённые тестирования",completed,false);
@@ -6319,7 +6319,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  single.addEventListener("click",()=>showMode("single"));
  if(initialMode==="single"||initialMode==="front")showMode("single");
 };
-async function orbitDiagnosticsSessionDetails(row){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row);throw new Error("Карточка диагностики ещё не инициализирована");}
+async function orbitDiagnosticsSessionDetails(row,context={}){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row,context);throw new Error("Карточка диагностики ещё не инициализирована");}
 async function orbitDiagnosticsOriginalReadFrontSet(){
  try{const data=await odApi("api/front-test-set.php");orbitDiagnosticsOriginalFrontMethodKeys=Array.isArray(data.methods)?Array.from(new Set(data.methods.map(String))):[];}
  catch(error){orbitDiagnosticsOriginalFrontMethodKeys=[];const note=orbitDiagnosticsOriginalPage?.querySelector("#frontMethodSetupNote");if(note)note.textContent="Не удалось загрузить общий набор. Проверьте доступ к настройкам фронтального тестирования.";}
@@ -8303,7 +8303,7 @@ function renderSociometryWorkspace(data,row,method){
  };
  landing();
 }
-async function openDetail(row){returnHistoryHost=document.activeElement?.closest(".orbit-diagnostics-live-host")||null;if(returnHistoryHost){returnHistoryHostDisplay=returnHistoryHost.style.display;returnHistoryHost.style.display="none";}ensurePanel();activeSession=row;const item=row.item||{};show(item.title||row.label||"Тестирование","Загружаем карточку…");body.replaceChildren(node("div","Загрузка…","od-alert"));try{const data=await api(endpoint(row.kind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(item.id));body.replaceChildren();const stats=node("div", "Участников класса: "+(data.students_total||0)+" · Ответов: "+(data.completed_students||data.response_count||(data.responses||[]).length||0),"od-alert");body.append(stats);
+async function openDetail(row,context={}){returnHistoryHost=context.historyPanel||context.historyList?.closest(".orbit-diagnostics-live-host")||null;if(returnHistoryHost){returnHistoryHostDisplay=returnHistoryHost.style.display;returnHistoryHost.style.display="none";}ensurePanel();activeSession=row;const item=row.item||{};show(item.title||row.label||"Тестирование","Загружаем карточку…");body.replaceChildren(node("div","Загрузка…","od-alert"));try{const data=await api(endpoint(row.kind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(item.id));body.replaceChildren();const stats=node("div", "Участников класса: "+(data.students_total||0)+" · Ответов: "+(data.completed_students||data.response_count||(data.responses||[]).length||0),"od-alert");body.append(stats);
 const overview=node("div",null,"od-session-overview");
 const created=item.created_at||data.session?.created_at,closed=item.closed_at||data.session?.closed_at,done=Math.max(0,Number(data.completed_students||data.response_count||(data.responses||[]).length)||0),total=Math.max(0,Number(data.students_total)||0),pct=total?Math.min(100,Math.round(done/total*100)):0;
 const dateText=v=>{if(!v)return "Не указано";const d=new Date(String(v).replace(" ","T"));return Number.isNaN(d.getTime())?String(v):d.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})};
