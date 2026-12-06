@@ -5954,6 +5954,35 @@ padding:17px;min-height:125px
     padding:0;
   }
 }
+
+/* Диагностика занимает всю ширину рабочего пространства.
+   Внешняя боковая навигация здесь не используется: раздел содержит
+   собственную оригинальную навигацию и папки. Без сброса сетки контент
+   попадал в фиксированную колонку 220px, оставляя справа пустое поле. */
+#orbit-module-workspace.orbit-diagnostics-original-active > .omw-grid{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#orbit-module-workspace.orbit-diagnostics-original-active > .omw-grid > #omw-nav{
+  display:none!important;
+}
+#orbit-module-workspace.orbit-diagnostics-original-active > .omw-grid > #omw-content{
+  grid-column:1/-1!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
 </style>
 </head>
 <body><main class="shell">
