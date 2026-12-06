@@ -5852,6 +5852,9 @@ body > #sociometryRecoveryPinsOverlay{position:fixed!important;inset:0!important
 body > #sociometryQrOverlay[hidden],
 body > #sociometryPinsOverlay[hidden],
 body > #sociometryRecoveryPinsOverlay[hidden]{display:none!important}
+#orbit-module-workspace #page-diagnostics .diagnostics-navigation-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid #dcebe0;border-radius:12px;background:#f7fbf8}
+#orbit-module-workspace #page-diagnostics .diagnostics-navigation-toolbar button{min-height:36px;padding:8px 13px;border:1px solid #cfe2d4;border-radius:9px;background:#fff;color:#245b3b;font-size:12px;font-weight:750;cursor:pointer}
+#orbit-module-workspace #page-diagnostics .diagnostics-navigation-toolbar button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 
 <style id="orbit-diagnostics-original-catalog-fix">
@@ -11815,6 +11818,48 @@ async function orbitDiagnosticsOriginalMount(){
  orbitDiagnosticsOriginalBind();
  orbitDiagnosticsOriginalBindCatalog();
 }
+function orbitDiagnosticsOriginalInitNavigation(page){
+ const screenIds=["diagnosticsLanding","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","methodCategoryScreen","methodDetailScreen","diagnosticsMethodScreen","diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryFolder","sociometryInsightScreen"];
+ const intro=page.querySelector("#diagnosticsPageIntro");
+ if(!intro||page.querySelector(".diagnostics-navigation-toolbar"))return;
+ const toolbar=document.createElement("nav");
+ toolbar.className="diagnostics-navigation-toolbar";
+ toolbar.setAttribute("aria-label","Навигация по психодиагностике");
+ const back=document.createElement("button");
+ back.type="button";back.textContent="← Шаг назад";back.disabled=true;
+ const home=document.createElement("button");
+ home.type="button";home.textContent="↶ К началу диагностики";
+ toolbar.append(back,home);intro.insertAdjacentElement("afterend",toolbar);
+ let current=screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden;})||"diagnosticsLanding";
+ const history=[];
+ let restoring=false;
+ const update=()=>{back.disabled=history.length===0;toolbar.hidden=current==="diagnosticsLanding"&&history.length===0;};
+ const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden;})||"diagnosticsLanding";
+ const observer=new MutationObserver(()=>{
+  if(restoring)return;
+  const next=active();
+  if(next!==current){
+   if(current&&current!==next)history.push(current);
+   current=next;update();
+  }
+ });
+ observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+ back.addEventListener("click",()=>{
+  const target=history.pop();if(!target)return;
+  restoring=true;orbitDiagnosticsOriginalHideScreens();
+  const el=page.querySelector("#"+target);if(el)el.hidden=false;
+  if(intro)intro.hidden=target!=="diagnosticsLanding";
+  current=target;restoring=false;update();
+  page.scrollIntoView({block:"start",behavior:"smooth"});
+ });
+ home.addEventListener("click",()=>{
+  history.length=0;restoring=true;orbitDiagnosticsOriginalShowLanding();
+  current="diagnosticsLanding";restoring=false;update();
+  page.scrollIntoView({block:"start",behavior:"smooth"});
+ });
+ update();
+}
+
 function orbitRenderDiagnostics(tab,root){
  root.replaceChildren();
  root.closest("#orbit-module-workspace")?.classList.add("orbit-diagnostics-original-active");
@@ -11839,6 +11884,7 @@ function orbitRenderDiagnostics(tab,root){
 
  orbitDiagnosticsOriginalMount().then(()=>{
   status.remove();
+  orbitDiagnosticsOriginalInitNavigation(page);
   if(tab==="Фронтальное тестирование")orbitDiagnosticsOriginalShowFront();
   else if(tab==="Каталог методик")orbitDiagnosticsOriginalShowCatalog();
   else if(tab==="Запросить тестирование")orbitDiagnosticsOriginalShowRequest();
