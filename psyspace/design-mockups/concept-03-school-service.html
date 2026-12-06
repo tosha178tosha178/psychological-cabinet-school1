@@ -11847,6 +11847,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  });
  observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden"]});
  back.addEventListener("click",()=>{
+  const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){detail.querySelector(".od-native-close")?.click();return;}
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
   (parents[target]||[]).forEach(id=>{const parent=page.querySelector("#"+id);if(parent)parent.hidden=false;});
