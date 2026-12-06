@@ -11487,6 +11487,7 @@ body #orbit-module-workspace #page-diagnostics:has(.consultation-registration-mo
 /* Mobile layout and original diagnostics screens */
 #orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
 #orbit-module-workspace #page-diagnostics .diagnostics-results-intro{display:none!important}
+#orbit-module-workspace #page-diagnostics #diagnosticsPageIntro{display:none!important}
 #orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
 #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
 #orbit-module-workspace #page-diagnostics .class-level-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%;min-width:0}
@@ -11935,7 +11936,6 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   }[current];
   if(dynamicTitle){const node=page.querySelector(dynamicTitle);if(node&&node.textContent.trim())title=node.textContent.trim();}
   if(titleNode)titleNode.textContent=title;
-  if(descriptionNode){descriptionNode.textContent="";descriptionNode.hidden=true;}
  };
  const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
  const observer=new MutationObserver(()=>{
