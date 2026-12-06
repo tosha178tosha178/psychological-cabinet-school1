@@ -6396,7 +6396,7 @@ const $=id=>document.getElementById(id),api=(url,opt={})=>oswApi(url,opt);
 let activeSession=null,refreshTimer=null,overlay=null,body=null;
 const ensurePanel=()=>{if(overlay&&overlay.isConnected)return;const root=orbitDiagnosticsOriginalPage||$("omw-content");overlay=node("section",null,"od-native-inline");overlay.hidden=true;const head=node("header",null,"od-native-inline-head"),titles=node("div"),title=node("h2","Карточка тестирования"),subtitle=node("p","");title.id="odNativeTitle";subtitle.id="odNativeSubtitle";titles.append(title,subtitle);const close=node("button","← К тестированиям","od-native-close");close.type="button";close.onclick=hide;head.append(titles,close);body=node("div",null,"od-native-inline-body");body.id="odNativeBody";overlay.append(head,body);root.append(overlay);};
 const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined&&txt!==null)n.textContent=txt;if(cls)n.className=cls;return n};
-const show=(title,sub="")=>{ensurePanel();$("odNativeTitle").textContent=title;$("odNativeSubtitle").textContent=sub;overlay.hidden=false;};
+const show=(title,sub="")=>{ensurePanel();$("odNativeTitle").textContent=title;$("odNativeSubtitle").textContent=sub;overlay.hidden=false;requestAnimationFrame(()=>overlay.scrollIntoView({block:"start",behavior:"smooth"}));};
 function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if(overlay)overlay.remove();overlay=null;body=null;activeSession=null;}
 function endpoint(kind){return kind==="front"?"api/front-test-admin.php":kind==="socio"?"api/sociometry-admin.php":"api/method-test-admin.php"}
 function renderRows(rows){const t=node("table"),h=node("thead"),hr=node("tr");["Учащийся","Результат","Дата","Ответы"].forEach(x=>hr.append(node("th",x)));h.append(hr);t.append(h);const b=node("tbody");(rows||[]).forEach(r=>{const tr=node("tr");tr.append(node("td",r.display_name||r.student_name||("ID "+r.student_id)),node("td",r.score==null?"—":String(r.score)),node("td",r.submitted_at||"—"));const td=node("td"),d=node("details"),sm=node("summary","Показать ответы"),pre=node("pre",JSON.stringify(r.answers||{},null,2));d.append(sm,pre);td.append(d);tr.append(td);b.append(tr)});t.append(b);return t}
@@ -11130,9 +11130,9 @@ body #orbit-module-workspace #page-diagnostics:has(.consultation-registration-mo
 #orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
 #orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
 #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
-#orbit-module-workspace #page-diagnostics .class-level-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+#orbit-module-workspace #page-diagnostics .class-level-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%;min-width:0}
 #orbit-module-workspace #page-diagnostics .class-level-content{grid-column:1/-1;width:100%;min-width:0}
-#orbit-module-workspace #page-diagnostics .class-level-inner{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin-top:14px}
+#orbit-module-workspace #page-diagnostics .class-level-inner{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:14px;width:100%;min-width:0;margin-top:14px}
 #orbit-module-workspace #page-diagnostics .class-level-card .class-level-count{color:var(--muted);font-size:12px}
 #orbit-module-workspace #page-diagnostics .diagnostics-results-intro{display:flex;align-items:center;justify-content:space-between;gap:20px}
 #orbit-module-workspace #page-diagnostics .diagnostics-results-copy{min-width:0;flex:1}
