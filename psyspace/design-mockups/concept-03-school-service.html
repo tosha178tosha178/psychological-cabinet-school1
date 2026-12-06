@@ -11496,7 +11496,10 @@ async function orbitDiagnosticsOriginalMount(){
   const key=String(item[0]);if(seen.has(key))return;
   seen.add(key);odMethods.push({key,title:String(item[1]||key),summary:String(item[2]||""),age:String(item[3]||""),group:group.title,groupKey:group.key,hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
  }));
- if(!odMethods.length)odMethods=odRequestMethods.slice();
+ odRequestMethods.forEach(method=>{
+  const key=String(method.key||"");if(!key||seen.has(key))return;
+  seen.add(key);odMethods.push({key,title:String(method.title||key),summary:"Дополнительная диагностическая методика, доступная в каталоге кабинета.",age:"по решению педагога-психолога",group:"Дополнительные методики",groupKey:"custom",hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
+ });
  orbitDiagnosticsOriginalBind();
 }
 function orbitRenderDiagnostics(tab,root){
@@ -11587,7 +11590,7 @@ function orbitDiagnosticsLibrary(panel){
    const questions=odNode("span",(info.questions||"—")+" "+(info.questions===1?"вопрос":info.questions&&info.questions<5?"вопроса":"вопросов"),"method-question-count");
    const summary=odNode("p",m.summary||info.description||"Диагностическая методика психологической службы.","method-card-teaser");
    const meta=odNode("div",null,"method-card-meta");meta.append(odNode("span",m.group||"Методика"),odNode("span","Возраст: "+(m.age||"по решению педагога-психолога")));if(isCatalogAdmin&&orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key)))meta.append(odNode("span","Скрыта для пользователей"));
-   const action=odNode("button","Подготовить тестирование","secondary-btn");action.type="button";action.disabled=!oswHas("diagnostics.manage");
+   const action=odNode("button",orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key))?"Методика скрыта":"Подготовить тестирование","secondary-btn");action.type="button";action.disabled=!oswHas("diagnostics.manage")||orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key));
    action.addEventListener("click",()=>orbitDiagnosticsOriginalShowCreate(m.key));
    card.append(head,questions,summary,meta,action);list.append(card);
   });
