@@ -368,7 +368,7 @@ body.profile-modal-open::before{content:"";position:fixed;inset:0;background:rgb
 .od-diagnostics-custom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}
 .od-diagnostics-create-host .omw-action{justify-self:start;min-height:40px;padding:10px 17px}
 .od-diagnostics-create-host .od-alert{margin:0}
-.od-native-inline{position:fixed!important;inset:3vh 4vw!important;z-index:10050!important;width:auto!important;max-height:94vh!important;overflow:auto!important;margin:0!important;padding:clamp(16px,2.4vw,28px)!important;background:#fff!important;box-shadow:0 0 0 100vmax #17382c88,0 24px 70px #17382c40!important;border-radius:22px!important}
+.od-native-inline{position:relative!important;inset:auto!important;z-index:1!important;display:block!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:20px 0!important;padding:clamp(16px,2.4vw,28px)!important;background:#fff!important;box-shadow:0 8px 26px #17382c12!important;border:1px solid #dcebe0!important;border-radius:18px!important;box-sizing:border-box!important}
 .od-native-inline[hidden]{display:none!important}
 @media(max-width:650px){.od-diagnostics-mode-grid,.od-diagnostics-source-grid,.od-diagnostics-method-list,.od-diagnostics-custom{grid-template-columns:1fr}.od-native-inline{inset:2vh 3vw!important;max-height:96vh!important}}
 .oa-role-tree{display:grid;gap:8px}.oa-role-group{border:1px solid #dce9df;border-radius:12px;background:#fbfdfb;padding:8px 12px}.oa-role-group>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:600}.oa-role-group>summary::-webkit-details-marker{display:none}.oa-role-group>summary:after{content:'⌄';margin-left:auto;color:#52745c}.oa-role-group[open]>summary:after{content:'⌃'}.oa-role-parent{margin:0!important;display:flex!important;align-items:center;gap:9px}.oa-role-parent input{width:17px;height:17px}.oa-role-tabs{margin:8px 0 2px 27px;padding:8px 10px;border-left:2px solid #d8e9dc;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.oa-role-tabs .oa-check{font-size:13px}@media(max-width:650px){.oa-role-tabs{grid-template-columns:1fr}}
@@ -6155,7 +6155,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  const modes=odNode("div",null,"od-diagnostics-mode-grid");
  const single=odNode("button",null,"od-diagnostics-mode-card");single.type="button";single.append(odNode("span","01","od-diagnostics-mode-number"),odNode("strong","Отдельное тестирование"),odNode("small","Одна методика для выбранного класса"));
  const front=odNode("button",null,"od-diagnostics-mode-card");front.type="button";front.append(odNode("span","02","od-diagnostics-mode-number"),odNode("strong","Фронтальное тестирование"),odNode("small","Комплекс методик, одна ссылка и индивидуальные PIN-коды"));
- modes.append(single,front);panel.append(modes);
+ front.hidden=true;modes.append(single);panel.append(modes);
  const formHost=odNode("div",null,"od-diagnostics-create-host");panel.append(formHost);
  const field=(title,control)=>{const box=odNode("div",null,"od-field");box.append(odNode("label",title),control);return box;};
  const classSelect=()=>{const sel=odNode("select");sel.required=true;const blank=odNode("option","Выберите класс");blank.value="";sel.append(blank);odClasses.forEach(c=>sel.append(Object.assign(odNode("option",c.name),{value:String(c.id)})));return sel;};
@@ -6220,8 +6220,8 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
    };
   }
  };
- single.addEventListener("click",()=>showMode("single"));front.addEventListener("click",()=>showMode("front"));
- if(initialMode==="single"||initialMode==="front")showMode(initialMode);
+ single.addEventListener("click",()=>showMode("single"));
+ if(initialMode==="single"||initialMode==="front")showMode("single");
 };
 async function orbitDiagnosticsSessionDetails(row){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row);throw new Error("Карточка диагностики ещё не инициализирована");}
 function orbitDiagnosticsLibrary(panel){
@@ -6394,10 +6394,10 @@ $('oa-refresh-audit').onclick=loadAudit;
 (()=>{
 const $=id=>document.getElementById(id),api=(url,opt={})=>oswApi(url,opt);
 let activeSession=null,refreshTimer=null,overlay=null,body=null;
-const ensurePanel=()=>{if(overlay&&overlay.isConnected)return;const root=$("omw-content");overlay=node("section",null,"od-native-inline");overlay.hidden=true;const head=node("header",null,"od-native-inline-head"),titles=node("div"),title=node("h2","Карточка тестирования"),subtitle=node("p","");title.id="odNativeTitle";subtitle.id="odNativeSubtitle";titles.append(title,subtitle);const close=node("button","← К тестированиям","od-native-close");close.type="button";close.onclick=hide;head.append(titles,close);body=node("div",null,"od-native-inline-body");body.id="odNativeBody";overlay.append(head,body);root.replaceChildren(overlay);};
+const ensurePanel=()=>{if(overlay&&overlay.isConnected)return;const root=orbitDiagnosticsOriginalPage||$("omw-content");overlay=node("section",null,"od-native-inline");overlay.hidden=true;const head=node("header",null,"od-native-inline-head"),titles=node("div"),title=node("h2","Карточка тестирования"),subtitle=node("p","");title.id="odNativeTitle";subtitle.id="odNativeSubtitle";titles.append(title,subtitle);const close=node("button","← К тестированиям","od-native-close");close.type="button";close.onclick=hide;head.append(titles,close);body=node("div",null,"od-native-inline-body");body.id="odNativeBody";overlay.append(head,body);root.append(overlay);};
 const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined&&txt!==null)n.textContent=txt;if(cls)n.className=cls;return n};
 const show=(title,sub="")=>{ensurePanel();$("odNativeTitle").textContent=title;$("odNativeSubtitle").textContent=sub;overlay.hidden=false;};
-function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if(overlay)overlay.remove();overlay=null;body=null;if(orbitModuleCurrent==="diagnostics")orbitRenderModuleTab("diagnostics","Обзор");}
+function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if(overlay)overlay.remove();overlay=null;body=null;activeSession=null;}
 function endpoint(kind){return kind==="front"?"api/front-test-admin.php":kind==="socio"?"api/sociometry-admin.php":"api/method-test-admin.php"}
 function renderRows(rows){const t=node("table"),h=node("thead"),hr=node("tr");["Учащийся","Результат","Дата","Ответы"].forEach(x=>hr.append(node("th",x)));h.append(hr);t.append(h);const b=node("tbody");(rows||[]).forEach(r=>{const tr=node("tr");tr.append(node("td",r.display_name||r.student_name||("ID "+r.student_id)),node("td",r.score==null?"—":String(r.score)),node("td",r.submitted_at||"—"));const td=node("td"),d=node("details"),sm=node("summary","Показать ответы"),pre=node("pre",JSON.stringify(r.answers||{},null,2));d.append(sm,pre);td.append(d);tr.append(td);b.append(tr)});t.append(b);return t}
 function renderRestoredMethodResults(data,row,method,target,backButton){
@@ -6432,10 +6432,10 @@ function renderRestoredMethodResults(data,row,method,target,backButton){
   while(target.firstChild)previousContent.append(target.firstChild);
   psyspaceExtraMethodResultsHistory.push({content:previousContent,folder:psyspaceExtraMethodResultsOpenFolder});
   psyspaceExtraMethodResultsOpenFolder=title;
-  const backButton=backButton;
   if(backButton){
    const previous=psyspaceExtraMethodResultsHistory[psyspaceExtraMethodResultsHistory.length-1];
    backButton.textContent="← "+(previous.folder||"Результаты тестирования");
+   backButton.onclick=()=>{const prior=psyspaceExtraMethodResultsHistory.pop();if(!prior){openDetail(row);return;}target.replaceChildren(prior.content);psyspaceExtraMethodResultsOpenFolder=prior.folder||"";backButton.textContent=psyspaceExtraMethodResultsOpenFolder?"← "+psyspaceExtraMethodResultsOpenFolder:"← Карточка тестирования";};
   }
   target.replaceChildren();
   const page=document.createElement("section");page.className="sociometry-result-section-screen";
@@ -6446,7 +6446,7 @@ function renderRestoredMethodResults(data,row,method,target,backButton){
   page.append(heading,body);target.append(page);render(body);
   requestAnimationFrame(()=>target.scrollIntoView({block:"start",behavior:"smooth"}));
  };
- if(data.method?.key==="intellectual_lability"||questions.some(question=>question.type==="answer_sheet")){
+ if(isMipt||data.method?.key==="intellectual_lability"||questions.some(question=>question.type==="answer_sheet")){
   if(isMipt){
   const scaleDefs=[
    {key:"overall",title:"Общая тревожность",items:Array.from({length:30},(_,i)=>i+1),max:90,limits:[7,14,21,28,35,42,49,56,63,90],interpretation:"Общий показатель субъективной тревожности по всем 30 ситуациям."},
@@ -11418,6 +11418,10 @@ async function orbitDiagnosticsOriginalShowAllTests(){
  const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
  const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
  const intro=p.querySelector(".diagnostics-results-intro");if(intro)intro.hidden=true;
+ const activeCount=p.querySelector("#allDiagnosticsActiveCount"),completedCount=p.querySelector("#allDiagnosticsCompletedCount");
+ if(activeCount)activeCount.textContent="Загружаем…";if(completedCount)completedCount.textContent="Загружаем…";
+ try{const data=await odApi("api/diagnostics-sessions.php?summary=1");if(data?.ok===false)throw new Error(data.error||"summary_failed");if(activeCount)activeCount.textContent=String(Number(data.summary?.active)||0)+" тестирований";if(completedCount)completedCount.textContent=String(Number(data.summary?.completed)||0)+" тестирований";}
+ catch(error){if(activeCount)activeCount.textContent="Ошибка загрузки";if(completedCount)completedCount.textContent="Ошибка загрузки";console.error("Diagnostics summary failed",error);}
 }
 async function orbitDiagnosticsOriginalOpenAllHistory(status){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
