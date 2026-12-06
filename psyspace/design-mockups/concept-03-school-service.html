@@ -11978,8 +11978,9 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   const next=active();
   if(next!==current){
    if(current&&current!==next)history.push(current);
-   current=next;update();
+   current=next;
   }
+  update();
  });
  observer.observe(page,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
  back.addEventListener("click",()=>{
