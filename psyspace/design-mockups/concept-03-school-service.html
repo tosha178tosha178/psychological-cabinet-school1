@@ -6214,6 +6214,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
   const field=odNode("div",null,"od-field");field.append(odNode("label","Класс"),selector);panel.append(intro,field);return;
  }
  const selectedClass=odClasses.find(c=>String(c.id)===String(odSelectedClass));
+ const formatHistoryDate=value=>{if(!value)return "Дата не указана";const date=new Date(String(value).replace(" ","T"));return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});};
  const back=odNode("button","← К выбору класса","omw-action");back.type="button";back.onclick=()=>{odSelectedClass="";orbitDiagnosticsHistory(panel,tab);};
  const heading=odNode("h2","Результаты · "+(selectedClass?.name||"Выбранный класс"));
  const list=odNode("div",null,"od-history-list");panel.append(back,heading,list);
@@ -6232,7 +6233,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
    items.forEach(row=>{
     const item=row.item||{},card=odNode("button",null,"sociometry-session-card"+(isActive?" is-active":" is-completed"));card.type="button";
     const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
-    const meta=odNode("span",null,"sociometry-session-dates");meta.append(odNode("span","▶ Начато: "+orbitConsultHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)meta.append(odNode("span","✓ Завершено: "+orbitConsultHistoryDate(item.closed_at),"sociometry-session-completed-date"));
+    const meta=odNode("span",null,"sociometry-session-dates");meta.append(odNode("span","▶ Начато: "+formatHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)meta.append(odNode("span","✓ Завершено: "+formatHistoryDate(item.closed_at),"sociometry-session-completed-date"));
     card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),meta,odNode("span","Класс: "+(row.class_name||selectedClass?.name||"—"),"sociometry-session-class"));
     card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row));list.append(card);
    });list.append(box);
