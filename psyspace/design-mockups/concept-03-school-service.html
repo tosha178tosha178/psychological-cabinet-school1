@@ -8368,13 +8368,31 @@ if(data.session&&data.session.public_token){
  const methodKey=row.kind==="socio"?"sociometry":(data.session?.method_key||item.method_key||"");
  await openMethod(row,{method_key:methodKey,method_session_id:Number(item.id),title:data.session?.title||item.title||row.label});
  if(data.session?.public_token){
-  const actions=node("div",null,"od-native-actions");
-  const qr=node("button","Ссылка и QR-код");qr.type="button";qr.onclick=()=>openQr(row,data.session);actions.append(qr);
+  const actions=node("div",null,"od-native-actions sociometry-actions-layout");
+  const section=node("section",null,"sociometry-action-group");
+  const head=node("div",null,"sociometry-action-group-head");
+  head.append(node("h4","Управление тестированием"),node("p","Инструменты для организации, контроля подключений и завершения тестирования"));
+  const grid=node("div",null,"sociometry-action-grid");
+  const addActionCard=(icon,label,description,handler,danger=false)=>{
+   const button=node("button",null,"sociometry-action-card"+(danger?" is-danger":""));
+   button.type="button";
+   button.append(node("span",icon,"sociometry-action-icon"));
+   const copy=node("span",null,"sociometry-action-copy");
+   copy.append(node("strong",label),node("small",description));
+   button.append(copy,node("span","›","sociometry-action-arrow"));
+   button.addEventListener("click",handler);grid.append(button);return button;
+  };
+  addActionCard("▦","Ссылка и QR-код","Открыть QR-код и счётчик подключений",()=>openQr(row,data.session));
   if(data.session.status==="open"){
-   const pins=node("button","Основные PIN-коды");pins.type="button";pins.onclick=()=>openPins(row,"get_pins",false);actions.append(pins);
-   const close=node("button","Завершить тестирование");close.type="button";close.onclick=async()=>{if(!confirm("Завершить тестирование? Ученики больше не смогут отправлять ответы."))return;close.disabled=true;try{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});hide()}catch(e){close.disabled=false;alert("Не удалось завершить: "+e.message)}};actions.append(close);
+   addActionCard("🔢","PIN-коды учеников","Показать основные PIN-коды учащихся",()=>openPins(row,"get_pins",false));
+   addActionCard("🛟","Резервные PIN-коды","Восстановление незавершённых попыток",()=>openPins(row,"get_pins",true));
+   addActionCard("✓","Завершить тестирование","Закрыть подключение и зафиксировать полученные результаты",async()=>{
+    if(!confirm("Завершить тестирование? Ученики больше не смогут отправлять ответы."))return;
+    try{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action:"close"})});hide();}
+    catch(error){alert("Не удалось завершить: "+error.message);}
+   },true);
   }
-  body.append(actions);
+  section.append(head,grid);actions.append(section);body.append(actions);
  }
 }
 if(oswRole()==="admin"){
@@ -8385,16 +8403,13 @@ if(oswRole()==="admin"){
  removeCopy.append(node("strong","Удалить тестирование безвозвратно"),node("small","Удалить этот комплекс из истории без возможности восстановления"));
  remove.append(removeCopy,node("span","›","sociometry-action-arrow"));
  remove.onclick=async()=>{if(!confirm("Удалить тестирование и все связанные ответы и результаты без возможности восстановления?"))return;const password=prompt("Для подтверждения введите пароль администратора:");if(!password)return;remove.disabled=true;try{const deleteKind=row.kind==="front"?"front_test":row.kind==="method"?"method_test":"sociometry";await api("api/diagnostics-session-delete.php",{method:"POST",body:JSON.stringify({kind:deleteKind,session_id:Number(item.id),admin_password:password})});hide();}catch(error){remove.disabled=false;alert("Не удалось удалить тестирование: "+error.message)}};
- if(row.kind==="front"){
-  const deletion=node("section",null,"sociometry-action-group");
-  const deletionHead=node("div",null,"sociometry-action-group-head");
-  deletionHead.append(node("h4","Безвозвратное удаление"),node("p","Удаление карточки комплекса и всех связанных результатов"));
-  const deletionGrid=node("div",null,"sociometry-action-grid");deletionGrid.append(remove);
-  deletion.append(deletionHead,deletionGrid);
-  const actions=body.querySelector(".sociometry-actions-layout");if(actions)actions.append(deletion);else body.append(deletion);
- }else{
-  remove.classList.remove("sociometry-action-card");remove.classList.add("od-native-close");remove.textContent="Удалить тестирование безвозвратно";body.append(remove);
- }
+ const deletion=node("section",null,"sociometry-action-group");
+ const deletionHead=node("div",null,"sociometry-action-group-head");
+ deletionHead.append(node("h4","Безвозвратное удаление"),node("p","Удаление тестирования и всех связанных ответов без возможности восстановления"));
+ const deletionGrid=node("div",null,"sociometry-action-grid");deletionGrid.append(remove);
+ deletion.append(deletionHead,deletionGrid);
+ const management=body.querySelector(".sociometry-actions-layout");
+ if(management)management.append(deletion);else{const wrap=node("div",null,"od-native-actions sociometry-actions-layout");wrap.append(deletion);body.append(wrap);}
 }
 }catch(e){body.replaceChildren(node("div","Ошибка загрузки карточки: "+e.message,"od-alert error"))}}
 const byId=id=>document.getElementById(id);
@@ -8525,8 +8540,12 @@ const apiRequest=(url,options={})=>oswApi(url,options);
 async function openQr(row,session,explicitUrl){
  const mode=row.kind==="front"?"front":row.kind==="method"?"method":"sociometry";
  const page=mode==="front"?"front-test.html":mode==="method"?"method-test.html":"sociometry.html";
- const url=explicitUrl?new URL(explicitUrl,location.href):new URL("/psyspace/"+page,location.origin);
- if(!explicitUrl&&session.public_token)url.searchParams.set("token",session.public_token);
+ /* Public test pages always live directly in /psyspace/. Never resolve the
+    API's relative URL against the design-mockup document path. */
+ const url=new URL("/psyspace/"+page,location.origin);
+ let token=String(session?.public_token||"");
+ if(explicitUrl){try{token=new URL(explicitUrl,new URL("/psyspace/",location.origin)).searchParams.get("token")||token;}catch(error){}}
+ if(token)url.searchParams.set("token",token);
  openSociometryQr(url.href,session.title||"Фронтальное тестирование",Number(session.id||row.item?.id),Number(row.class_id),mode);
 }
 async function openPins(row,action,recovery){
