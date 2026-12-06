@@ -11488,6 +11488,8 @@ body #orbit-module-workspace #page-diagnostics:has(.consultation-registration-mo
 #orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
 #orbit-module-workspace #page-diagnostics .diagnostics-results-intro{display:none!important}
 #orbit-module-workspace #page-diagnostics #diagnosticsPageIntro{display:none!important}
+#orbit-module-workspace #page-diagnostics .class-level-content>.page-intro,
+#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder>.panel-head>div:first-child{display:none!important}
 #orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
 #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
 #orbit-module-workspace #page-diagnostics .class-level-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%;min-width:0}
@@ -11910,9 +11912,9 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    frontTestCreateScreen:"Создание фронтального тестирования",
    testingRequestPanel:"Запросить тестирование",
    diagnosticsClassesDropdown:"Результаты тестирований",
-   diagnosticsClassFolder:"Результаты тестирований",
+   diagnosticsClassFolder:"Папка класса",
    diagnosticsAllTestsHome:"Все тестирования",
-   diagnosticsAggregateFolder:"История тестирований",
+   diagnosticsAggregateFolder:"Тестирования",
    frontTestFolder:"Фронтальное тестирование",
    frontTestDetail:"Карточка тестирования",
    methodTestFolder:"Карточка тестирования",
@@ -11922,7 +11924,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    sociometrySessionDetail:"Карточка тестирования",
    sociometryInsightScreen:"Результаты тестирования"
   };
-  let title=titleMap[current]||"Психодиагностика";
+  let title=titleMap[current]||"Психодиагностика",description="";
   const dynamicTitle={
    diagnosticsClassFolder:"#diagnosticsClassFolderTitle",
    diagnosticsAggregateFolder:"#diagnosticsAggregateTitle",
@@ -11934,8 +11936,41 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    sociometrySessionDetail:"#sociometrySessionTitle",
    sociometryInsightScreen:"#sociometryInsightTitle"
   }[current];
-  if(dynamicTitle){const node=page.querySelector(dynamicTitle);if(node&&node.textContent.trim())title=node.textContent.trim();}
+  if(current==="diagnosticsLanding"){
+   const intro=page.querySelector("#diagnosticsPageIntro");
+   description=intro?.querySelector("p")?.textContent.trim()||"";
+  }
+  if(current==="diagnosticsClassesDropdown"){
+   const levelIntro=page.querySelector("#diagnosticsClassesDropdown .class-level-content > .page-intro");
+   if(levelIntro&&!levelIntro.closest("[hidden]")){
+    title=levelIntro.querySelector("h2")?.textContent.trim()||title;
+    description=levelIntro.querySelector("p")?.textContent.trim()||"";
+   }else{
+    const intro=page.querySelector("#diagnosticsClassesDropdown .diagnostics-results-intro");
+    if(intro&&!intro.closest("[hidden]")){
+     title=intro.querySelector("h2")?.textContent.trim()||title;
+     description=intro.querySelector("p")?.textContent.trim()||"";
+    }
+   }
+  }
+  if(dynamicTitle){
+   const node=page.querySelector(dynamicTitle);
+   if(node&&node.textContent.trim()){
+    title=node.textContent.trim();
+    const container=node.closest(".panel-head")||node.parentElement;
+    description=container?.querySelector("p")?.textContent.trim()||"";
+   }
+  }
+  if(current==="diagnosticsClassFolder"){
+   const folderTitle=page.querySelector("#diagnosticsClassFolderTitle");
+   const p=folderTitle?.closest(".panel-head")?.querySelector("p");
+   description=p?.textContent.trim()||"";
+  }
+  if(current==="diagnosticsAggregateFolder"){
+   description=page.querySelector("#diagnosticsAggregateDescription")?.textContent.trim()||"";
+  }
   if(titleNode)titleNode.textContent=title;
+  if(descriptionNode){descriptionNode.textContent=description;descriptionNode.hidden=!description;}
  };
  const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
  const observer=new MutationObserver(()=>{
@@ -11946,7 +11981,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    current=next;update();
   }
  });
- observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+ observer.observe(page,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
  back.addEventListener("click",()=>{
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){detail.querySelector(".od-native-close")?.click();return;}
   const target=history.pop();if(!target)return;
