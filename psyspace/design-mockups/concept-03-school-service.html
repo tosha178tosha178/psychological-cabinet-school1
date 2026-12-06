@@ -5872,6 +5872,52 @@ padding:17px;min-height:125px
 #page-diagnostics .admin-panel{max-width:100%;margin-top:24px;padding:18px;border:1px solid #dce9df;border-radius:16px;background:#fff}
 @media(max-width:760px){#page-diagnostics #additionalMethodCategories{grid-template-columns:1fr!important;gap:12px!important}#page-diagnostics .diagnostics-flat-method-card{min-height:0;padding:14px}#page-diagnostics .diagnostics-flat-method-card .method-card-main{grid-template-columns:38px minmax(0,1fr) 18px;gap:8px 10px}#page-diagnostics .diagnostics-flat-method-card .method-card-symbol{width:38px;height:38px;font-size:19px}#page-diagnostics .diagnostics-flat-method-card .method-card-heading strong{font-size:13px}}
 </style>
+<style id="orbit-original-diagnostics-pin-qr-styles">
+    .qr-overlay{position:fixed;inset:0;z-index:300;background:rgba(7,25,18,.88);display:grid;place-items:center;padding:16px}
+    .qr-overlay[hidden]{display:none}
+    .qr-dialog{position:relative;width:min(94vw,1120px);max-height:94dvh;background:#fff;border-radius:24px;padding:clamp(18px,2.4vw,30px);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;overflow:auto;box-shadow:0 24px 90px #0007}
+    .qr-dialog-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .qr-dialog-head h2{margin:0;font-size:clamp(20px,2.4vw,28px);color:var(--ink)}
+    .qr-close{flex:0 0 auto;border:0;border-radius:12px;background:#edf5ef;color:var(--green-dark);padding:11px 17px;font-size:14px;font-weight:700}
+    .qr-close:hover{background:#dcefe2}
+    .qr-caption{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);text-align:left}
+    .qr-main-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.85fr);align-items:center;gap:clamp(18px,4vw,52px);width:100%}
+    .qr-code-side{display:flex;justify-content:center;align-items:center;min-width:0}
+    #sociometryQrCode{width:min(68vmin,620px,100%);height:auto;aspect-ratio:1/1;max-width:100%;display:grid;place-items:center;background:#fff;padding:0;overflow:hidden}
+    #sociometryQrCode canvas{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain}
+    #sociometryQrCode img{display:none!important}
+    .qr-info-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:0;padding:24px 18px;border:1px solid #dcebe0;border-radius:22px;background:linear-gradient(145deg,#f8fcf9,#edf7f0);text-align:center}
+    .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+    .qr-counter-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;padding:10px;border:0;background:transparent}
+    .qr-counter{width:clamp(132px,18vw,220px);height:clamp(132px,18vw,220px);border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#dff4e5,#9bd7ae);border:8px solid #fff;box-shadow:0 0 0 2px #b9dfc5,0 12px 32px #286a481c;color:#155b38;font-size:clamp(38px,5vw,64px);font-weight:900;font-variant-numeric:tabular-nums}
+    .qr-counter-wrap strong,.qr-counter-wrap span{display:block}.qr-counter-wrap strong{font-size:clamp(18px,2vw,24px);color:#214d34}.qr-counter-wrap span{font-size:clamp(13px,1.3vw,16px);color:var(--muted);margin-top:6px;line-height:1.45}
+    .qr-state{margin:0;color:#39704c;font-size:13px;font-weight:700;text-align:center}
+    @media(max-width:680px){.qr-dialog{width:min(96vw,560px);max-height:96dvh;padding:16px;gap:12px}.qr-main-layout{grid-template-columns:1fr;gap:12px}.qr-code-side{order:0}#sociometryQrCode{width:min(66vw,42dvh,340px)}.qr-info-side{order:1;padding:12px;gap:8px}.qr-counter-wrap{flex-direction:row;gap:12px;padding:0}.qr-counter{width:88px;height:88px;font-size:27px;border-width:5px}.qr-counter-wrap strong{font-size:15px}.qr-counter-wrap span{font-size:11px;margin-top:3px}.qr-state{font-size:11px}}
+    #sociometryPinsOverlay{position:fixed;inset:0;padding:0;align-items:stretch;justify-content:stretch}
+    .pins-dialog{width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#fff;border-radius:0;padding:clamp(16px,2.2vw,30px);display:flex;flex-direction:column;gap:16px;box-shadow:none}
+    .pins-dialog .qr-dialog-head{flex:0 0 auto;align-items:flex-start}
+    .pins-dialog .qr-dialog-head h2{font-size:clamp(20px,2vw,28px);margin:0}
+    .pins-caption{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45;max-width:720px}
+    .pins-header-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+    .pins-completion{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 12px;border:1px solid #cfe8d5;border-radius:10px;background:#edf8f0;color:#216b43;font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+    @media(max-width:600px){.pins-header-actions{gap:6px}.pins-completion{min-height:30px;padding:6px 7px;font-size:10px}}
+    .pins-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px;overflow:auto;align-content:stretch;flex:1 1 auto;min-height:0;padding:1px}
+    .pin-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px 5px;border:1px solid var(--line);border-radius:9px;background:#fbfdfb;text-align:center;overflow:hidden}
+    .pin-card strong{display:block;width:100%;font-size:clamp(12px,1.15vw,16px);line-height:1;font-weight:800;overflow-wrap:anywhere;text-align:center}
+    .pin-card code{display:block;margin:2px 0;font-family:inherit;font-size:clamp(17px,1.7vw,23px);line-height:1;letter-spacing:2px;font-weight:900;color:#1d6741;white-space:nowrap}
+    .pin-card .pin-code-label{margin-top:3px;color:var(--muted);font-size:9px;line-height:1.1}
+    .pin-card .pin-code-label.recovery{color:#8b6732}
+    .pin-card .recovery-pin-code{font-size:clamp(15px,1.5vw,20px);color:#8b6732;letter-spacing:2px}
+    .pin-card.used{opacity:.62}.pin-card small{display:block;margin:0;color:var(--muted);font-size:10px;line-height:1;text-align:center}
+    .pins-dialog .qr-actions{flex:0 0 auto;margin-top:0}
+    @media(max-width:900px){.pins-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.pin-card code{font-size:clamp(17px,2.8vw,23px);letter-spacing:2px}}
+    @media(max-width:600px){.pins-dialog{padding:9px;gap:7px}.pins-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.pin-card{padding:3px 2px;gap:2px;border-radius:7px}.pin-card strong{font-size:clamp(9px,2.7vw,12px);line-height:1}.pin-card code{font-size:clamp(13px,4vw,19px);letter-spacing:1px;margin:1px 0}.pin-card small{font-size:clamp(7px,2vw,9px);line-height:1}.pins-dialog .qr-close{padding:7px 9px}}
+    @media print{body *{visibility:hidden!important}#sociometryPinsOverlay,#sociometryPinsOverlay *{visibility:visible!important}#sociometryPinsOverlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}#sociometryPinsOverlay[hidden]{display:block!important}.pins-dialog{width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;padding:0}.pins-dialog .qr-dialog-head button,.pins-dialog .qr-actions{display:none!important}.pins-list{grid-template-columns:repeat(3,1fr);overflow:visible}.pin-card{break-inside:avoid}}
+    @media(max-width:520px){.qr-overlay{padding:12px}.qr-dialog{width:min(94vw,520px);max-height:94dvh;border-radius:18px;padding:16px;gap:12px}.qr-dialog-head{align-items:center}.qr-close{padding:10px 13px}#sociometryQrCode{width:min(62vw,38dvh);height:min(62vw,38dvh)}}
+
+
+
+</style>
 </head>
 <body><main class="shell">
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../assets/01_logo-emblem.png" alt="Эмблема психологического кабинета"></div><div class="brand-text">Психологический кабинет<small>МБОУ «СОШ № 1»</small></div></div><div class="head-actions"><button class="round header-notifications-btn" id="headerNotificationsButton" title="Уведомления" aria-label="Открыть уведомления" onclick="openNotificationsDropdown()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="badge" id="headerNotificationsBadge" hidden>0</span></button><button class="round header-messages-btn" title="Ящик доверия и сообщения" aria-label="Открыть сообщения" onclick="jump('trust')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></button><button id="profileTrigger" class="profile profile-photo-only" title="Профиль" aria-label="Открыть профиль"><div class="avatar" id="profileAvatar">♙</div></button></div></header><div class="header-popover hidden" id="notifications-panel"><h3>Уведомления</h3><div class="muted" id="notifications-dropdown-summary">Загрузка уведомлений…</div><div id="notifications-dropdown-list"><div class="on-empty">Загружаем…</div></div><button class="on-view-all" type="button" onclick="openNotificationsModal()">Все уведомления <span aria-hidden="true">→</span></button></div><div id="orbit-notifications-overlay" hidden><section id="orbit-notifications-dialog" role="dialog" aria-modal="true" aria-labelledby="orbit-notifications-title"><header class="on-head"><div><h2 id="orbit-notifications-title">Уведомления</h2><p id="orbit-notifications-summary">Загрузка уведомлений…</p></div><button class="on-close" type="button" aria-label="Закрыть" onclick="closeNotificationsModal()">×</button></header><div class="on-toolbar"><span id="orbit-notifications-count">Все уведомления</span><div><button type="button" id="orbit-notifications-read-all">Отметить все прочитанными</button> <button type="button" id="orbit-notifications-clear">Очистить список</button></div></div><div class="on-list" id="orbit-notifications-list"><div class="on-empty">Загружаем уведомления…</div></div></section></div><div class="header-popover hidden" id="profile-panel"><h3 id="profilePanelTitle">Профиль</h3><button type="button" id="profile-panel-close" class="profile-panel-close" aria-label="Закрыть профиль" title="Закрыть">×</button><div id="profileAuthContent"><p class="muted" id="conceptAuthIntro">Войдите под существующей учётной записью психологического кабинета.</p><form id="conceptAuthForm" class="profile-auth-form"><label for="conceptAuthLogin">Логин</label><input id="conceptAuthLogin" name="login" autocomplete="username" required><label for="conceptAuthPassword">Пароль</label><input id="conceptAuthPassword" name="password" type="password" autocomplete="current-password" required><div id="conceptAuthError" class="concept-auth-error" role="alert" hidden></div><button id="conceptAuthSubmit" type="submit">Войти</button><button id="conceptAuthCancel" type="button" hidden>Отмена подключения</button></form></div><div id="profileLoggedContent" hidden><div id="profileLoggedName" class="muted"></div><div id="profileLoggedRole" class="muted"></div><button onclick="orbitOpenProfileSettings();closeHeaderPanels()">Настройки профиля</button><button id="conceptConnectPsychologist" type="button" hidden>Подключить психолога</button><button id="conceptDisconnectPsychologist" type="button" hidden>Отключить психолога</button><button id="profileLogoutButton" type="button">Выйти</button></div></div>
@@ -8287,8 +8333,138 @@ if(oswRole()==="admin"){
  }
 }
 }catch(e){body.replaceChildren(node("div","Ошибка загрузки карточки: "+e.message,"od-alert error"))}}
-async function openQr(row,session,explicitUrl){ensurePanel();const publicPage=row.kind==="method"?"/psyspace/method-test.html":row.kind==="socio"?"/psyspace/sociometry.html":"/psyspace/front-test.html";const url=explicitUrl?new URL(explicitUrl,location.href):new URL(publicPage,location.origin);if(!explicitUrl&&session.public_token)url.searchParams.set("token",session.public_token);body.replaceChildren();const layout=node("div",null,"od-native-qr-layout"),qr=node("div",null,"od-native-qr-code"),side=node("div",null,"od-native-counter");layout.append(qr,side);body.append(layout);const copy=node("button","Скопировать ссылку","od-native-close");copy.onclick=()=>navigator.clipboard?.writeText(url.href);body.append(copy);show("QR-код · "+(session.title||"Тестирование"),"Ученики сканируют код и подключаются к тестированию");if(typeof QRCode!=="undefined")new QRCode(qr,{text:url.href,width:360,height:360,correctLevel:QRCode.CorrectLevel.H});else qr.textContent=url.href;const refresh=async()=>{try{const d=await api(endpoint(row.kind)+"?class_id="+row.class_id+"&session_id="+session.id+"&action=connection_status");side.replaceChildren(node("strong",d.connected+"/"+d.students_total),node("div",d.connections_open?"Подключение открыто":"Подключение закрыто"));if(d.connections_open&&!side.querySelector("button")){const b=node("button","Закрыть подключение и перейти к PIN-кодам","od-native-close");b.onclick=async()=>{await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(session.id),action:"close_connections"})});await refresh();openPins(row,"get_pins",false)};side.append(b)}}catch(e){side.replaceChildren(node("div","Счётчик временно недоступен"))}};await refresh();refreshTimer=setInterval(refresh,3000)}
-async function openPins(row,action,recovery){ensurePanel();const item=row.item||{};body.replaceChildren(node("div","Загружаем PIN-коды…","od-alert"));show(recovery?"Резервные PIN-коды":"Основные PIN-коды","Служебная информация психолога. Не показывайте резервные коды ученикам.");try{const d=await api(endpoint(row.kind),{method:"PATCH",body:JSON.stringify({session_id:Number(item.id),action})});body.replaceChildren();const counter=node("div","Завершили: "+(d.completed??"—")+"/"+(d.students_total??"—"),"od-alert");body.append(counter);const grid=node("div",null,"od-native-pins");(d.pins||[]).forEach(p=>{const card=node("div",null,"od-native-pin");card.append(node("strong",p.display_name||"Ученик"),node("small",recovery?"Резервный PIN":"Основной PIN"),node("code",recovery?(p.recovery_pin||"Не создан"):(p.pin||"—")),node("small",p.used?"Завершено":"Ожидает ответа"));grid.append(card)});body.append(grid);const print=node("button","Распечатать","od-native-close");print.onclick=()=>window.print();body.append(print)}catch(e){body.replaceChildren(node("div","Не удалось получить PIN-коды: "+e.message,"od-alert error"))}}
+const byId=id=>document.getElementById(id);
+const apiRequest=(url,options={})=>oswApi(url,options);
+  const qrOverlay=byId("sociometryQrOverlay");
+  const pinsOverlay=byId("sociometryPinsOverlay");
+  const recoveryPinsOverlay=byId("sociometryRecoveryPinsOverlay");
+  let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null,sociometryQrMode="sociometry";
+  let sociometryPinsTimer=null,sociometryPinsClassId=0,sociometryPinsSessionId=0,sociometryPinsMode="sociometry";
+  function closeSociometryQr(){qrOverlay.hidden=true;if(sociometryQrTimer){clearInterval(sociometryQrTimer);sociometryQrTimer=null;}document.body.style.overflow=(pinsOverlay.hidden&&recoveryPinsOverlay.hidden)?"":"hidden";}
+  function closeSociometryPins(){pinsOverlay.hidden=true;if(sociometryPinsTimer){clearInterval(sociometryPinsTimer);sociometryPinsTimer=null;}document.body.style.overflow=(qrOverlay.hidden&&recoveryPinsOverlay.hidden)?"":"hidden";}
+  function closeRecoveryPins(){recoveryPinsOverlay.hidden=true;document.body.style.overflow=(qrOverlay.hidden&&pinsOverlay.hidden)?"":"hidden";}
+  byId("sociometryQrClose").addEventListener("click",closeSociometryQr);
+  byId("sociometryPinsClose").addEventListener("click",closeSociometryPins);
+  byId("sociometryRecoveryPinsClose").addEventListener("click",closeRecoveryPins);
+  qrOverlay.addEventListener("click",event=>{if(event.target===qrOverlay)closeSociometryQr();});
+  pinsOverlay.addEventListener("click",event=>{if(event.target===pinsOverlay)closeSociometryPins();});
+  recoveryPinsOverlay.addEventListener("click",event=>{if(event.target===recoveryPinsOverlay)closeRecoveryPins();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(!recoveryPinsOverlay.hidden)closeRecoveryPins();else if(!pinsOverlay.hidden)closeSociometryPins();else if(!qrOverlay.hidden)closeSociometryQr();}});
+  byId("sociometryQrCopy").addEventListener("click",async()=>{if(!sociometryCreatedUrl)return;try{await navigator.clipboard.writeText(sociometryCreatedUrl);byId("sociometryQrCopy").textContent="Ссылка скопирована";}catch(e){prompt("Скопируйте ссылку:",sociometryCreatedUrl);}});
+  async function refreshSociometryConnections(){
+    if(!sociometryQrSessionId||qrOverlay.hidden)return;
+    try{
+      const endpoint=sociometryQrMode==="front"?"api/front-test-admin.php":(sociometryQrMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php");
+      const data=await apiRequest(endpoint+"?class_id="+encodeURIComponent(sociometryQrClassId)+"&session_id="+encodeURIComponent(sociometryQrSessionId)+"&action=connection_status");
+      byId("sociometryQrCounter").textContent=data.connected+"/"+data.students_total;
+      byId("sociometryQrCounterText").textContent=data.connected+" из "+data.students_total+" устройств класса активно подключены";
+      const open=!!data.connections_open;
+      byId("sociometryQrState").textContent=open?"Подключение открыто · счётчик обновляется автоматически":"Подключение закрыто · можно переходить к PIN-кодам";
+      byId("sociometryQrCloseConnections").disabled=!open;
+      byId("sociometryQrCloseConnections").textContent=open?"Закрыть подключение и перейти к PIN-кодам":"Подключение уже закрыто";
+    }catch(e){byId("sociometryQrCounterText").textContent="Не удалось обновить счётчик. Повторяем запрос…";}
+  }
+  async function refreshSociometryPinsCounter(){
+    if(!sociometryPinsSessionId||pinsOverlay.hidden)return;
+    try{
+      const endpoint=sociometryPinsMode==="front"?"api/front-test-admin.php":(sociometryPinsMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php");
+      const url=endpoint+"?class_id="+encodeURIComponent(sociometryPinsClassId)+"&session_id="+encodeURIComponent(sociometryPinsSessionId)+"&action=pin_status";
+      const data=await apiRequest(url);
+      byId("sociometryPinsCounter").textContent="Завершили: "+data.completed+"/"+data.students_total;
+    }catch(e){
+      byId("sociometryPinsCounter").textContent="Счётчик временно недоступен";
+    }
+  }
+  async function openSociometryPins(classId,sessionId,title,mode="sociometry"){
+    const list=byId("sociometryPinsList");list.replaceChildren();byId("sociometryPinsTitle").textContent="Основные PIN-коды · "+(title||"Тестирование");
+    const loading=document.createElement("p");loading.className="data-status";loading.textContent="Подготавливаем индивидуальные коды…";list.append(loading);
+    pinsOverlay.hidden=false;document.body.style.overflow="hidden";
+    sociometryPinsClassId=Number(classId)||0;sociometryPinsSessionId=Number(sessionId)||0;sociometryPinsMode=mode;
+    byId("sociometryPinsCounter").textContent="Завершили: —/—";
+    if(sociometryPinsTimer)clearInterval(sociometryPinsTimer);
+    refreshSociometryPinsCounter();
+    sociometryPinsTimer=setInterval(refreshSociometryPinsCounter,3000);
+    try{
+      const endpoint=mode==="front"?"api/front-test-admin.php":(mode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php");
+      const data=await apiRequest(endpoint,{method:"PATCH",body:JSON.stringify({session_id:sessionId,action:"get_pins"})});
+      list.replaceChildren();
+      (data.pins||[]).forEach(item=>{
+        const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
+        const name=document.createElement("strong");
+        const fullName=String(item.display_name||"").trim().replace(/\s+/g," ");
+        const parts=fullName.split(" ").filter(Boolean);
+        const surname=parts.shift()||"Ученик";
+        const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
+        name.textContent=initials?surname+" "+initials:surname;
+        const normalLabel=document.createElement("small");normalLabel.className="pin-code-label";normalLabel.textContent="Основной PIN";
+        const code=document.createElement("code");code.textContent=item.pin;
+        const state=document.createElement("small");state.textContent=item.used?"Тестирование завершено":"Основной PIN доступен";
+        card.append(name,normalLabel,code,state);list.append(card);
+      });
+      if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
+      refreshSociometryPinsCounter();
+    }catch(e){list.replaceChildren();const error=document.createElement("p");error.className="data-status";error.textContent="Не удалось получить PIN-коды. Проверьте миграцию базы данных и настройки кабинета.";list.append(error);}
+  }
+  async function openSociometryRecoveryPins(classId,sessionId,title,mode="sociometry"){
+    const list=byId("sociometryRecoveryPinsList");list.replaceChildren();
+    byId("sociometryRecoveryPinsTitle").textContent="Резервные PIN-коды · "+(title||"Тестирование");
+    const loading=document.createElement("p");loading.className="data-status";loading.textContent="Загружаем служебные коды…";list.append(loading);
+    recoveryPinsOverlay.hidden=false;document.body.style.overflow="hidden";
+    try{
+      const endpoint=mode==="front"?"api/front-test-admin.php":(mode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php");
+      const data=await apiRequest(endpoint,{method:"PATCH",body:JSON.stringify({session_id:Number(sessionId),action:"get_pins"})});
+      list.replaceChildren();
+      (data.pins||[]).forEach(item=>{
+        const card=document.createElement("div");card.className="pin-card"+(item.used?" used":"");
+        const name=document.createElement("strong");
+        const fullName=String(item.display_name||"").trim().replace(/\s+/g," ");
+        const parts=fullName.split(" ").filter(Boolean);
+        const surname=parts.shift()||"Ученик";
+        const initials=parts.map(part=>Array.from(part)[0].toLocaleUpperCase("ru-RU")+".").join(" ");
+        name.textContent=initials?surname+" "+initials:surname;
+        const label=document.createElement("small");label.className="pin-code-label recovery";label.textContent="Резервный PIN · только для психолога";
+        const code=document.createElement("code");code.className="recovery-pin-code";code.textContent=item.recovery_pin||"Не создан";
+        const state=document.createElement("small");state.textContent=item.used?"Тестирование завершено · вход закрыт":"Можно восстановить незавершённое тестирование";
+        card.append(name,label,code,state);list.append(card);
+      });
+      if(!(data.pins||[]).length){const empty=document.createElement("p");empty.textContent="В списке пока нет учащихся.";list.append(empty);}
+    }catch(e){list.replaceChildren();const error=document.createElement("p");error.className="data-status";error.textContent="Не удалось получить резервные PIN-коды. Проверьте миграцию базы данных и права доступа.";list.append(error);}
+  }
+  byId("sociometryPinsPrint").addEventListener("click",()=>window.print());
+  byId("sociometryQrCloseConnections").addEventListener("click",async()=>{
+    if(!sociometryQrSessionId)return;
+    const button=byId("sociometryQrCloseConnections");button.disabled=true;
+    try{
+      const endpoint=sociometryQrMode==="front"?"api/front-test-admin.php":(sociometryQrMode==="method"?"api/method-test-admin.php":"api/sociometry-admin.php");
+      await apiRequest(endpoint,{method:"PATCH",body:JSON.stringify({session_id:sociometryQrSessionId,action:"close_connections"})});
+      await refreshSociometryConnections();const classId=sociometryQrClassId,sessionId=sociometryQrSessionId,title=byId("sociometryQrTitle").textContent,mode=sociometryQrMode;
+      closeSociometryQr();await openSociometryPins(classId,sessionId,title,mode);
+    }catch(e){alert("Не удалось закрыть подключение. Попробуйте ещё раз.");button.disabled=false;}
+  });
+  function openSociometryQr(url,title,sessionId=0,classId=0,mode="sociometry"){
+    sociometryCreatedUrl=url;sociometryQrSessionId=Number(sessionId)||0;sociometryQrClassId=Number(classId)||0;sociometryQrMode=mode;
+    byId("sociometryQrTitle").textContent=title||"Ссылка на тестирование";
+    const target=byId("sociometryQrCode");target.replaceChildren();byId("sociometryQrCopy").textContent="Скопировать ссылку";
+    if(typeof QRCode==="undefined"){target.textContent="Генератор QR-кода не загрузился. Проверьте подключение к интернету и обновите страницу.";}
+    else new QRCode(target,{text:url,width:500,height:500,colorDark:"#102b24",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+    qrOverlay.hidden=false;document.body.style.overflow="hidden";byId("sociometryQrClose").focus();
+    byId("sociometryQrCounter").textContent="0/0";byId("sociometryQrCounterText").textContent="Загружаем число подключений…";
+    if(sociometryQrTimer)clearInterval(sociometryQrTimer);
+    refreshSociometryConnections();sociometryQrTimer=setInterval(refreshSociometryConnections,3000);
+  }
+async function openQr(row,session,explicitUrl){
+ const mode=row.kind==="front"?"front":row.kind==="method"?"method":"sociometry";
+ const page=mode==="front"?"front-test.html":mode==="method"?"method-test.html":"sociometry.html";
+ const url=explicitUrl?new URL(explicitUrl,location.href):new URL(page,location.origin);
+ if(!explicitUrl&&session.public_token)url.searchParams.set("token",session.public_token);
+ openSociometryQr(url.href,session.title||"Фронтальное тестирование",Number(session.id||row.item?.id),Number(row.class_id),mode);
+}
+async function openPins(row,action,recovery){
+ const item=row.item||{};
+ const mode=row.kind==="front"?"front":row.kind==="method"?"method":"sociometry";
+ if(recovery)await openSociometryRecoveryPins(Number(row.class_id),Number(item.id),String(item.title||row.label||"Тестирование"),mode);
+ else await openSociometryPins(Number(row.class_id),Number(item.id),String(item.title||row.label||"Тестирование"),mode);
+}
 window.orbitNativeDiagnosticsOpenDetail=openDetail;
 window.orbitNativeDiagnosticsOpenQr=openQr;
 })();
@@ -11696,4 +11872,35 @@ function orbitDiagnosticsLibraryLegacy(panel){
  filter.addEventListener("input",render);render();
 }
 </script>
+<div id="sociometryQrOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryQrTitle">
+  <section class="qr-dialog">
+    <div class="qr-dialog-head">
+      <h2 id="sociometryQrTitle">Ссылка на тестирование</h2>
+      <button type="button" id="sociometryQrClose" class="qr-close">Закрыть ✕</button>
+    </div>
+    <p class="qr-caption">Выведите QR-код на экран. Ученики подключаются со своих телефонов.</p>
+    <div class="qr-main-layout">
+      <div class="qr-code-side"><div id="sociometryQrCode" aria-label="QR-код для перехода к тестированию"></div></div>
+      <div class="qr-info-side">
+        <div class="qr-counter-wrap"><div id="sociometryQrCounter" class="qr-counter">0/0</div><div><strong id="sociometryQrCounterTitle">Подключились</strong><span id="sociometryQrCounterText">Ожидаем подключения учеников</span></div></div>
+        <p id="sociometryQrState" class="qr-state">Подключение открыто</p>
+      </div>
+    </div>
+    <div class="qr-actions"><button type="button" id="sociometryQrCopy" class="secondary-btn">Скопировать ссылку</button><button type="button" id="sociometryQrCloseConnections" class="primary-btn">Закрыть подключение и перейти к PIN-кодам</button></div>
+  </section>
+</div>
+<div id="sociometryPinsOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryPinsTitle">
+  <section class="pins-dialog">
+    <div class="qr-dialog-head"><div><h2 id="sociometryPinsTitle">Основные PIN-коды учеников</h2><p class="pins-caption">Основные коды для первичного входа. Резервные коды находятся в отдельном служебном окне психолога.</p></div><div class="pins-header-actions"><span id="sociometryPinsCounter" class="pins-completion" role="status" aria-live="polite">Завершили: —/—</span><button type="button" id="sociometryPinsClose" class="qr-close">Закрыть ✕</button></div></div>
+    <div id="sociometryPinsList" class="pins-list"></div>
+    <div class="qr-actions"><button type="button" id="sociometryPinsPrint" class="primary-btn">Распечатать список для психолога</button></div>
+  </section>
+</div>
+<div id="sociometryRecoveryPinsOverlay" class="qr-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sociometryRecoveryPinsTitle">
+  <section class="pins-dialog">
+    <div class="qr-dialog-head"><div><h2 id="sociometryRecoveryPinsTitle">Резервные PIN-коды</h2><p class="pins-caption">Служебные коды только для психолога. Не показывайте их ученикам и на общем экране.</p></div><div class="pins-header-actions"><button type="button" id="sociometryRecoveryPinsClose" class="qr-close">Закрыть ✕</button></div></div>
+    <div id="sociometryRecoveryPinsList" class="pins-list"></div>
+  </section>
+</div>
+
 </body></html>
