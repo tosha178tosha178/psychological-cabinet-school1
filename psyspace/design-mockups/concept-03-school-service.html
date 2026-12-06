@@ -12025,7 +12025,10 @@ function orbitRenderDiagnostics(tab,root){
  status.setAttribute("role","status");
  root.prepend(status);
 
- orbitDiagnosticsOriginalMount().then(()=>{
+ let mountSettled=false;
+ const mountTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Превышено время ожидания ответа сервера (20 секунд). Проверьте соединение и доступность API диагностики.")),20000));
+ Promise.race([orbitDiagnosticsOriginalMount(),mountTimeout]).then(()=>{
+  mountSettled=true;
   status.remove();
   orbitDiagnosticsOriginalInitNavigation(page);
   if(tab==="Фронтальное тестирование")orbitDiagnosticsOriginalShowFront();
@@ -12033,8 +12036,14 @@ function orbitRenderDiagnostics(tab,root){
   else if(tab==="Запросить тестирование")orbitDiagnosticsOriginalShowRequest();
   else if(tab==="Результаты")orbitDiagnosticsOriginalShowClasses();
  }).catch(error=>{
+  if(mountSettled)return;
   status.className="od-alert error";
-  status.textContent="Не удалось подключить данные диагностики: "+(error?.message||"неизвестная ошибка")+". Содержимое оригинального раздела оставлено на экране.";
+  status.replaceChildren();
+  const message=odNode("span","Не удалось подключить данные диагностики: "+(error?.message||"неизвестная ошибка"),"");
+  const retry=odNode("button","Повторить подключение","secondary-btn");
+  retry.type="button";
+  retry.addEventListener("click",()=>orbitRenderDiagnostics(tab,root),{once:true});
+  status.append(message,retry);
  });
 }
 
