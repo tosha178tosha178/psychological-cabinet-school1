@@ -6297,7 +6297,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
      const data=await odApi(apiPath,{method:"POST",body:JSON.stringify(bodyData)});
      const row={kind,class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:method.options[method.selectedIndex].text,item:{id:Number(data.session_id),title:title.value.trim()||method.options[method.selectedIndex].text,status:"open",created_at:new Date().toISOString()}};
      status.textContent="Тестирование создано. Открываем QR-код и счётчик подключений…";
-     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title:row.item.title},new URL(data.url,location.href).href);
+     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title:row.item.title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
     }catch(e){status.className="od-alert error";status.textContent="Не удалось создать тестирование: "+e.message;}
     finally{submit.disabled=false;}
    };
@@ -6334,7 +6334,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
     try{const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:Number(cls.value),title:title.value.trim()||"Фронтальное тестирование",source,methods})});
      const row={kind:"front",class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:"Фронтальное тестирование",item:{id:Number(data.session_id),title:title.value.trim()||"Фронтальное тестирование",status:"open",created_at:new Date().toISOString()}};
      status.textContent="Комплекс создан. Открываем QR-код и счётчик подключений…";
-     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title:row.item.title},new URL(data.url,location.href).href);
+     window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title:row.item.title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
     }catch(e){status.className="od-alert error";status.textContent="Не удалось создать фронтальное тестирование: "+e.message;}
     finally{submit.disabled=false;}
    };
@@ -11726,9 +11726,9 @@ async function orbitDiagnosticsOriginalPrepareFrontForm(){
     const data=await odApi("api/front-test-admin.php",{method:"POST",body:JSON.stringify({class_id:classId,title,source,methods})});
     created.replaceChildren(odNode("p","Фронтальное тестирование создано. Подготовьте QR-код и дождитесь подключений учащихся.","data-status"));
     const row={kind:"front",class_id:classId,class_name:odClasses.find(item=>Number(item.id)===classId)?.name||"",label:"Фронтальное тестирование",item:{id:Number(data.session_id),title,status:"open",created_at:new Date().toISOString()}};
-    if(typeof window.orbitNativeDiagnosticsOpenQr==="function")window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title},new URL(data.url,location.href).href);
+    if(typeof window.orbitNativeDiagnosticsOpenQr==="function")window.orbitNativeDiagnosticsOpenQr(row,{id:Number(data.session_id),title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
     else{
-     const link=odNode("a","Открыть ссылку тестирования","front-test-created-link");link.href=new URL(data.url,location.href).href;link.target="_blank";link.rel="noopener";created.append(link);
+     const link=odNode("a","Открыть ссылку тестирования","front-test-created-link");link.href=new URL(data.url,new URL("/psyspace/",location.origin)).href;link.target="_blank";link.rel="noopener";created.append(link);
     }
    }catch(error){created.replaceChildren(odNode("p","Не удалось создать фронтальное тестирование: "+error.message,"od-alert error"));}
    finally{if(submit)submit.disabled=false;}
