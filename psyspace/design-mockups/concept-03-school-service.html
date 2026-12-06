@@ -11526,7 +11526,8 @@ function orbitDiagnosticsOriginalHost(parent,id){
 }
 function orbitDiagnosticsOriginalHideScreens(){
  if(!orbitDiagnosticsOriginalPage)return;
- ["diagnosticsLanding","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","methodCategoryScreen","methodDetailScreen","diagnosticsMethodScreen","diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryFolder","sociometryInsightScreen"].forEach(id=>{const el=orbitDiagnosticsOriginalPage.querySelector("#"+id);if(el)el.hidden=true;});
+ orbitDiagnosticsOriginalPage.querySelector(".od-native-inline:not([hidden]) .od-native-close")?.click();
+ ["diagnosticsLanding","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","diagnosticsAllTestsHome","testingRequestPanel","methodCategoryScreen","methodDetailScreen","diagnosticsMethodScreen","diagnosticsClassFolder","diagnosticsAggregateFolder","frontTestFolder","methodTestFolder","methodTestResultsScreen","sociometryFolder","sociometryInsightScreen"].forEach(id=>{const el=orbitDiagnosticsOriginalPage.querySelector("#"+id);if(el)el.hidden=true;});
  const intro=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsPageIntro");if(intro)intro.hidden=true;
 }
 function orbitDiagnosticsOriginalShowLanding(){
