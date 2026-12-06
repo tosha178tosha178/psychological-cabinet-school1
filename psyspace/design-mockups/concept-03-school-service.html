@@ -11380,7 +11380,9 @@ function orbitDiagnosticsOriginalShowCatalog(){
  orbitDiagnosticsOriginalHideScreens();
  const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");
  screen.hidden=false;if("open" in screen)screen.open=true;
- orbitDiagnosticsLibrary();
+ const catalog=screen.querySelector("#additionalMethodCategories");
+ if(!catalog)throw new Error("Не найден контейнер каталога оригинальных методик.");
+ orbitDiagnosticsLibrary(catalog);
 }
 function orbitDiagnosticsOriginalShowCreate(methodKey){
  if(!oswHas("diagnostics.manage")){alert("У вашей учётной записи нет разрешения на создание тестирований.");return;}
