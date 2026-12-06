@@ -11486,6 +11486,7 @@ body #orbit-module-workspace #page-diagnostics:has(.consultation-registration-mo
 
 /* Mobile layout and original diagnostics screens */
 #orbit-module-workspace #page-diagnostics [hidden]{display:none!important}
+#orbit-module-workspace #page-diagnostics .diagnostics-results-intro{display:none!important}
 #orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
 #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
 #orbit-module-workspace #page-diagnostics .class-level-picker{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%;min-width:0}
@@ -11896,7 +11897,46 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  let current=screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden;})||"diagnosticsLanding";
  const history=[];
  let restoring=false;
- const update=()=>{back.disabled=history.length===0;toolbar.hidden=current==="diagnosticsLanding"&&history.length===0;};
+ const update=()=>{
+  back.disabled=history.length===0;toolbar.hidden=current==="diagnosticsLanding"&&history.length===0;
+  const titleNode=document.getElementById("omw-title"),descriptionNode=document.getElementById("omw-description");
+  const titleMap={
+   diagnosticsLanding:"Психодиагностика",
+   diagnosticsMethodsDropdown:"Каталог методик",
+   diagnosticsMethodScreen:"Каталог методик",
+   methodCategoryScreen:"Категория методик",
+   methodDetailScreen:"Создание тестирования",
+   frontTestCreateScreen:"Создание фронтального тестирования",
+   testingRequestPanel:"Запросить тестирование",
+   diagnosticsClassesDropdown:"Результаты тестирований",
+   diagnosticsClassFolder:"Результаты тестирований",
+   diagnosticsAllTestsHome:"Все тестирования",
+   diagnosticsAggregateFolder:"История тестирований",
+   frontTestFolder:"Фронтальное тестирование",
+   frontTestDetail:"Карточка тестирования",
+   methodTestFolder:"Карточка тестирования",
+   methodTestResultsScreen:"Результаты тестирования",
+   methodTestResultDetail:"Результаты тестирования",
+   sociometryFolder:"Социометрия",
+   sociometrySessionDetail:"Карточка тестирования",
+   sociometryInsightScreen:"Результаты тестирования"
+  };
+  let title=titleMap[current]||"Психодиагностика";
+  const dynamicTitle={
+   diagnosticsClassFolder:"#diagnosticsClassFolderTitle",
+   diagnosticsAggregateFolder:"#diagnosticsAggregateTitle",
+   methodDetailScreen:"#methodDetailTitle",
+   frontTestDetail:"#frontTestDetailTitle",
+   methodTestFolder:"#methodTestFolderTitle",
+   methodTestResultsScreen:"#methodTestResultsTitle",
+   methodTestResultDetail:"#methodTestResultTitle",
+   sociometrySessionDetail:"#sociometrySessionTitle",
+   sociometryInsightScreen:"#sociometryInsightTitle"
+  }[current];
+  if(dynamicTitle){const node=page.querySelector(dynamicTitle);if(node&&node.textContent.trim())title=node.textContent.trim();}
+  if(titleNode)titleNode.textContent=title;
+  if(descriptionNode){descriptionNode.textContent="";descriptionNode.hidden=true;}
+ };
  const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
  const observer=new MutationObserver(()=>{
   if(restoring)return;
