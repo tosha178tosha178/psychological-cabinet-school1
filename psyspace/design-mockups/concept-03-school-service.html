@@ -6353,6 +6353,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
   }
  };
  single.addEventListener("click",()=>showMode("single"));
+ front.addEventListener("click",()=>showMode("front"));
  if(initialMode==="front")showMode("front");else if(initialMode==="single")showMode("single");
 };
 async function orbitDiagnosticsSessionDetails(row,context={}){if(typeof window.orbitNativeDiagnosticsOpenDetail==="function")return window.orbitNativeDiagnosticsOpenDetail(row,context);throw new Error("Карточка диагностики ещё не инициализирована");}
