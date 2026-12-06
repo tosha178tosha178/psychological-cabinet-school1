@@ -133,7 +133,7 @@ try {
         }
         psyspace_audit($pdo,$user,'front_test.session.create','front_test_session',$frontId);
         $pdo->commit();
-        psyspace_json(['ok'=>true,'session_id'=>$frontId,'token'=>$token,'url'=>'front-test.html?token='.$token],201);
+        psyspace_json(['ok'=>true,'session_id'=>$frontId,'token'=>$token,'url'=>'/psyspace/front-test.html?token='.$token],201);
     }
 
     $sessionId = filter_var($input['session_id'] ?? null, FILTER_VALIDATE_INT);
