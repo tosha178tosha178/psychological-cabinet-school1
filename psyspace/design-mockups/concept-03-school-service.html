@@ -6165,7 +6165,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
   const form=odNode("form",null,"od-form");formHost.append(form);
   if(mode==="single"){
    const cls=classSelect(),method=odNode("select");method.required=true;method.append(Object.assign(odNode("option","Выберите одну методику"),{value:""}));
-   odMethods.forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
+   odMethods.filter(m=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key))).forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
    if(preselectedMethod&&Array.from(method.options).some(option=>option.value===String(preselectedMethod)))method.value=String(preselectedMethod);
    const selectedMethod=odMethods.find(item=>String(item.key)===String(method.value));
    const title=titleInput(selectedMethod?.title||"Тестирование по методике");
@@ -11266,7 +11266,7 @@ async function orbitDiagnosticsOriginalPrepareFrontForm(){
  const summary=form.querySelector("#frontTestConfiguredSummary");
  const custom=form.querySelector("#frontTestCustomMethods");
  const created=form.querySelector("#frontTestCreated");
- const options=odMethods.map(item=>[String(item.key),String(item.title||item.name||item.key)]);
+ const options=odMethods.filter(item=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key))).map(item=>[String(item.key),String(item.title||item.name||item.key)]);
  let configured=[];
  try{
   const data=await odApi("api/front-test-set.php");
