@@ -106,7 +106,7 @@ try{
    psyspace_json(['ok'=>true,'connections_open'=>(bool)$session['connections_open'],'connected'=>(int)$active->fetchColumn(),'students_total'=>(int)$total->fetchColumn(),'responded'=>(int)$responded->fetchColumn()]);
   }
   if($sessionId){
-   $stmt=$pdo->prepare('SELECT id,class_id,title,status,created_at,expires_at,CASE WHEN :can_manage=1 AND status='open' AND expires_at>NOW() THEN public_token ELSE NULL END AS public_token FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
+   $stmt=$pdo->prepare('SELECT id,class_id,title,status,created_at,expires_at,CASE WHEN :can_manage=1 AND status=\\'open\\' AND expires_at>NOW() THEN public_token ELSE NULL END AS public_token FROM sociometry_sessions WHERE id=:id AND class_id=:class_id');
    $stmt->execute(['can_manage'=>psyspace_user_has_permission($pdo,$user,'diagnostics.manage')?1:0,'id'=>(int)$sessionId,'class_id'=>(int)$classId]);$session=$stmt->fetch();
    if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
    // Классный руководитель может читать текущие результаты и анализ
