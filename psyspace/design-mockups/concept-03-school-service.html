@@ -5845,6 +5845,14 @@ padding:17px;min-height:125px
 #orbit-module-workspace #page-diagnostics .answer-processing-row small{grid-column:1/-1;color:#77857b;font-size:11px;line-height:1.5}
 @media(max-width:680px){#orbit-module-workspace #page-diagnostics .answer-processing-row{grid-template-columns:1fr}}
 </style>
+<style id="orbit-diagnostics-dialog-portal-fix">
+body > #sociometryQrOverlay,
+body > #sociometryPinsOverlay,
+body > #sociometryRecoveryPinsOverlay{position:fixed!important;inset:0!important;z-index:10000!important}
+body > #sociometryQrOverlay[hidden],
+body > #sociometryPinsOverlay[hidden],
+body > #sociometryRecoveryPinsOverlay[hidden]{display:none!important}
+</style>
 
 <style id="orbit-diagnostics-original-catalog-fix">
 #page-diagnostics #additionalMethodCategories{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:17px!important;width:100%;min-width:0;align-items:stretch}
@@ -8363,6 +8371,12 @@ const apiRequest=(url,options={})=>oswApi(url,options);
   const qrOverlay=byId("sociometryQrOverlay");
   const pinsOverlay=byId("sociometryPinsOverlay");
   const recoveryPinsOverlay=byId("sociometryRecoveryPinsOverlay");
+  // Keep the original diagnostic dialogs outside the workspace layout.
+  // A fixed-position dialog nested in a transformed/scrolling workspace can
+  // become part of the page flow and push the document downward.
+  [qrOverlay,pinsOverlay,recoveryPinsOverlay].forEach(overlay=>{
+    if(overlay && overlay.parentElement!==document.body)document.body.appendChild(overlay);
+  });
   let sociometryCreatedUrl="",sociometryQrSessionId=0,sociometryQrClassId=0,sociometryQrTimer=null,sociometryQrMode="sociometry";
   let sociometryPinsTimer=null,sociometryPinsClassId=0,sociometryPinsSessionId=0,sociometryPinsMode="sociometry";
   function closeSociometryQr(){qrOverlay.hidden=true;if(sociometryQrTimer){clearInterval(sociometryQrTimer);sociometryQrTimer=null;}document.body.style.overflow=(pinsOverlay.hidden&&recoveryPinsOverlay.hidden)?"":"hidden";}
