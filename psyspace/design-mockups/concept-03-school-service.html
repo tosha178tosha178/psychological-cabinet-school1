@@ -7917,6 +7917,9 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         });
       };
       sociogramScroll.addEventListener("wheel",event=>{
+        /* Ordinary wheel movement must scroll the page. Zoom the sociogram only
+           when the user explicitly holds Ctrl, as in common desktop zoom gestures. */
+        if(!event.ctrlKey)return;
         event.preventDefault();
         zoomAt(sociogramZoom*Math.exp(-event.deltaY*.002),event.clientX,event.clientY);
       },{passive:false});
