@@ -12375,4 +12375,50 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 </style>
 
 
+
+<script id="concept-profile-menu-direct">
+(()=> {
+ const trigger=document.getElementById("profileTrigger");
+ const panel=document.getElementById("profile-panel");
+ if(!trigger||!panel)return;
+ const place=()=>{
+  const r=trigger.getBoundingClientRect(),w=Math.min(280,window.innerWidth-24);
+  panel.style.setProperty("position","fixed","important");
+  panel.style.setProperty("width",w+"px","important");
+  panel.style.setProperty("left",Math.max(12,Math.min(window.innerWidth-w-12,r.right-w))+"px","important");
+  panel.style.setProperty("right","auto","important");
+  panel.style.setProperty("top",Math.min(window.innerHeight-180,r.bottom+10)+"px","important");
+  panel.style.setProperty("z-index","30000","important");
+  panel.style.setProperty("max-height","min(70vh,520px)","important");
+ };
+ const close=()=>{
+  panel.classList.add("hidden");
+  panel.style.setProperty("display","none","important");
+  trigger.setAttribute("aria-expanded","false");
+ };
+ const open=()=>{
+  panel.classList.remove("hidden");
+  panel.style.removeProperty("display");
+  panel.style.setProperty("display","block","important");
+  trigger.setAttribute("aria-expanded","true");
+  place();
+  if(typeof window.refreshConceptHeaderProfile==="function"){
+   Promise.resolve(window.refreshConceptHeaderProfile()).then(place).catch(()=>{});
+  }
+ };
+ trigger.removeAttribute("onclick");
+ trigger.addEventListener("click",event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  if(panel.classList.contains("hidden"))open();else close();
+ },true);
+ document.addEventListener("click",event=>{
+  if(!panel.contains(event.target)&&!trigger.contains(event.target))close();
+ },true);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
+ window.addEventListener("resize",()=>{if(!panel.classList.contains("hidden"))place();},{passive:true});
+ window.addEventListener("scroll",()=>{if(!panel.classList.contains("hidden"))place();},true);
+})();
+</script>
 </body></html>
