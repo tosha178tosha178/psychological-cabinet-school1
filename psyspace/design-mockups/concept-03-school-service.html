@@ -12190,3 +12190,36 @@ function orbitDiagnosticsLibraryLegacy(panel){
 @media(max-width:640px){#orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{max-height:calc(100dvh - 170px)!important;padding:14px!important;border-radius:15px!important}}
 </style>
 </body></html>
+
+<style id="quick-actions-centered-alignment-fix">
+/* Единое центрирование содержимого всех четырёх быстрых действий. */
+.quickgrid .quickbtn{
+  display:grid!important;
+  grid-template-columns:30px max-content;
+  justify-content:center!important;
+  align-content:center!important;
+  align-items:center!important;
+  justify-items:start!important;
+  column-gap:7px!important;
+  text-align:left!important;
+}
+.quickgrid .quickbtn .quick-icon{
+  grid-column:1;
+  grid-row:1;
+  margin:0!important;
+}
+.quickgrid .quickbtn>span{
+  grid-column:2;
+  grid-row:1;
+  width:auto!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  justify-self:start!important;
+  text-align:left!important;
+}
+@media(max-width:760px){
+  .quickgrid .quickbtn{grid-template-columns:27px max-content;column-gap:6px!important}
+  .quickgrid .quickbtn>span{font-size:9.5px!important}
+}
+</style>
