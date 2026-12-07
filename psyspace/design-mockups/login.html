@@ -82,13 +82,13 @@
     (async () => {
       try {
         const [sessionResponse, accessResponse] = await Promise.all([
-          fetch("api/auth/me.php", {
+          fetch("/psyspace/api/auth/me.php", {
             method: "GET",
             credentials: "same-origin",
             cache: "no-store",
             headers: { "Accept": "application/json" }
           }),
-          fetch("api/my-access.php", {
+          fetch("/psyspace/api/my-access.php", {
             method: "GET",
             credentials: "same-origin",
             cache: "no-store",
@@ -126,7 +126,7 @@
       button.disabled = true;
       button.textContent = "Проверяем данные…";
       try {
-        const response = await fetch("api/auth/login.php", {
+        const response = await fetch("/psyspace/api/auth/login.php", {
           method: "POST",
           credentials: "same-origin",
           headers: {
