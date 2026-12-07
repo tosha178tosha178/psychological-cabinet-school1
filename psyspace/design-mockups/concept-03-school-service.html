@@ -6337,9 +6337,15 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  methodDetails.append(methodSummary,methodDescriptionBody);
  guide.append(methodDetails);
  panel.append(guide);
- const form=odNode("form",null,"od-form");
- const formHost=odNode("div",null,"od-diagnostics-create-host");formHost.append(form);panel.append(formHost);
- const field=(title,control)=>{const box=odNode("div",null,"od-field");box.append(odNode("label",title),control);return box;};
+ const form=odNode("form",null,"od-form od-form-create-testing");
+ const formHost=odNode("div",null,"od-diagnostics-create-host");
+ const formHeading=odNode("div",null,"od-form-create-heading");
+ const formHeadingIcon=odNode("span","✓","od-form-create-icon");
+ const formHeadingCopy=odNode("div",null,"od-form-create-heading-copy");
+ formHeadingCopy.append(odNode("span","НАСТРОЙКА ЗАПУСКА","od-form-create-eyebrow"),odNode("h3","Параметры тестирования","od-form-create-title"),odNode("p","Укажите класс и проверьте параметры выбранной методики перед созданием.","od-form-create-description"));
+ formHeading.append(formHeadingIcon,formHeadingCopy);
+ formHost.append(formHeading,form);panel.append(formHost);
+ const field=(title,control,modifier)=>{const box=odNode("div",null,"od-field"+(modifier?" od-field-"+modifier:""));box.append(odNode("label",title),control);return box;};
  const cls=odNode("select");cls.required=true;
  const blank=odNode("option","Выберите класс");blank.value="";cls.append(blank);
  odClasses.forEach(c=>cls.append(Object.assign(odNode("option",c.name),{value:String(c.id)})));
@@ -6368,7 +6374,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  };
  renderMethodInfo();
  method.addEventListener("change",renderMethodInfo);
- form.append(field("Класс",cls),field("Методика (только одна)",method),field("Название тестирования",title));
+ form.append(field("Класс",cls,"class"),field("Методика (только одна)",method,"method"),field("Название тестирования",title,"title"));
  const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";
  const status=odNode("div",null,"od-alert");form.append(submit,status);
  form.onsubmit=async ev=>{
@@ -12221,6 +12227,29 @@ function orbitDiagnosticsLibraryLegacy(panel){
 #orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome[hidden],
 #orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder[hidden]{display:none!important}
 @media(max-width:640px){#orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{max-height:calc(100dvh - 170px)!important;padding:14px!important;border-radius:15px!important}}
+
+
+/* Clear, prominent create-testing form */
+#orbit-module-workspace .od-diagnostics-create-host{width:100%;min-width:0}
+#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{width:100%;max-width:none;box-sizing:border-box;gap:18px;padding:24px;border:1px solid #cfe3d5;border-radius:20px;background:linear-gradient(145deg,#f5faf6 0%,#ffffff 52%,#f0f7f2 100%);box-shadow:0 12px 30px rgba(34,83,53,.09)}
+#orbit-module-workspace .od-form-create-heading{display:flex;align-items:center;gap:14px;padding:0 0 17px;border-bottom:1px solid #dcebe1}
+#orbit-module-workspace .od-form-create-icon{display:flex;flex:0 0 46px;width:46px;height:46px;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#d9f0e1,#eaf6ed);color:#23804e;font-size:23px;font-weight:800;box-shadow:inset 0 0 0 1px #c9e6d3}
+#orbit-module-workspace .od-form-create-heading-copy{min-width:0}
+#orbit-module-workspace .od-form-create-eyebrow{display:block;margin-bottom:4px;color:#43845f;font-size:10px;font-weight:850;letter-spacing:.13em}
+#orbit-module-workspace .od-form-create-title{margin:0 0 4px;color:#214d35;font-size:19px;font-weight:800;line-height:1.3}
+#orbit-module-workspace .od-form-create-description{margin:0;color:#6b7e72;font-size:12px;line-height:1.5}
+#orbit-module-workspace .od-form-create-testing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+#orbit-module-workspace .od-form-create-testing .od-field{min-width:0;gap:8px}
+#orbit-module-workspace .od-form-create-testing .od-field>label{color:#315b43;font-size:12px;font-weight:750}
+#orbit-module-workspace .od-form-create-testing .od-field-class,#orbit-module-workspace .od-form-create-testing .od-field-method{grid-column:span 1}
+#orbit-module-workspace .od-form-create-testing .od-field-title{grid-column:1/-1}
+#orbit-module-workspace .od-form-create-testing select,#orbit-module-workspace .od-form-create-testing input[type=text]{width:100%;min-width:0;min-height:48px;box-sizing:border-box;padding:12px 14px;border:1px solid #cfe1d5;border-radius:12px;background:#fff;color:#294c37;font-size:14px;box-shadow:0 2px 5px rgba(35,77,51,.035);transition:border-color .18s ease,box-shadow .18s ease}
+#orbit-module-workspace .od-form-create-testing select:focus,#orbit-module-workspace .od-form-create-testing input[type=text]:focus{outline:none;border-color:#5a9c70;box-shadow:0 0 0 3px rgba(74,151,98,.14)}
+#orbit-module-workspace .od-form-create-testing>.omw-action{justify-self:start;min-width:220px;min-height:46px;padding:12px 22px;border:1px solid #287b4e;border-radius:12px;background:linear-gradient(135deg,#278354,#1f7047);color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 12px rgba(31,112,71,.2);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#orbit-module-workspace .od-form-create-testing>.omw-action:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 8px 17px rgba(31,112,71,.24)}
+#orbit-module-workspace .od-form-create-testing>.omw-action:disabled{opacity:.65;cursor:wait;transform:none}
+#orbit-module-workspace .od-form-create-testing>.od-alert{grid-column:1/-1;min-height:0;margin:0;padding:0;border:0;background:transparent;color:#607568;font-size:12px}
+@media(max-width:680px){#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{padding:17px;gap:13px}#orbit-module-workspace .od-form-create-testing{grid-template-columns:1fr}#orbit-module-workspace .od-form-create-testing .od-field-class,#orbit-module-workspace .od-form-create-testing .od-field-method,#orbit-module-workspace .od-form-create-testing .od-field-title{grid-column:1/-1}#orbit-module-workspace .od-form-create-testing>.omw-action{width:100%;justify-self:stretch}}
 
 /* Method-specific guidance in the create-testing screen */
 #orbit-module-workspace .od-create-guide{margin:0 0 18px;padding:22px 24px;border:1px solid #f0dfb5;border-radius:18px;background:linear-gradient(135deg,#fff8e6 0%,#fffdf6 54%,#fff4d8 100%);box-shadow:0 8px 22px rgba(139,105,35,.075);}
