@@ -8719,11 +8719,12 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  async function openProfile(){
   const wasOpen=panel&&!panel.classList.contains("hidden");
   closeHeaderPanels();if(wasOpen)return;
-  panel?.classList.remove("hidden");trigger?.setAttribute("aria-expanded","true");positionProfilePanel();
+  if(!panel||!trigger)return;
+  panel.classList.remove("hidden");panel.style.display="block";trigger.setAttribute("aria-expanded","true");positionProfilePanel();
   try{await loadProfile();positionProfilePanel();}
   catch(e){profileUser=null;$("profileAuthContent").hidden=false;$("profileLoggedName").textContent="Не удалось загрузить профиль";$("profileLoggedLogin").textContent="Проверьте соединение и повторите";loggedMenu.hidden=true;settingsMenu.hidden=true;connect.hidden=true;disconnect.hidden=true;logout.hidden=true;}
  }
- trigger?.addEventListener("click",openProfile);
+ if(trigger){trigger.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openProfile();},true);trigger.style.cursor="pointer";trigger.style.pointerEvents="auto";trigger.setAttribute("aria-haspopup","true");}
  loggedMenu?.addEventListener("click",()=>{closeHeaderPanels();window.orbitOpenProfileSettings?.();});
  settingsMenu?.addEventListener("click",()=>{closeHeaderPanels();if(typeof window.jump==="function")window.jump("settings");});
  login?.addEventListener("click",()=>{location.href="/psyspace/login.html";});
