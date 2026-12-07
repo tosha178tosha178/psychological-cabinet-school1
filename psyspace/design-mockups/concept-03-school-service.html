@@ -8724,7 +8724,8 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
   try{await loadProfile();positionProfilePanel();}
   catch(e){profileUser=null;$("profileAuthContent").hidden=false;$("profileLoggedName").textContent="Не удалось загрузить профиль";$("profileLoggedLogin").textContent="Проверьте соединение и повторите";loggedMenu.hidden=true;settingsMenu.hidden=true;connect.hidden=true;disconnect.hidden=true;logout.hidden=true;}
  }
- if(trigger){trigger.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openProfile();},true);trigger.style.cursor="pointer";trigger.style.pointerEvents="auto";trigger.setAttribute("aria-haspopup","true");}
+ if(trigger){trigger.style.cursor="pointer";trigger.style.pointerEvents="auto";trigger.setAttribute("aria-haspopup","true");}
+ document.addEventListener("click",event=>{const hit=event.target instanceof Element?event.target.closest("#profileTrigger"):null;if(!hit)return;event.preventDefault();event.stopImmediatePropagation();openProfile();},true);
  loggedMenu?.addEventListener("click",()=>{closeHeaderPanels();window.orbitOpenProfileSettings?.();});
  settingsMenu?.addEventListener("click",()=>{closeHeaderPanels();if(typeof window.jump==="function")window.jump("settings");});
  login?.addEventListener("click",()=>{location.href="/psyspace/login.html";});
@@ -12357,6 +12358,13 @@ body.orbit-module-active #orbit-module-workspace>.omw-head{margin-top:0!importan
 body.opw-active #orbit-prevention-workspace{margin:-58px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important}
 body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 
+/* Ensure the profile control is above header decoration and receives pointer input. */
+.header{position:relative!important;z-index:10030!important;overflow:visible!important}
+.header .head-actions{position:relative!important;z-index:10031!important;overflow:visible!important;pointer-events:auto!important}
+#profileMenuWrap{position:relative!important;z-index:10032!important;display:flex!important;overflow:visible!important;pointer-events:auto!important}
+#profileTrigger{position:relative!important;z-index:10033!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;cursor:pointer!important}
+#profileTrigger *{pointer-events:none!important}
+#profile-panel.profile-dropdown:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 /* Profile dropdown is portalled to body and positioned against the trigger. */
 #profile-panel.profile-dropdown{position:fixed!important;z-index:20000!important;right:auto!important;left:auto;top:auto;transform:none!important;isolation:isolate;}
 #profile-panel.profile-dropdown.hidden{display:none!important}
