@@ -5994,6 +5994,22 @@ html,body{overscroll-behavior-y:auto!important}
   .quickgrid .quickbtn>span{font-size:9.5px!important}
 }
 </style>
+
+<script id="concept-auth-entry-guard">
+(()=>{
+ const loginUrl="/psyspace/design-mockups/login.html";
+ fetch("/psyspace/api/auth/me.php",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}})
+ .then(async response=>{
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.user){
+   location.replace(loginUrl);
+   return;
+  }
+  document.documentElement.dataset.conceptAuthenticated="true";
+ })
+ .catch(()=>location.replace(loginUrl+"?reason=connection"));
+})();
+</script>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -8728,7 +8744,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  window.toggleConceptProfileMenu=event=>{event?.preventDefault();event?.stopPropagation();openProfile();};
  loggedMenu?.addEventListener("click",()=>{closeHeaderPanels();window.orbitOpenProfileSettings?.();});
  settingsMenu?.addEventListener("click",()=>{closeHeaderPanels();if(typeof window.jump==="function")window.jump("settings");});
- login?.addEventListener("click",()=>{location.href="/psyspace/login.html";});
+ login?.addEventListener("click",()=>{location.href="/psyspace/design-mockups/login.html";});
  logout?.addEventListener("click",async()=>{
   logout.disabled=true;
   try{
@@ -8737,7 +8753,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
    const r=await fetch("/psyspace/api/auth/logout.php",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({csrf_token:profileCsrf})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw Error(d.error||"logout_failed");
-   closeHeaderPanels();location.replace("/psyspace/login.html");
+   closeHeaderPanels();location.replace("/psyspace/design-mockups/login.html");
   }catch(e){alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");logout.disabled=false;}
  });
  $("headerNotificationsButton")?.setAttribute("aria-haspopup","dialog");
