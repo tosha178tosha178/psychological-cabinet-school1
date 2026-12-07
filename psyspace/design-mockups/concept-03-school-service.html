@@ -6355,7 +6355,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  const availableMethods=odMethods.filter(m=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key)));
  availableMethods.forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
  if(preselectedMethod&&Array.from(method.options).some(option=>option.value===String(preselectedMethod)))method.value=String(preselectedMethod);
- const title=odNode("input");title.type="text";title.maxLength=150;title.required=true;
+ const title=odNode("input");title.type="text";title.maxLength=150;title.required=true;title.placeholder="Придумайте название тестирования";title.setAttribute("aria-required","true");
  const renderMethodInfo=()=>{
   const key=String(method.value||"");
   const record=methodRecords.find(entry=>String(entry.item[0])===key);
@@ -6370,24 +6370,23 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
   if(presentation.questions)methodMeta.append(odNode("span","Вопросов / заданий: "+presentation.questions,"od-method-meta-chip"));
   if(record?.group?.title)methodMeta.append(odNode("span",record.group.title,"od-method-meta-chip"));
   methodDetails.open=false;
-  title.value=key?(name==="Социометрия"?"Социометрия":name):"";
  };
  renderMethodInfo();
  method.addEventListener("change",renderMethodInfo);
- form.append(field("Класс",cls,"class"),field("Методика (только одна)",method,"method"),field("Название тестирования",title,"title"));
+ form.append(field("Класс",cls,"class"),field("Методика (только одна)",method,"method"),field("Название тестирования *",title,"title"));
  const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";
  const status=odNode("div",null,"od-alert");form.append(submit,status);
  form.onsubmit=async ev=>{
   ev.preventDefault();
-  if(!cls.value||!method.value){status.className="od-alert error";status.textContent="Выберите класс и одну методику.";return;}
+  if(!cls.value||!method.value||!title.value.trim()){status.className="od-alert error";status.textContent="Заполните все обязательные поля: выберите класс и методику, придумайте название тестирования.";if(!title.value.trim())title.focus();return;}
   submit.disabled=true;status.className="od-alert";status.textContent="Создаём тестирование…";
   const key=method.value,kind=key==="sociometry"?"socio":"method",apiPath=kind==="socio"?"api/sociometry-admin.php":"api/method-test-admin.php";
   try{
-   const bodyData=kind==="socio"?{class_id:Number(cls.value),title:title.value.trim()||"Социометрия"}:{class_id:Number(cls.value),method_key:key,title:title.value.trim()||"Тестирование"};
+   const bodyData=kind==="socio"?{class_id:Number(cls.value),title:title.value.trim()}:{class_id:Number(cls.value),method_key:key,title:title.value.trim()};
    const data=await odApi(apiPath,{method:"POST",body:JSON.stringify(bodyData)});
    const sessionId=Number(data.session_id);
    if(!data.ok||!Number.isInteger(sessionId)||sessionId<1||!data.url)throw new Error(data.error||"Сервер не вернул данные созданного тестирования.");
-   const row={kind,class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:method.options[method.selectedIndex].text,item:{id:sessionId,title:title.value.trim()||method.options[method.selectedIndex].text,status:"open",created_at:new Date().toISOString()}};
+   const row={kind,class_id:Number(cls.value),class_name:odClasses.find(c=>String(c.id)===cls.value)?.name||"",label:method.options[method.selectedIndex].text,item:{id:sessionId,title:title.value.trim(),status:"open",created_at:new Date().toISOString()}};
    status.textContent="Тестирование создано. Открываем QR-код и счётчик подключений…";
    if(typeof window.orbitNativeDiagnosticsOpenQr!=="function")throw new Error("Модуль QR-кода не инициализирован. Обновите страницу и повторите попытку.");
    window.orbitNativeDiagnosticsOpenQr(row,{id:sessionId,title:row.item.title},new URL(data.url,new URL("/psyspace/",location.origin)).href);
@@ -12231,7 +12230,7 @@ function orbitDiagnosticsLibraryLegacy(panel){
 
 /* Clear, prominent create-testing form */
 #orbit-module-workspace .od-diagnostics-create-host{width:100%;min-width:0}
-#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{width:100%;max-width:none;box-sizing:border-box;gap:18px;padding:24px;border:1px solid #cfe3d5;border-radius:20px;background:linear-gradient(145deg,#f5faf6 0%,#ffffff 52%,#f0f7f2 100%);box-shadow:0 12px 30px rgba(34,83,53,.09)}
+#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{width:100%;max-width:none;box-sizing:border-box;gap:18px;padding:24px;border:2px solid #39a66b;border-radius:20px;background:linear-gradient(145deg,#f0faf3 0%,#ffffff 52%,#edf8f0 100%);box-shadow:0 0 0 4px rgba(57,166,107,.13),0 14px 32px rgba(34,105,63,.13)}
 #orbit-module-workspace .od-form-create-heading{display:flex;align-items:center;gap:14px;padding:0 0 17px;border-bottom:1px solid #dcebe1}
 #orbit-module-workspace .od-form-create-icon{display:flex;flex:0 0 46px;width:46px;height:46px;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#d9f0e1,#eaf6ed);color:#23804e;font-size:23px;font-weight:800;box-shadow:inset 0 0 0 1px #c9e6d3}
 #orbit-module-workspace .od-form-create-heading-copy{min-width:0}
@@ -12245,6 +12244,9 @@ function orbitDiagnosticsLibraryLegacy(panel){
 #orbit-module-workspace .od-form-create-testing .od-field-title{grid-column:1/-1}
 #orbit-module-workspace .od-form-create-testing select,#orbit-module-workspace .od-form-create-testing input[type=text]{width:100%;min-width:0;min-height:48px;box-sizing:border-box;padding:12px 14px;border:1px solid #cfe1d5;border-radius:12px;background:#fff;color:#294c37;font-size:14px;box-shadow:0 2px 5px rgba(35,77,51,.035);transition:border-color .18s ease,box-shadow .18s ease}
 #orbit-module-workspace .od-form-create-testing select:focus,#orbit-module-workspace .od-form-create-testing input[type=text]:focus{outline:none;border-color:#5a9c70;box-shadow:0 0 0 3px rgba(74,151,98,.14)}
+#orbit-module-workspace .od-form-create-testing .od-field-title input{border:2px solid #8fcba3;background:#fff;}
+#orbit-module-workspace .od-form-create-testing .od-field-title input::placeholder{color:#87978c;opacity:1;font-size:13px}
+#orbit-module-workspace .od-form-create-testing .od-field-title>label::after{content:"Обязательно";display:inline-flex;margin-left:8px;padding:3px 7px;border-radius:999px;background:#e4f5e9;color:#28784b;font-size:10px;font-weight:800;vertical-align:middle}
 #orbit-module-workspace .od-form-create-testing>.omw-action{justify-self:start;min-width:220px;min-height:46px;padding:12px 22px;border:1px solid #287b4e;border-radius:12px;background:linear-gradient(135deg,#278354,#1f7047);color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 12px rgba(31,112,71,.2);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
 #orbit-module-workspace .od-form-create-testing>.omw-action:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 8px 17px rgba(31,112,71,.24)}
 #orbit-module-workspace .od-form-create-testing>.omw-action:disabled{opacity:.65;cursor:wait;transform:none}
