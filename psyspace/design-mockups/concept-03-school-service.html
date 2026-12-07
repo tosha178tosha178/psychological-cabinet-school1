@@ -6312,6 +6312,31 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
 }
 function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  panel.replaceChildren();
+ const guide=odNode("section",null,"od-create-guide");
+ const guideHead=odNode("div",null,"od-create-guide-head");
+ guideHead.append(odNode("span","ПОДГОТОВКА ОБСЛЕДОВАНИЯ","od-create-guide-eyebrow"),odNode("h3","Как создать тестирование","od-create-guide-title"),odNode("p","Несколько простых шагов — и тестирование будет готово к проведению.","od-create-guide-lead"));
+ const steps=odNode("div",null,"od-create-guide-steps");
+ [
+  ["01","Выберите класс","Укажите класс, учащиеся которого будут проходить выбранную методику."],
+  ["02","Ознакомьтесь с методикой","Раскройте описание ниже: цель, содержание и важные ограничения интерпретации."],
+  ["03","Создайте тестирование","Проверьте название и нажмите кнопку создания. После этого откроется ссылка и QR-код для учащихся."]
+ ].forEach(([number,title,description])=>{const card=odNode("article",null,"od-create-guide-step");card.append(odNode("span",number,"od-create-guide-number"),odNode("strong",title),odNode("p",description));steps.append(card);});
+ guide.append(guideHead,steps);
+ const methodDetails=odNode("details",null,"od-method-description");
+ const methodSummary=odNode("summary",null,"od-method-description-summary");
+ const methodSummaryIcon=odNode("span","i","od-method-description-icon");
+ const methodSummaryCopy=odNode("span",null,"od-method-description-copy");
+ const methodSummaryTitle=odNode("strong","О методике","od-method-description-title");
+ const methodSummaryHint=odNode("small","Цель, содержание и особенности использования","od-method-description-hint");
+ methodSummaryCopy.append(methodSummaryTitle,methodSummaryHint);
+ methodSummary.append(methodSummaryIcon,methodSummaryCopy,odNode("span","＋","od-method-description-chevron"));
+ const methodDescriptionBody=odNode("div",null,"od-method-description-body");
+ const methodDescriptionText=odNode("p",null,"od-method-description-text");
+ const methodMeta=odNode("div",null,"od-method-description-meta");
+ methodDescriptionBody.append(methodDescriptionText,methodMeta);
+ methodDetails.append(methodSummary,methodDescriptionBody);
+ guide.append(methodDetails);
+ panel.append(guide);
  const form=odNode("form",null,"od-form");
  const formHost=odNode("div",null,"od-diagnostics-create-host");formHost.append(form);panel.append(formHost);
  const field=(title,control)=>{const box=odNode("div",null,"od-field");box.append(odNode("label",title),control);return box;};
@@ -6320,11 +6345,29 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  odClasses.forEach(c=>cls.append(Object.assign(odNode("option",c.name),{value:String(c.id)})));
  const method=odNode("select");method.required=true;
  method.append(Object.assign(odNode("option","Выберите одну методику"),{value:""}));
- odMethods.filter(m=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key))).forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
+ const methodRecords=orbitOriginalDiagnosticGroups.flatMap(group=>(group.items||[]).map(item=>({group,item})));
+ const availableMethods=odMethods.filter(m=>!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key)));
+ availableMethods.forEach(m=>method.append(Object.assign(odNode("option",m.title||m.name||m.key),{value:String(m.key)})));
  if(preselectedMethod&&Array.from(method.options).some(option=>option.value===String(preselectedMethod)))method.value=String(preselectedMethod);
- const selectedMethod=odMethods.find(item=>String(item.key)===String(method.value));
- const title=odNode("input");title.type="text";title.maxLength=150;title.required=true;title.value=selectedMethod?.title||"Тестирование по методике";
- method.addEventListener("change",()=>{const selected=odMethods.find(item=>String(item.key)===String(method.value));if(selected)title.value=selected.title||selected.name||"Тестирование по методике";});
+ const title=odNode("input");title.type="text";title.maxLength=150;title.required=true;
+ const renderMethodInfo=()=>{
+  const key=String(method.value||"");
+  const record=methodRecords.find(entry=>String(entry.item[0])===key);
+  const presentation=orbitOriginalDiagnosticPresentation[key]||{};
+  const name=record?.item?.[1]||odMethods.find(item=>String(item.key)===key)?.title||"Выбранная методика";
+  const description=presentation.description||record?.item?.[2]||"Описание этой методики пока не добавлено в каталог. Перед проведением ознакомьтесь с инструкцией и ключом обработки, предусмотренными для выбранного инструмента.";
+  methodSummaryTitle.textContent=key?"О методике: "+name:"Описание методики";
+  methodSummaryHint.textContent=key?"Нажмите, чтобы прочитать подробнее":"Сначала выберите методику";
+  methodDescriptionText.textContent=key?description:"После выбора методики здесь появятся её назначение, содержание и важные особенности интерпретации.";
+  methodMeta.replaceChildren();
+  if(record?.item?.[3])methodMeta.append(odNode("span","Возраст: "+record.item[3],"od-method-meta-chip"));
+  if(presentation.questions)methodMeta.append(odNode("span","Вопросов / заданий: "+presentation.questions,"od-method-meta-chip"));
+  if(record?.group?.title)methodMeta.append(odNode("span",record.group.title,"od-method-meta-chip"));
+  methodDetails.open=false;
+  title.value=key?(name==="Социометрия"?"Социометрия":name):"";
+ };
+ renderMethodInfo();
+ method.addEventListener("change",renderMethodInfo);
  form.append(field("Класс",cls),field("Методика (только одна)",method),field("Название тестирования",title));
  const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";
  const status=odNode("div",null,"od-alert");form.append(submit,status);
@@ -12178,6 +12221,32 @@ function orbitDiagnosticsLibraryLegacy(panel){
 #orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome[hidden],
 #orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder[hidden]{display:none!important}
 @media(max-width:640px){#orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{max-height:calc(100dvh - 170px)!important;padding:14px!important;border-radius:15px!important}}
+
+/* Method-specific guidance in the create-testing screen */
+#orbit-module-workspace .od-create-guide{margin:0 0 18px;padding:22px 24px;border:1px solid #dcebe1;border-radius:18px;background:linear-gradient(135deg,#f3faf5 0%,#fbfdfb 58%,#f2f8f5 100%);box-shadow:0 8px 22px rgba(32,83,55,.055);}
+#orbit-module-workspace .od-create-guide-head{margin-bottom:17px}
+#orbit-module-workspace .od-create-guide-eyebrow{display:inline-flex;align-items:center;margin-bottom:7px;color:#43845f;font-size:10px;font-weight:800;letter-spacing:.13em}
+#orbit-module-workspace .od-create-guide-title{margin:0 0 5px;color:#234f38;font-size:19px;font-weight:750;line-height:1.3}
+#orbit-module-workspace .od-create-guide-lead{margin:0;color:#62766a;font-size:13px;line-height:1.55}
+#orbit-module-workspace .od-create-guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#orbit-module-workspace .od-create-guide-step{position:relative;min-width:0;padding:14px 14px 13px;border:1px solid #e0ece4;border-radius:13px;background:rgba(255,255,255,.82)}
+#orbit-module-workspace .od-create-guide-number{display:inline-flex;width:29px;height:29px;align-items:center;justify-content:center;margin-bottom:9px;border-radius:9px;background:#e3f2e8;color:#27734d;font-size:11px;font-weight:800}
+#orbit-module-workspace .od-create-guide-step strong{display:block;margin-bottom:5px;color:#315b43;font-size:13px}
+#orbit-module-workspace .od-create-guide-step p{margin:0;color:#687b70;font-size:11.5px;line-height:1.5}
+#orbit-module-workspace .od-method-description{margin-top:15px;overflow:hidden;border:1px solid #d9e9df;border-radius:13px;background:#fff}
+#orbit-module-workspace .od-method-description-summary{display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;list-style:none}
+#orbit-module-workspace .od-method-description-summary::-webkit-details-marker{display:none}
+#orbit-module-workspace .od-method-description-icon{display:flex;width:34px;height:34px;flex:0 0 34px;align-items:center;justify-content:center;border-radius:11px;background:#eaf5ee;color:#2d7950;font-size:17px;font-weight:800}
+#orbit-module-workspace .od-method-description-copy{display:grid;gap:3px;min-width:0;flex:1}
+#orbit-module-workspace .od-method-description-title{color:#315b43;font-size:13px}
+#orbit-module-workspace .od-method-description-hint{color:#809087;font-size:11px}
+#orbit-module-workspace .od-method-description-chevron{color:#43845f;font-size:19px;transition:transform .2s ease}
+#orbit-module-workspace .od-method-description[open] .od-method-description-chevron{transform:rotate(45deg)}
+#orbit-module-workspace .od-method-description-body{padding:0 16px 15px 61px}
+#orbit-module-workspace .od-method-description-text{margin:0;color:#53675b;font-size:12.5px;line-height:1.7;white-space:normal}
+#orbit-module-workspace .od-method-description-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#orbit-module-workspace .od-method-meta-chip{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #e0ece4;border-radius:999px;background:#f6faf7;color:#557160;font-size:10.5px;font-weight:650}
+@media(max-width:760px){#orbit-module-workspace .od-create-guide{padding:17px}#orbit-module-workspace .od-create-guide-steps{grid-template-columns:1fr;gap:8px}#orbit-module-workspace .od-create-guide-step{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:11px}#orbit-module-workspace .od-create-guide-number{grid-row:span 2;margin:0}#orbit-module-workspace .od-create-guide-step p{grid-column:2}#orbit-module-workspace .od-method-description-body{padding-left:15px}}
 </style>
 
 </body></html>
