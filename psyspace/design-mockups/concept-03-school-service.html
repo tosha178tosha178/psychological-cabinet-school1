@@ -6333,6 +6333,20 @@ async function odApi(path,opts={}){
 function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textValue!=null)n.textContent=textValue;if(cls)n.className=cls;return n;}
 /* Diagnostics renderer is defined once, after the original markup and mount helpers. */
 
+/* Read the same status-specific archive used by “Показать все тестирования”.
+   Keep filtering by the numeric class ID rather than class label. */
+async function orbitDiagnosticsClassSessions(classId,status){
+ const rows=[];let offset=0,hasMore=true;
+ while(hasMore){
+  const data=await odApi("api/diagnostics-sessions.php?status="+encodeURIComponent(status)+"&limit=50&offset="+offset);
+  if(data?.ok===false)throw new Error(data.error||"Ошибка загрузки архива");
+  const batch=Array.isArray(data.sessions)?data.sessions:[];
+  rows.push(...batch.filter(row=>String(row.class_id??row.item?.class_id)===String(classId)));
+  hasMore=Boolean(data.has_more)&&batch.length>0;
+  offset+=batch.length;
+ }
+ return rows;
+}
 function orbitDiagnosticsOriginalOpenClassHistory(status){
  orbitDiagnosticsOriginalHistoryStatus=status;
  const p=orbitDiagnosticsOriginalPage;
@@ -6371,10 +6385,8 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
  const heading=odNode("h2","Результаты · "+(selectedClass?.name||"Выбранный класс"));
  const list=odNode("div",null,"od-history-list");panel.append(back,heading,list);
  const loading=odNode("div","Загружаем тестирования класса…","od-alert");list.append(loading);
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),20000);
- odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass),{signal:controller.signal}).then(d=>{
-  const rows=Array.isArray(d.sessions)?d.sessions.filter(x=>x&&x.item):[];
+ Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
+  const rows=[...activeRows,...completedRows].filter(x=>x&&x.item);
   const active=rows.filter(x=>x.item.status==="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
   const completed=rows.filter(x=>x.item.status!=="open").sort((a,b)=>new Date(b.item.created_at||0)-new Date(a.item.created_at||0));
   odSessions=rows;list.replaceChildren();
@@ -6387,7 +6399,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
     const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
     const meta=odNode("span",null,"sociometry-session-dates");meta.append(odNode("span","▶ Начато: "+formatHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)meta.append(odNode("span","✓ Завершено: "+formatHistoryDate(item.closed_at),"sociometry-session-completed-date"));
     card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),meta,odNode("span","Класс: "+(row.class_name||selectedClass?.name||"—"),"sociometry-session-class"));
-    card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row,{historyPanel:panel,historyList:list}));list.append(card);
+    card.addEventListener("click",()=>orbitDiagnosticsSessionDetails(row,{historyPanel:panel,historyList:list}));box.append(card);
    });list.append(box);
   };
   if(!statusFilter||statusFilter==="active")section("Активные тестирования",active,true);if(!statusFilter||statusFilter==="completed")section("Завершённые тестирования",completed,false);
@@ -6395,7 +6407,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
   const message=e.name==="AbortError"?"Сервер не ответил за 20 секунд. Проверьте соединение и повторите загрузку.":"Не удалось загрузить тестирования: "+e.message;
   const retry=odNode("button","Повторить загрузку","omw-action");retry.type="button";retry.addEventListener("click",()=>orbitDiagnosticsHistory(panel,tab,statusFilter));
   list.replaceChildren(odNode("div",message,"od-alert error"),retry);
- }).finally(()=>clearTimeout(timeout));
+ });
 }
 function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  panel.replaceChildren();
@@ -12134,9 +12146,8 @@ function orbitDiagnosticsOriginalShowClasses(){
   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
-  odApi("api/diagnostics-sessions.php?class_id="+encodeURIComponent(odSelectedClass)).then(data=>{
-   const rows=Array.isArray(data.sessions)?data.sessions:[];
-   const a=rows.filter(row=>row.item?.status==="open").length,c=rows.length-a;
+  Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
+   const a=activeRows.length,c=completedRows.length;
    if(active)active.textContent=a+" "+(a===1?"тестирование":a<5?"тестирования":"тестирований");
    if(completed)completed.textContent=c+" "+(c===1?"тестирование":c<5?"тестирования":"тестирований");
   }).catch(()=>{if(active)active.textContent="Нет данных";if(completed)completed.textContent="Нет данных";});
