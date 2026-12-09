@@ -13244,7 +13244,7 @@ function consultationElement(tag, className, textValue) {
       modalCopy.append(consultationElement("small","","Оформление консультации"),consultationElement("strong","","Регистрация проведённой консультации"),consultationElement("span","","Заполните результат, рекомендации и при необходимости приложите скан протокола беседы."));
       const modalClose=consultationButton("×",()=>{
         if(registration.details.dataset.calendarStandalone==="1"){
-          registration.details.remove();
+          registration.details.closest(".psy-calendar-consultation-overlay")?.remove();
           return;
         }
         registration.details.classList.remove("consultation-registration-modal");
@@ -13370,7 +13370,19 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         throw new Error(reason || (window.psyspaceCalendarCompletionTarget===null ? "Форма регистрации не была создана." : "Заявка не найдена в журнале консультаций выбранного класса."));
       }
       modal.dataset.calendarStandalone = "1";
-      document.body.append(modal);
+      // Render as a real modal overlay, retaining the original diagnostics CSS scope.
+      const overlay = document.createElement("div");
+      overlay.className = "psy-calendar-consultation-overlay";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,35,27,.48);backdrop-filter:blur(3px);";
+      overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+      modal.style.cssText += ";display:block!important;position:relative;width:min(920px,calc(100vw - 32px));max-width:920px;max-height:calc(100vh - 48px);overflow:auto;margin:0;padding:24px;background:#fff;border:1px solid #dce8df;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);";
+      const summary=modal.querySelector(":scope > summary");
+      if(summary)summary.style.display="none";
+      modal.open=true;
+      overlay.append(modal);
+      const diagnosticsRoot=document.querySelector("#orbit-module-workspace #page-diagnostics")||document.querySelector("#page-diagnostics");
+      if(!diagnosticsRoot)throw new Error("Не найден контейнер раздела диагностики для показа окна оформления.");
+      diagnosticsRoot.append(overlay);
       temporaryFolder.remove();
       return true;
     } catch (error) {
