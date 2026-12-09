@@ -6100,6 +6100,10 @@ html,body{overscroll-behavior-y:auto!important}
     .psy-calendar-item.is-completed .psy-calendar-completion-badge::before{content:"✓";font-size:10px}
     .psy-calendar-item strong{display:block;font-size:12px;line-height:1.4}.psy-calendar-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.45}.psy-calendar-item p{margin:7px 0 0;color:#53665a;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
     .psy-calendar-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.psy-calendar-item-actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font-size:10px;color:var(--ink)}
+    .psy-calendar-toolbar>.primary-btn{background:var(--green)!important;border:1px solid var(--green)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
+    .psy-calendar-toolbar>.primary-btn:hover{background:var(--green-dark)!important;border-color:var(--green-dark)!important}
+    .psy-calendar-item-actions button{min-height:36px;padding:8px 11px;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+    .psy-calendar-item-actions button:hover{border-color:#a9cdb4;background:#f4faf5}
     .psy-calendar-editor{margin-top:18px;border:1px solid #cfe3d3;border-radius:15px;background:#f8fcf8;padding:17px}.psy-calendar-editor h4{margin:0 0 13px;font-size:15px}
     .psy-calendar-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.psy-calendar-editor label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#52665a}
     .psy-calendar-class-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -13919,7 +13923,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     editor.append(heading,form);editor.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
 
- const calendarMarkup="<div class=\"psy-calendar-shell\">\n          <div class=\"psy-calendar-toolbar\"><div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div><button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button></div>\n          <div class=\"psy-calendar-legend\"><span><i class=\"psy-calendar-dot\"></i>Общее школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Моя личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть мероприятия</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>День заполнен (2/2)</span></div>\n          <div class=\"psy-calendar-layout\"><div class=\"psy-calendar-grid-wrap\"><div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div></div>\n          <aside class=\"psy-calendar-day-panel\"><div class=\"psy-calendar-day-heading\"><span>ВЫБРАННЫЙ ДЕНЬ</span><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3></div><div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div></aside></div>\n          <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Изменения сохраняются в календаре PsySpace.</p>\n        </div>";
+ const calendarMarkup="<div class=\"psy-calendar-shell\">\n          <div class=\"psy-calendar-toolbar\"><div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div><button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button></div>\n          <div class=\"psy-calendar-legend\"><span><i class=\"psy-calendar-dot\"></i>Общее школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Моя личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть мероприятия</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>День заполнен (2/2)</span></div>\n          <div class=\"psy-calendar-layout\"><div class=\"psy-calendar-grid-wrap\"><div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div></div>\n          <aside class=\"psy-calendar-day-panel\"><div class=\"psy-calendar-day-heading\"><span>ВЫБРАННЫЙ ДЕНЬ</span><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3></div><div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div></aside></div>\n          <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Изменения сохраняются в календаре психологического кабинета.</p>\n        </div>";
  window.orbitInitOriginalCalendar=function(root){
   if(!root.querySelector("#psyCalendarGrid"))root.innerHTML=calendarMarkup;
   const bind=(id,handler)=>{const node=byId(id);if(!node||node.dataset.orbitCalendarBound==="1")return;node.dataset.orbitCalendarBound="1";node.addEventListener("click",handler);};
@@ -13927,7 +13931,16 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   bind("psyCalendarNext",()=>{psyspaceCalendarMonth=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()+1,1);loadPsyspaceCalendar();});
   bind("psyCalendarToday",()=>{const now=new Date();psyspaceCalendarMonth=new Date(now.getFullYear(),now.getMonth(),1);psyspaceCalendarSelectedDay=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");loadPsyspaceCalendar();});
   bind("psyCalendarAdd",()=>openPsyspaceCalendarEditor());
-  loadPsyspaceCalendar();
+  const initializeCalendar=async()=>{
+    try{
+      if(!oswUser||!oswAccess?.role)await oswEnsureSession();
+    }catch(error){
+      const status=byId("psyCalendarStatus");
+      if(status)status.textContent="Не удалось проверить права пользователя: "+(error?.message||"ошибка авторизации");
+    }
+    await loadPsyspaceCalendar();
+  };
+  initializeCalendar();
  };
 })();
 </script>
