@@ -12175,7 +12175,7 @@ function orbitDiagnosticsOriginalShowClasses(){
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
   const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=false;
   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
-  page.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsClassFolder"}}));
+  orbitDiagnosticsOriginalPage.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsClassFolder"}}));
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
   const countClassId=String(odSelectedClass);
