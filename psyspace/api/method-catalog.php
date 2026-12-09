@@ -13,12 +13,23 @@ function psyspace_method_catalog_keys(): array
 
 function psyspace_method_catalog_is_visible(PDO $pdo, string $methodKey): bool
 {
-    $stmt = $pdo->prepare('SELECT is_visible FROM method_catalog_visibility WHERE method_key = :method_key LIMIT 1');
-    $stmt->execute(['method_key' => $methodKey]);
-    $value = $stmt->fetchColumn();
+    try {
+        $stmt = $pdo->prepare('SELECT is_visible FROM method_catalog_visibility WHERE method_key = :method_key LIMIT 1');
+        $stmt->execute(['method_key' => $methodKey]);
+        $value = $stmt->fetchColumn();
 
-    // Отсутствующая запись сохраняет совместимость и трактуется как видимая.
-    return $value === false || (int)$value === 1;
+        // Отсутствующая запись сохраняет совместимость и трактуется как видимая.
+        return $value === false || (int)$value === 1;
+    } catch (PDOException $e) {
+        // Миграция управления видимостью каталога необязательна для показа
+        // встроенных методик: до её установки считаем их видимыми.
+        $sqlState = (string)($e->errorInfo[0] ?? $e->getCode());
+        if ($sqlState !== '42S02') {
+            throw $e;
+        }
+        error_log('[PsySpace] Method visibility table is not installed; built-in methods remain visible.');
+        return true;
+    }
 }
 
 function psyspace_require_method_catalog_visible(PDO $pdo, string $methodKey): void
