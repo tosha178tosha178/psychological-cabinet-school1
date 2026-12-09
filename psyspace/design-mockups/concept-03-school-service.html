@@ -6034,6 +6034,17 @@ html,body{overscroll-behavior-y:auto!important}
  .catch(()=>location.replace(loginUrl+"?reason=connection"));
 })();
 </script>
+
+<style id="orbit-diagnostics-accordion-full-width-final">
+/* Final override: make the two accordion columns span the complete catalog workspace. */
+#orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown{display:block!important;width:100%!important;max-width:none!important;min-width:0!important}
+#orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown #additionalMethodCategories{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;width:100%!important;max-width:none!important;min-width:0!important;grid-column:1 / -1!important;justify-self:stretch!important;box-sizing:border-box!important}
+#orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown #additionalMethodCategories>.diagnostics-method-accordion-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:none!important;min-width:0!important;grid-column:1 / -1!important;justify-self:stretch!important;box-sizing:border-box!important}
+#orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown #additionalMethodCategories .diagnostics-method-accordion{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+@media(max-width:760px){
+ #orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown #additionalMethodCategories>.diagnostics-method-accordion-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
