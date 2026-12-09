@@ -12450,6 +12450,21 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden","data-diagnostics-history-status"]});
  back.addEventListener("click",()=>{
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){document.dispatchEvent(new Event("orbit:close-native-diagnostic-detail"));return;}
+  // При просмотре активных/завершённых тестирований возвращаемся прямо
+  // к выбору статуса в папке того же класса. Не полагаемся на MutationObserver
+  // и на то, успел ли он записать этот вложенный переход в history.
+  const classFolder=page.querySelector("#diagnosticsClassFolder");
+  if(classFolder&&!classFolder.hidden&&!classFolder.closest("[hidden]")&&classFolder.dataset.diagnosticsHistoryStatus){
+   if(history[history.length-1]==="diagnosticsClassFolder")history.pop();
+   restoring=true;
+   classFolder.removeAttribute("data-diagnostics-history-status");
+   const head=classFolder.querySelector(":scope > .panel-head");if(head)head.hidden=false;
+   const cards=classFolder.querySelector(":scope > .classes-grid");if(cards)cards.hidden=false;
+   const className=odClasses.find(item=>String(item.id)===String(odSelectedClass))?.name||"выбранный класс";
+   const folderTitle=classFolder.querySelector("#diagnosticsClassFolderTitle");if(folderTitle)folderTitle.textContent="Результаты тестирований · "+className;
+   classFolder.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
+   current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
+  }
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
   if(target==="diagnosticsClassHistory"){
