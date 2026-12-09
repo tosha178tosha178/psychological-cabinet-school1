@@ -6287,7 +6287,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
   content.querySelectorAll("button").forEach(button=>{
    if(button.closest(".orbit-unified-nav"))return;
    const label=(button.textContent||"").replace(/\s+/g," ").trim();
-   if(/^(←|↶|Назад\b|К классу\b|К карточке\b|К каталогу\b|К списку\b|Все ступени\b|Все классы\b)/i.test(label))button.classList.add("orbit-unified-local-back");
+   if(/^(←|↶|Назад\b|К классу\b|К карточке\b|К каталогу\b|К списку\b|Все ступени\b|Все классы\b)/i.test(label)){button.classList.add("orbit-unified-local-back");const localBar=button.closest(".folder-backbar");if(localBar)localBar.classList.add("orbit-unified-local-backbar");}
   });
   const hasBack=!!content.querySelector(".orbit-unified-local-back:not([disabled])");
   if(back){back.disabled=!hasBack;back.setAttribute("aria-disabled",String(!hasBack));}
@@ -12821,7 +12821,7 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 .orbit-unified-nav button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid #bcdcc5;border-radius:10px;background:#fff;color:#24583a;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .orbit-unified-nav button:hover:not(:disabled){background:#edf7ef;border-color:#8fbea0}
 .orbit-unified-nav button:disabled{opacity:.42;cursor:default}
-.orbit-unified-local-back{display:none!important}
+.orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}
 @media(max-width:600px){.orbit-unified-nav{gap:7px;padding:8px;flex-wrap:wrap}.orbit-unified-nav button{min-height:42px;padding:9px 12px;font-size:12px}}
 </style>
 </body></html>
