@@ -11891,18 +11891,37 @@ async function orbitDiagnosticsRequest(host){
  const status=form.querySelector("#testingRequestStatus");
  const submit=form.querySelector("#submitTestingRequest");
  if(!classSelect||!methodSelect||!dateField||!timeField||!status||!submit)return;
- const addOptions=(select,placeholder,items,getValue,getLabel)=>{
-  const previous=select.value;
-  select.replaceChildren(new Option(placeholder,""));
-  items.forEach(item=>select.append(new Option(getLabel(item),String(getValue(item)))));
-  if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous;
-  else if(!items.length)select.replaceChildren(new Option("Нет доступных вариантов",""));
- };
- addOptions(classSelect,"Выберите класс",odClasses.filter(item=>item&&item.id!=null),item=>item.id,item=>item.name||("Класс "+item.id));
- const requestMethods=(odRequestMethods||[]).filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
- addOptions(methodSelect,"Выберите методику",requestMethods,item=>item.key,item=>item.title||item.key);
- status.textContent="";
  status.classList.remove("is-error");
+ status.textContent="Загружаем доступные классы и методики…";
+ classSelect.replaceChildren(new Option("Загрузка классов…",""));
+ methodSelect.replaceChildren(new Option("Загрузка методик…",""));
+ let availableClasses=[],requestMethods=[];
+ try{
+  const classesData=await odApi("api/classes-list.php",{timeoutMs:12000});
+  availableClasses=Array.isArray(classesData.classes)?classesData.classes:[];
+  odClasses=availableClasses;
+  classSelect.replaceChildren(new Option("Выберите класс",""));
+  availableClasses.forEach(item=>{
+   if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
+  });
+  if(!availableClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
+ }catch(error){
+  classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
+  status.textContent="Не удалось загрузить классы: "+(error.message||"ошибка запроса")+". Проверьте права доступа и подключение к серверу.";
+  status.classList.add("is-error");
+ }
+ try{
+  const methodsData=await odApi("api/testing-request.php",{timeoutMs:12000});
+  requestMethods=(Array.isArray(methodsData.methods)?methodsData.methods:[]).filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
+  odRequestMethods=requestMethods;
+  methodSelect.replaceChildren(new Option("Выберите методику",""));
+  requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
+  if(!requestMethods.length)methodSelect.replaceChildren(new Option("Нет доступных методик",""));
+ }catch(error){
+  methodSelect.replaceChildren(new Option("Не удалось загрузить методики",""));
+  status.textContent=(status.textContent?status.textContent+" ":"")+"Не удалось загрузить методики: "+(error.message||"ошибка запроса")+".";
+  status.classList.add("is-error");
+ }
  if(!dateField.value){
   const d=new Date();d.setDate(d.getDate()+1);
   dateField.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
