@@ -12049,7 +12049,10 @@ function orbitDiagnosticsOriginalShowClasses(){
   const status=screen.querySelector("#sociometryStatus");if(status){status.hidden=true;status.textContent="";}
  const count=screen.querySelector("#diagnosticsClassCount strong");if(count)count.textContent=String(odClasses.length);
  const select=screen.querySelector("#sociometryClass");
- const host=orbitDiagnosticsOriginalHost(aggregate||folder,"orbit-diagnostics-original-history-host");
+ // История выбранного класса должна находиться внутри его собственной папки.
+ // Если размещать host в aggregate, он остаётся видимым при открытии общего архива
+ // и смешивает результаты предыдущего класса с тестированиями всех классов.
+ const host=orbitDiagnosticsOriginalHost(folder,"orbit-diagnostics-original-history-host");
  const openClass=cls=>{
   odSelectedClass=String(cls.id);if(select)select.value=odSelectedClass;
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
