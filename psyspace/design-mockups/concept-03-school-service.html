@@ -6285,7 +6285,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
  const scan=()=>{
   const content=shell.querySelector(contentSelector);if(!content)return;
   content.querySelectorAll("button").forEach(button=>{
-   if(button.closest(".orbit-unified-nav"))return;
+   if(button.closest(".orbit-unified-nav,.diagnostics-navigation-toolbar"))return;
    const label=(button.textContent||"").replace(/\s+/g," ").trim();
    if(/^(←|↶|Назад\b|К классу\b|К карточке\b|К каталогу\b|К списку\b|Все ступени\b|Все классы\b)/i.test(label)){button.classList.add("orbit-unified-local-back");const localBar=button.closest(".folder-backbar");if(localBar)localBar.classList.add("orbit-unified-local-backbar");}
   });
