@@ -6351,7 +6351,7 @@ const orbitModuleConfig={
  development:{title:"Коррекционная работа",description:"Коррекционно-развивающие занятия, планы и динамика работы.",tabs:["Обзор","Планы","Занятия"],cards:[["Индивидуальная работа","План коррекционно-развивающей работы"],["Групповая работа","Занятия и упражнения"],["Динамика","Отслеживание изменений"]]}
 };
 let orbitModuleCurrent=null;
-function orbitHideMain(){document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.body.classList.add("orbit-module-active");}
+function orbitHideMain(){document.body.classList.remove("osw-active","opw-active");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.body.classList.add("orbit-module-active");}
 function closeOrbitModuleWorkspace(){setTopNavActive("home");window.psyspaceResetHomeTasksDate?.();document.getElementById("orbit-module-workspace").hidden=true;document.body.classList.remove("orbit-module-active");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
 /* Единая панель навигации для рабочих пространств. Локальные действия возврата
    остаются источником логики, но вызываются через одну общую панель. */
@@ -6407,6 +6407,15 @@ function jump(key){
   if(document.body.classList.contains("osw-active"))closeStudentsWorkspace();
   else if(document.body.classList.contains("orbit-module-active"))closeOrbitModuleWorkspace();
   else if(document.body.classList.contains("opw-active"))closePreventionWorkspace();
+  // Рабочие пространства должны быть взаимоисключающими. Сбрасываем все
+  // флаги и оболочки, чтобы CSS активного раздела не скрывал виджеты главной.
+  document.body.classList.remove("orbit-module-active","osw-active","opw-active");
+  document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");
+  document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");
+  document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");
+  document.querySelector(".topgrid")?.removeAttribute("hidden");
+  document.querySelector(".contentgrid")?.removeAttribute("hidden");
+  document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));
   setTopNavActive("home");
   window.psyspaceResetHomeTasksDate?.();
   window.scrollTo({top:0,behavior:"smooth"});
