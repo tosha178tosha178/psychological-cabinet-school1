@@ -6379,6 +6379,7 @@ function orbitDiagnosticsOriginalOpenClassHistory(status){
 
  // История отдельного класса отображается только внутри папки этого класса.
  folder.dataset.diagnosticsHistoryStatus=status==="completed"?"completed":"active";
+ p.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsClassHistory"}}));
  // Старый обработчик ошибочно открывал общий контейнер aggregate, из-за чего
  // содержимое класса оставалось в общем архиве всех классов.
  aggregate.hidden=true;
@@ -12174,6 +12175,7 @@ function orbitDiagnosticsOriginalShowClasses(){
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
   const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=false;
   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
+  page.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsClassFolder"}}));
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
   Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
@@ -12431,13 +12433,18 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   }
   return screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
  };
+ const recordScreen=next=>{
+  if(!next||next===current)return;
+  if(current)history.push(current);
+  current=next;update();
+ };
+ page.addEventListener("orbit:diagnostics-screen-change",event=>{
+  if(restoring)return;
+  recordScreen(event.detail?.screen);
+ });
  const observer=new MutationObserver(()=>{
   if(restoring)return;
-  const next=active();
-  if(next===current)return;
-  if(current&&current!==next)history.push(current);
-  current=next;
-  update();
+  recordScreen(active());
  });
  /* Track only visibility transitions. Avoid rescanning the large original DOM for every rendered child/text node. */
  observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden","data-diagnostics-history-status"]});
