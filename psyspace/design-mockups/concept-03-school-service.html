@@ -11878,6 +11878,69 @@ async function orbitDiagnosticsOriginalShowFront(){
  const form=screen.querySelector("#frontTestCreateForm");if(form)form.hidden=false;
  await orbitDiagnosticsOriginalPrepareFrontForm();
 }
+async function orbitDiagnosticsRequest(host){
+ const screen=host?.closest("#testingRequestPanel")||orbitDiagnosticsOriginalPage?.querySelector("#testingRequestPanel");
+ if(!screen)return;
+ const form=screen.querySelector("#testingRequestForm");
+ if(!form)return;
+ form.hidden=false;
+ const classSelect=form.querySelector("#testingRequestClass");
+ const methodSelect=form.querySelector("#testingRequestMethod");
+ const dateField=form.querySelector("#testingRequestDate");
+ const timeField=form.querySelector("#testingRequestTime");
+ const status=form.querySelector("#testingRequestStatus");
+ const submit=form.querySelector("#submitTestingRequest");
+ if(!classSelect||!methodSelect||!dateField||!timeField||!status||!submit)return;
+ const addOptions=(select,placeholder,items,getValue,getLabel)=>{
+  const previous=select.value;
+  select.replaceChildren(new Option(placeholder,""));
+  items.forEach(item=>select.append(new Option(getLabel(item),String(getValue(item)))));
+  if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous;
+  else if(!items.length)select.replaceChildren(new Option("Нет доступных вариантов",""));
+ };
+ addOptions(classSelect,"Выберите класс",odClasses.filter(item=>item&&item.id!=null),item=>item.id,item=>item.name||("Класс "+item.id));
+ const requestMethods=(odRequestMethods||[]).filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
+ addOptions(methodSelect,"Выберите методику",requestMethods,item=>item.key,item=>item.title||item.key);
+ status.textContent="";
+ status.classList.remove("is-error");
+ if(!dateField.value){
+  const d=new Date();d.setDate(d.getDate()+1);
+  dateField.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ }
+ const today=new Date();
+ dateField.min=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+ if(!timeField.value)timeField.value="10:00";
+ if(!form.dataset.requestBound){
+  form.dataset.requestBound="1";
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();
+   const classId=Number(classSelect.value),methodKey=methodSelect.value,date=dateField.value,time=timeField.value;
+   status.classList.remove("is-error");
+   if(!classId||!methodKey||!date||!time){
+    status.textContent="Заполните класс, методику, дату и время.";
+    status.classList.add("is-error");return;
+   }
+   if(orbitDiagnosticsOriginalHiddenMethodKeys.has(String(methodKey))||!requestMethods.some(item=>String(item.key)===String(methodKey))){
+    status.textContent="Эта методика сейчас недоступна в каталоге.";
+    status.classList.add("is-error");return;
+   }
+   submit.disabled=true;
+   status.textContent="Отправляем запрос психологам…";
+   try{
+    const result=await odApi("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:methodKey,start_at:date+"T"+time})});
+    status.textContent="Запрос отправлен психологам. Событие «Тестирование для "+(result.class_name||"выбранного класса")+"» добавлено в их календарь"+(result.date_label?" на "+result.date_label:"")+".";
+    form.reset();
+    timeField.value="10:00";
+    const next=new Date();next.setDate(next.getDate()+1);
+    dateField.value=next.getFullYear()+"-"+String(next.getMonth()+1).padStart(2,"0")+"-"+String(next.getDate()).padStart(2,"0");
+   }catch(error){
+    const messages={forbidden:"У вашей учётной записи нет доступа к выбранному классу.",method_unavailable:"Выбранная методика скрыта или недоступна.",invalid_datetime:"Проверьте дату и время.",datetime_in_past:"Нельзя запросить тестирование на прошедшее время.",invalid_class:"Выбранный класс недоступен."};
+    status.textContent=messages[error.message]||"Не удалось отправить запрос. Попробуйте ещё раз.";
+    status.classList.add("is-error");
+   }finally{submit.disabled=false;}
+  });
+ }
+}
 function orbitDiagnosticsOriginalShowRequest(){
  orbitDiagnosticsOriginalHideScreens();
  const screen=orbitDiagnosticsOriginalPage.querySelector("#testingRequestPanel");screen.hidden=false;
