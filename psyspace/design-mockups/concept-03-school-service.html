@@ -11778,6 +11778,10 @@ function orbitDiagnosticsOriginalShowCatalog(){
  const screen=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodsDropdown");
  if(!screen)return;
  screen.hidden=false;
+ // Заголовок и описание каталога выводятся в общей шапке рабочего пространства.
+ // Внутренний page-intro скрываем, чтобы не дублировать название на странице.
+ const catalogIntro=screen.querySelector(":scope > .page-intro");
+ if(catalogIntro)catalogIntro.hidden=true;
  if("open" in screen)screen.open=true;
  const isAdmin=oswRole()==="admin";
  const setup=orbitDiagnosticsOriginalPage.querySelector("#frontMethodSetup");
@@ -12260,6 +12264,14 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   if(current==="diagnosticsLanding"){
    const intro=page.querySelector("#diagnosticsPageIntro");
    description=intro?.querySelector("p")?.textContent.trim()||"";
+  }
+  if(current==="diagnosticsMethodsDropdown"){
+   const intro=page.querySelector("#diagnosticsMethodsDropdown > .page-intro");
+   if(intro){
+    title=intro.querySelector("h2")?.textContent.trim()||title;
+    description=intro.querySelector("p")?.textContent.trim()||"";
+    intro.hidden=true;
+   }
   }
   if(current==="diagnosticsClassesDropdown"){
    const levelIntro=page.querySelector("#diagnosticsClassesDropdown .class-level-content > .page-intro");
