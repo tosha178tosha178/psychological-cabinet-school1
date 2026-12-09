@@ -11888,17 +11888,18 @@ async function orbitDiagnosticsRequest(host){
  const methodSelect=form.querySelector("#testingRequestMethod");
  const dateField=form.querySelector("#testingRequestDate");
  const timeField=form.querySelector("#testingRequestTime");
- const status=form.querySelector("#testingRequestStatus");
+ // Status is a sibling of the form in the original markup, not its child.
+ const status=screen.querySelector("#testingRequestStatus");
  const submit=form.querySelector("#submitTestingRequest");
  if(!classSelect||!methodSelect||!dateField||!timeField||!status||!submit)return;
 
- // Повторяем фактическую последовательность оригинального кабинета:
- // классы запрашиваются при первом открытии, каталог методик — при каждом открытии.
- // Запросы идут на абсолютный путь /psyspace/api/, поэтому вложенность
- // design-mockups/ не может изменить адрес API.
  status.textContent="";
  status.classList.remove("is-error");
  submit.disabled=true;
+
+ // Mount loads these reference lists in advance. Always render cached classes;
+ // fetch only if the cache is empty. This avoids leaving the initial placeholder
+ // visible when the mount request has already succeeded.
  let availableClasses=Array.isArray(odClasses)?odClasses:[];
  if(!availableClasses.length){
   classSelect.replaceChildren(new Option("Загружаем классы…",""));
@@ -11906,24 +11907,23 @@ async function orbitDiagnosticsRequest(host){
    const data=await odApi("/psyspace/api/classes-list.php",{timeoutMs:15000});
    availableClasses=Array.isArray(data.classes)?data.classes:[];
    odClasses=availableClasses;
-   classSelect.replaceChildren(new Option("Выберите класс",""));
-   availableClasses.forEach(item=>{
-    if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
-   });
-   if(!availableClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
   }catch(error){
    odClasses=[];
    classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
    status.textContent="Не удалось загрузить классы (/psyspace/api/classes-list.php): "+(error.message||"ошибка запроса")+(error.status?" · HTTP "+error.status:"");
    status.classList.add("is-error");
   }
- }else{
+ }
+ if(availableClasses.length){
   classSelect.replaceChildren(new Option("Выберите класс",""));
   availableClasses.forEach(item=>{
    if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
   });
+ }else if(!classSelect.options.length||classSelect.options[0].textContent!=="Не удалось загрузить классы"){
+  classSelect.replaceChildren(new Option("Нет доступных классов",""));
  }
 
+ // Method catalog is fetched when the form opens, just as in the original cabinet.
  methodSelect.replaceChildren(new Option("Загружаем каталог методик…",""));
  let requestMethods=[];
  try{
@@ -11979,8 +11979,7 @@ async function orbitDiagnosticsRequest(host){
    }finally{submit.disabled=false;}
   });
  }
- submit.disabled=false;
- if(!availableClasses.length||!requestMethods.length)submit.disabled=true;
+ submit.disabled=!availableClasses.length||!requestMethods.length;
 }
 async function orbitDiagnosticsOriginalShowRequest(){
  orbitDiagnosticsOriginalHideScreens();
