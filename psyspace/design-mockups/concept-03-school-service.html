@@ -13229,6 +13229,9 @@ function consultationElement(tag, className, textValue) {
         body.append(consultationElement("p","consultation-private-note","Скан протокола к этой консультации не прикреплён."));
       }
     }else{
+      if(row.status==="scheduled"&&row.consultation_mode==="online"&&row.meeting_url){
+        body.append(consultationButton("Подключиться к консультации в MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
+      }
       body.append(consultationElement("p","consultation-private-note","Подробные записи беседы, результаты, рекомендации и протокол относятся к закрытой документации. Полный просмотр доступен психологам и администратору."));
     }
     modal.append(body);
