@@ -6188,7 +6188,22 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace .consultations-level-content .page-intro h2{margin:0 0 8px;color:#246b47;font-size:22px}
 #orbit-module-workspace .consultations-level-content .page-intro p{margin:0;color:#607568;font-size:13px}
 #orbit-module-workspace .consultations-inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+
 #orbit-module-workspace .consultations-inbox-list{display:grid;gap:12px}
+#orbit-module-workspace .consultations-inbox-card{padding:16px 17px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fbfdfb 100%);box-shadow:0 7px 20px rgba(34,75,48,.055)}
+#orbit-module-workspace .consultation-inbox-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#orbit-module-workspace .consultation-inbox-name{font-size:15px;font-weight:750;color:#183f31}
+#orbit-module-workspace .consultation-inbox-status{padding:6px 11px;border-radius:999px;background:#fff2d9;color:#9a5b08;font-size:10px;font-weight:750;white-space:nowrap}
+#orbit-module-workspace .consultation-inbox-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#orbit-module-workspace .consultation-inbox-chip{padding:6px 10px;border-radius:8px;background:#f0f5f1;color:#566b5e;font-size:10px;line-height:1.35}
+#orbit-module-workspace .consultation-inbox-mode{margin-top:5px;color:#294c3a;font-size:13px;font-weight:550}
+#orbit-module-workspace .consultation-inbox-note{margin-top:12px;padding:12px 14px;border-left:3px solid #9dcdae;border-radius:0 9px 9px 0;background:#f4f9f5;color:#496252;font-size:12px;line-height:1.5}
+#orbit-module-workspace .consultation-inbox-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+#orbit-module-workspace .consultation-inbox-confirm{background:#287b55!important;color:#fff!important;border-color:#287b55!important}
+#orbit-module-workspace .consultation-inbox-reject{background:#fff!important;color:#8b4b42!important;border:1px solid #e6c9c4!important}
+#orbit-module-workspace .consultation-inbox-actions button{min-height:39px;padding:9px 15px;border-radius:11px;font-size:12px;font-weight:700}
+@media(max-width:600px){#orbit-module-workspace .consultation-inbox-meta{display:grid;grid-template-columns:1fr}#orbit-module-workspace .consultation-inbox-actions{display:grid;grid-template-columns:1fr}}
+
 #orbit-module-workspace .consultations-inbox-card{padding:16px 18px;border:1px solid #dce9df;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 3px 12px rgba(32,70,44,.045)}
 #orbit-module-workspace .consultations-inbox-card .consultation-record-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #orbit-module-workspace .consultations-inbox-card .consultation-record-meta{margin-top:8px;color:#65786c;font-size:12px;line-height:1.5}
@@ -14639,7 +14654,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   };
   const renderRequests=async()=>{
    navigate(async()=>{
-    folder.replaceChildren();folder.append(heading("Заявки на консультацию","Общий список поступивших заявок психологической службы."));
+    folder.replaceChildren();folder.append(heading("Входящие заявки","Все новые заявки школы. После подтверждения запись появится в общем календаре."));
     const toolbar=document.createElement("div");toolbar.className="consultations-inbox-toolbar";
     const count=document.createElement("strong");count.textContent="Загружаем заявки…";
     const list=document.createElement("div");list.className="consultation-record-list consultations-inbox-list";
@@ -14654,22 +14669,26 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       if(!rows.length){list.append(consultationElement("p","data-status","Новых заявок на консультацию нет."));return;}
       rows.forEach(row=>{
        const card=consultationElement("article","consultation-record consultation-inbox-card");
-       const top=consultationElement("div","consultation-record-head");
-       top.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Ожидает подтверждения"));
+       const top=consultationElement("div","consultation-inbox-top");
+       top.append(consultationElement("strong","consultation-inbox-name",row.participant_label||"Участник"));
+       top.append(consultationElement("span","consultation-inbox-status","Ожидает подтверждения"));
        card.append(top);
-       card.append(consultationElement("div","consultation-record-meta",(row.class_name||"Класс не указан")+" · Заявитель: "+(row.requester_name||"—")));
-       card.append(consultationElement("div","consultation-record-meta","Желаемое время: "+consultationDateLabel(row.desired_datetime)+" · Психолог: "+(row.provider_name||"не назначен")));
-       card.append(consultationElement("span","consultation-status consultation-online-status",row.consultation_mode==="online"?"Онлайн · MAX":"Очная консультация"));
-       if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Комментарий: "+row.request_text));
-       const actions=consultationElement("div","consultation-record-actions");
-       const canSchedule=oswAdmin()||(String(oswUser?.role)==="psychologist"&&Number(row.provider_id)===Number(oswUser?.id));
-       if(canSchedule){
+       const meta=consultationElement("div","consultation-inbox-meta");
+       const chip=(label,value)=>meta.append(consultationElement("span","consultation-inbox-chip",label+": "+(value||"—")));
+       chip("Класс",row.class_name);chip("Желаемое время",consultationDateLabel(row.desired_datetime));chip("Заявитель",row.requester_name);chip("Психолог",row.provider_name);
+       card.append(meta);
+       card.append(consultationElement("div","consultation-inbox-mode",row.consultation_mode==="online"?"Онлайн · MAX":"Очная консультация"));
+       if(row.request_text)card.append(consultationElement("div","consultation-inbox-note","Тема обращения: "+row.request_text));
+       const actions=consultationElement("div","consultation-inbox-actions");
+       const canAct=oswAdmin()||(String(oswUser?.role)==="psychologist"&&Number(row.provider_id)===Number(oswUser?.id));
+       if(canAct){
         const confirm=consultationButton("Подтвердить запись",async()=>{
          const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));
          fd.append("provider_id",String(row.provider_id||oswUser?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
          if(row.consultation_mode==="online"){
-          const meetingUrl=window.prompt("Вставьте HTTPS-ссылку на комнату MAX:","");
-          if(meetingUrl===null)return;if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходима ссылка на комнату MAX.");return;}
+          const meetingUrl=window.prompt("Создайте комнату в MAX и вставьте сюда HTTPS-ссылку:", "");
+          if(meetingUrl===null)return;
+          if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходимо указать ссылку на комнату MAX.");return;}
           fd.append("meeting_url",meetingUrl.trim());
          }
          confirm.disabled=true;confirm.textContent="Подтверждаем…";
@@ -14678,16 +14697,32 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
           const result=await response.json().catch(()=>({}));
           if(!response.ok||!result.ok)throw new Error(result.error||"request_failed");
           await loadInbox();
-         }catch(error){window.alert("Не удалось подтвердить заявку: "+(error.message==="day_full"?"На выбранную дату уже достигнут лимит двух консультаций.":error.message));}
+         }catch(error){window.alert("Не удалось подтвердить заявку: "+(error.message==="day_full"?"На выбранную дату уже достигнут лимит двух консультаций.":error.message==="slot_taken"?"Это время уже занято. Выберите другое время.":error.message));}
          finally{confirm.disabled=false;confirm.textContent="Подтвердить запись";}
         });
-        actions.append(confirm);
-       }else actions.append(consultationElement("span","consultation-private-note","Подтвердить заявку может назначенный психолог или администратор."));
+        confirm.classList.add("consultation-inbox-confirm");
+        const reject=consultationButton("Отклонить заявку",async()=>{
+         if(!window.confirm("Отклонить заявку на консультацию? Она не попадёт в календарь."))return;
+         const fd=new FormData();fd.append("action","reject");fd.append("id",String(row.id));
+         reject.disabled=true;reject.textContent="Отклоняем…";
+         try{
+          const response=await fetch(oswApiUrl("api/consultations.php"),{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":oswCsrf},body:fd});
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok||!result.ok)throw new Error(result.error||"request_failed");
+          await loadInbox();
+         }catch(error){window.alert("Не удалось отклонить заявку: "+error.message);}
+         finally{reject.disabled=false;reject.textContent="Отклонить заявку";}
+        },true);
+        reject.classList.add("consultation-inbox-reject");
+        actions.append(confirm,reject);
+       }else{
+        actions.append(consultationElement("span","consultation-private-note","Подтвердить или отклонить заявку может назначенный психолог или администратор."));
+       }
        card.append(actions);list.append(card);
       });
      }catch(error){
       count.textContent="Не удалось загрузить заявки";
-      list.append(consultationElement("p","data-status","Ошибка загрузки общего списка заявок: "+(error.message||"проверьте доступ и авторизацию.")));
+      list.append(consultationElement("p","data-status","Ошибка загрузки входящих заявок: "+(error.message||"проверьте доступ и авторизацию.")));
      }
     }
     await loadInbox();
