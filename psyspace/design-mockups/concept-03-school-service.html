@@ -493,6 +493,11 @@ body.auth-pending .auth-loading-screen{display:flex}
  box-shadow:0 0 0 2px #83b99a55,0 0 14px 3px #4c9b6b35,var(--shadow);
 }
 
+/* Категории занимают всю ширину каталога, по половине доступной области каждая. */
+#additionalMethodCategories{display:block!important;width:100%!important;min-width:0!important}
+#additionalMethodCategories>.diagnostics-method-accordion-grid{display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+#additionalMethodCategories .diagnostics-method-accordion{width:100%;min-width:0}
+@media(max-width:760px){#additionalMethodCategories>.diagnostics-method-accordion-grid{grid-template-columns:minmax(0,1fr)!important}}
 /* Каталог методик: две независимые раскрывающиеся категории. */
 #additionalMethodCategories .diagnostics-method-accordion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;width:100%}
 #additionalMethodCategories .diagnostics-method-accordion{min-width:0;border:1px solid #d6e8dc;border-radius:18px;background:linear-gradient(145deg,#fff,#f2f8f4);box-shadow:0 5px 16px rgba(35,79,49,.06);overflow:hidden}
