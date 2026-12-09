@@ -6378,6 +6378,7 @@ function orbitDiagnosticsOriginalOpenClassHistory(status){
  if(!odSelectedClass){orbitDiagnosticsOriginalShowClasses();return;}
 
  // История отдельного класса отображается только внутри папки этого класса.
+ folder.dataset.diagnosticsHistoryStatus=status==="completed"?"completed":"active";
  // Старый обработчик ошибочно открывал общий контейнер aggregate, из-за чего
  // содержимое класса оставалось в общем архиве всех классов.
  aggregate.hidden=true;
@@ -12165,6 +12166,7 @@ function orbitDiagnosticsOriginalShowClasses(){
  // и смешивает результаты предыдущего класса с тестированиями всех классов.
  const host=orbitDiagnosticsOriginalHost(folder,"orbit-diagnostics-original-history-host");
  const openClass=cls=>{
+  folder.removeAttribute("data-diagnostics-history-status");
   odSelectedClass=String(cls.id);if(select)select.value=odSelectedClass;
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
   const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=false;
@@ -12325,7 +12327,7 @@ async function orbitDiagnosticsOriginalMount(){
 }
 function orbitDiagnosticsOriginalInitNavigation(page){
  const screenIds=["sociometryInsightScreen","sociometrySessionDetail","sociometryFolder","methodTestResultsScreen","methodTestResultDetail","methodTestFolder","frontTestDetail","frontTestFolder","diagnosticsAggregateFolder","diagnosticsAllTestsHome","diagnosticsClassFolder","methodDetailScreen","methodCategoryScreen","diagnosticsMethodScreen","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","diagnosticsLanding"];
- const parents={sociometryInsightScreen:["diagnosticsClassFolder","sociometryFolder"],sociometrySessionDetail:["diagnosticsClassFolder","sociometryFolder"],sociometryFolder:["diagnosticsClassFolder"],frontTestDetail:["diagnosticsClassFolder","frontTestFolder"],frontTestFolder:["diagnosticsClassFolder"],methodTestResultsScreen:["diagnosticsClassFolder","methodTestFolder"],methodTestResultDetail:["diagnosticsClassFolder","methodTestFolder"],methodTestFolder:["diagnosticsClassFolder"],diagnosticsAggregateFolder:["diagnosticsClassesDropdown"],diagnosticsClassFolder:["diagnosticsClassesDropdown"],diagnosticsAllTestsHome:["diagnosticsClassesDropdown"],methodDetailScreen:["diagnosticsMethodScreen"],methodCategoryScreen:["diagnosticsMethodScreen"]};
+ const parents={sociometryInsightScreen:["diagnosticsClassFolder","sociometryFolder"],sociometrySessionDetail:["diagnosticsClassFolder","sociometryFolder"],sociometryFolder:["diagnosticsClassFolder"],frontTestDetail:["diagnosticsClassFolder","frontTestFolder"],frontTestFolder:["diagnosticsClassFolder"],methodTestResultsScreen:["diagnosticsClassFolder","methodTestFolder"],methodTestResultDetail:["diagnosticsClassFolder","methodTestFolder"],methodTestFolder:["diagnosticsClassFolder"],diagnosticsAggregateFolder:["diagnosticsClassesDropdown"],diagnosticsClassFolder:["diagnosticsClassesDropdown"],diagnosticsClassHistory:["diagnosticsClassFolder","diagnosticsClassesDropdown"],diagnosticsAllTestsHome:["diagnosticsClassesDropdown"],methodDetailScreen:["diagnosticsMethodScreen"],methodCategoryScreen:["diagnosticsMethodScreen"]};
  const intro=page.querySelector("#diagnosticsPageIntro");
  if(!intro||page.querySelector(".diagnostics-navigation-toolbar"))return;
  const toolbar=document.createElement("nav");
@@ -12419,7 +12421,11 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   if(titleNode)titleNode.textContent=title;
   if(descriptionNode){descriptionNode.textContent=description;descriptionNode.hidden=!description;}
  };
- const active=()=>screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
+ const active=()=>{
+  const classFolder=page.querySelector("#diagnosticsClassFolder");
+  if(classFolder&&!classFolder.hidden&&!classFolder.closest("[hidden]")&&classFolder.dataset.diagnosticsHistoryStatus)return "diagnosticsClassHistory";
+  return screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
+ };
  const observer=new MutationObserver(()=>{
   if(restoring)return;
   const next=active();
@@ -12429,11 +12435,19 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   update();
  });
  /* Track only visibility transitions. Avoid rescanning the large original DOM for every rendered child/text node. */
- observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+ observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden","data-diagnostics-history-status"]});
  back.addEventListener("click",()=>{
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){document.dispatchEvent(new Event("orbit:close-native-diagnostic-detail"));return;}
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
+  if(target==="diagnosticsClassHistory"){
+   const folder=page.querySelector("#diagnosticsClassFolder");
+   if(folder){folder.hidden=false;folder.removeAttribute("data-diagnostics-history-status");}
+   const head=folder?.querySelector(":scope > .panel-head");if(head)head.hidden=false;
+   const cards=folder?.querySelector(":scope > .classes-grid");if(cards)cards.hidden=false;
+   folder?.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
+   current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
+  }
   if(target==="diagnosticsClassesDropdown"){orbitDiagnosticsOriginalShowClasses();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   if(target==="diagnosticsLanding"){orbitDiagnosticsOriginalShowLanding();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   (parents[target]||[]).forEach(id=>{const parent=page.querySelector("#"+id);if(parent)parent.hidden=false;});
