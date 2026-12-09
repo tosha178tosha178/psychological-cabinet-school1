@@ -14543,6 +14543,17 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   workspace?.classList.add("consultations-orbit-active");
   if(!root)return;
   root.replaceChildren();
+  // Сначала восстанавливаем авторизованную сессию и роль, и только затем
+  // строим карточки раздела: иначе классный руководитель/психолог/администратор
+  // видят общий набор карточек без своих ролевых действий.
+  try{
+   if(!oswUser||!oswAccess?.role)await oswEnsureSession();
+  }catch(error){
+   const status=consultationElement("p","data-status","Не удалось определить роль пользователя. Обновите страницу и проверьте авторизацию: "+(error?.message||"ошибка сессии"));
+   root.append(status);
+   return;
+  }
+  const consultationRole=String(oswAccess?.role||oswUser?.role||"").toLowerCase();
   const shell=document.createElement("section");shell.className="consultations-orbit-shell";
   const landing=document.createElement("div");landing.className="consultations-orbit-landing";
   const cards=document.createElement("div");cards.className="classes-grid direction-entry-grid consultations-orbit-cards";
@@ -14733,15 +14744,14 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    });
   };
   cards.append(makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>navigate(renderClassFlow)));
-  if(currentUser?.role==="class_teacher"){
+  if(consultationRole==="class_teacher"){
    cards.append(makeCard("📅","Запросить консультацию","Выбрать участника, психолога, формат и свободное время",openConsultationBookingModal));
-  }else if(oswAdmin()||String(currentUser?.role||"").toLowerCase()==="psychologist"){
+  }else if(oswAdmin()||consultationRole==="psychologist"){
    cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для администратора и психологов",renderRequests));
   }
   cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
   landing.append(cards);shell.append(landing,folder);root.append(shell);
   try{
-   if(!oswUser||!oswAccess?.role)await oswEnsureSession();
    const data=await oswApi("api/classes-list.php");
    shell._classes=Array.isArray(data.classes)?data.classes:[];
    if(!shell._classes.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Нет доступных классов для консультационной работы.";landing.append(empty);}
