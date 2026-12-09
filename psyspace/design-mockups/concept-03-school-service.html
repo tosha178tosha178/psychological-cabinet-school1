@@ -6281,12 +6281,13 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
  const bar=shell.querySelector(".orbit-unified-nav");if(!bar)return;
  const back=bar.querySelector("[data-unified-back]"),home=bar.querySelector("[data-unified-home]");
  if(home)home.textContent=homeLabel;
+ bar._orbitHomeAction=homeAction;
  const scan=()=>{
   const content=shell.querySelector(contentSelector);if(!content)return;
   content.querySelectorAll("button").forEach(button=>{
    if(button.closest(".orbit-unified-nav"))return;
-   const label=(button.textContent||"").replace(/\\s+/g," ").trim();
-   if(/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К каталогу\\b|К списку\\b|Все ступени\\b|Все классы\\b)/i.test(label))button.classList.add("orbit-unified-local-back");
+   const label=(button.textContent||"").replace(/\s+/g," ").trim();
+   if(/^(←|↶|Назад\b|К классу\b|К карточке\b|К каталогу\b|К списку\b|Все ступени\b|Все классы\b)/i.test(label))button.classList.add("orbit-unified-local-back");
   });
   const hasBack=!!content.querySelector(".orbit-unified-local-back:not([disabled])");
   if(back){back.disabled=!hasBack;back.setAttribute("aria-disabled",String(!hasBack));}
@@ -6299,7 +6300,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
    candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
    candidates[0]?.click();
   });
-  home?.addEventListener("click",()=>homeAction());
+  home?.addEventListener("click",()=>bar._orbitHomeAction?.());
  }
  if(!bar._orbitObserver){
   const observer=new MutationObserver(scan);observer.observe(shell,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]});bar._orbitObserver=observer;
@@ -12817,7 +12818,7 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 <style id="orbit-unified-navigation-style">
 .orbit-unified-nav{display:flex;align-items:center;gap:9px;margin:0 0 16px;padding:10px 12px;border:1px solid #d8e8dc;border-radius:13px;background:rgba(248,251,248,.96)}
 .orbit-unified-nav[hidden]{display:none!important}
-.orbit-unified-nav button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid #bcdcc5;border-radius:10px;background:#fff;color:#24583a;font:650 13px inherit;cursor:pointer}
+.orbit-unified-nav button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid #bcdcc5;border-radius:10px;background:#fff;color:#24583a;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .orbit-unified-nav button:hover:not(:disabled){background:#edf7ef;border-color:#8fbea0}
 .orbit-unified-nav button:disabled{opacity:.42;cursor:default}
 .orbit-unified-local-back{display:none!important}
