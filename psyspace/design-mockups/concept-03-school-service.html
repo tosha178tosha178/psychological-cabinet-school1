@@ -13086,11 +13086,12 @@ function consultationElement(tag, className, textValue) {
     const mainPanel=consultationElement("section","consultation-panel");
     const listPanel=consultationElement("section","consultation-panel");
     workspace.append(mainPanel,listPanel);folder.append(workspace);
-    if(!staff&&!teacherRole){mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
+    if(!staff&&!teacherRole){if(folder.dataset.calendarStandalone==="1")throw new Error("У текущей учётной записи нет прав на оформление консультаций.");mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
     let data;
     try{
       data=await apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId));
     }catch(error){
+      if(folder.dataset.calendarStandalone==="1")throw new Error("Не удалось загрузить журнал консультаций: "+(error?.message||"ошибка API"));
       mainPanel.append(consultationElement("p","data-status","Не удалось загрузить журнал консультаций. Проверьте, выполнена ли миграция базы данных."));
       return;
     }
@@ -13352,16 +13353,22 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     }
     const temporaryFolder = document.createElement("div");
     temporaryFolder.className = "psy-calendar-consultation-modal-host";
+    temporaryFolder.dataset.calendarStandalone = "1";
     document.body.append(temporaryFolder);
     window.psyspaceCalendarCompletionTarget = Number(item.id);
     try {
+      await oswEnsureSession();
       await loadConsultationsWorkspace(
         Number(item.class_id),
         item.class_name || "Выбранный класс",
         temporaryFolder
       );
       const modal = temporaryFolder.querySelector(".consultation-registration-modal");
-      if (!modal) throw new Error("Не удалось подготовить форму оформления консультации.");
+      if (!modal) {
+        const status = temporaryFolder.querySelector(".data-status");
+        const reason = status?.textContent?.trim();
+        throw new Error(reason || (window.psyspaceCalendarCompletionTarget===null ? "Форма регистрации не была создана." : "Заявка не найдена в журнале консультаций выбранного класса."));
+      }
       modal.dataset.calendarStandalone = "1";
       document.body.append(modal);
       temporaryFolder.remove();
