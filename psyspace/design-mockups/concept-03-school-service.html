@@ -11959,7 +11959,7 @@ async function orbitDiagnosticsRequest(host){
     status.textContent="Заполните класс, методику, дату и время.";
     status.classList.add("is-error");return;
    }
-   if(orbitDiagnosticsOriginalHiddenMethodKeys.has(String(methodKey))||!requestMethods.some(item=>String(item.key)===String(methodKey))){
+   if(orbitDiagnosticsOriginalHiddenMethodKeys.has(String(methodKey))||!(Array.isArray(odRequestMethods)?odRequestMethods:[]).some(item=>String(item.key)===String(methodKey))){
     status.textContent="Эта методика сейчас недоступна в каталоге.";
     status.classList.add("is-error");return;
    }
