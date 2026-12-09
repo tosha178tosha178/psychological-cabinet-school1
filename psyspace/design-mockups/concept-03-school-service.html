@@ -14183,19 +14183,21 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   const folder=document.createElement("div");folder.className="consultations-orbit-folder";folder.hidden=true;
   const unified=document.querySelector("#orbit-module-workspace #omw-unified-nav");
   const backStack=[];
+  let currentView=null;
   const setGlobalBack=()=>{
    if(unified)unified._orbitBackAction=()=>{
     const previous=backStack.pop();
-    if(previous)previous();
+    if(previous){currentView=previous;previous();}
     setGlobalBack();
    };
   };
   const navigate=render=>{
-   backStack.push(()=>{landing.hidden=true;folder.hidden=false;render();});
+   if(currentView)backStack.push(currentView);
+   currentView=render;
    setGlobalBack();landing.hidden=true;folder.hidden=false;render();
   };
   const showHome=()=>{
-   backStack.length=0;folder.hidden=true;landing.hidden=false;folder.replaceChildren();
+   backStack.length=0;currentView=showHome;folder.hidden=true;landing.hidden=false;folder.replaceChildren();
    if(unified){unified._orbitBackAction=null;unified._orbitHomeAction=showHome;}
   };
   const makeCard=(icon,title,description,action)=>{
