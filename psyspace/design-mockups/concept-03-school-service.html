@@ -11878,7 +11878,7 @@ async function orbitDiagnosticsOriginalShowFront(){
  const form=screen.querySelector("#frontTestCreateForm");if(form)form.hidden=false;
  await orbitDiagnosticsOriginalPrepareFrontForm();
 }
-function orbitDiagnosticsRequest(host){
+async function orbitDiagnosticsRequest(host){
  const screen=host?.closest("#testingRequestPanel")||orbitDiagnosticsOriginalPage?.querySelector("#testingRequestPanel");
  if(!screen)return;
  const form=screen.querySelector("#testingRequestForm");
@@ -11892,31 +11892,54 @@ function orbitDiagnosticsRequest(host){
  const submit=form.querySelector("#submitTestingRequest");
  if(!classSelect||!methodSelect||!dateField||!timeField||!status||!submit)return;
 
- // В оригинальном кабинете справочники загружаются при открытии модуля
- // диагностики и затем используются формой. В макете используем тот же
- // уже проверенный результат mount, не запускаем второй независимый цикл
- // запросов при открытии формы.
- const availableClasses=Array.isArray(odClasses)?odClasses:[];
- const requestMethods=(Array.isArray(odRequestMethods)?odRequestMethods:[])
-  .filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
-
+ // Повторяем фактическую последовательность оригинального кабинета:
+ // классы запрашиваются при первом открытии, каталог методик — при каждом открытии.
+ // Запросы идут на абсолютный путь /psyspace/api/, поэтому вложенность
+ // design-mockups/ не может изменить адрес API.
+ status.textContent="";
  status.classList.remove("is-error");
- classSelect.replaceChildren(new Option("Выберите класс",""));
- availableClasses.forEach(item=>{
-  if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
- });
+ submit.disabled=true;
+ let availableClasses=Array.isArray(odClasses)?odClasses:[];
  if(!availableClasses.length){
-  classSelect.replaceChildren(new Option("Нет доступных классов",""));
-  status.textContent="Сервер не передал список классов. Проверьте ответ api/classes-list.php и права classes.view.";
-  status.classList.add("is-error");
+  classSelect.replaceChildren(new Option("Загружаем классы…",""));
+  try{
+   const data=await odApi("/psyspace/api/classes-list.php",{timeoutMs:15000});
+   availableClasses=Array.isArray(data.classes)?data.classes:[];
+   odClasses=availableClasses;
+   classSelect.replaceChildren(new Option("Выберите класс",""));
+   availableClasses.forEach(item=>{
+    if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
+   });
+   if(!availableClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
+  }catch(error){
+   odClasses=[];
+   classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
+   status.textContent="Не удалось загрузить классы (/psyspace/api/classes-list.php): "+(error.message||"ошибка запроса")+(error.status?" · HTTP "+error.status:"");
+   status.classList.add("is-error");
+  }
+ }else{
+  classSelect.replaceChildren(new Option("Выберите класс",""));
+  availableClasses.forEach(item=>{
+   if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
+  });
  }
 
- methodSelect.replaceChildren(new Option("Выберите методику",""));
- requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
- if(!requestMethods.length){
-  methodSelect.replaceChildren(new Option("Нет доступных методик",""));
-  const note="Сервер не передал доступные методики. Проверьте ответ api/testing-request.php и видимость методик в каталоге.";
-  status.textContent=status.textContent?status.textContent+" "+note:note;
+ methodSelect.replaceChildren(new Option("Загружаем каталог методик…",""));
+ let requestMethods=[];
+ try{
+  const catalog=await odApi("/psyspace/api/testing-request.php",{timeoutMs:15000});
+  requestMethods=(Array.isArray(catalog.methods)?catalog.methods:[])
+   .map(item=>Array.isArray(item)?{key:item[0],title:item[1]}:item)
+   .filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
+  odRequestMethods=requestMethods;
+  methodSelect.replaceChildren(new Option("Выберите методику",""));
+  requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
+  if(!requestMethods.length)methodSelect.replaceChildren(new Option("Нет доступных методик",""));
+ }catch(error){
+  odRequestMethods=[];
+  methodSelect.replaceChildren(new Option("Не удалось загрузить методики",""));
+  const message="Не удалось загрузить методики (/psyspace/api/testing-request.php): "+(error.message||"ошибка запроса")+(error.status?" · HTTP "+error.status:"");
+  status.textContent=status.textContent?status.textContent+" "+message:message;
   status.classList.add("is-error");
  }
 
@@ -11926,8 +11949,6 @@ function orbitDiagnosticsRequest(host){
  }
  const today=new Date();
  dateField.min=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
- if(!timeField.value)timeField.value="10:00";
-
  if(!form.dataset.requestBound){
   form.dataset.requestBound="1";
   form.addEventListener("submit",async event=>{
@@ -11945,7 +11966,7 @@ function orbitDiagnosticsRequest(host){
    submit.disabled=true;
    status.textContent="Отправляем запрос психологам…";
    try{
-    const result=await odApi("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:methodKey,start_at:date+"T"+time})});
+    const result=await odApi("/psyspace/api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:methodKey,start_at:date+"T"+time})});
     status.textContent="Запрос отправлен психологам. Событие «Тестирование для "+(result.class_name||"выбранного класса")+"» добавлено в их календарь"+(result.date_label?" на "+result.date_label:"")+".";
     form.reset();
     timeField.value="10:00";
@@ -11958,13 +11979,18 @@ function orbitDiagnosticsRequest(host){
    }finally{submit.disabled=false;}
   });
  }
+ submit.disabled=false;
+ if(!availableClasses.length||!requestMethods.length)submit.disabled=true;
 }
-function orbitDiagnosticsOriginalShowRequest(){
+async function orbitDiagnosticsOriginalShowRequest(){
  orbitDiagnosticsOriginalHideScreens();
- const screen=orbitDiagnosticsOriginalPage.querySelector("#testingRequestPanel");screen.hidden=false;
- const form=screen.querySelector("#testingRequestForm");if(form)form.hidden=true;
+ const screen=orbitDiagnosticsOriginalPage.querySelector("#testingRequestPanel");
+ if(!screen)return;
+ screen.hidden=false;
+ const form=screen.querySelector("#testingRequestForm");
+ if(form)form.hidden=false;
  const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-request-host");
- orbitDiagnosticsRequest(host);
+ await orbitDiagnosticsRequest(host);
 }
 function orbitDiagnosticsOriginalRenderClassFolders(target,items,onChoose,options={}){
  const definitions=[
