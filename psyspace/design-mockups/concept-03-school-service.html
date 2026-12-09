@@ -6105,6 +6105,24 @@ html,body{overscroll-behavior-y:auto!important}
     .psy-calendar-item-actions button{min-height:36px;padding:8px 11px;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
     .psy-calendar-item-actions button:hover{border-color:#a9cdb4;background:#f4faf5}
     .psy-calendar-editor{margin-top:18px;border:1px solid #cfe3d3;border-radius:15px;background:#f8fcf8;padding:17px}.psy-calendar-editor h4{margin:0 0 13px;font-size:15px}
+    /* Calendar entry editor: keep the original form, present it as a centered modal. */
+    #psy-calendar-editor-modal{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(20,48,39,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    #psy-calendar-editor-modal[hidden]{display:none!important}
+    #psy-calendar-editor-dialog{position:relative;width:min(760px,100%);max-height:min(850px,calc(100dvh - 44px));overflow:auto;padding:26px;background:linear-gradient(145deg,#fff 0%,#f7fbf8 100%);border:1px solid #d6e8dc;border-radius:22px;box-shadow:0 28px 80px rgba(15,48,34,.28);color:#29483b}
+    #psy-calendar-editor-dialog>.psy-calendar-editor{margin:0;border:0;border-radius:0;background:transparent;padding:0}
+    #psy-calendar-editor-dialog>.psy-calendar-editor>h4{margin:0 44px 20px 0;padding:0 0 16px;border-bottom:1px solid #e1ece5;color:#24563a;font-size:21px;font-weight:800;line-height:1.3}
+    #psy-calendar-editor-dialog .psy-calendar-editor-grid{gap:15px}
+    #psy-calendar-editor-dialog .psy-calendar-editor label{font-size:12px}
+    #psy-calendar-editor-dialog .psy-calendar-editor input,#psy-calendar-editor-dialog .psy-calendar-editor textarea,#psy-calendar-editor-dialog .psy-calendar-editor select{min-height:43px;border-color:#d6e6dc;border-radius:11px;padding:11px 13px;font-size:13px}
+    #psy-calendar-editor-dialog .psy-calendar-editor textarea{min-height:100px}
+    #psy-calendar-editor-dialog .psy-calendar-editor-actions{justify-content:flex-start;padding-top:15px;border-top:1px solid #e5eee8}
+    #psy-calendar-editor-dialog .psy-calendar-editor-actions button{min-height:42px;border-radius:10px;padding:10px 16px;font-weight:750}
+    #psy-calendar-editor-modal-close{position:absolute;top:17px;right:17px;z-index:2;width:36px;height:36px;border:1px solid #d7e8dd;border-radius:11px;background:#f1f8f3;color:#356c4c;font-size:20px;line-height:1;cursor:pointer}
+    #psy-calendar-editor-modal-close:hover{background:#e5f2e9;border-color:#a9cdb4}
+    @media(max-width:640px){#psy-calendar-editor-modal{padding:10px}#psy-calendar-editor-dialog{max-height:calc(100dvh - 20px);padding:19px;border-radius:17px}#psy-calendar-editor-dialog>.psy-calendar-editor>h4{font-size:18px}#psy-calendar-editor-dialog .psy-calendar-editor-grid{grid-template-columns:1fr}}
+    .psy-calendar-toolbar>.primary-btn,.psy-calendar-toolbar>.primary-btn:hover,.psy-calendar-toolbar>.primary-btn:focus-visible{visibility:visible!important;opacity:1!important;filter:none!important;transform:none!important;box-shadow:0 4px 12px rgba(39,103,60,.14)!important;outline-offset:3px}
+    .psy-calendar-toolbar>.primary-btn:hover{background:#236b45!important;border-color:#236b45!important;color:#fff!important}
+
     .psy-calendar-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.psy-calendar-editor label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#52665a}
     .psy-calendar-class-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
     .psy-calendar-class-picker label{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #e4ece6;border-radius:8px;background:#fbfdfb;font-size:11px;font-weight:600}
@@ -13860,9 +13878,30 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     }
   };
 
+  let psyCalendarEditorModal=null,psyCalendarEditorParent=null,psyCalendarEditorNext=null,psyCalendarEditorPreviousOverflow="";
+  function ensurePsyspaceCalendarEditorModal(){
+    if(psyCalendarEditorModal)return psyCalendarEditorModal;
+    const overlay=document.createElement("div");overlay.id="psy-calendar-editor-modal";overlay.hidden=true;
+    overlay.innerHTML='<section id="psy-calendar-editor-dialog" role="dialog" aria-modal="true" aria-label="Форма календарной записи"><button type="button" id="psy-calendar-editor-modal-close" aria-label="Закрыть окно">×</button></section>';
+    overlay.addEventListener("click",event=>{if(event.target===overlay)closePsyspaceCalendarEditorModal();});
+    overlay.querySelector("#psy-calendar-editor-modal-close").addEventListener("click",closePsyspaceCalendarEditorModal);
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&psyCalendarEditorModal&&!psyCalendarEditorModal.hidden)closePsyspaceCalendarEditorModal();});
+    document.body.append(overlay);psyCalendarEditorModal=overlay;return overlay;
+  }
+  function closePsyspaceCalendarEditorModal(){
+    if(!psyCalendarEditorModal||psyCalendarEditorModal.hidden)return;
+    const editor=byId("psyCalendarEditor");
+    if(editor){editor.hidden=true;if(psyCalendarEditorParent){if(psyCalendarEditorNext&&psyCalendarEditorNext.parentNode===psyCalendarEditorParent)psyCalendarEditorParent.insertBefore(editor,psyCalendarEditorNext);else psyCalendarEditorParent.append(editor);}}
+    psyCalendarEditorModal.hidden=true;document.body.style.overflow=psyCalendarEditorPreviousOverflow;
+    psyCalendarEditorParent=null;psyCalendarEditorNext=null;
+  }
   function openPsyspaceCalendarEditor(event=null){
     const editor=byId("psyCalendarEditor");
-    editor.hidden=false;editor.replaceChildren();
+    const modal=ensurePsyspaceCalendarEditorModal(),dialog=modal.querySelector("#psy-calendar-editor-dialog");
+    if(!psyCalendarEditorParent){psyCalendarEditorParent=editor.parentNode;psyCalendarEditorNext=editor.nextSibling;}
+    editor.hidden=false;editor.replaceChildren();dialog.append(editor);
+    psyCalendarEditorPreviousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";modal.hidden=false;
+    modal.querySelector("#psy-calendar-editor-modal-close").focus();
     const staff=["admin","psychologist"].includes(currentUser?.role);
     const form=document.createElement("form");form.className="psy-calendar-editor-grid";
     const field=(label,control,wide=false)=>{
@@ -14049,15 +14088,15 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
           const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+(allDay.checked?"00:00":(startTime.value||"09:00")),end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:allDay.checked};
           await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify(payload)});
         }
-        editor.hidden=true;await loadPsyspaceCalendar();
+        closePsyspaceCalendarEditorModal();await loadPsyspaceCalendar();
       }catch(error){
         const message=error.message==="day_full"?"На выбранную дату уже запланировано две консультации. Выберите другой день.":error.message;
         alert("Не удалось сохранить запись: "+message);
       }finally{save.disabled=false;}
     });
-    const cancel=consultationButton("Отмена",()=>{editor.hidden=true;},true);
+    const cancel=consultationButton("Отмена",closePsyspaceCalendarEditorModal,true);
     actions.append(cancel,save);form.append(actions);
-    editor.append(heading,form);editor.scrollIntoView({behavior:"smooth",block:"nearest"});
+    editor.append(heading,form);
   }
 
  const calendarMarkup="<div class=\"psy-calendar-shell\">\n          <div class=\"psy-calendar-toolbar\"><div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div><button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button></div>\n          <div class=\"psy-calendar-legend\"><span><i class=\"psy-calendar-dot\"></i>Общее школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Моя личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть мероприятия</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>День заполнен (2/2)</span></div>\n          <div class=\"psy-calendar-layout\"><div class=\"psy-calendar-grid-wrap\"><div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div></div>\n          <aside class=\"psy-calendar-day-panel\"><div class=\"psy-calendar-day-heading\"><span>ВЫБРАННЫЙ ДЕНЬ</span><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3></div><div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div></aside></div>\n          <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Изменения сохраняются в календаре психологического кабинета.</p>\n        </div>";
