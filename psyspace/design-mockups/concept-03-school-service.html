@@ -11878,7 +11878,7 @@ async function orbitDiagnosticsOriginalShowFront(){
  const form=screen.querySelector("#frontTestCreateForm");if(form)form.hidden=false;
  await orbitDiagnosticsOriginalPrepareFrontForm();
 }
-async function orbitDiagnosticsRequest(host){
+function orbitDiagnosticsRequest(host){
  const screen=host?.closest("#testingRequestPanel")||orbitDiagnosticsOriginalPage?.querySelector("#testingRequestPanel");
  if(!screen)return;
  const form=screen.querySelector("#testingRequestForm");
@@ -11891,45 +11891,35 @@ async function orbitDiagnosticsRequest(host){
  const status=form.querySelector("#testingRequestStatus");
  const submit=form.querySelector("#submitTestingRequest");
  if(!classSelect||!methodSelect||!dateField||!timeField||!status||!submit)return;
+
+ // В оригинальном кабинете справочники загружаются при открытии модуля
+ // диагностики и затем используются формой. В макете используем тот же
+ // уже проверенный результат mount, не запускаем второй независимый цикл
+ // запросов при открытии формы.
+ const availableClasses=Array.isArray(odClasses)?odClasses:[];
+ const requestMethods=(Array.isArray(odRequestMethods)?odRequestMethods:[])
+  .filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
+
  status.classList.remove("is-error");
- status.textContent="Загружаем доступные классы и методики…";
- classSelect.replaceChildren(new Option("Загрузка классов…",""));
- methodSelect.replaceChildren(new Option("Загрузка методик…",""));
- let availableClasses=[],requestMethods=[];
- // Загружаем оба справочника одновременно: ошибка или задержка одного API
- // не должна блокировать появление второго списка.
- const [classesResult,methodsResult]=await Promise.allSettled([
-  odApi("api/classes-list.php",{timeoutMs:12000}),
-  odApi("api/testing-request.php",{timeoutMs:12000})
- ]);
- if(classesResult.status==="fulfilled"){
-  const classesData=classesResult.value;
-  availableClasses=Array.isArray(classesData.classes)?classesData.classes:[];
-  odClasses=availableClasses;
-  classSelect.replaceChildren(new Option("Выберите класс",""));
-  availableClasses.forEach(item=>{
-   if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
-  });
-  if(!availableClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
- }else{
-  const error=classesResult.reason||new Error("ошибка запроса");
-  classSelect.replaceChildren(new Option("Ошибка загрузки классов",""));
-  status.textContent="Не удалось загрузить классы: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":"")+".";
+ classSelect.replaceChildren(new Option("Выберите класс",""));
+ availableClasses.forEach(item=>{
+  if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
+ });
+ if(!availableClasses.length){
+  classSelect.replaceChildren(new Option("Нет доступных классов",""));
+  status.textContent="Сервер не передал список классов. Проверьте ответ api/classes-list.php и права classes.view.";
   status.classList.add("is-error");
  }
- if(methodsResult.status==="fulfilled"){
-  const methodsData=methodsResult.value;
-  requestMethods=(Array.isArray(methodsData.methods)?methodsData.methods:[]).filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
-  odRequestMethods=requestMethods;
-  methodSelect.replaceChildren(new Option("Выберите методику",""));
-  requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
-  if(!requestMethods.length)methodSelect.replaceChildren(new Option("Нет доступных методик",""));
- }else{
-  const error=methodsResult.reason||new Error("ошибка запроса");
-  methodSelect.replaceChildren(new Option("Ошибка загрузки методик",""));
-  status.textContent=(status.textContent?status.textContent+" ":"")+"Не удалось загрузить методики: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":"")+".";
+
+ methodSelect.replaceChildren(new Option("Выберите методику",""));
+ requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
+ if(!requestMethods.length){
+  methodSelect.replaceChildren(new Option("Нет доступных методик",""));
+  const note="Сервер не передал доступные методики. Проверьте ответ api/testing-request.php и видимость методик в каталоге.";
+  status.textContent=status.textContent?status.textContent+" "+note:note;
   status.classList.add("is-error");
  }
+
  if(!dateField.value){
   const d=new Date();d.setDate(d.getDate()+1);
   dateField.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -11937,6 +11927,7 @@ async function orbitDiagnosticsRequest(host){
  const today=new Date();
  dateField.min=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
  if(!timeField.value)timeField.value="10:00";
+
  if(!form.dataset.requestBound){
   form.dataset.requestBound="1";
   form.addEventListener("submit",async event=>{
@@ -11962,7 +11953,7 @@ async function orbitDiagnosticsRequest(host){
     dateField.value=next.getFullYear()+"-"+String(next.getMonth()+1).padStart(2,"0")+"-"+String(next.getDate()).padStart(2,"0");
    }catch(error){
     const messages={forbidden:"У вашей учётной записи нет доступа к выбранному классу.",method_unavailable:"Выбранная методика скрыта или недоступна.",invalid_datetime:"Проверьте дату и время.",datetime_in_past:"Нельзя запросить тестирование на прошедшее время.",invalid_class:"Выбранный класс недоступен."};
-    status.textContent=messages[error.message]||"Не удалось отправить запрос. Попробуйте ещё раз.";
+    status.textContent=messages[error.message]||("Не удалось отправить запрос: "+(error.message||"ошибка сервера")+(error.status?" (HTTP "+error.status+")":""));
     status.classList.add("is-error");
    }finally{submit.disabled=false;}
   });
