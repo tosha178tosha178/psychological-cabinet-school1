@@ -13522,7 +13522,7 @@ function consultationElement(tag, className, textValue) {
           const card=consultationElement("article","consultation-record");
           card.append(consultationElement("strong","",row.participant_label||"Участник"));
           card.append(consultationElement("div","consultation-record-meta",
-            (row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+
+            (row.status==="pending"?"Ожидает подтверждения":row.status==="cancelled"?"Отклонена":"Назначена")+" · "+
             consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
           if(row.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
           if(row.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
