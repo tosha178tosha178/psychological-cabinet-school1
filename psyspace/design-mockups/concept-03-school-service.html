@@ -6179,6 +6179,24 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace .consultation-workspace{grid-template-columns:1fr}
 @media(min-width:1050px){#orbit-module-workspace .consultation-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:700px){#orbit-module-workspace .consultations-orbit-cards{grid-template-columns:1fr}#orbit-module-workspace.consultations-orbit-active #omw-content{padding:12px}}
+
+/* Вложенная навигация повторяет оригинальный сценарий: уровень обучения → класс → папка. */
+#orbit-module-workspace .consultations-level-content{display:grid;gap:14px;min-width:0}
+#orbit-module-workspace .consultations-level-picker .consultations-level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#orbit-module-workspace .consultations-class-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#orbit-module-workspace .consultations-level-content .page-intro{position:relative;isolation:isolate;overflow:hidden;margin:0 0 2px;padding:23px 26px;border:1px solid #dcebe0;border-left:4px solid #4b9b69;border-radius:16px;background:linear-gradient(112deg,#fff 0%,#f5faf6 62%,#edf7f0 100%);box-shadow:0 8px 24px rgba(28,83,51,.065)}
+#orbit-module-workspace .consultations-level-content .page-intro h2{margin:0 0 8px;color:#246b47;font-size:22px}
+#orbit-module-workspace .consultations-level-content .page-intro p{margin:0;color:#607568;font-size:13px}
+#orbit-module-workspace .consultations-inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+#orbit-module-workspace .consultations-inbox-list{display:grid;gap:12px}
+#orbit-module-workspace .consultations-inbox-card{padding:16px 18px;border:1px solid #dce9df;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fcf8);box-shadow:0 3px 12px rgba(32,70,44,.045)}
+#orbit-module-workspace .consultations-inbox-card .consultation-record-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#orbit-module-workspace .consultations-inbox-card .consultation-record-meta{margin-top:8px;color:#65786c;font-size:12px;line-height:1.5}
+#orbit-module-workspace .consultations-inbox-card .consultation-record-detail{margin-top:10px;padding:11px 13px;border-radius:10px;background:#f3f8f4;color:#425b49;font-size:13px;white-space:pre-wrap}
+#orbit-module-workspace .consultations-inbox-card .consultation-record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:900px){#orbit-module-workspace .consultations-class-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#orbit-module-workspace .consultations-level-picker .consultations-level-grid,#orbit-module-workspace .consultations-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#orbit-module-workspace .consultations-level-picker .consultations-level-grid,#orbit-module-workspace .consultations-class-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="auth-pending">
@@ -14161,12 +14179,8 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   root.replaceChildren();
   const shell=document.createElement("section");shell.className="consultations-orbit-shell";
   const landing=document.createElement("div");landing.className="consultations-orbit-landing";
-  const intro=document.createElement("div");intro.className="consultations-orbit-intro";
-  const introTitle=document.createElement("h2");introTitle.textContent="Консультирование";
-  const introText=document.createElement("p");introText.textContent="Планирование и результаты индивидуальной и групповой консультационной работы.";
-  intro.append(introTitle,introText);
   const cards=document.createElement("div");cards.className="classes-grid direction-entry-grid consultations-orbit-cards";
-  const folder=document.createElement("div");folder.className="class-empty folder-screen consultations-orbit-folder";folder.hidden=true;
+  const folder=document.createElement("div");folder.className="consultations-orbit-folder";folder.hidden=true;
   const makeCard=(icon,title,description,action)=>{
    const button=document.createElement("button");button.type="button";button.className="class-card";
    const mark=document.createElement("span");mark.className="class-card-icon";mark.textContent=icon;
@@ -14175,53 +14189,123 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
    button.append(mark,name,copy,arrow);button.addEventListener("click",action);return button;
   };
-  const showClasses=()=>{
-   folder.hidden=true;landing.hidden=false;folder.replaceChildren();cards.replaceChildren();
-   cards.append(makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>{
-    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
-    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
-    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
-    const title=document.createElement("h3");title.textContent="Выберите класс";
-    const hint=document.createElement("p");hint.textContent="Откройте папку класса для планирования, регистрации и просмотра консультаций.";
-    heading.append(title,hint);folder.append(back,heading);
-    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
-    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("🏫",item.name,"Открыть консультационную папку класса",async()=>{
-     classGrid.remove();heading.querySelector("h3").textContent="Консультационная работа · "+item.name;
-     heading.querySelector("p").textContent="Запланированные встречи, регистрация проведённых консультаций, заявки и журнал.";
-     try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
-     catch(error){folder.append(consultationElement("p","data-status","Не удалось открыть папку класса: "+(error?.message||"ошибка загрузки")));}
-    })));
-    folder.append(classGrid);
-   }));
-   cards.append(makeCard("📨","Заявки на консультацию","Все поступившие запросы на консультацию",()=>{
-    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
-    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
-    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
-    const title=document.createElement("h3");title.textContent="Заявки на консультацию";
-    const hint=document.createElement("p");hint.textContent="Выберите класс, чтобы открыть поступившие запросы и обработать их.";
-    heading.append(title,hint);folder.append(back,heading);
-    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
-    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("📨",item.name,"Открыть заявки класса",async()=>{
-     classGrid.remove();try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
-     catch(error){folder.append(consultationElement("p","data-status","Не удалось загрузить заявки: "+(error?.message||"ошибка API")));}
-    })));
-    folder.append(classGrid);
-   }));
-   cards.append(makeCard("📚","Журнал консультаций","Карточки проведённых консультаций по классам",()=>{
-    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
-    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
-    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
-    const title=document.createElement("h3");title.textContent="Журнал консультаций";
-    const hint=document.createElement("p");hint.textContent="Выберите класс, чтобы открыть журнал проведённых консультаций.";
-    heading.append(title,hint);folder.append(back,heading);
-    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
-    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("📚",item.name,"Открыть журнал класса",async()=>{
-     classGrid.remove();try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
-     catch(error){folder.append(consultationElement("p","data-status","Не удалось загрузить журнал: "+(error?.message||"ошибка API")));}
-    })));
-    folder.append(classGrid);
-   }));
+  const makeBack=(label,action)=>{
+   const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent=label;back.addEventListener("click",action);return back;
   };
+  const heading=(titleText,descriptionText)=>{
+   const intro=document.createElement("div");intro.className="page-intro";
+   const title=document.createElement("h2");title.textContent=titleText;
+   const description=document.createElement("p");description.textContent=descriptionText;
+   intro.append(title,description);return intro;
+  };
+  const showHome=()=>{folder.hidden=true;landing.hidden=false;folder.replaceChildren();};
+  const getLevel=item=>{
+   const match=String(item.name||"").trim().match(/^(10|11|[1-9])/);
+   if(!match)return "other";
+   const grade=Number(match[1]);return grade<=4?"primary":grade<=9?"middle":"senior";
+  };
+  const levels=[
+   {key:"primary",title:"Начальная школа",description:"1–4 классы",icon:"🌱"},
+   {key:"middle",title:"Средняя школа",description:"5–9 классы",icon:"📚"},
+   {key:"senior",title:"Старшая школа",description:"10–11 классы",icon:"🎓"},
+   {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
+  ];
+  const openClassFlow=(mode)=>{
+   landing.hidden=true;folder.hidden=false;folder.replaceChildren();
+   const back=makeBack("← К разделу консультирования",showHome);
+   const intro=heading(mode==="journal"?"Журнал консультаций":"Выберите класс",
+    mode==="journal"?"Сначала выберите уровень обучения, затем нужный класс.":"Выберите уровень обучения, затем класс для открытия папки консультационной работы.");
+   const content=document.createElement("div");content.className="consultations-level-content";
+   folder.append(back,intro,content);
+   const renderLevels=()=>{
+    content.replaceChildren();content.className="consultations-level-content consultations-level-picker";
+    const grid=document.createElement("div");grid.className="classes-grid consultations-level-grid";
+    levels.filter(level=>(shell._classes||[]).some(item=>getLevel(item)===level.key)).forEach(level=>{
+     const count=(shell._classes||[]).filter(item=>getLevel(item)===level.key).length;
+     grid.append(makeCard(level.icon,level.title,count+" классов",()=>renderClasses(level)));
+    });
+    if(!grid.children.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Нет доступных классов.";content.append(empty);}
+    content.append(grid);
+   };
+   const renderClasses=level=>{
+    content.replaceChildren();content.className="consultations-level-content";
+    const levelBack=makeBack("← Все уровни обучения",renderLevels);
+    const levelIntro=heading(level.title,level.description+" · выберите нужный класс.");
+    const grid=document.createElement("div");grid.className="classes-grid consultations-class-grid";
+    (shell._classes||[]).filter(item=>getLevel(item)===level.key).slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),"ru",{numeric:true})).forEach(item=>{
+     grid.append(makeCard("📁",item.name,"Открыть папку класса",async()=>{
+      content.replaceChildren();content.append(levelBack,levelIntro);
+      try{await loadConsultationsWorkspace(Number(item.id),item.name,content);}
+      catch(error){content.append(consultationElement("p","data-status","Не удалось открыть папку класса: "+(error?.message||"ошибка загрузки")));}
+     }));
+    });
+    content.append(levelBack,levelIntro,grid);
+   };
+   renderLevels();
+  };
+  const renderRequests=async()=>{
+   landing.hidden=true;folder.hidden=false;folder.replaceChildren();
+   folder.append(makeBack("← К разделу консультирования",showHome),heading("Заявки на консультацию","Общий список поступивших заявок психологической службы."));
+   const toolbar=document.createElement("div");toolbar.className="consultations-inbox-toolbar";
+   const count=document.createElement("strong");count.textContent="Загружаем заявки…";
+   const refresh=makeBack("↻ Обновить",()=>loadInbox());
+   toolbar.append(count,refresh);folder.append(toolbar);
+   const list=document.createElement("div");list.className="consultation-record-list consultations-inbox-list";folder.append(list);
+   const loadInbox=async()=>{
+    count.textContent="Обновляем список…";list.replaceChildren();
+    try{
+     if(!oswUser||!oswAccess?.role)await oswEnsureSession();
+     const data=await oswApi("api/consultations.php?requests=1");
+     const rows=Array.isArray(data.requests)?data.requests:[];
+     count.textContent="Всего заявок: "+(data.total??rows.length);
+     if(!rows.length){list.append(consultationElement("p","data-status","Новых заявок на консультацию нет."));return;}
+     rows.forEach(row=>{
+      const card=consultationElement("article","consultation-record consultation-inbox-card");
+      const top=consultationElement("div","consultation-record-head");
+      top.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Ожидает подтверждения"));
+      card.append(top);
+      card.append(consultationElement("div","consultation-record-meta",(row.class_name||"Класс не указан")+" · Заявитель: "+(row.requester_name||"—")));
+      card.append(consultationElement("div","consultation-record-meta","Желаемое время: "+consultationDateLabel(row.desired_datetime)+" · Психолог: "+(row.provider_name||"не назначен")));
+      card.append(consultationElement("span","consultation-status consultation-online-status",row.consultation_mode==="online"?"Онлайн · MAX":"Очная консультация"));
+      if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Комментарий: "+row.request_text));
+      const actions=consultationElement("div","consultation-record-actions");
+      const canSchedule=oswAdmin()||(String(oswUser?.role)==="psychologist"&&Number(row.provider_id)===Number(oswUser?.id));
+      if(canSchedule){
+       const confirm=consultationButton("Подтвердить запись",async()=>{
+        const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));
+        fd.append("provider_id",String(row.provider_id||oswUser?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
+        if(row.consultation_mode==="online"){
+         const meetingUrl=window.prompt("Вставьте HTTPS-ссылку на комнату MAX:","");
+         if(meetingUrl===null)return;if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходима ссылка на комнату MAX.");return;}
+         fd.append("meeting_url",meetingUrl.trim());
+        }
+        confirm.disabled=true;confirm.textContent="Подтверждаем…";
+        try{
+         const response=await fetch(oswApiUrl("api/consultations.php"),{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":oswCsrf},body:fd});
+         const result=await response.json().catch(()=>({}));
+         if(!response.ok||!result.ok)throw new Error(result.error||"request_failed");
+         await loadInbox();
+        }catch(error){window.alert("Не удалось подтвердить заявку: "+(error.message==="day_full"?"На выбранную дату уже достигнут лимит двух консультаций.":error.message));}
+        finally{confirm.disabled=false;confirm.textContent="Подтвердить запись";}
+       });
+       actions.append(confirm);
+      }else{
+       actions.append(consultationElement("span","consultation-private-note","Подтвердить заявку может назначенный психолог или администратор."));
+      }
+      card.append(actions);list.append(card);
+     });
+    }catch(error){
+     count.textContent="Не удалось загрузить заявки";
+     list.append(consultationElement("p","data-status","Ошибка загрузки общего списка заявок: "+(error.message||"проверьте доступ и авторизацию.")));
+    }
+   };
+   refresh.addEventListener("click",loadInbox);await loadInbox();
+  };
+  cards.append(
+   makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>openClassFlow("work")),
+   makeCard("📨","Заявки на консультацию","Общий список всех поступивших заявок без распределения по классам",renderRequests),
+   makeCard("📚","Журнал консультаций","Карточки проведённых консультаций по классам",()=>openClassFlow("journal"))
+  );
   landing.append(cards);shell.append(landing,folder);root.append(shell);
   try{
    if(!oswUser||!oswAccess?.role)await oswEnsureSession();
@@ -14232,8 +14316,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    shell._classes=[];
    const status=document.createElement("p");status.className="data-status";status.textContent="Не удалось загрузить список классов. Проверьте авторизацию и доступ к API.";landing.append(status);
   }
-  showClasses();landing.hidden=false;folder.hidden=true;
- };
-})(); 
+  showHome();
+ };})(); 
 </script>
 </body></html>
