@@ -12178,11 +12178,19 @@ function orbitDiagnosticsOriginalShowClasses(){
   page.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsClassFolder"}}));
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
-  Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
-   const a=activeRows.length,c=completedRows.length;
+  const countClassId=String(odSelectedClass);
+  odApi("api/diagnostics-sessions.php?summary=1&class_id="+encodeURIComponent(countClassId),{timeoutMs:20000}).then(data=>{
+   if(String(odSelectedClass)!==countClassId)return;
+   const summary=data?.summary||{};
+   const a=Math.max(0,Number(summary.active)||0),c=Math.max(0,Number(summary.completed)||0);
    if(active)active.textContent=a+" "+(a===1?"тестирование":a<5?"тестирования":"тестирований");
    if(completed)completed.textContent=c+" "+(c===1?"тестирование":c<5?"тестирования":"тестирований");
-  }).catch(()=>{if(active)active.textContent="Нет данных";if(completed)completed.textContent="Нет данных";});
+  }).catch(error=>{
+   console.error("Не удалось загрузить количество тестирований класса",countClassId,error);
+   if(String(odSelectedClass)!==countClassId)return;
+   const message="Ошибка загрузки";
+   if(active)active.textContent=message;if(completed)completed.textContent=message;
+  });
   host.replaceChildren();
  };
  grid.classList.remove("class-level-picker");
