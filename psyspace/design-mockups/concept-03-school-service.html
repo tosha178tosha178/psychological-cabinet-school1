@@ -6061,6 +6061,67 @@ html,body{overscroll-behavior-y:auto!important}
  #orbit-module-workspace #page-diagnostics #diagnosticsMethodsDropdown #additionalMethodCategories>.diagnostics-method-accordion-grid{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
+
+<style id="orbit-original-calendar-styles">
+.psy-calendar-shell{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+    .psy-calendar-toolbar,.psy-calendar-month-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.psy-calendar-toolbar{justify-content:space-between;margin-bottom:15px}
+    .psy-calendar-month-controls h3{min-width:175px;text-align:center;margin:0;font-size:18px;text-transform:capitalize}.psy-calendar-month-controls .secondary-btn{min-width:38px;padding:9px 12px}
+    .psy-calendar-legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 17px;color:var(--muted);font-size:11px}.psy-calendar-legend span{display:inline-flex;align-items:center;gap:6px}
+    .psy-calendar-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#5d9b71}.psy-calendar-dot--private{background:#8b82c8}.psy-calendar-dot--consult{background:#d69a42}.psy-calendar-dot--full{background:#c65c58}
+    .psy-calendar-legend-frame{display:inline-block;width:13px;height:10px;border:2px solid #72ad82;border-radius:3px;background:#f2faf3}.psy-calendar-legend-past{display:inline-block;width:13px;height:10px;border:1px solid #dce4de;border-radius:3px;background:#e9eeea}
+    .psy-calendar-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.85fr);gap:18px;align-items:start}.psy-calendar-grid-wrap{min-width:0}
+    .psy-calendar-weekdays,.psy-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.psy-calendar-weekdays{margin-bottom:7px}.psy-calendar-weekdays span{text-align:center;color:var(--muted);font-size:11px;font-weight:800;padding:7px 0}
+    .psy-calendar-month-controls .secondary-btn#psyCalendarPrev,.psy-calendar-month-controls .secondary-btn#psyCalendarNext{display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #a9cdb4;border-radius:13px;background:linear-gradient(145deg,#f4fbf5,#e5f3e9);color:#23643d;font-size:29px;font-weight:800;line-height:1;box-shadow:0 3px 9px rgba(39,103,60,.12);cursor:pointer;transition:transform .16s,box-shadow .16s,background .16s,border-color .16s}
+    .psy-calendar-month-controls .secondary-btn#psyCalendarPrev:hover,.psy-calendar-month-controls .secondary-btn#psyCalendarNext:hover{background:#dcefe1;border-color:#65a879;box-shadow:0 5px 13px rgba(39,103,60,.18);transform:translateY(-1px)}
+    .psy-calendar-month-controls .secondary-btn#psyCalendarPrev:active,.psy-calendar-month-controls .secondary-btn#psyCalendarNext:active{transform:scale(.95)}
+    .psy-calendar-day{position:relative;min-width:0;min-height:82px;border:1px solid #dfe9e2;border-radius:13px;background:linear-gradient(160deg,#fff 0%,#fbfdfb 100%);color:var(--ink);padding:9px 8px;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:0 2px 7px rgba(35,78,49,.045);transition:border-color .16s,background .16s,box-shadow .16s,transform .16s}
+    .psy-calendar-day:hover{border-color:#86b997;background:#f4faf5;box-shadow:0 4px 11px rgba(39,103,60,.10);transform:translateY(-1px)}
+    .psy-calendar-day.is-past{background:linear-gradient(155deg,#f0f3f0 0%,#e9eeea 100%);border-color:#e0e6e1;color:#78847b;box-shadow:none}
+    .psy-calendar-day.is-past .psy-calendar-day-number{color:#7b877e}
+    .psy-calendar-day.is-past .psy-calendar-day-count{color:#89948c}
+    .psy-calendar-day.has-events{border:2px solid #72ad82;background:linear-gradient(155deg,#f5fbf6 0%,#edf7ef 100%);box-shadow:inset 0 0 0 1px rgba(75,145,94,.08),0 2px 8px rgba(48,112,65,.07)}
+    .psy-calendar-day.has-events::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:#4b9862;box-shadow:0 0 0 3px rgba(75,152,98,.13)}
+    .psy-calendar-day.is-past.has-events{background:linear-gradient(155deg,#eef4ef 0%,#e5efe7 100%);border-color:#a8c8af}
+    .psy-calendar-day.is-today{border:2px solid #25834a;background:linear-gradient(150deg,#eff9f1 0%,#e1f2e5 100%);box-shadow:inset 0 0 0 1px #25834a,0 0 0 3px rgba(55,145,82,.10)}
+    .psy-calendar-day.is-selected{background:#e4f3e8;border-color:#287c47;box-shadow:inset 0 0 0 1px #287c47,0 3px 10px rgba(39,103,60,.12)}
+    .psy-calendar-day.is-selected.has-events{border-color:#287c47}
+    .psy-calendar-day.is-selected.is-past{background:#e8f0e9}
+    .psy-calendar-day:focus-visible{outline:3px solid rgba(55,145,82,.28);outline-offset:2px}
+    .psy-calendar-day-number{font-size:14px;font-weight:850;line-height:1.2}
+    .psy-calendar-day-count{font-size:10px;color:var(--muted);line-height:1.3}
+    .psy-calendar-day-dots{display:flex;gap:4px;flex-wrap:wrap;min-height:6px}
+    .psy-calendar-day-dots i{width:6px;height:6px;border-radius:50%;background:#5d9b71}
+    .psy-calendar-day-dots i.private{background:#8b82c8}.psy-calendar-day-dots i.consult{background:#d69a42}.psy-calendar-day-dots i.completed{background:#4f9565;box-shadow:0 0 0 2px #e2f1e5}
+    .psy-calendar-day.is-today{border-color:#3a9660;box-shadow:inset 0 0 0 1px #3a9660}.psy-calendar-day.is-selected{background:#eaf5ed;border-color:#39895a}.psy-calendar-day.is-full .psy-calendar-day-number:after{content:"";display:inline-block;width:6px;height:6px;margin-left:5px;border-radius:50%;background:#c65c58}
+    .psy-calendar-day-number{font-size:13px;font-weight:800}.psy-calendar-day-count{font-size:10px;color:var(--muted);line-height:1.3}.psy-calendar-day-dots{display:flex;gap:4px;flex-wrap:wrap}.psy-calendar-day-dots i{width:6px;height:6px;border-radius:50%;background:#5d9b71}.psy-calendar-day-dots i.private{background:#8b82c8}.psy-calendar-day-dots i.consult{background:#d69a42}.psy-calendar-day-dots i.completed{background:#4f9565;box-shadow:0 0 0 2px #e2f1e5}
+    .psy-calendar-day-panel{border:1px solid var(--line);border-radius:15px;background:#fbfdfb;padding:15px;min-height:245px}.psy-calendar-day-heading span{font-size:9px;letter-spacing:.12em;font-weight:800;color:#73917d}.psy-calendar-day-heading h3{margin:5px 0 13px;font-size:17px;text-transform:capitalize}
+    .psy-calendar-day-items{display:grid;gap:9px}.psy-calendar-item{border:1px solid var(--line);border-left:3px solid #5d9b71;border-radius:10px;padding:10px 11px;background:#fff}.psy-calendar-item.is-private{border-left-color:#8b82c8}.psy-calendar-item.is-consult{border-left-color:#d69a42}.psy-calendar-item.is-completed{border:1px solid #cfe3d3;border-left:4px solid #4f9565;background:linear-gradient(110deg,#f0f8f1 0%,#f8fbf8 100%);opacity:1;box-shadow:0 2px 8px rgba(49,112,68,.06)}
+    .psy-calendar-completion-badge{display:inline-flex;align-items:center;gap:5px;width:max-content;margin-top:7px;padding:4px 8px;border:1px solid #c8e1ce;border-radius:999px;background:#e8f5eb;color:#286b40;font-size:9px;font-weight:800;letter-spacing:.02em}
+    .psy-calendar-item.is-completed .psy-calendar-completion-badge::before{content:"✓";font-size:10px}
+    .psy-calendar-item strong{display:block;font-size:12px;line-height:1.4}.psy-calendar-item small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.45}.psy-calendar-item p{margin:7px 0 0;color:#53665a;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+    .psy-calendar-item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.psy-calendar-item-actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font-size:10px;color:var(--ink)}
+    .psy-calendar-editor{margin-top:18px;border:1px solid #cfe3d3;border-radius:15px;background:#f8fcf8;padding:17px}.psy-calendar-editor h4{margin:0 0 13px;font-size:15px}
+    .psy-calendar-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.psy-calendar-editor label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#52665a}
+    .psy-calendar-class-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    .psy-calendar-class-picker label{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #e4ece6;border-radius:8px;background:#fbfdfb;font-size:11px;font-weight:600}
+    .psy-calendar-class-picker input{width:auto;accent-color:#397b51}
+    .psy-calendar-class-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+    .psy-calendar-visibility-hint{grid-column:1/-1;margin:-3px 0 0;color:#65796b;font-size:10px;line-height:1.5}
+    .psy-calendar-editor input,.psy-calendar-editor textarea,.psy-calendar-editor select{width:100%;border:1px solid var(--line);border-radius:9px;background:#fff;padding:10px 11px;color:var(--ink);font:inherit;font-size:12px}.psy-calendar-editor textarea{min-height:75px;resize:vertical}.psy-calendar-editor .wide{grid-column:1/-1}
+    .psy-calendar-editor-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:13px}.psy-calendar-footnote{margin:12px 0 0;color:var(--muted);font-size:10px}
+    .consultation-booking-calendar{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fbfdfb}.consultation-booking-calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.consultation-booking-calendar-head strong{font-size:12px;text-transform:capitalize}.consultation-booking-calendar-head button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 9px}
+    .consultation-booking-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.consultation-booking-days span{font-size:9px;color:var(--muted);text-align:center;padding:3px}.consultation-booking-days button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:8px 2px;font-size:11px;color:var(--ink)}.consultation-booking-days button:disabled{background:#f1f2f1;color:#a7afaa;text-decoration:line-through;cursor:not-allowed;opacity:.75}.consultation-booking-days button.is-picked{background:#e3f2e7;border-color:#4c9b68;color:#23643d;font-weight:800}.consultation-booking-help{font-size:10px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+    @media(max-width:800px){.psy-calendar-layout{grid-template-columns:1fr}.psy-calendar-day-panel{min-height:0}}
+    @media(max-width:560px){.psy-calendar-shell{padding:12px;border-radius:15px}.psy-calendar-toolbar{align-items:stretch}.psy-calendar-toolbar>.primary-btn{width:100%}.psy-calendar-month-controls{width:100%;justify-content:space-between;gap:6px}.psy-calendar-month-controls h3{min-width:0;flex:1;font-size:15px}.psy-calendar-month-controls .secondary-btn#psyCalendarPrev,.psy-calendar-month-controls .secondary-btn#psyCalendarNext{width:39px;min-width:39px;height:39px;border-radius:11px;font-size:26px}.psy-calendar-month-controls #psyCalendarToday{padding:8px 9px;font-size:11px}.psy-calendar-weekdays,.psy-calendar-grid{gap:3px}.psy-calendar-day{min-height:62px;padding:6px 4px;border-radius:9px}.psy-calendar-day-number{font-size:12px}.psy-calendar-day-count{font-size:8px}.psy-calendar-day-dots{gap:2px}.psy-calendar-day-dots i{width:5px;height:5px}.psy-calendar-day.has-events::after{top:5px;right:5px;width:6px;height:6px}.psy-calendar-editor-grid{grid-template-columns:1fr}.psy-calendar-editor .wide{grid-column:auto}}
+
+
+    
+.orbit-module-workspace.orbit-calendar-mode .omw-grid{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+.orbit-module-workspace.orbit-calendar-mode #omw-nav{display:none!important}
+.orbit-module-workspace.orbit-calendar-mode #omw-content{width:100%!important;max-width:none!important;min-width:0!important;padding:0!important}
+.orbit-module-workspace.orbit-calendar-mode .psy-calendar-shell{width:100%;max-width:none;box-sizing:border-box}
+@media(max-width:800px){.orbit-module-workspace.orbit-calendar-mode .psy-calendar-shell{padding:14px}}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -6274,7 +6335,7 @@ document.getElementById("osw-modal-close").onclick=oswCloseStudent;document.getE
 const orbitModuleConfig={
  diagnostics:{title:"Психодиагностика",description:"Оригинальное рабочее пространство психодиагностики основного кабинета.",tabs:["Психодиагностика"],cards:[]},
  consult:{title:"Консультирование",description:"Рабочее пространство для планирования и учета консультаций.",tabs:["Обзор","Запланированные","Запросы","История"],endpoint:"api/consultations.php?summary=1",cards:[["Записать на консультацию","Создание записи на консультацию"],["Запросы","Обработка обращений"],["История","Ранее проведенные консультации"],["Онлайн","Организация дистанционной консультации"]]},
- calendar:{title:"Календарь и планирование",description:"События, консультации, диагностика и мероприятия в расписании.",tabs:["Обзор","События месяца","Добавить событие"],endpoint:"api/calendar.php?upcoming=1",cards:[["Месячный календарь","Просмотр запланированных событий"],["Дневное расписание","План работы на день"],["Добавить событие","Запланировать мероприятие или консультацию"]]},
+ calendar:{title:"Календарь и планирование",description:"Полный календарь школьных событий, личных записей и консультаций.",tabs:["Календарь"],cards:[]},
  trust:{title:"Ящик доверия",description:"Обращения, диалоги по секретному слову и материалы для QR-точки.",tabs:["Обзор","Входящие","Закрытые","QR"],cards:[["Входящие обращения","Обработка новых обращений"],["Диалог по секретному слову","Работа с анонимным обращением"],["Закрытые обращения","Архив завершенных диалогов"],["QR-код","Публичная точка входа"]]},
  library:{title:"Методическая библиотека",description:"Материалы психологической службы: упражнения, диагностика, памятки и источники.",tabs:["Обзор","Материалы"],endpoint:"api/library-materials.php",items:"materials",cards:[["Психологические упражнения","Практики для индивидуальной и групповой работы"],["Диагностические материалы","Методики и инструменты обследования"],["Памятки и рекомендации","Материалы для учащихся, родителей и педагогов"],["Профессиональные источники","Литература и ссылки"]]},
  analytics:{title:"Отчёты и аналитика",description:"Сводные результаты, социометрия и анализ психологического климата.",tabs:["Обзор","Социометрия","Психологический климат","Анализ"],cards:[["Сводные отчёты","Отчетность по работе психологической службы"],["Социометрия","Социальная структура класса"],["Психологический климат","Обобщенная оценка отношений в коллективе"],["Анализ результатов","Интерпретация диагностических данных"]]},
@@ -6310,7 +6371,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
   home?.addEventListener("click",()=>bar._orbitHomeAction?.());
  }
 }
-function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(["library","emergency","calendar","consult"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
+function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(["library","emergency","consult"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
 function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=false;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
@@ -12888,4 +12949,986 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 .orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}\n#orbit-module-workspace .folder-backbar,#orbit-students-workspace .folder-backbar,#orbit-prevention-workspace .folder-backbar{display:none!important}\n#orbit-students-workspace .osw-local-back{display:none!important}\n#orbit-module-workspace #page-diagnostics .folder-backbar,#orbit-module-workspace #page-diagnostics [id^="backFrom"]{display:none!important}
 @media(max-width:600px){.orbit-unified-nav{gap:7px;padding:8px;flex-wrap:wrap}.orbit-unified-nav button{min-height:42px;padding:9px 12px;font-size:12px}}
 </style>
+
+<script id="orbit-original-calendar-functionality">
+(function installOriginalCalendarInMockup(){
+ const byId=id=>document.getElementById(id);
+ const currentUser=new Proxy({}, {get:(_target,key)=>{try{return oswUser?.[key];}catch(_){return undefined;}}});
+ const apiRequest=(path,options={})=>oswApi(path,options);
+ const escapeHtml=value=>String(value??"").replace(/[&<>\"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;","'":"&#39;"}[ch]));
+ const loadHomeConsultationCount=async()=>{};
+function consultationElement(tag, className, textValue) {
+    const element=document.createElement(tag);
+    if(className) element.className=className;
+    if(textValue!==undefined) element.textContent=String(textValue);
+    return element;
+  }
+  function consultationField(labelText, control, wide=false) {
+    const label=consultationElement("label","consultation-field"+(wide?" consultation-field--wide":""));
+    label.append(consultationElement("span","",labelText),control);
+    return label;
+  }
+  function consultationInput(type, name, placeholder="") {
+    const input=document.createElement("input");input.type=type;input.name=name;
+    if(placeholder)input.placeholder=placeholder;
+    if(type==="file"){input.accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";}
+    return input;
+  }
+  function consultationSelect(name, options) {
+    const select=document.createElement("select");select.name=name;
+    options.forEach(item=>{const option=document.createElement("option");option.value=item.value;option.textContent=item.label;select.append(option);});
+    return select;
+  }
+  function consultationButton(label, handler, secondary=false) {
+    const button=document.createElement("button");button.type="button";button.className=secondary?"secondary-btn":"primary-btn";button.textContent=label;
+    button.addEventListener("click",handler);return button;
+  }
+  function consultationDisclosure(title, icon, eyebrow) {
+    const details=consultationElement("details","consultation-disclosure");
+    const summary=consultationElement("summary","consultation-disclosure-summary");
+    summary.append(consultationElement("span","consultation-disclosure-icon",icon));
+    const copy=consultationElement("span","consultation-disclosure-copy");
+    copy.append(consultationElement("small","",eyebrow),consultationElement("strong","",title));
+    summary.append(copy,consultationElement("span","consultation-disclosure-chevron","⌄"));
+    const body=consultationElement("div","consultation-disclosure-body");
+    details.append(summary,body);
+    return {details,body};
+  }
+  function consultationDateLabel(value) {
+    if(!value)return "Дата не указана";
+    const date=new Date(String(value).replace(" ","T"));
+    return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  }
+  function renderCompletedConsultationJournal(listPanel, records, staff, className) {
+    const journal=consultationDisclosure("Журнал проведённых консультаций","📚","История консультационной работы · "+className);
+    journal.details.classList.add("consultation-journal");
+    const rows=(records||[]).filter(row=>row.status==="completed");
+    const recordList=consultationElement("div","consultation-record-list");
+    if(!rows.length) recordList.append(consultationElement("p","data-status","Проведённых консультаций пока нет."));
+    rows.forEach(row=>{
+      const card=consultationElement("button","consultation-record consultation-record-card");
+      card.type="button";
+      card.setAttribute("aria-label","Открыть сведения о консультации: "+(row.participant_label||"Участник"));
+      const head=consultationElement("div","consultation-record-head");
+      head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status","Проведена"));
+      card.append(head);
+      card.append(consultationElement("div","consultation-record-meta",consultationDateLabel(row.consultation_date)+" · Специалист: "+(row.provider_name||"не указан")));
+      if(row.subject_type==="student"||row.subject_type==="parent") card.append(consultationElement("div","consultation-record-meta","Класс: "+className));
+      card.append(consultationElement("div","consultation-record-open-hint", "Нажмите, чтобы открыть карточку консультации →"));
+      card.addEventListener("click",()=>openConsultationRecord(row,staff,className));
+      recordList.append(card);
+    });
+    journal.body.append(recordList);
+    listPanel.append(journal.details);
+  }
+
+  function openConsultationRecord(row, staff, className) {
+    const modal=consultationElement("div","consultation-disclosure consultation-registration-modal consultation-record-modal");
+    modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+    const body=consultationElement("div","consultation-disclosure-body");
+    const heading=consultationElement("div","consultation-modal-heading");
+    const copy=consultationElement("div","consultation-modal-heading-copy");
+    copy.append(consultationElement("small","","Журнал консультаций · "+className));
+    copy.append(consultationElement("strong","",row.participant_label||"Консультация"));
+    copy.append(consultationElement("span","",consultationDateLabel(row.consultation_date)+" · "+(row.provider_name||"Специалист не указан")));
+    const close=consultationButton("×",()=>modal.remove(),true);close.classList.add("consultation-modal-close");close.setAttribute("aria-label","Закрыть окно");
+    heading.append(copy,close);body.append(heading);
+    const addDetail=(label,value)=>{
+      const section=consultationElement("section","consultation-record-modal-section");
+      section.append(consultationElement("h4","",label));
+      section.append(consultationElement("div","consultation-record-detail",value||"Не заполнено"));
+      body.append(section);
+    };
+    const meta=consultationElement("div","consultation-record-modal-meta");
+    meta.append(consultationElement("span","","Статус: Проведена"));
+    meta.append(consultationElement("span","","Класс: "+className));
+    meta.append(consultationElement("span","","Участник: "+(row.participant_label||"не указан")));
+    meta.append(consultationElement("span","","Дата: "+consultationDateLabel(row.consultation_date)));
+    meta.append(consultationElement("span","","Специалист: "+(row.provider_name||"не указан")));
+    body.append(meta);
+    if(staff){
+      addDetail("Обращение / запрос",row.request_text);
+      addDetail("Итоги консультации",row.result_text);
+      if(row.protocol_path && currentUser?.role==="psychologist"){
+        const protocol=consultationElement("a","consultation-record-protocol","Открыть скан протокола беседы");
+        protocol.href="api/consultation-protocol.php?id="+encodeURIComponent(row.id);
+        protocol.target="_blank";protocol.rel="noopener";body.append(protocol);
+      }else if(row.protocol_path){
+        body.append(consultationElement("p","consultation-private-note","Скан протокола приложен. Доступ к сканам предоставлен только психологам."));
+      }else{
+        body.append(consultationElement("p","consultation-private-note","Скан протокола к этой консультации не прикреплён."));
+      }
+    }else{
+      body.append(consultationElement("p","consultation-private-note","Подробные записи беседы, результаты, рекомендации и протокол относятся к закрытой документации. Полный просмотр доступен психологам и администратору."));
+    }
+    modal.append(body);
+    modal.addEventListener("click",event=>{if(event.target===modal)modal.remove();});
+    const onKey=event=>{if(event.key==="Escape"){modal.remove();document.removeEventListener("keydown",onKey);}};
+    document.addEventListener("keydown",onKey);
+    document.body.append(modal);close.focus();
+  }
+
+  async function consultationPost(formData) {
+    const response=await fetch("/psyspace/api/consultations.php",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","X-CSRF-TOKEN":oswCsrf},body:formData});
+    let data={};try{data=await response.json();}catch(e){throw new Error("invalid_json_response");}
+    if(!response.ok||!data.ok)throw new Error(data.error||"request_failed");
+    return data;
+  }
+  async function loadConsultationsWorkspace(classId,className,folder) {
+    folder.querySelectorAll(":scope > .consultation-workspace").forEach(node=>node.remove());
+    const staff=["admin","psychologist"].includes(currentUser?.role);
+    const teacherRole=currentUser?.role==="class_teacher";
+    const workspace=consultationElement("div","consultation-workspace");
+    const mainPanel=consultationElement("section","consultation-panel");
+    const listPanel=consultationElement("section","consultation-panel");
+    workspace.append(mainPanel,listPanel);folder.append(workspace);
+    if(!staff&&!teacherRole){mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
+    let data;
+    try{
+      data=await apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId));
+    }catch(error){
+      mainPanel.append(consultationElement("p","data-status","Не удалось загрузить журнал консультаций. Проверьте, выполнена ли миграция базы данных."));
+      return;
+    }
+    const providers=data.providers||[];
+    const studentsData=await apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)).catch(()=>({students:[]}));
+    const students=studentsData.students||[];
+    const studentOptions=[{value:"",label:"Выберите учащегося"},...students.map(s=>({value:String(s.id),label:s.display_name}))];
+    const providerOptions=[{value:"",label:"Выберите психолога"},...providers.map(p=>({value:String(p.id),label:p.full_name+" · психолог"}))];
+    const currentProvider=providers.find(p=>Number(p.id)===Number(currentUser?.id));
+
+    function subjectControls(form, prefix) {
+      const type=consultationSelect("subject_type",[
+        {value:"student",label:"Учащийся"},{value:"teacher",label:"Классный руководитель (я)"},{value:"parent",label:"Родитель учащегося"}
+      ]);
+      const student=consultationSelect("student_id",studentOptions);
+      const parentName=consultationSelect("subject_name",[
+        {value:"",label:"Не указывать"},
+        {value:"Мать",label:"Мать"},
+        {value:"Отец",label:"Отец"},
+        {value:"Бабушка",label:"Бабушка"},
+        {value:"Дедушка",label:"Дедушка"},
+        {value:"Опекун",label:"Опекун"},
+        {value:"Другой родственник",label:"Другой родственник"},
+        {value:"other",label:"Свой вариант"}
+      ]);
+      const parentOther=consultationInput("text","subject_relation_other","Например: тётя, дядя, старший брат");
+      const teacherName=consultationInput("text","subject_name",currentUser?.full_name||"ФИО сотрудника");
+      const studentField=consultationField("Учащийся",student);
+      const parentField=consultationField("Кто придёт от семьи (необязательно)",parentName);
+      const parentOtherField=consultationField("Уточните, кто придёт",parentOther);
+      const teacherField=consultationField("ФИО классного руководителя",teacherName);
+      parentField.hidden=true;parentOtherField.hidden=true;teacherField.hidden=true;
+      parentName.disabled=true;parentOther.disabled=true;teacherName.disabled=true;
+      student.required=true;
+      const updateParentOther=()=>{
+        const show=type.value==="parent"&&parentName.value==="other";
+        parentOtherField.hidden=!show;
+        parentOther.disabled=!show;
+      };
+      parentName.addEventListener("change",updateParentOther);
+      type.addEventListener("change",()=>{
+        const selected=type.value;
+        studentField.hidden=selected==="teacher";
+        parentField.hidden=selected!=="parent";
+        teacherField.hidden=selected!=="teacher";
+        student.disabled=selected==="teacher";
+        student.required=selected!=="teacher";
+        parentName.disabled=selected!=="parent";
+        parentName.required=false;
+        teacherName.disabled=selected!=="teacher";
+        teacherName.required=selected==="teacher";
+        updateParentOther();
+        if(selected==="teacher")teacherName.value=["admin","psychologist"].includes(currentUser?.role)?"":(currentUser?.full_name||"");
+      });
+      form.append(consultationField("Кого записываем",type),studentField,parentField,parentOtherField,teacherField);
+      return {type,student,parentName,parentOther,teacherName};
+    }
+
+    if(staff){
+      mainPanel.classList.add("consultation-staff-panel");
+
+      const planning=consultationDisclosure("Запланировать консультацию","📅","Новая встреча · статус «Назначена»");
+      mainPanel.append(planning.details);
+      const planningForm=document.createElement("form");
+      planningForm.className="consultation-form-grid consultation-staff-form";
+      const planningSubject=subjectControls(planningForm,"planning");
+      const planningDate=consultationInput("datetime-local","desired_datetime");
+      planningDate.required=true;
+      const nowLocal=new Date();
+      const localDateTime=new Date(nowLocal.getTime()-nowLocal.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      planningDate.min=localDateTime;
+      const planningProvider=consultationSelect("provider_id",providerOptions);
+      planningProvider.required=true;
+      if(currentProvider)planningProvider.value=String(currentProvider.id);
+      const planningRequest=document.createElement("textarea");
+      planningRequest.name="request_text";
+      planningRequest.required=true;
+      planningRequest.placeholder="Кратко укажите тему или запрос, с которым планируется консультация";
+      planningForm.append(
+        consultationField("Участник консультации",planningSubject.type),
+        consultationField("Дата и время",planningDate),
+        consultationField("Психолог",planningProvider),
+        consultationField("Тема / запрос",planningRequest,true)
+      );
+      const planningActions=consultationElement("div","consultation-form-actions");
+      const planningSave=consultationButton("Сохранить запланированную консультацию",async()=>{
+        if(!planningForm.reportValidity())return;
+        const fd=new FormData(planningForm);
+        fd.append("action","create_schedule");
+        fd.append("class_id",String(classId));
+        planningSave.disabled=true;
+        planningSave.textContent="Сохраняем…";
+        try{
+          await consultationPost(fd);
+          await loadConsultationsWorkspace(classId,className,folder);
+          window.alert("Консультация запланирована и добавлена в календарь.");
+        }catch(error){
+          window.alert(error.message==="day_full"?"На выбранную дату уже запланировано две консультации. Выберите другой день.":"Не удалось запланировать консультацию: "+error.message);
+        }finally{
+          planningSave.disabled=false;
+          planningSave.textContent="Сохранить запланированную консультацию";
+        }
+      });
+      const planningReset=consultationButton("Очистить форму",()=>{
+        planningForm.reset();
+        planningSubject.type.dispatchEvent(new Event("change"));
+        if(currentProvider)planningProvider.value=String(currentProvider.id);
+      },true);
+      planningActions.append(planningSave,planningReset);
+      planningForm.append(planningActions);
+      planning.body.append(planningForm);
+      planning.body.append(consultationElement("p","consultation-private-note","Запись сразу получает статус «Назначена». После фактического проведения её можно будет оформить отдельно в блоке регистрации консультации."));
+
+      const registration=consultationDisclosure("Регистрация консультации","✚","Журнал психологической службы");
+      mainPanel.append(registration.details);
+      const form=document.createElement("form");form.className="consultation-form-grid consultation-staff-form";
+      const requestId=consultationInput("hidden","id");
+      const subject=subjectControls(form,"staff");
+      const date=consultationInput("datetime-local","consultation_date");
+      const provider=consultationSelect("provider_id",providerOptions);
+      if(currentProvider)provider.value=String(currentProvider.id);
+      const requestText=document.createElement("textarea");requestText.name="request_text";requestText.required=true;requestText.placeholder="С каким запросом обратились";
+      const resultText=document.createElement("textarea");resultText.name="result_text";resultText.required=true;resultText.placeholder="Итог консультации, принятые решения, рекомендации";
+      const protocol=consultationInput("file","protocol");
+      form.append(consultationField("Дата и время консультации",date),consultationField("Психолог, проводивший консультацию",provider),
+        consultationField("Запрос, с которым обратились",requestText,true),consultationField("Результат, решения и рекомендации",resultText,true),
+        consultationField("Скан протокола беседы · PDF, JPG или PNG · до 20 МБ",protocol,true));
+      const actions=consultationElement("div","consultation-form-actions");
+      const save=consultationButton("Сохранить консультацию",async()=>{
+        if(!form.reportValidity())return;
+        const fd=new FormData(form);fd.append("action","complete");fd.append("class_id",String(classId));
+        save.disabled=true;save.textContent="Сохраняем…";
+        try{
+          await consultationPost(fd);
+          if(registration.details.dataset.calendarStandalone==="1"){
+            registration.details.remove();
+            await window.loadPsyspaceCalendar();
+            await window.loadHomeConsultationCount?.();
+          }else{
+            await loadConsultationsWorkspace(classId,className,folder);
+          }
+        }
+        catch(error){window.alert("Не удалось сохранить консультацию: "+error.message);}
+        finally{save.disabled=false;save.textContent="Сохранить консультацию";}
+      });
+      const reset=consultationButton("Очистить форму",()=>{form.reset();requestId.value="";subject.type.dispatchEvent(new Event("change"));if(currentProvider)provider.value=String(currentProvider.id);},true);
+      actions.append(save,reset);form.append(requestId,actions);
+      const modalHeader=consultationElement("div","consultation-modal-heading");
+      const modalCopy=consultationElement("div","consultation-modal-heading-copy");
+      modalCopy.append(consultationElement("small","","Оформление консультации"),consultationElement("strong","","Регистрация проведённой консультации"),consultationElement("span","","Заполните результат, рекомендации и при необходимости приложите скан протокола беседы."));
+      const modalClose=consultationButton("×",()=>{
+        if(registration.details.dataset.calendarStandalone==="1"){
+          registration.details.remove();
+          return;
+        }
+        registration.details.classList.remove("consultation-registration-modal");
+        registration.details.open=false;
+        modalHeader.hidden=true;
+      },true);
+      modalClose.className="consultation-modal-close";
+      modalClose.setAttribute("aria-label","Закрыть окно регистрации консультации");
+      modalHeader.append(modalCopy,modalClose);modalHeader.hidden=true;
+      registration.body.append(modalHeader,form);
+      registration.body.append(consultationElement("p","consultation-private-note","Скан хранится в закрытой папке сервера. Ссылка на протокол выдаётся только после повторной проверки прав психолога или администратора."));
+      const requests=(data.consultations||[]).filter(row=>["pending","scheduled"].includes(row.status));
+      if(requests.length){
+        mainPanel.append(consultationElement("h4","","Запланированные консультации и заявки"));
+        const requestList=consultationElement("div","consultation-record-list");
+        requests.forEach(row=>{
+          const card=consultationElement("article","consultation-record");
+          const head=consultationElement("div","consultation-record-head");
+          head.append(consultationElement("strong","",row.participant_label||"Участник"),consultationElement("span","consultation-status",row.status==="pending"?"Ожидает подтверждения":"Назначена"));
+          card.append(head,consultationElement("div","consultation-record-meta","Желаемое время: "+consultationDateLabel(row.desired_datetime)+" · Заявитель: "+(row.requester_name||"—")+" · Специалист: "+(row.provider_name||"не назначен")));
+          card.append(consultationElement("span","consultation-status consultation-online-status",row.consultation_mode==="online"?"Онлайн · MAX":"Очная консультация"));
+          if(row.request_text)card.append(consultationElement("div","consultation-record-detail","Комментарий: "+row.request_text));
+          const buttons=consultationElement("div","consultation-record-actions");
+          if(row.status==="pending"){
+            buttons.append(consultationButton("Подтвердить запись",async()=>{
+              const fd=new FormData();fd.append("action","schedule");fd.append("id",String(row.id));fd.append("provider_id",String(row.provider_id||currentProvider?.id||""));fd.append("desired_datetime",String(row.desired_datetime||""));
+              if(row.consultation_mode==="online"){
+                const meetingUrl=window.prompt("Создайте комнату в MAX и вставьте сюда ссылку на неё. Без ссылки онлайн-консультация не будет подтверждена:","");
+                if(meetingUrl===null)return;
+                if(!meetingUrl.trim()){window.alert("Для онлайн-консультации необходимо указать ссылку на комнату MAX.");return;}
+                fd.append("meeting_url",meetingUrl.trim());
+              }
+              try{await consultationPost(fd);await loadConsultationsWorkspace(classId,className,folder);}catch(error){window.alert(error.message==="invalid_max_link"?"Укажите корректную HTTPS-ссылку на комнату MAX.":"Не удалось подтвердить запись: "+error.message);}
+            },true));
+          }
+          const finishButton=consultationButton("Оформить проведённой",()=>{
+            registration.details.open=true;
+            requestId.value=String(row.id);subject.type.value=row.subject_type||"student";subject.type.dispatchEvent(new Event("change"));
+            if(row.student_id)subject.student.value=String(row.student_id);
+            if(row.subject_type==="parent"){
+              const known=["Мать","Отец","Бабушка","Дедушка","Опекун","Другой родственник"];
+              subject.parentName.value=known.includes(row.subject_name)?row.subject_name:(row.subject_name?"other":"");
+              if(subject.parentName.value==="other")subject.parentOther.value=row.subject_name||"";
+              subject.parentName.dispatchEvent(new Event("change"));
+            }
+            if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
+            if(currentUser?.role==="psychologist"&&currentProvider)provider.value=String(currentProvider.id);
+            else if(row.provider_id)provider.value=String(row.provider_id);
+            if(row.desired_datetime)date.value=String(row.desired_datetime).replace(" ","T").slice(0,16);
+            requestText.value=row.request_text||"";resultText.focus();
+            form.scrollIntoView({behavior:"smooth",block:"center"});
+          },true);
+          buttons.append(finishButton);
+          if(Number(window.psyspaceCalendarCompletionTarget)===Number(row.id)){
+            window.psyspaceCalendarCompletionTarget=null;
+            registration.details.open=true;
+            registration.details.classList.add("consultation-registration-modal");
+            modalHeader.hidden=false;
+            requestId.value=String(row.id);
+            subject.type.value=row.subject_type||"student";
+            subject.type.dispatchEvent(new Event("change"));
+            if(row.student_id)subject.student.value=String(row.student_id);
+            if(row.subject_type==="parent"){
+              const known=["Мать","Отец","Бабушка","Дедушка","Опекун","Другой родственник"];
+              subject.parentName.value=known.includes(row.subject_name)?row.subject_name:(row.subject_name?"other":"");
+              if(subject.parentName.value==="other")subject.parentOther.value=row.subject_name||"";
+              subject.parentName.dispatchEvent(new Event("change"));
+            }
+            if(row.subject_type==="teacher")subject.teacherName.value=row.subject_name||"";
+            if(currentUser?.role==="psychologist"&&currentProvider)provider.value=String(currentProvider.id);
+            else if(row.provider_id)provider.value=String(row.provider_id);
+            if(row.desired_datetime)date.value=String(row.desired_datetime).replace(" ","T").slice(0,16);
+            requestText.value=row.request_text||"";
+            resultText.focus({preventScroll:true});
+          }
+          requestList.append(card);
+        });
+        mainPanel.append(requestList);
+      }
+
+      renderCompletedConsultationJournal(listPanel,(data.consultations||[]).filter(row=>row.status==="completed"),true,className);
+    }else{
+      renderCompletedConsultationJournal(listPanel,data.consultations||[],false,className);
+      if((data.own_requests||[]).length){
+        listPanel.append(consultationElement("h4","","Мои заявки"));
+        const ownList=consultationElement("div","consultation-record-list");
+        data.own_requests.forEach(row=>{
+          const card=consultationElement("article","consultation-record");
+          card.append(consultationElement("strong","",row.participant_label||"Участник"));
+          card.append(consultationElement("div","consultation-record-meta",
+            (row.status==="pending"?"Ожидает подтверждения":"Назначена")+" · "+
+            consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
+          if(row.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
+          if(row.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
+          ownList.append(card);
+        });
+        listPanel.append(ownList);
+      }
+    }
+  }
+
+  
+window.openPsyspaceCalendarConsultationCompletion = async function(item) {
+    if (!item || !Number(item.id) || !Number(item.class_id)) {
+      throw new Error("Не удалось определить консультацию или её класс.");
+    }
+    const temporaryFolder = document.createElement("div");
+    temporaryFolder.className = "psy-calendar-consultation-modal-host";
+    document.body.append(temporaryFolder);
+    window.psyspaceCalendarCompletionTarget = Number(item.id);
+    try {
+      await loadConsultationsWorkspace(
+        Number(item.class_id),
+        item.class_name || "Выбранный класс",
+        temporaryFolder
+      );
+      const modal = temporaryFolder.querySelector(".consultation-registration-modal");
+      if (!modal) throw new Error("Не удалось подготовить форму оформления консультации.");
+      modal.dataset.calendarStandalone = "1";
+      document.body.append(modal);
+      temporaryFolder.remove();
+      return true;
+    } catch (error) {
+      window.psyspaceCalendarCompletionTarget = null;
+      temporaryFolder.remove();
+      throw error;
+    }
+  };
+
+  let psyspaceCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  let psyspaceCalendarSelectedDay=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0");
+  let psyspaceCalendarPayload=null;
+  function calendarDateKey(value){return value?String(value).replace("T"," ").slice(0,10):"";}
+  function calendarDateTimeLabel(value){if(!value)return "Время не указано";const d=new Date(String(value).replace(" ","T"));return Number.isNaN(d.getTime())?String(value):d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});}
+  function calendarFullDateLabel(value){const d=new Date(value+"T12:00:00");return Number.isNaN(d.getTime())?value:d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
+  function monthKeyForDay(month,day){return month.getFullYear()+"-"+String(month.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");}
+  let psyspaceCalendarLoadSequence=0;
+  async function loadPsyspaceCalendar(){
+    const grid=byId("psyCalendarGrid");if(!grid)return;
+    const requestId=++psyspaceCalendarLoadSequence;
+    const monthKey=psyspaceCalendarMonth.getFullYear()+"-"+String(psyspaceCalendarMonth.getMonth()+1).padStart(2,"0");
+    byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    grid.replaceChildren(consultationElement("p","data-status","Загружаем календарь…"));
+    byId("psyCalendarStatus").textContent="Загружаем записи календаря…";
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const payload=await apiRequest("api/calendar.php?month="+encodeURIComponent(monthKey),{signal:controller.signal});
+        clearTimeout(timeout);
+        if(requestId!==psyspaceCalendarLoadSequence)return;
+        psyspaceCalendarPayload=payload;
+        renderPsyspaceCalendar();
+        return;
+      }catch(error){
+        clearTimeout(timeout);
+        if(requestId!==psyspaceCalendarLoadSequence)return;
+        if(attempt===0){
+          byId("psyCalendarStatus").textContent="Сервер отвечает дольше обычного. Повторяем загрузку календаря…";
+          await new Promise(resolve=>setTimeout(resolve,700));
+          continue;
+        }
+        const reason=error?.name==="AbortError"?"сервер не ответил за 12 секунд":(error?.message||"неизвестная ошибка");
+        grid.replaceChildren(consultationElement("p","data-status","Не удалось загрузить календарь. "+reason+". Попробуйте нажать «Сегодня» или повторить вход позже."));
+        byId("psyCalendarStatus").textContent="Ошибка загрузки календаря: "+reason+".";
+        return;
+      }
+    }
+  }
+  // Календарь объявлен внутри отдельного IIFE. Экспортируем загрузчик для основного сценария авторизации и реестра расширений.
+  window.loadPsyspaceCalendar = loadPsyspaceCalendar;
+
+  let psyspaceCalendarEventOverlay=null;
+  function closePsyspaceCalendarEventCard(){
+    if(!psyspaceCalendarEventOverlay)return;
+    const overlay=psyspaceCalendarEventOverlay;
+    psyspaceCalendarEventOverlay=null;
+    document.removeEventListener("keydown",overlay._escapeHandler);
+    document.body.style.overflow=overlay._previousOverflow||"";
+    overlay.remove();
+  }
+  function openPsyspaceCalendarEventCard(event, options={}){
+    closePsyspaceCalendarEventCard();
+    const isConsultation=options.type==="consultation";
+    const isCompleted=isConsultation?event.status==="completed":Number(event.is_completed)===1;
+    const isAdmin=currentUser?.role==="admin";
+    const canManage=isConsultation?isAdmin:(isAdmin||Number(event.owner_id)===Number(currentUser?.id)||(currentUser?.role==="psychologist"&&event.visibility!=="private"));
+    const canComplete=!isConsultation&&Number(event.can_complete)===1&&!isCompleted;
+    const visibilityLabels={private:"Личная запись",shared:"Для всех пользователей",psychologists:"Только для психологов",classes:"Для психологов и выбранных классов"};
+    const overlay=document.createElement("div");
+    overlay.className="psy-calendar-event-overlay";
+    overlay.innerHTML='<section class="psy-calendar-event-dialog" role="dialog" aria-modal="true" aria-labelledby="psyCalendarEventTitle"><div class="psy-calendar-event-top"><span class="psy-calendar-event-kicker">'+(isConsultation?'КОНСУЛЬТАЦИЯ · КАЛЕНДАРЬ':'СОБЫТИЕ · КАЛЕНДАРЬ')+'</span><button type="button" class="psy-calendar-event-close" aria-label="Закрыть окно">×</button></div><div class="psy-calendar-event-mark" aria-hidden="true">▦</div><h2 id="psyCalendarEventTitle"></h2><div class="psy-calendar-event-date"></div><div class="psy-calendar-event-badges"></div><div class="psy-calendar-event-details"></div><div class="psy-calendar-event-message" role="status" aria-live="polite"></div><div class="psy-calendar-event-actions"></div></section>';
+    const dialog=overlay.querySelector(".psy-calendar-event-dialog");
+    const title=overlay.querySelector("h2");
+    title.textContent=isConsultation?(event.participant_label||"Консультация"):(event.title||"Мероприятие");
+    const date=overlay.querySelector(".psy-calendar-event-date");
+    const dateValue=isConsultation?(event.consultation_date||event.desired_datetime):event.start_at;
+    const dateKey=calendarDateKey(dateValue);
+    const startTime=isConsultation?calendarDateTimeLabel(dateValue):(Number(event.all_day)===1?"Весь день":calendarDateTimeLabel(event.start_at));
+    const endTime=!isConsultation&&event.end_at?calendarDateTimeLabel(event.end_at):"";
+    date.textContent=calendarFullDateLabel(dateKey)+(isConsultation?" · "+startTime:(Number(event.all_day)===1?" · Весь день":" · "+startTime+(endTime?" — "+endTime:"")));
+    const badges=overlay.querySelector(".psy-calendar-event-badges");
+    const visibility=document.createElement("span");
+    visibility.className="psy-calendar-event-badge";
+    visibility.textContent=isConsultation?"Индивидуальная консультация":(visibilityLabels[event.visibility]||"Запись календаря");
+    badges.append(visibility);
+    if(isCompleted){
+      const completed=document.createElement("span");
+      completed.className="psy-calendar-event-badge is-completed";
+      completed.textContent="✓ Завершено";
+      badges.append(completed);
+    }else{
+      const planned=document.createElement("span");
+      planned.className="psy-calendar-event-badge is-planned";
+      planned.textContent=isConsultation?(event.status==="pending"?"Ожидает подтверждения":event.status==="scheduled"?"Назначена":event.status==="cancelled"?"Отменена":"Консультация"):"Запланировано";
+      badges.append(planned);
+    }
+    const details=overlay.querySelector(".psy-calendar-event-details");
+    const addDetail=(label,value)=>{
+      if(value===undefined||value===null||String(value).trim()==="")return;
+      const row=document.createElement("div");
+      row.className="psy-calendar-event-detail";
+      const caption=document.createElement("span");
+      caption.textContent=label;
+      const valueNode=document.createElement("strong");
+      valueNode.textContent=String(value);
+      row.append(caption,valueNode);
+      details.append(row);
+    };
+    if(isConsultation){
+      addDetail("Участник",event.participant_label||"Не указан");
+      addDetail("Психолог",event.provider_name||"Не назначен");
+      addDetail("Класс",event.class_name||"");
+      addDetail("Формат",event.consultation_mode==="online"?"Онлайн через MAX":"Очная");
+      if(event.consultation_mode==="online"&&event.meeting_url){
+        const join=document.createElement("a");join.className="consultation-record-protocol";
+        join.href=event.meeting_url;join.target="_blank";join.rel="noopener noreferrer";
+        join.textContent="Подключиться к комнате MAX";details.append(join);
+      }
+    }else addDetail("Организатор",event.owner_name||"Не указан");
+    const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
+    if(event.visibility==="classes")addDetail("Классы",classNames.join(", ")||"Не указаны");
+    if(event.details){
+      const description=document.createElement("div");
+      description.className="psy-calendar-event-description";
+      const label=document.createElement("span");
+      label.textContent="Описание";
+      const text=document.createElement("p");
+      text.textContent=event.details;
+      description.append(label,text);
+      details.append(description);
+    }
+    const actions=overlay.querySelector(".psy-calendar-event-actions");
+    const makeAction=(label,kind,handler)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="psy-calendar-event-action "+kind;
+      button.textContent=label;
+      button.addEventListener("click",()=>handler(button));
+      actions.append(button);
+      return button;
+    };
+    if(canManage){
+      if(!isConsultation){
+        makeAction("Изменить","is-primary",()=>{
+          closePsyspaceCalendarEventCard();
+          openPsyspaceCalendarEditor(event);
+        });
+      }
+      makeAction("Удалить","is-danger",async button=>{
+        const recordTitle=isConsultation?(event.participant_label||"консультацию"):(event.title||"Без названия");
+        const recordType=isConsultation?"консультацию":"мероприятие";
+        if(!window.confirm("Удалить "+recordType+" «"+recordTitle+"»? Это действие нельзя отменить."))return;
+        button.disabled=true;
+        button.textContent="Удаляем…";
+        try{
+          if(isConsultation){
+            const formData=new FormData();
+            formData.append("action","delete");
+            formData.append("id",String(event.id));
+            await consultationPost(formData);
+          }else{
+            await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"delete",id:Number(event.id)})});
+          }
+          closePsyspaceCalendarEventCard();
+          await loadPsyspaceCalendar();
+        }catch(error){
+          button.disabled=false;
+          button.textContent="Удалить";
+          overlay.querySelector(".psy-calendar-event-message").textContent="Не удалось удалить "+recordType+". "+(error.message||"Повторите попытку.");
+        }
+      });
+    }
+    if(canComplete){
+      makeAction("Отметить завершённым","is-secondary",async button=>{
+        button.disabled=true;
+        try{
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({action:"complete",id:Number(event.id)})});
+          closePsyspaceCalendarEventCard();
+          await loadPsyspaceCalendar();
+        }catch(error){
+          button.disabled=false;
+          overlay.querySelector(".psy-calendar-event-message").textContent=error.message==="event_already_completed"?"Это мероприятие уже завершено.":"Не удалось изменить статус мероприятия.";
+        }
+      });
+    }
+    overlay._previousOverflow=document.body.style.overflow;
+    overlay._escapeHandler=e=>{if(e.key==="Escape")closePsyspaceCalendarEventCard();};
+    overlay.addEventListener("click",e=>{if(e.target===overlay)closePsyspaceCalendarEventCard();});
+    overlay.querySelector(".psy-calendar-event-close").addEventListener("click",closePsyspaceCalendarEventCard);
+    document.addEventListener("keydown",overlay._escapeHandler);
+    document.body.style.overflow="hidden";
+    document.body.append(overlay);
+    psyspaceCalendarEventOverlay=overlay;
+    overlay.querySelector(".psy-calendar-event-close").focus();
+  }
+  (function installPsyspaceCalendarEventModalStyles(){
+    if(document.getElementById("psyCalendarEventModalStyles"))return;
+    const style=document.createElement("style");
+    style.id="psyCalendarEventModalStyles";
+    style.textContent=`
+      .psy-calendar-item.is-clickable{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+      .psy-calendar-item.is-clickable:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(35,75,48,.10);border-color:#b9d5c0}
+      .psy-calendar-item.is-clickable:focus-visible{outline:3px solid rgba(63,137,84,.35);outline-offset:3px}
+      .psy-calendar-event-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(17,31,23,.56);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:psyCalendarEventFade .18s ease}
+      .psy-calendar-event-dialog{position:relative;width:min(100%,590px);max-height:min(88dvh,820px);overflow:auto;padding:28px;border:1px solid rgba(255,255,255,.8);border-radius:25px;background:linear-gradient(150deg,#fff 0%,#f8fcf8 100%);box-shadow:0 28px 90px rgba(8,28,15,.28);animation:psyCalendarEventRise .22s ease}
+      .psy-calendar-event-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      .psy-calendar-event-kicker{color:#72927b;font-size:10px;font-weight:900;letter-spacing:.16em}
+      .psy-calendar-event-close{display:grid;place-items:center;width:38px;height:38px;border:1px solid #e1ebe3;border-radius:12px;background:#f7fbf7;color:#486653;font-size:25px;line-height:1;cursor:pointer}
+      .psy-calendar-event-mark{display:grid;place-items:center;width:52px;height:52px;margin:18px 0 13px;border-radius:17px;background:linear-gradient(145deg,#e8f5eb,#d6ebdc);color:#32764a;font-size:25px;box-shadow:inset 0 0 0 1px #cfe5d4}
+      .psy-calendar-event-dialog h2{margin:0;color:#234b35;font-size:clamp(21px,4vw,28px);line-height:1.25;letter-spacing:-.5px;overflow-wrap:anywhere}
+      .psy-calendar-event-date{margin-top:9px;color:#5f7565;font-size:14px;font-weight:700;line-height:1.5}
+      .psy-calendar-event-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+      .psy-calendar-event-badge{display:inline-flex;align-items:center;padding:7px 11px;border:1px solid #dce9df;border-radius:999px;background:#f0f6f1;color:#526b58;font-size:11px;font-weight:800}
+      .psy-calendar-event-badge.is-planned{border-color:#f0dfbb;background:#fff8e9;color:#956b2c}
+      .psy-calendar-event-badge.is-completed{border-color:#cce4d1;background:#eaf6ed;color:#2e7545}
+      .psy-calendar-event-details{display:grid;gap:10px;margin-top:20px}
+      .psy-calendar-event-detail,.psy-calendar-event-description{padding:13px 15px;border:1px solid #e4eee6;border-radius:13px;background:rgba(255,255,255,.78)}
+      .psy-calendar-event-detail span,.psy-calendar-event-description>span{display:block;margin-bottom:5px;color:#829287;font-size:10px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+      .psy-calendar-event-detail strong{display:block;color:#344f3c;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+      .psy-calendar-event-description p{margin:0;color:#52665a;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+      .psy-calendar-event-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+      .psy-calendar-event-action{min-height:43px;padding:0 17px;border:1px solid #dce8df;border-radius:12px;background:#fff;color:#47614e;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+      .psy-calendar-event-action:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(33,75,45,.09)}
+      .psy-calendar-event-action:disabled{opacity:.55;cursor:wait}
+      .psy-calendar-event-action.is-primary{border-color:#2f7748;background:linear-gradient(135deg,#398b55,#286c40);color:#fff}
+      .psy-calendar-event-action.is-danger{border-color:#f0d5d2;background:#fff5f4;color:#a7463e}
+      .psy-calendar-event-action.is-secondary{background:#f3f8f4}
+      .psy-calendar-event-readonly{margin:0;color:#78887c;font-size:12px}
+      .psy-calendar-event-message{margin-top:10px;color:#a7463e;font-size:12px;line-height:1.5}
+      @keyframes psyCalendarEventFade{from{opacity:0}to{opacity:1}}
+      @keyframes psyCalendarEventRise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+      @media(max-width:600px){.psy-calendar-event-overlay{align-items:flex-end;padding:0}.psy-calendar-event-dialog{width:100%;max-height:90dvh;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}.psy-calendar-event-actions{display:grid;grid-template-columns:1fr}.psy-calendar-event-action{width:100%}}
+      @media(prefers-reduced-motion:reduce){.psy-calendar-event-overlay,.psy-calendar-event-dialog{animation:none}.psy-calendar-item.is-clickable{transition:none}}
+    `;
+    document.head.append(style);
+  })();
+
+  function renderPsyspaceCalendar(){
+    if(!psyspaceCalendarPayload)return;const grid=byId("psyCalendarGrid");grid.replaceChildren();
+    byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    const first=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth(),1),offset=(first.getDay()+6)%7;
+    const days=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()+1,0).getDate();
+    const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+    const events=psyspaceCalendarPayload.events||[],consultations=psyspaceCalendarPayload.consultations||[],availability=psyspaceCalendarPayload.availability||{};
+    for(let i=0;i<offset;i++){const blank=document.createElement("div");blank.className="psy-calendar-day";blank.style.visibility="hidden";grid.append(blank);}
+    for(let day=1;day<=days;day++){
+      const key=monthKeyForDay(psyspaceCalendarMonth,day),dayEvents=events.filter(x=>calendarDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>calendarDateKey(x.consultation_date||x.desired_datetime)===key),count=Number(availability[key]||0);
+      const button=document.createElement("button");button.type="button";button.className="psy-calendar-day";
+      if(key<today)button.classList.add("is-past");if(dayEvents.length+dayConsultations.length>0)button.classList.add("has-events");if(key===today)button.classList.add("is-today");if(key===psyspaceCalendarSelectedDay)button.classList.add("is-selected");if(count>=2)button.classList.add("is-full");
+      const dots=consultationElement("span","psy-calendar-day-dots");
+      dayEvents.forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
+      dayConsultations.forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
+      button.append(consultationElement("span","psy-calendar-day-number",String(day)),dots,consultationElement("span","psy-calendar-day-count",dayEvents.length+dayConsultations.length?String(dayEvents.length+dayConsultations.length)+" записей":(count>=2?"Запись закрыта":"")));
+      button.addEventListener("click",()=>{psyspaceCalendarSelectedDay=key;renderPsyspaceCalendar();});grid.append(button);
+    }
+    renderPsyspaceCalendarDay();
+  }
+  function renderPsyspaceCalendarDay(){
+    const target=byId("psyCalendarDayItems");target.replaceChildren();byId("psyCalendarSelectedTitle").textContent=calendarFullDateLabel(psyspaceCalendarSelectedDay);
+    const events=(psyspaceCalendarPayload?.events||[]).filter(x=>calendarDateKey(x.start_at)===psyspaceCalendarSelectedDay);
+    const consultations=(psyspaceCalendarPayload?.consultations||[]).filter(x=>calendarDateKey(x.consultation_date||x.desired_datetime)===psyspaceCalendarSelectedDay);
+    if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
+    events.forEach(event=>{
+      const isCompleted=Number(event.is_completed)===1;
+      const isTestingRequest=String(event.title||"").startsWith("Тестирование для");
+      const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":"")+(isTestingRequest?" is-testing-request":""));
+      card.dataset.eventId=String(event.id);
+      const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
+      const classNames=Array.isArray(event.class_names)&&event.class_names.length?event.class_names:(event.class_ids||[]).map(id=>(psyspaceCalendarPayload?.classes||[]).find(item=>Number(item.id)===Number(id))?.name).filter(Boolean);
+      const audienceLabel=event.visibility==="classes"&&classNames.length?" · "+classNames.join(", "):"";
+      const titleNode=consultationElement("strong","",event.title);
+      if(isTestingRequest)titleNode.prepend(consultationElement("span","psy-calendar-testing-mark","🧠"));
+      card.append(titleNode,consultationElement("small","",visibilityLabel+audienceLabel+(event.all_day?" · весь день":" · "+calendarDateTimeLabel(event.start_at))+(event.owner_name?" · "+event.owner_name:"")));
+      if(isCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Завершено"));
+      if(event.details)card.append(consultationElement("p","",event.details));
+      const canManageEvent=currentUser?.role==="admin"||Number(event.owner_id)===Number(currentUser?.id)||(currentUser?.role==="psychologist"&&event.visibility!=="private");
+      const canCompleteEvent=Number(event.can_complete)===1&&!isCompleted;
+      card.tabIndex=0;
+      card.setAttribute("role","button");
+      card.setAttribute("aria-label","Открыть карточку мероприятия: "+String(event.title||"Запись календаря"));
+      card.classList.add("is-clickable");
+      card.addEventListener("keydown",e=>{
+        if(e.target!==card)return;
+        if(e.key==="Enter"||e.key===" "){e.preventDefault();openPsyspaceCalendarEventCard(event);}
+      });
+      target.append(card);
+    });
+    consultations.forEach(item=>{
+      const dateValue=item.consultation_date||item.desired_datetime,status=item.status==="pending"?"Ожидает подтверждения":item.status==="scheduled"?"Назначена":item.status==="completed"?"Проведена":"Отменена";
+      const isConsultationCompleted=item.status==="completed";
+      const card=consultationElement("article","psy-calendar-item is-consult"+(isConsultationCompleted?" is-completed":""));
+      card.dataset.consultationId=String(item.id);
+      card.append(consultationElement("strong","",item.participant_label||"Консультация"),consultationElement("small","",calendarDateTimeLabel(dateValue)+" · "+status+" · "+(item.provider_name||"Психолог не назначен")+(item.class_name?" · "+item.class_name:"")));
+      if(item.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
+      if(isConsultationCompleted)card.append(consultationElement("span","psy-calendar-completion-badge","Консультация проведена"));
+      if(item.consultation_mode==="online"&&item.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(item.meeting_url,"_blank","noopener,noreferrer"),true));
+      card.tabIndex=0;
+      card.setAttribute("role","button");
+      card.setAttribute("aria-label","Открыть карточку консультации: "+String(item.participant_label||"Консультация"));
+      card.classList.add("is-clickable");
+      card.addEventListener("keydown",e=>{if(e.target===card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPsyspaceCalendarEventCard(item,{type:"consultation"});}});
+      if(["admin","psychologist"].includes(currentUser?.role)&&["pending","scheduled"].includes(item.status)){
+        const actions=consultationElement("div","psy-calendar-item-actions");
+        actions.append(consultationButton("Оформить проведённой",async()=>{
+          try{
+            await window.openPsyspaceCalendarConsultationCompletion(item);
+          }catch(error){
+            alert("Не удалось открыть форму оформления консультации: "+error.message);
+          }
+        }));
+        actions.append(consultationButton("Перенести",async()=>{
+          const current=String(item.desired_datetime||item.consultation_date||"").replace(" ","T").slice(0,16),next=prompt("Новая дата и время (ГГГГ-ММ-ДД ЧЧ:ММ):",current);if(!next)return;
+          const fd=new FormData();fd.append("action","move");fd.append("id",String(item.id));fd.append("desired_datetime",next.replace(" ","T"));
+          try{await consultationPost(fd);await loadPsyspaceCalendar();}catch(error){alert(error.message==="day_full"?"На выбранный день уже записаны два человека. Выберите другую дату.":"Не удалось перенести консультацию: "+error.message);}
+        },true));card.append(actions);
+      }
+      target.append(card);
+    });
+    if(!target._psyCalendarCardClickBound){
+      target._psyCalendarCardClickBound=true;
+      target.addEventListener("click",e=>{
+        if(e.target.closest("button"))return;
+        const card=e.target.closest(".psy-calendar-item");
+        if(!card||!target.contains(card))return;
+        if(card.dataset.eventId){
+          const event=(psyspaceCalendarPayload?.events||[]).find(item=>String(item.id)===card.dataset.eventId);
+          if(event)openPsyspaceCalendarEventCard(event);
+        }else if(card.dataset.consultationId){
+          const item=(psyspaceCalendarPayload?.consultations||[]).find(item=>String(item.id)===card.dataset.consultationId);
+          if(item)openPsyspaceCalendarEventCard(item,{type:"consultation"});
+        }
+      });
+    }
+    byId("psyCalendarStatus").textContent="Записей на консультацию: "+Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)+" из 2. Лимит общий для всех психологов.";
+  }
+  // Открытие календаря из уведомления: сразу выбираем месяц и конкретный день,
+  // затем прокручиваем к карточке мероприятия, если она ещё существует и доступна пользователю.
+  window.openPsyspaceCalendarNotification = async function(date, eventId){
+    if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+    const parts=date.split("-").map(Number);
+    const targetDate=new Date(parts[0],parts[1]-1,parts[2]);
+    if(targetDate.getFullYear()!==parts[0]||targetDate.getMonth()!==parts[1]-1||targetDate.getDate()!==parts[2])return;
+    psyspaceCalendarMonth=new Date(parts[0],parts[1]-1,1);
+    psyspaceCalendarSelectedDay=date;
+    await loadPsyspaceCalendar();
+    renderPsyspaceCalendar();
+    const target=eventId?document.querySelector('.psy-calendar-item[data-event-id="'+String(Number(eventId))+'"],.psy-calendar-item[data-consultation-id="'+String(Number(eventId))+'"]'):null;
+    if(target){
+      target.style.outline="2px solid #3b8b5b";
+      target.style.boxShadow="0 0 0 4px rgba(59,139,91,.13)";
+      target.scrollIntoView({behavior:"smooth",block:"center"});
+      target.setAttribute("tabindex","-1");
+      target.focus({preventScroll:true});
+    }else{
+      byId("psyCalendarSelectedTitle")?.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  };
+
+  function openPsyspaceCalendarEditor(event=null){
+    const editor=byId("psyCalendarEditor");
+    editor.hidden=false;editor.replaceChildren();
+    const staff=["admin","psychologist"].includes(currentUser?.role);
+    const form=document.createElement("form");form.className="psy-calendar-editor-grid";
+    const field=(label,control,wide=false)=>{
+      const wrap=document.createElement("label");
+      if(wide)wrap.className="wide";
+      wrap.append(document.createTextNode(label),control);
+      return wrap;
+    };
+    const heading=consultationElement("h4","",event?"Редактировать запись":"Новая запись в календаре");
+    const id=document.createElement("input");id.type="hidden";id.name="id";id.value=event?String(event.id):"";
+    const type=document.createElement("select");
+    type.add(new Option("Обычная запись","event"));
+    if(staff&&!event){
+      type.add(new Option("Запланировать консультацию","consultation"));
+      type.add(new Option("Информационное тестирование","testing"));
+    }
+    const typeField=field("Тип записи",type,true);
+    if(event)type.disabled=true;
+
+    const title=document.createElement("input");title.name="title";title.maxLength=190;title.required=true;
+    title.placeholder="Например: Подготовка к родительскому собранию";title.value=event?.title||"";
+    const date=document.createElement("input");date.type="date";date.required=true;
+    date.value=event?calendarDateKey(event.start_at):psyspaceCalendarSelectedDay;
+    const startTime=document.createElement("input");startTime.type="time";
+    startTime.value=event?calendarDateTimeLabel(event.start_at):"09:00";
+    const endTime=document.createElement("input");endTime.type="time";
+    endTime.value=event?.end_at?calendarDateTimeLabel(event.end_at):"";
+
+    const visibility=document.createElement("select");
+    visibility.add(new Option("Личная запись — только автору","private"));
+    if(staff){
+      visibility.add(new Option("Для всех пользователей календаря","shared"));
+      visibility.add(new Option("Только для психологов","psychologists"));
+      visibility.add(new Option("Для психологов и классных руководителей выбранных классов","classes"));
+    }
+    visibility.value=event?.visibility||"private";
+    const classPicker=document.createElement("div");classPicker.className="psy-calendar-class-picker";
+    const availableClasses=psyspaceCalendarPayload?.classes||[];
+    const selectedClassIds=new Set((event?.class_ids||[]).map(Number));
+    availableClasses.forEach(item=>{
+      const label=document.createElement("label"),check=document.createElement("input");
+      check.type="checkbox";check.value=String(item.id);check.checked=selectedClassIds.has(Number(item.id));
+      label.append(check,document.createTextNode(item.name));classPicker.append(label);
+    });
+    if(!availableClasses.length)classPicker.append(consultationElement("p","psy-calendar-class-hint","Список активных классов не загружен. Обновите календарь и попробуйте снова."));
+    const classField=field("Классные руководители каких классов получат доступ",classPicker,true);
+    const visibilityHint=consultationElement("p","psy-calendar-visibility-hint");
+    const updateClassField=()=>{
+      classField.style.display=visibility.value==="classes"?"grid":"none";
+      visibilityHint.textContent=visibility.value==="shared"?"Запись видна всем пользователям календаря."
+        :visibility.value==="psychologists"?"Запись видна всем психологам и администратору."
+        :visibility.value==="classes"?"Все психологи и администратор видят запись. Классные руководители — только если им назначен один из выбранных классов."
+        :"Личная запись видна только её автору.";
+    };
+    updateClassField();visibility.addEventListener("change",updateClassField);
+    const details=document.createElement("textarea");details.maxLength=4000;
+    details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
+    const allDay=document.createElement("input");allDay.type="checkbox";allDay.checked=!!Number(event?.all_day||0);
+    const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";
+    allDayLabel.append(allDay,document.createTextNode("На весь день"));
+
+    // Поля консультации: запись сохраняется в consultations, а не дублируется в calendar_events.
+    const consultationBox=document.createElement("div");consultationBox.className="wide psy-calendar-special-fields";
+    const consultationClass=document.createElement("select");
+    consultationClass.add(new Option("Выберите класс",""));
+    availableClasses.forEach(item=>consultationClass.add(new Option(item.name,String(item.id))));
+    const participantType=document.createElement("select");
+    participantType.add(new Option("Учащийся","student"));
+    participantType.add(new Option("Родитель учащегося","parent"));
+    participantType.add(new Option("Классный руководитель","teacher"));
+    const student=document.createElement("select");student.add(new Option("Сначала выберите класс",""));
+    const relation=document.createElement("select");
+    [["","Не указывать"],["Мать","Мать"],["Отец","Отец"],["Бабушка","Бабушка"],["Дедушка","Дедушка"],["Опекун","Опекун"],["Другой родственник","Другой родственник"]]
+      .forEach(([v,l])=>relation.add(new Option(l,v)));
+    const teacherName=document.createElement("input");teacherName.placeholder="ФИО классного руководителя";teacherName.maxLength=190;
+    const provider=document.createElement("select");provider.add(new Option("Выберите психолога",""));
+    const request=document.createElement("textarea");request.maxLength=12000;request.required=true;
+    request.placeholder="Тема / запрос консультации";
+    const consultationFields=[
+      field("Класс",consultationClass),field("Участник",participantType),
+      field("Учащийся (обязательно для ученика или родителя)",student),
+      field("Кто придёт от семьи (необязательно)",relation),
+      field("ФИО классного руководителя",teacherName),
+      field("Психолог",provider),field("Тема / запрос",request,true)
+    ];
+    consultationFields.forEach(x=>consultationBox.append(x));
+    const updateParticipant=()=>{
+      const t=participantType.value;
+      consultationFields[2].hidden=!(t==="student"||t==="parent");
+      consultationFields[3].hidden=t!=="parent";
+      consultationFields[4].hidden=t!=="teacher";
+      student.required=type.value==="consultation"&&(t==="student"||t==="parent");
+      relation.value=t==="parent"?relation.value:"";
+      teacherName.required=type.value==="consultation"&&t==="teacher";
+    };
+    participantType.addEventListener("change",updateParticipant);updateParticipant();
+    consultationClass.addEventListener("change",async()=>{
+      student.replaceChildren(new Option("Загрузка учащихся…",""));
+      provider.replaceChildren(new Option("Загрузка психологов…",""));
+      const classId=consultationClass.value;
+      if(!classId){student.replaceChildren(new Option("Сначала выберите класс",""));provider.replaceChildren(new Option("Выберите психолог",""));return;}
+      const [studentsData,consultationData]=await Promise.all([
+        apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId)).catch(()=>({students:[]})),
+        apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId)).catch(()=>({providers:[]}))
+      ]);
+      student.replaceChildren(new Option("Выберите учащегося",""));
+      (studentsData.students||[]).forEach(x=>student.add(new Option(x.display_name,String(x.id))));
+      provider.replaceChildren(new Option("Выберите психолог",""));
+      (consultationData.providers||[]).forEach(x=>provider.add(new Option(x.full_name,String(x.id))));
+      if(currentUser?.role==="psychologist")provider.value=String(currentUser.id);
+    });
+
+    // Информационное тестирование: только объявление выбранным классам, без запуска методики.
+    const testingBox=document.createElement("div");testingBox.className="wide psy-calendar-special-fields";
+    const testingClasses=document.createElement("div");testingClasses.className="psy-calendar-class-picker";
+    const testingChecks=[];
+    availableClasses.forEach(item=>{
+      const label=document.createElement("label"),check=document.createElement("input");
+      check.type="checkbox";check.value=String(item.id);
+      label.append(check,document.createTextNode(item.name));testingClasses.append(label);testingChecks.push(check);
+    });
+    const methodology=document.createElement("input");methodology.maxLength=190;methodology.required=true;
+    methodology.placeholder="Название методики";
+    const testingNote=document.createElement("textarea");testingNote.maxLength=4000;
+    testingNote.placeholder="Дополнительная информация для классных руководителей (необязательно)";
+    testingBox.append(field("Классы, для которых проводится тестирование",testingClasses,true),field("Методика",methodology,true),field("Примечание",testingNote,true));
+
+    const sharedDateFields=[field("Дата",date),field("Начало",startTime),field("Окончание (необязательно)",endTime)];
+    sharedDateFields.forEach(x=>form.append(x));
+    const ordinaryFields=[field("Название записи",title,true),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true),allDayLabel];
+    ordinaryFields.forEach(x=>form.append(x));
+    if(staff&&!event)form.prepend(typeField);
+    form.append(consultationBox,testingBox);
+    const updateType=()=>{
+      const mode=type.value;
+      consultationBox.hidden=mode!=="consultation";
+      testingBox.hidden=mode!=="testing";
+      ordinaryFields.forEach(x=>x.hidden=mode!=="event");
+      typeField.hidden=!!event;
+      title.required=mode==="event";
+      if(mode==="consultation"){
+        consultationClass.required=true;provider.required=true;
+        request.required=true;
+      }else{
+        consultationClass.required=false;provider.required=false;request.required=false;
+      }
+      student.required=mode==="consultation"&&(participantType.value==="student"||participantType.value==="parent");
+      teacherName.required=mode==="consultation"&&participantType.value==="teacher";
+      methodology.required=mode==="testing";
+    };
+    type.addEventListener("change",updateType);updateType();
+
+    const actions=consultationElement("div","psy-calendar-editor-actions");
+    const save=consultationButton(event?"Сохранить изменения":"Добавить запись",async()=>{
+      if(!form.reportValidity())return;
+      save.disabled=true;
+      try{
+        if(type.value==="consultation"){
+          const fd=new FormData();
+          fd.append("action","create_schedule");
+          fd.append("class_id",consultationClass.value);
+          fd.append("subject_type",participantType.value);
+          fd.append("student_id",student.value);
+          fd.append("subject_name",participantType.value==="parent"?relation.value:participantType.value==="teacher"?teacherName.value:"");
+          fd.append("provider_id",provider.value);
+          fd.append("desired_datetime",date.value+"T"+(startTime.value||"09:00"));
+          fd.append("request_text",request.value.trim());
+          await consultationPost(fd);
+          alert("Консультация запланирована. Она появится в календаре и в списке запланированных консультаций.");
+        }else if(type.value==="testing"){
+          const classIds=testingChecks.filter(x=>x.checked).map(x=>Number(x.value));
+          if(!classIds.length)throw new Error("Выберите хотя бы один класс.");
+          const note=testingNote.value.trim();
+          const eventDetails="Информационное тестирование\nМетодика: "+methodology.value.trim()+(note?"\nПримечание: "+note:"");
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify({
+            action:"create",title:"Тестирование: "+methodology.value.trim(),details:eventDetails,
+            visibility:"classes",class_ids:classIds,start_at:date.value+"T"+(startTime.value||"09:00"),
+            end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:false
+          })});
+          alert("Информационная запись о тестировании добавлена в календарь выбранных классов. Активное тестирование не запускалось.");
+        }else{
+          const classIds=visibility.value==="classes"?Array.from(classPicker.querySelectorAll('input[type="checkbox"]:checked')).map(input=>Number(input.value)):[];
+          if(visibility.value==="classes"&&!classIds.length)throw new Error("Выберите хотя бы один класс для доступа классного руководителя.");
+          const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+(allDay.checked?"00:00":(startTime.value||"09:00")),end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:allDay.checked};
+          await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify(payload)});
+        }
+        editor.hidden=true;await loadPsyspaceCalendar();
+      }catch(error){
+        const message=error.message==="day_full"?"На выбранную дату уже запланировано две консультации. Выберите другой день.":error.message;
+        alert("Не удалось сохранить запись: "+message);
+      }finally{save.disabled=false;}
+    });
+    const cancel=consultationButton("Отмена",()=>{editor.hidden=true;},true);
+    actions.append(cancel,save);form.append(actions);
+    editor.append(heading,form);editor.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+ const calendarMarkup="<div class=\"psy-calendar-shell\">\n          <div class=\"psy-calendar-toolbar\"><div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div><button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button></div>\n          <div class=\"psy-calendar-legend\"><span><i class=\"psy-calendar-dot\"></i>Общее школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Моя личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть мероприятия</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>День заполнен (2/2)</span></div>\n          <div class=\"psy-calendar-layout\"><div class=\"psy-calendar-grid-wrap\"><div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div></div>\n          <aside class=\"psy-calendar-day-panel\"><div class=\"psy-calendar-day-heading\"><span>ВЫБРАННЫЙ ДЕНЬ</span><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3></div><div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div></aside></div>\n          <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Изменения сохраняются в календаре PsySpace.</p>\n        </div>";
+ window.orbitInitOriginalCalendar=function(root){
+  if(!root.querySelector("#psyCalendarGrid"))root.innerHTML=calendarMarkup;
+  const bind=(id,handler)=>{const node=byId(id);if(!node||node.dataset.orbitCalendarBound==="1")return;node.dataset.orbitCalendarBound="1";node.addEventListener("click",handler);};
+  bind("psyCalendarPrev",()=>{psyspaceCalendarMonth=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()-1,1);loadPsyspaceCalendar();});
+  bind("psyCalendarNext",()=>{psyspaceCalendarMonth=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth()+1,1);loadPsyspaceCalendar();});
+  bind("psyCalendarToday",()=>{const now=new Date();psyspaceCalendarMonth=new Date(now.getFullYear(),now.getMonth(),1);psyspaceCalendarSelectedDay=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");loadPsyspaceCalendar();});
+  bind("psyCalendarAdd",()=>openPsyspaceCalendarEditor());
+  loadPsyspaceCalendar();
+ };
+})();
+</script>
 </body></html>
