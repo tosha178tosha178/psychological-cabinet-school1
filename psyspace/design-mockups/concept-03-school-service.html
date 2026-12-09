@@ -12129,15 +12129,48 @@ function orbitDiagnosticsOriginalBind(){
 async function orbitDiagnosticsOriginalMount(){
  const status=orbitDiagnosticsOriginalPage?.parentElement?.querySelector(":scope > .od-alert");
  const stage=message=>{if(status)status.textContent=message;};
- stage("Проверяем авторизацию и права доступа…");
- await oswEnsureSession();
- stage("Загружаем список классов…");
- const classesData=await odApi("api/classes-list.php",{timeoutMs:12000});odClasses=Array.isArray(classesData.classes)?classesData.classes:[];
- stage("Загружаем доступные методики…");
+ // Для диагностики достаточно подтвердить действующую сессию. Получение
+ // необязательной сводки прав не должно блокировать загрузку справочников.
+ stage("Проверяем авторизацию…");
+ const meResponse=await oswFetchWithTimeout("/psyspace/api/auth/me.php",{headers:{Accept:"application/json"}},12000);
+ const meData=await meResponse.json().catch(()=>({}));
+ if(!meResponse.ok||!meData.ok||!meData.user)throw new Error(meData.error||"Не удалось подтвердить сессию. Войдите в макет повторно.");
+ oswUser=meData.user;
+ oswCsrf=String(meData.csrf_token||"");
+ // Права и доступ к классам проверяются самими API. Сводка my-access нужна
+ // только для интерфейса и загружается отдельно, без блокировки диагностики.
  try{
-  const methodsData=await odApi("api/testing-request.php",{timeoutMs:12000});
-  odRequestMethods=(Array.isArray(methodsData.methods)?methodsData.methods:[]).map(m=>Array.isArray(m)?{key:m[0],title:m[1]}:m).filter(m=>m&&m.key);
- }catch(e){odRequestMethods=[];}
+  const accessResponse=await oswFetchWithTimeout("/psyspace/api/my-access.php",{headers:{Accept:"application/json"}},12000);
+  const accessData=await accessResponse.json().catch(()=>({}));
+  if(accessResponse.ok&&accessData.ok){
+   oswAccess={role:accessData.role||oswUser.role,permissions:accessData.permissions||[],class_ids:accessData.class_ids||[]};
+  }else{
+   oswAccess={role:oswUser.role||"",permissions:[],class_ids:[]};
+  }
+ }catch(error){
+  oswAccess={role:oswUser.role||"",permissions:[],class_ids:[]};
+ }
+ stage("Загружаем классы и методики…");
+ const [classesResult,methodsResult]=await Promise.allSettled([
+  odApi("api/classes-list.php",{timeoutMs:12000}),
+  odApi("api/testing-request.php",{timeoutMs:12000})
+ ]);
+ if(classesResult.status==="fulfilled"){
+  const data=classesResult.value;
+  odClasses=Array.isArray(data.classes)?data.classes:[];
+ }else{
+  odClasses=[];
+  const error=classesResult.reason||new Error("Ошибка загрузки классов");
+  throw new Error("Не удалось загрузить классы: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":""));
+ }
+ if(methodsResult.status==="fulfilled"){
+  const data=methodsResult.value;
+  odRequestMethods=(Array.isArray(data.methods)?data.methods:[]).map(m=>Array.isArray(m)?{key:m[0],title:m[1]}:m).filter(m=>m&&m.key);
+ }else{
+  odRequestMethods=[];
+  const error=methodsResult.reason||new Error("Ошибка загрузки методик");
+  stage("Классы загружены. Не удалось загрузить методики: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":""));
+ }
  try{
   stage("Проверяем настройки каталога методик…");
   const catalogData=await odApi("api/method-catalog-admin.php",{timeoutMs:12000});
@@ -12150,7 +12183,7 @@ async function orbitDiagnosticsOriginalMount(){
  }));
  odRequestMethods.forEach(method=>{
   const key=String(method.key||"");if(!key||seen.has(key))return;
-  seen.add(key);odMethods.push({key,title:String(method.title||key),summary:"Дополнительная диагностическая методика, доступная в каталоге кабинета.",age:"по решению педагога-психолога",group:"Дополнительные методики",groupKey:"custom",hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
+  seen.add(key);odMethods.push({key,title:String(method.title||key),summary:"Дополнительная диагностическая методика, доступная в каталоге кабинета.",age:"по решению педагога-психолога",group:"custom",groupKey:"custom",hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
  });
  await orbitDiagnosticsOriginalReadFrontSet();
  orbitDiagnosticsOriginalBind();
