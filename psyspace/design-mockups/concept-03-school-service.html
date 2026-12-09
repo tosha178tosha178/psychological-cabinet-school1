@@ -13123,7 +13123,7 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 <script id="orbit-original-calendar-functionality">
 (function installOriginalCalendarInMockup(){
  const byId=id=>document.getElementById(id);
- const currentUser=new Proxy({}, {get:(_target,key)=>{try{return oswUser?.[key];}catch(_){return undefined;}}});
+ const currentUser=new Proxy({}, {get:(_target,key)=>{try{return key==="role"?(oswAccess?.role||oswUser?.role):oswUser?.[key];}catch(_){return undefined;}}});
  const apiRequest=(path,options={})=>oswApi(path,options);
  const escapeHtml=value=>String(value??"").replace(/[&<>\"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;","'":"&#39;"}[ch]));
  const loadHomeConsultationCount=async()=>{};
@@ -14749,7 +14749,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   }else if(oswAdmin()||consultationRole==="psychologist"){
    cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для администратора и психологов",renderRequests));
   }
-  cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
+  if(consultationRole!=="class_teacher")cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
   landing.append(cards);shell.append(landing,folder);root.append(shell);
   try{
    const data=await oswApi("api/classes-list.php");
