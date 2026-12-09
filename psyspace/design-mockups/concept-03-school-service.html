@@ -6282,30 +6282,18 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
  const back=bar.querySelector("[data-unified-back]"),home=bar.querySelector("[data-unified-home]");
  if(home)home.textContent=homeLabel;
  bar._orbitHomeAction=homeAction;
- const scan=()=>{
-  const content=shell.querySelector(contentSelector);if(!content)return;
-  content.querySelectorAll("button").forEach(button=>{
-   if(button.closest(".orbit-unified-nav,.diagnostics-navigation-toolbar"))return;
-   const label=(button.textContent||"").replace(/\s+/g," ").trim();
-   if(/^(←|↶|Назад\b|К классу\b|К карточке\b|К каталогу\b|К списку\b|Все ступени\b|Все классы\b)/i.test(label)){button.classList.add("orbit-unified-local-back");const localBar=button.closest(".folder-backbar");if(localBar)localBar.classList.add("orbit-unified-local-backbar");}
-  });
-  const hasBack=!!content.querySelector(".orbit-unified-local-back:not([disabled])");
-  if(back){back.disabled=!hasBack;back.setAttribute("aria-disabled",String(!hasBack));}
- };
+ if(back)back.disabled=false;
  if(!bar.dataset.bound){
   bar.dataset.bound="1";
   back?.addEventListener("click",()=>{
    const content=shell.querySelector(contentSelector);if(!content)return;
-   const candidates=[...content.querySelectorAll(".orbit-unified-local-back:not([disabled])")].filter(button=>!button.closest("[hidden]"));
+   const isBack=button=>/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К каталогу\\b|К списку\\b|Все ступени\\b|Все классы\\b)/i.test((button.textContent||"").replace(/\\s+/g," ").trim());
+   const candidates=[...content.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,.diagnostics-navigation-toolbar,[hidden]")&&isBack(button)&&button.getClientRects().length);
    candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
    candidates[0]?.click();
   });
   home?.addEventListener("click",()=>bar._orbitHomeAction?.());
  }
- if(!bar._orbitObserver){
-  const observer=new MutationObserver(scan);observer.observe(shell,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]});bar._orbitObserver=observer;
- }
- scan();
 }
 function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(["library","emergency","calendar","consult"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
@@ -12821,7 +12809,7 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 .orbit-unified-nav button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid #bcdcc5;border-radius:10px;background:#fff;color:#24583a;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .orbit-unified-nav button:hover:not(:disabled){background:#edf7ef;border-color:#8fbea0}
 .orbit-unified-nav button:disabled{opacity:.42;cursor:default}
-.orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}
+.orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}\n#orbit-module-workspace .folder-backbar,#orbit-students-workspace .folder-backbar,#orbit-prevention-workspace .folder-backbar{display:none!important}
 @media(max-width:600px){.orbit-unified-nav{gap:7px;padding:8px;flex-wrap:wrap}.orbit-unified-nav button{min-height:42px;padding:9px 12px;font-size:12px}}
 </style>
 </body></html>
