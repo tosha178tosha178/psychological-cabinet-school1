@@ -14185,6 +14185,8 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   const backStack=[];
   let currentView=null;
   const setGlobalBack=()=>{
+   const back=unified?.querySelector("[data-unified-back]");
+   if(back)back.disabled=backStack.length===0;
    if(unified)unified._orbitBackAction=()=>{
     const previous=backStack.pop();
     if(previous){currentView=previous;previous();}
@@ -14198,7 +14200,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   };
   const showHome=()=>{
    backStack.length=0;currentView=showHome;folder.hidden=true;landing.hidden=false;folder.replaceChildren();
-   if(unified){unified._orbitBackAction=null;unified._orbitHomeAction=showHome;}
+   if(unified){unified._orbitBackAction=null;unified._orbitHomeAction=showHome;const back=unified.querySelector("[data-unified-back]");if(back)back.disabled=true;}
   };
   const makeCard=(icon,title,description,action)=>{
    const button=document.createElement("button");button.type="button";button.className="class-card";
