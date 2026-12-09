@@ -299,7 +299,7 @@ try {
              LEFT JOIN students s ON s.id = c.student_id
              LEFT JOIN users p ON p.id = c.provider_id
              WHERE c.class_id = :class_id AND c.requester_id = :requester_id
-               AND c.status IN ('pending','scheduled')
+               AND c.status IN ('pending','scheduled','cancelled')
              ORDER BY c.created_at DESC"
         );
         $ownStmt->execute(['class_id' => (int)$classId, 'requester_id' => (int)$user['id']]);
@@ -490,6 +490,24 @@ try {
         psyspace_notify_consultation_class($pdo, $user, (int)$classId, $newId, $desired);
         psyspace_audit($pdo, $user, 'consultations.create_schedule', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
+    }
+
+    if ($action === 'reject') {
+        if (!$staff) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) psyspace_json(['ok' => false, 'error' => 'invalid_consultation'], 400);
+        $check = $pdo->prepare('SELECT id, provider_id, status FROM consultations WHERE id = :id LIMIT 1');
+        $check->execute(['id' => (int)$id]);
+        $existing = $check->fetch(PDO::FETCH_ASSOC);
+        if (!$existing || $existing['status'] !== 'pending') psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
+        if (($user['role'] ?? '') === 'psychologist' && (int)$existing['provider_id'] !== (int)$user['id']) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $stmt = $pdo->prepare("UPDATE consultations SET status = 'cancelled' WHERE id = :id AND status = 'pending'");
+        $stmt->execute(['id' => (int)$id]);
+        if ($stmt->rowCount() < 1) psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
+        psyspace_audit($pdo, $user, 'consultations.reject', 'consultation', (int)$id);
+        psyspace_json(['ok' => true, 'id' => (int)$id, 'status' => 'cancelled']);
     }
 
     if ($action === 'schedule') {
