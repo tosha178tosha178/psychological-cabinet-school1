@@ -14299,7 +14299,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
      list.append(consultationElement("p","data-status","Ошибка загрузки общего списка заявок: "+(error.message||"проверьте доступ и авторизацию.")));
     }
    };
-   refresh.addEventListener("click",loadInbox);await loadInbox();
+   await loadInbox();
   };
   cards.append(
    makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>openClassFlow("work")),
