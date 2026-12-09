@@ -6382,6 +6382,9 @@ function orbitDiagnosticsOriginalOpenClassHistory(status){
  // содержимое класса оставалось в общем архиве всех классов.
  aggregate.hidden=true;
  folder.hidden=false;
+ // В статусной истории класс уже указан в общем заголовке рабочего пространства,
+ // а тип тестирований — в заголовке списка. Не дублируем их шапкой папки.
+ const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=true;
  const cards=folder.querySelector(":scope > .classes-grid");
  if(cards)cards.hidden=true;
  const title=folder.querySelector("#diagnosticsClassFolderTitle");
@@ -12164,6 +12167,7 @@ function orbitDiagnosticsOriginalShowClasses(){
  const openClass=cls=>{
   odSelectedClass=String(cls.id);if(select)select.value=odSelectedClass;
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
+  const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=false;
   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
