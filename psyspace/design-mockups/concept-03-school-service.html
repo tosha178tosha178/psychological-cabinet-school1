@@ -6298,13 +6298,25 @@ function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textVa
 
 function orbitDiagnosticsOriginalOpenClassHistory(status){
  orbitDiagnosticsOriginalHistoryStatus=status;
- const p=orbitDiagnosticsOriginalPage,folder=p.querySelector("#diagnosticsClassFolder"),aggregate=p.querySelector("#diagnosticsAggregateFolder");
+ const p=orbitDiagnosticsOriginalPage;
+ const folder=p?.querySelector("#diagnosticsClassFolder");
+ const aggregate=p?.querySelector("#diagnosticsAggregateFolder");
+ if(!p||!folder||!aggregate)return;
  if(!odSelectedClass){orbitDiagnosticsOriginalShowClasses();return;}
- folder.hidden=true;aggregate.hidden=false;
- const title=aggregate.querySelector("#diagnosticsAggregateTitle");if(title)title.textContent=(status==="active"?"Активные":"Завершённые")+" тестирования";
- const context=aggregate.querySelector("#diagnosticsAggregateContext");if(context)context.textContent="Класс · "+(odClasses.find(c=>String(c.id)===String(odSelectedClass))?.name||"");
- const desc=aggregate.querySelector("#diagnosticsAggregateDescription");if(desc)desc.textContent=status==="active"?"Тестирования, которые ещё продолжаются.":"Архив завершённых тестирований.";
- const host=orbitDiagnosticsOriginalHost(aggregate,"orbit-diagnostics-original-history-host");orbitDiagnosticsHistory(host,status==="active"?"Активные тестирования":"Завершённые тестирования",status);
+
+ // История отдельного класса отображается только внутри папки этого класса.
+ // Старый обработчик ошибочно открывал общий контейнер aggregate, из-за чего
+ // содержимое класса оставалось в общем архиве всех классов.
+ aggregate.hidden=true;
+ folder.hidden=false;
+ const cards=folder.querySelector(":scope > .classes-grid");
+ if(cards)cards.hidden=true;
+ const title=folder.querySelector("#diagnosticsClassFolderTitle");
+ const selected=odClasses.find(item=>String(item.id)===String(odSelectedClass));
+ if(title)title.textContent=(status==="active"?"Активные тестирования · ":"Завершённые тестирования · ")+(selected?.name||"выбранный класс");
+ const host=orbitDiagnosticsOriginalHost(folder,"orbit-diagnostics-original-class-history-host");
+ host.replaceChildren();
+ orbitDiagnosticsHistory(host,status==="active"?"Активные тестирования":"Завершённые тестирования",status);
 }
 function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
  panel.replaceChildren();
@@ -12097,6 +12109,8 @@ async function orbitDiagnosticsOriginalOpenAllHistory(status){
  const title=aggregate?.querySelector("#diagnosticsAggregateTitle");if(title)title.textContent=normalized==="active"?"Активные тестирования всех классов":"Завершённые тестирования всех классов";
  const context=aggregate?.querySelector("#diagnosticsAggregateContext");if(context)context.textContent="Все доступные классы";
  const description=aggregate?.querySelector("#diagnosticsAggregateDescription");if(description)description.textContent="Единая история фронтальных комплексов, социометрии и самостоятельных методик.";
+ // Удаляем устаревший контейнер истории класса из общего архива (если он остался от старой версии).
+ aggregate?.querySelector("#orbit-diagnostics-original-history-host")?.remove();
  const host=orbitDiagnosticsOriginalHost(aggregate?.querySelector("#diagnosticsAggregateList"),"orbit-diagnostics-original-global-history");
  host.replaceChildren(odNode("p","Загружаем тестирования…","data-status"));
  let offset=0,hasMore=true,busy=false;
