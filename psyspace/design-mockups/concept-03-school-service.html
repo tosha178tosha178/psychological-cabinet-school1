@@ -6381,9 +6381,8 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
  }
  const selectedClass=odClasses.find(c=>String(c.id)===String(odSelectedClass));
  const formatHistoryDate=value=>{if(!value)return "Дата не указана";const date=new Date(String(value).replace(" ","T"));return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});};
- const back=odNode("button","← К выбору класса","omw-action");back.type="button";back.onclick=()=>{odSelectedClass="";orbitDiagnosticsHistory(panel,tab);};
  const heading=odNode("h2","Результаты · "+(selectedClass?.name||"Выбранный класс"));
- const list=odNode("div",null,"od-history-list");panel.append(back,heading,list);
+ const list=odNode("div",null,"od-history-list");panel.append(heading,list);
  const loading=odNode("div","Загружаем тестирования класса…","od-alert");list.append(loading);
  Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
   const rows=[...activeRows,...completedRows].filter(x=>x&&x.item);
