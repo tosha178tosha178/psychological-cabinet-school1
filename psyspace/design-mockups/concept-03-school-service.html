@@ -6144,6 +6144,21 @@ html,body{overscroll-behavior-y:auto!important}
 .orbit-module-workspace.orbit-calendar-mode .psy-calendar-shell{width:100%;max-width:none;box-sizing:border-box}
 @media(max-width:800px){.orbit-module-workspace.orbit-calendar-mode .psy-calendar-shell{padding:14px}}
 </style>
+<style id="consultations-orbit-style">
+#orbit-module-workspace .consultations-orbit-shell{display:grid;gap:18px;min-width:0}
+#orbit-module-workspace .consultations-orbit-intro{padding:20px 24px;border:1px solid #dce9df;border-radius:18px;background:linear-gradient(120deg,#fff,#f3faf5)}
+#orbit-module-workspace .consultations-orbit-intro h2{margin:0 0 6px;color:#24563a;font-size:21px}
+#orbit-module-workspace .consultations-orbit-intro p{margin:0;color:#718078;font-size:13px}
+#orbit-module-workspace .consultations-orbit-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#orbit-module-workspace .consultations-orbit-cards .class-card{min-height:150px}
+#orbit-module-workspace .consultations-orbit-folder{display:grid;gap:14px;min-width:0}
+#orbit-module-workspace .consultations-orbit-folder-heading{padding:8px 0 4px}
+#orbit-module-workspace .consultations-orbit-folder-heading h3{margin:0 0 5px;color:#234b32;font-size:19px}
+#orbit-module-workspace .consultations-orbit-folder-heading p{margin:0;color:#718078;font-size:12px}
+#orbit-module-workspace .consultation-workspace{grid-template-columns:1fr}
+@media(min-width:1050px){#orbit-module-workspace .consultation-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:700px){#orbit-module-workspace .consultations-orbit-cards{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
@@ -6356,7 +6371,7 @@ document.getElementById("osw-modal-close").onclick=oswCloseStudent;document.getE
 /* ORBIT module activation bridge: routes to the cabinet's existing functional sections. */
 const orbitModuleConfig={
  diagnostics:{title:"Психодиагностика",description:"Оригинальное рабочее пространство психодиагностики основного кабинета.",tabs:["Психодиагностика"],cards:[]},
- consult:{title:"Консультирование",description:"Рабочее пространство для планирования и учета консультаций.",tabs:["Обзор","Запланированные","Запросы","История"],endpoint:"api/consultations.php?summary=1",cards:[["Записать на консультацию","Создание записи на консультацию"],["Запросы","Обработка обращений"],["История","Ранее проведенные консультации"],["Онлайн","Организация дистанционной консультации"]]},
+ consult:{title:"Консультирование",description:"Планирование, обработка заявок и журнал индивидуальной и групповой консультационной работы.",tabs:["Консультирование"],cards:[]},
  calendar:{title:"Календарь и планирование",description:"Полный календарь школьных событий, личных записей и консультаций.",tabs:["Календарь"],cards:[]},
  trust:{title:"Ящик доверия",description:"Обращения, диалоги по секретному слову и материалы для QR-точки.",tabs:["Обзор","Входящие","Закрытые","QR"],cards:[["Входящие обращения","Обработка новых обращений"],["Диалог по секретному слову","Работа с анонимным обращением"],["Закрытые обращения","Архив завершенных диалогов"],["QR-код","Публичная точка входа"]]},
  library:{title:"Методическая библиотека",description:"Материалы психологической службы: упражнения, диагностика, памятки и источники.",tabs:["Обзор","Материалы"],endpoint:"api/library-materials.php",items:"materials",cards:[["Психологические упражнения","Практики для индивидуальной и групповой работы"],["Диагностические материалы","Методики и инструменты обследования"],["Памятки и рекомендации","Материалы для учащихся, родителей и педагогов"],["Профессиональные источники","Литература и ссылки"]]},
@@ -6393,7 +6408,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
   home?.addEventListener("click",()=>bar._orbitHomeAction?.());
  }
 }
-function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(["library","emergency","consult"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
+function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(["library","emergency"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
 function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=false;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
@@ -14118,6 +14133,84 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   };
   initializeCalendar();
  };
-})();
+ window.orbitInitOriginalConsultations=async function(root){
+  if(!root)return;
+  root.replaceChildren();
+  const shell=document.createElement("section");shell.className="consultations-orbit-shell";
+  const landing=document.createElement("div");landing.className="consultations-orbit-landing";
+  const intro=document.createElement("div");intro.className="consultations-orbit-intro";
+  const introTitle=document.createElement("h2");introTitle.textContent="Консультирование";
+  const introText=document.createElement("p");introText.textContent="Планирование и результаты индивидуальной и групповой консультационной работы.";
+  intro.append(introTitle,introText);
+  const cards=document.createElement("div");cards.className="classes-grid direction-entry-grid consultations-orbit-cards";
+  const folder=document.createElement("div");folder.className="class-empty folder-screen consultations-orbit-folder";folder.hidden=true;
+  const makeCard=(icon,title,description,action)=>{
+   const button=document.createElement("button");button.type="button";button.className="class-card";
+   const mark=document.createElement("span");mark.className="class-card-icon";mark.textContent=icon;
+   const name=document.createElement("strong");name.textContent=title;
+   const copy=document.createElement("span");copy.textContent=description;
+   const arrow=document.createElement("span");arrow.className="class-card-arrow";arrow.textContent="↗";
+   button.append(mark,name,copy,arrow);button.addEventListener("click",action);return button;
+  };
+  const showClasses=()=>{
+   folder.hidden=true;landing.hidden=false;folder.replaceChildren();cards.replaceChildren();
+   cards.append(makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>{
+    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
+    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
+    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
+    const title=document.createElement("h3");title.textContent="Выберите класс";
+    const hint=document.createElement("p");hint.textContent="Откройте папку класса для планирования, регистрации и просмотра консультаций.";
+    heading.append(title,hint);folder.append(back,heading);
+    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
+    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("🏫",item.name,"Открыть консультационную папку класса",async()=>{
+     classGrid.remove();heading.querySelector("h3").textContent="Консультационная работа · "+item.name;
+     heading.querySelector("p").textContent="Запланированные встречи, регистрация проведённых консультаций, заявки и журнал.";
+     try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
+     catch(error){folder.append(consultationElement("p","data-status","Не удалось открыть папку класса: "+(error?.message||"ошибка загрузки")));}
+    })));
+    folder.append(classGrid);
+   }));
+   cards.append(makeCard("📨","Заявки на консультацию","Все поступившие запросы на консультацию",()=>{
+    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
+    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
+    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
+    const title=document.createElement("h3");title.textContent="Заявки на консультацию";
+    const hint=document.createElement("p");hint.textContent="Выберите класс, чтобы открыть поступившие запросы и обработать их.";
+    heading.append(title,hint);folder.append(back,heading);
+    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
+    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("📨",item.name,"Открыть заявки класса",async()=>{
+     classGrid.remove();try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
+     catch(error){folder.append(consultationElement("p","data-status","Не удалось загрузить заявки: "+(error?.message||"ошибка API")));}
+    })));
+    folder.append(classGrid);
+   }));
+   cards.append(makeCard("📚","Журнал консультаций","Карточки проведённых консультаций по классам",()=>{
+    landing.hidden=true;folder.hidden=false;folder.replaceChildren();
+    const back=document.createElement("button");back.type="button";back.className="secondary-btn";back.textContent="← К разделу консультирования";back.addEventListener("click",showClasses);
+    const heading=document.createElement("div");heading.className="consultations-orbit-folder-heading";
+    const title=document.createElement("h3");title.textContent="Журнал консультаций";
+    const hint=document.createElement("p");hint.textContent="Выберите класс, чтобы открыть журнал проведённых консультаций.";
+    heading.append(title,hint);folder.append(back,heading);
+    const classGrid=document.createElement("div");classGrid.className="classes-grid direction-entry-grid";
+    (shell._classes||[]).forEach(item=>classGrid.append(makeCard("📚",item.name,"Открыть журнал класса",async()=>{
+     classGrid.remove();try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
+     catch(error){folder.append(consultationElement("p","data-status","Не удалось загрузить журнал: "+(error?.message||"ошибка API")));}
+    })));
+    folder.append(classGrid);
+   }));
+  };
+  landing.append(intro,cards);shell.append(landing,folder);root.append(shell);
+  try{
+   if(!oswUser||!oswAccess?.role)await oswEnsureSession();
+   const data=await oswApi("api/classes-list.php");
+   shell._classes=Array.isArray(data.classes)?data.classes:[];
+   if(!shell._classes.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Нет доступных классов для консультационной работы.";landing.append(empty);}
+  }catch(error){
+   shell._classes=[];
+   const status=document.createElement("p");status.className="data-status";status.textContent="Не удалось загрузить список классов. Проверьте авторизацию и доступ к API.";landing.append(status);
+  }
+  showClasses();landing.hidden=false;folder.hidden=true;
+ };
+})(); 
 </script>
 </body></html>
