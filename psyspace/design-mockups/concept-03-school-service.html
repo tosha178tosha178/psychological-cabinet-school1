@@ -12183,7 +12183,7 @@ async function orbitDiagnosticsOriginalMount(){
  }));
  odRequestMethods.forEach(method=>{
   const key=String(method.key||"");if(!key||seen.has(key))return;
-  seen.add(key);odMethods.push({key,title:String(method.title||key),summary:"Дополнительная диагностическая методика, доступная в каталоге кабинета.",age:"по решению педагога-психолога",group:"custom",groupKey:"custom",hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
+  seen.add(key);odMethods.push({key,title:String(method.title||key),summary:"Дополнительная диагностическая методика, доступная в каталоге кабинета.",age:"по решению педагога-психолога",group:"Дополнительные методики",groupKey:"custom",hidden:orbitDiagnosticsOriginalHiddenMethodKeys.has(key)});
  });
  await orbitDiagnosticsOriginalReadFrontSet();
  orbitDiagnosticsOriginalBind();
