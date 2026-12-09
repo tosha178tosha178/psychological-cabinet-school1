@@ -12168,6 +12168,9 @@ function orbitDiagnosticsOriginalShowClasses(){
  const openClass=cls=>{
   folder.removeAttribute("data-diagnostics-history-status");
   odSelectedClass=String(cls.id);if(select)select.value=odSelectedClass;
+  const classHistoryCards=folder.querySelector(":scope > .classes-grid");if(classHistoryCards)classHistoryCards.hidden=false;
+  const classHistoryHead=folder.querySelector(":scope > .panel-head");if(classHistoryHead)classHistoryHead.hidden=false;
+  const previousHistory=folder.querySelector("#orbit-diagnostics-original-class-history-host");if(previousHistory)previousHistory.replaceChildren();
   grid.hidden=true;folder.hidden=false;if(aggregate)aggregate.hidden=true;const allEntryWrap=screen.querySelector("#showAllDiagnosticsTests")?.closest(".diagnostics-all-entry-wrap");if(allEntryWrap)allEntryWrap.hidden=true;
   const folderHead=folder.querySelector(":scope > .panel-head");if(folderHead)folderHead.hidden=false;
   const title=folder.querySelector("#diagnosticsClassFolderTitle");if(title)title.textContent="Результаты тестирований · "+cls.name;
@@ -12423,7 +12426,9 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  };
  const active=()=>{
   const classFolder=page.querySelector("#diagnosticsClassFolder");
-  if(classFolder&&!classFolder.hidden&&!classFolder.closest("[hidden]")&&classFolder.dataset.diagnosticsHistoryStatus)return "diagnosticsClassHistory";
+  if(classFolder&&!classFolder.hidden&&!classFolder.closest("[hidden]")){
+   return classFolder.dataset.diagnosticsHistoryStatus?"diagnosticsClassHistory":"diagnosticsClassFolder";
+  }
   return screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden&&!el.closest("[hidden]");})||"diagnosticsLanding";
  };
  const observer=new MutationObserver(()=>{
