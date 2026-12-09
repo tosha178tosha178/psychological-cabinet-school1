@@ -33,11 +33,21 @@ try {
                 $methods[] = ['key' => (string)$key, 'title' => (string)$definition['title']];
             }
         }
-        $customStmt = $pdo->query("SELECT method_key, title FROM custom_method_definitions WHERE is_visible = 1 ORDER BY title");
-        foreach ($customStmt->fetchAll(PDO::FETCH_ASSOC) as $custom) {
-            if (psyspace_method_catalog_is_visible($pdo, (string)$custom['method_key'])) {
-                $methods[] = ['key' => (string)$custom['method_key'], 'title' => (string)$custom['title']];
+        try {
+            $customStmt = $pdo->query("SELECT method_key, title FROM custom_method_definitions WHERE is_visible = 1 ORDER BY title");
+            foreach ($customStmt->fetchAll(PDO::FETCH_ASSOC) as $custom) {
+                if (psyspace_method_catalog_is_visible($pdo, (string)$custom['method_key'])) {
+                    $methods[] = ['key' => (string)$custom['method_key'], 'title' => (string)$custom['title']];
+                }
             }
+        } catch (PDOException $catalogError) {
+            // До установки конструктора пользовательских методик доступны
+            // встроенные методики; отсутствие этой таблицы не блокирует запрос.
+            $sqlState = (string)($catalogError->errorInfo[0] ?? $catalogError->getCode());
+            if ($sqlState !== '42S02') {
+                throw $catalogError;
+            }
+            error_log('[PsySpace] Custom method catalog is not installed; showing built-in methods only.');
         }
         $unique = [];
         foreach ($methods as $item) $unique[$item['key']] = $item;
