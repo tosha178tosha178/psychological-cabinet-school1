@@ -12701,15 +12701,15 @@ function orbitDiagnosticsLibraryLegacy(panel){
 #orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,
 #orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{
  position:relative!important;inset:auto!important;z-index:1!important;
- width:100%!important;max-height:calc(100dvh - 210px)!important;overflow:auto!important;
+ width:100%!important;max-height:none!important;overflow:visible!important;
  margin:0!important;padding:clamp(16px,2.4vw,28px)!important;
  border:1px solid #d6e7dc!important;border-radius:18px!important;
  background:#fff!important;box-shadow:0 8px 26px rgba(20,54,34,.08)!important;
- overscroll-behavior:contain;box-sizing:border-box!important
+ overscroll-behavior:auto;box-sizing:border-box!important
 }
 #orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome[hidden],
 #orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder[hidden]{display:none!important}
-@media(max-width:640px){#orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{max-height:calc(100dvh - 170px)!important;padding:14px!important;border-radius:15px!important}}
+@media(max-width:640px){#orbit-module-workspace #page-diagnostics #diagnosticsAllTestsHome,#orbit-module-workspace #page-diagnostics #diagnosticsAggregateFolder{max-height:none!important;overflow:visible!important;padding:14px!important;border-radius:15px!important}}
 
 
 /* Clear, prominent create-testing form */
@@ -13468,7 +13468,9 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         scopedHost?.remove();
       };
       overlay.addEventListener("click",event=>{if(event.target===overlay)closeCalendarModal();});
-      modal.style.cssText += ";display:block!important;position:relative;width:min(920px,calc(100vw - 32px));max-width:920px;max-height:calc(100vh - 48px);overflow:auto;margin:0;padding:24px;background:#fff;border:1px solid #dce8df;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);";
+      modal.style.cssText += ";display:block!important;position:relative;width:min(920px,calc(100vw - 32px));max-width:920px;max-height:calc(100vh - 48px);overflow:hidden;margin:0;padding:24px;background:#fff;border:1px solid #dce8df;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);";
+      const modalBody=modal.querySelector(":scope > .consultation-disclosure-body");
+      if(modalBody){modalBody.style.maxHeight="calc(100vh - 96px)";modalBody.style.overflowY="auto";modalBody.style.overflowX="hidden";}
       const summary=modal.querySelector(":scope > summary");
       if(summary)summary.style.display="none";
       modal.open=true;
