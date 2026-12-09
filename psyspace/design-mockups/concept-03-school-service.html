@@ -11896,8 +11896,14 @@ async function orbitDiagnosticsRequest(host){
  classSelect.replaceChildren(new Option("Загрузка классов…",""));
  methodSelect.replaceChildren(new Option("Загрузка методик…",""));
  let availableClasses=[],requestMethods=[];
- try{
-  const classesData=await odApi("api/classes-list.php",{timeoutMs:12000});
+ // Загружаем оба справочника одновременно: ошибка или задержка одного API
+ // не должна блокировать появление второго списка.
+ const [classesResult,methodsResult]=await Promise.allSettled([
+  odApi("api/classes-list.php",{timeoutMs:12000}),
+  odApi("api/testing-request.php",{timeoutMs:12000})
+ ]);
+ if(classesResult.status==="fulfilled"){
+  const classesData=classesResult.value;
   availableClasses=Array.isArray(classesData.classes)?classesData.classes:[];
   odClasses=availableClasses;
   classSelect.replaceChildren(new Option("Выберите класс",""));
@@ -11905,21 +11911,23 @@ async function orbitDiagnosticsRequest(host){
    if(item&&item.id!=null)classSelect.append(new Option(String(item.name||("Класс "+item.id)),String(item.id)));
   });
   if(!availableClasses.length)classSelect.replaceChildren(new Option("Нет доступных классов",""));
- }catch(error){
-  classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
-  status.textContent="Не удалось загрузить классы: "+(error.message||"ошибка запроса")+". Проверьте права доступа и подключение к серверу.";
+ }else{
+  const error=classesResult.reason||new Error("ошибка запроса");
+  classSelect.replaceChildren(new Option("Ошибка загрузки классов",""));
+  status.textContent="Не удалось загрузить классы: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":"")+".";
   status.classList.add("is-error");
  }
- try{
-  const methodsData=await odApi("api/testing-request.php",{timeoutMs:12000});
+ if(methodsResult.status==="fulfilled"){
+  const methodsData=methodsResult.value;
   requestMethods=(Array.isArray(methodsData.methods)?methodsData.methods:[]).filter(item=>item&&item.key&&!orbitDiagnosticsOriginalHiddenMethodKeys.has(String(item.key)));
   odRequestMethods=requestMethods;
   methodSelect.replaceChildren(new Option("Выберите методику",""));
   requestMethods.forEach(item=>methodSelect.append(new Option(String(item.title||item.key),String(item.key))));
   if(!requestMethods.length)methodSelect.replaceChildren(new Option("Нет доступных методик",""));
- }catch(error){
-  methodSelect.replaceChildren(new Option("Не удалось загрузить методики",""));
-  status.textContent=(status.textContent?status.textContent+" ":"")+"Не удалось загрузить методики: "+(error.message||"ошибка запроса")+".";
+ }else{
+  const error=methodsResult.reason||new Error("ошибка запроса");
+  methodSelect.replaceChildren(new Option("Ошибка загрузки методик",""));
+  status.textContent=(status.textContent?status.textContent+" ":"")+"Не удалось загрузить методики: "+(error.message||"ошибка запроса")+(error.status?" (HTTP "+error.status+")":"")+".";
   status.classList.add("is-error");
  }
  if(!dateField.value){
