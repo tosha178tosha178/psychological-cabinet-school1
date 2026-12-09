@@ -14735,8 +14735,8 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   cards.append(makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>navigate(renderClassFlow)));
   if(currentUser?.role==="class_teacher"){
    cards.append(makeCard("📅","Запросить консультацию","Выбрать участника, психолога, формат и свободное время",openConsultationBookingModal));
-  }else if(["admin","psychologist"].includes(String(currentUser?.role||""))){
-   cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для подтверждения психологом",renderRequests));
+  }else if(oswAdmin()||String(currentUser?.role||"").toLowerCase()==="psychologist"){
+   cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для администратора и психологов",renderRequests));
   }
   cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
   landing.append(cards);shell.append(landing,folder);root.append(shell);
