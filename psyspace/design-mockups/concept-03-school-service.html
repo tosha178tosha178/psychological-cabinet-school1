@@ -6217,7 +6217,7 @@ async function oswApi(path,opts={}){const headers={"Accept":"application/json",.
 function oswGender(g){const x=String(g||"").trim().toUpperCase().replace(/Ё/g,"Е");if(["Ж","ЖЕН","ЖЕНСКИЙ","F","FEMALE","GIRL"].includes(x)||x.startsWith("ЖЕН"))return "girl";if(["М","МУЖ","МУЖСКИЙ","M","MALE","BOY"].includes(x)||x.startsWith("МУЖ"))return "boy";return "unknown";}
 function oswGenderIcon(g){return oswGender(g)==="boy"?"💁‍♂️":oswGender(g)==="girl"?"💁‍♀️":"";}
 function oswClassLevel(c){const n=String(c?.name||"").trim().match(/^(10|11|[1-9])/);if(!n)return "other";const k=Number(n[1]);return k>=1&&k<=4?"primary":k<=9?"middle":"senior";}
-function oswBack(label,fn){return oswBtn(label,"osw-secondary",fn);}
+function oswBack(label,fn){const button=oswBtn(label,"osw-secondary",fn);button.classList.add("osw-local-back");return button;}
 function oswUpdateScopeStats(){const student=document.getElementById("osw-student-count"),classes=document.getElementById("osw-class-count"),studentLabel=document.getElementById("osw-student-count-label"),classLabel=document.getElementById("osw-class-count-label");if(!student||!classes)return;if(!oswStats){student.textContent="—";classes.textContent="—";return;}let classRows=oswStats.classes||[],scope="school";if(oswCurrentClass){scope="class";classRows=classRows.filter(x=>Number(x.id)===Number(oswCurrentClass.id));}else if(oswLevel){scope="level";classRows=classRows.filter(x=>x.level===oswLevel.key);}const studentTotal=scope==="school"?Number(oswStats.total_students)||0:classRows.reduce((n,x)=>n+(Number(x.students_count)||0),0);const classTotal=scope==="school"?Number(oswStats.total_classes)||0:scope==="class"?1:classRows.length;student.textContent=String(studentTotal);classes.textContent=String(classTotal);if(studentLabel)studentLabel.textContent=scope==="school"?"учащихся во всей школе":scope==="level"?"учащихся на ступени":"учащихся в классе";if(classLabel)classLabel.textContent=scope==="school"?"классов во всей школе":scope==="level"?"классов на ступени":"класс";}
 async function oswLoadStats(){try{oswStats=await oswApi("api/students-stats.php");oswUpdateScopeStats();}catch(e){oswStats=null;oswUpdateScopeStats();console.warn("Student statistics unavailable",e);}}
 function oswHomeClasses(){oswMode="levels";oswLevel=null;oswCurrentClass=null;oswView="classes";oswSetTitle("Мои классы","Выберите ступень обучения");document.getElementById("osw-search").placeholder="Поиск по классу…";oswUpdateScopeStats();oswRenderLevels();}
@@ -6288,7 +6288,7 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
   back?.addEventListener("click",()=>{
    const content=shell.querySelector(contentSelector);if(!content)return;
    const isBack=button=>/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К каталогу\\b|К списку\\b|Все ступени\\b|Все классы\\b)/i.test((button.textContent||"").replace(/\\s+/g," ").trim());
-   const candidates=[...content.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,.diagnostics-navigation-toolbar,[hidden]")&&isBack(button)&&button.getClientRects().length);
+   const candidates=[...content.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,.diagnostics-navigation-toolbar,[hidden]")&&isBack(button));
    candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
    candidates[0]?.click();
   });
@@ -6358,10 +6358,11 @@ function odNode(tag,textValue,cls){const n=document.createElement(tag);if(textVa
 async function orbitDiagnosticsClassSessions(classId,status){
  const rows=[];let offset=0,hasMore=true;
  while(hasMore){
-  const data=await odApi("api/diagnostics-sessions.php?status="+encodeURIComponent(status)+"&limit=50&offset="+offset);
+  const params=new URLSearchParams({status:String(status),class_id:String(classId),limit:"50",offset:String(offset)});
+  const data=await odApi("api/diagnostics-sessions.php?"+params.toString());
   if(data?.ok===false)throw new Error(data.error||"Ошибка загрузки архива");
   const batch=Array.isArray(data.sessions)?data.sessions:[];
-  rows.push(...batch.filter(row=>String(row.class_id??row.item?.class_id)===String(classId)));
+  rows.push(...batch);
   hasMore=Boolean(data.has_more)&&batch.length>0;
   offset+=batch.length;
  }
@@ -12809,7 +12810,7 @@ body.opw-active #orbit-prevention-workspace>.opw-head{margin-top:0!important}
 .orbit-unified-nav button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid #bcdcc5;border-radius:10px;background:#fff;color:#24583a;font-family:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .orbit-unified-nav button:hover:not(:disabled){background:#edf7ef;border-color:#8fbea0}
 .orbit-unified-nav button:disabled{opacity:.42;cursor:default}
-.orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}\n#orbit-module-workspace .folder-backbar,#orbit-students-workspace .folder-backbar,#orbit-prevention-workspace .folder-backbar{display:none!important}
+.orbit-unified-local-back{display:none!important}.orbit-unified-local-backbar{display:none!important}\n#orbit-module-workspace .folder-backbar,#orbit-students-workspace .folder-backbar,#orbit-prevention-workspace .folder-backbar{display:none!important}\n#orbit-students-workspace .osw-local-back{display:none!important}\n#orbit-module-workspace #page-diagnostics .od-native-close,#orbit-module-workspace #page-diagnostics .folder-backbar,#orbit-module-workspace #page-diagnostics [id^="backFrom"]{display:none!important}
 @media(max-width:600px){.orbit-unified-nav{gap:7px;padding:8px;flex-wrap:wrap}.orbit-unified-nav button{min-height:42px;padding:9px 12px;font-size:12px}}
 </style>
 </body></html>
