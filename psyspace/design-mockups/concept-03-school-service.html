@@ -13244,7 +13244,10 @@ function consultationElement(tag, className, textValue) {
       modalCopy.append(consultationElement("small","","Оформление консультации"),consultationElement("strong","","Регистрация проведённой консультации"),consultationElement("span","","Заполните результат, рекомендации и при необходимости приложите скан протокола беседы."));
       const modalClose=consultationButton("×",()=>{
         if(registration.details.dataset.calendarStandalone==="1"){
-          registration.details.closest(".psy-calendar-consultation-overlay")?.remove();
+          const overlay=registration.details.closest(".psy-calendar-consultation-overlay");
+          const scopedHost=overlay?.closest("[data-psy-calendar-modal-scope='1']");
+          overlay?.remove();
+          scopedHost?.remove();
           return;
         }
         registration.details.classList.remove("consultation-registration-modal");
@@ -13374,15 +13377,34 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       const overlay = document.createElement("div");
       overlay.className = "psy-calendar-consultation-overlay";
       overlay.style.cssText = "position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,35,27,.48);backdrop-filter:blur(3px);";
-      overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+      const closeCalendarModal=()=>{
+        const scopedHost=overlay.closest("[data-psy-calendar-modal-scope='1']");
+        overlay.remove();
+        scopedHost?.remove();
+      };
+      overlay.addEventListener("click",event=>{if(event.target===overlay)closeCalendarModal();});
       modal.style.cssText += ";display:block!important;position:relative;width:min(920px,calc(100vw - 32px));max-width:920px;max-height:calc(100vh - 48px);overflow:auto;margin:0;padding:24px;background:#fff;border:1px solid #dce8df;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);";
       const summary=modal.querySelector(":scope > summary");
       if(summary)summary.style.display="none";
       modal.open=true;
       overlay.append(modal);
+      // Календарь может быть открыт вне раздела диагностики. Создаём временную
+      // оболочку с тем же CSS-контекстом, чтобы оригинальные стили формы сохранились.
       const diagnosticsRoot=document.querySelector("#orbit-module-workspace #page-diagnostics")||document.querySelector("#page-diagnostics");
-      if(!diagnosticsRoot)throw new Error("Не найден контейнер раздела диагностики для показа окна оформления.");
-      diagnosticsRoot.append(overlay);
+      if(diagnosticsRoot){
+        diagnosticsRoot.append(overlay);
+      }else{
+        const moduleRoot=document.querySelector("#orbit-module-workspace");
+        if(moduleRoot){
+          const scopedHost=document.createElement("div");
+          scopedHost.id="page-diagnostics";
+          scopedHost.dataset.psyCalendarModalScope="1";
+          moduleRoot.append(scopedHost);
+          scopedHost.append(overlay);
+        }else{
+          document.body.append(overlay);
+        }
+      }
       temporaryFolder.remove();
       return true;
     } catch (error) {
