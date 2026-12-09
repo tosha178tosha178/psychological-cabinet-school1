@@ -12444,6 +12444,8 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    const folder=page.querySelector("#diagnosticsClassFolder");
    if(folder){folder.hidden=false;folder.removeAttribute("data-diagnostics-history-status");}
    const head=folder?.querySelector(":scope > .panel-head");if(head)head.hidden=false;
+   const className=odClasses.find(item=>String(item.id)===String(odSelectedClass))?.name||"выбранный класс";
+   const folderTitle=folder?.querySelector("#diagnosticsClassFolderTitle");if(folderTitle)folderTitle.textContent="Результаты тестирований · "+className;
    const cards=folder?.querySelector(":scope > .classes-grid");if(cards)cards.hidden=false;
    folder?.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
    current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
