@@ -12179,7 +12179,9 @@ function orbitDiagnosticsOriginalShowClasses(){
   const active=folder.querySelector("#diagnosticsActiveCount"),completed=folder.querySelector("#diagnosticsCompletedCount");
   if(active)active.textContent="Загружаем…";if(completed)completed.textContent="Загружаем…";
   const countClassId=String(odSelectedClass);
-  odApi("api/diagnostics-sessions.php?summary=1&class_id="+encodeURIComponent(countClassId),{timeoutMs:20000}).then(data=>{
+  const summaryRequest=odApi("api/diagnostics-sessions.php?summary=1&class_id="+encodeURIComponent(countClassId),{timeoutMs:12000});
+  const summaryTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Сервер не ответил за 12 секунд")),12000));
+  Promise.race([summaryRequest,summaryTimeout]).then(data=>{
    if(String(odSelectedClass)!==countClassId)return;
    const summary=data?.summary||{};
    const a=Math.max(0,Number(summary.active)||0),c=Math.max(0,Number(summary.completed)||0);
@@ -12188,7 +12190,7 @@ function orbitDiagnosticsOriginalShowClasses(){
   }).catch(error=>{
    console.error("Не удалось загрузить количество тестирований класса",countClassId,error);
    if(String(odSelectedClass)!==countClassId)return;
-   const message="Ошибка загрузки";
+   const message=error?.message==="Сервер не ответил за 12 секунд"?"Нет ответа от сервера":("Ошибка: "+String(error?.message||"запрос не выполнен").slice(0,90));
    if(active)active.textContent=message;if(completed)completed.textContent=message;
   });
   host.replaceChildren();
