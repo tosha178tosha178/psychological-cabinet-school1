@@ -14,7 +14,7 @@ function psyspace_max_config(): array {
 function psyspace_max_send_user_message(int $maxUserId, string $message): bool {
     $cfg = psyspace_max_config();
     $token = trim((string)($cfg['bot_token'] ?? ''));
-    if ($token === '' || $maxUserId < 1 || !function_exists('curl_init')) return false;
+    if (empty($cfg['enabled']) || $token === '' || $maxUserId < 1 || !function_exists('curl_init')) return false;
 
     $url = 'https://platform-api2.max.ru/messages?user_id=' . rawurlencode((string)$maxUserId);
     $payload = json_encode(['text' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
