@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
 require_once __DIR__ . '/notifications-lib.php';
+require_once __DIR__ . '/max-lib.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET', 'POST'], true)) {
@@ -563,6 +564,24 @@ try {
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
         if ($scheduleConflict) psyspace_json(['ok' => false, 'error' => 'request_not_pending'], 409);
         if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
+        // Дополнительные уведомления отправляются после успешного сохранения записи.
+        // Сбой MAX не отменяет подтверждение консультации.
+        try {
+            $requesterStmt = $pdo->prepare('SELECT requester_id FROM consultations WHERE id = :id LIMIT 1');
+            $requesterStmt->execute(['id' => (int)$id]);
+            $requesterId = (int)$requesterStmt->fetchColumn();
+            if ($requesterId > 0) {
+                psyspace_notify_user(
+                    $pdo, $user, $requesterId,
+                    'Заявка на консультацию подтверждена',
+                    'Дата и время: ' . date('d.m.Y H:i', strtotime($desired)),
+                    'consultations', (int)$id
+                );
+            }
+            psyspace_max_notify_consultation_confirmed($pdo, (int)$id);
+        } catch (Throwable $notifyError) {
+            error_log('[MAX] Consultation confirmation notification failed.');
+        }
         psyspace_audit($pdo, $user, 'consultations.schedule', 'consultation', (int)$id);
         psyspace_json(['ok' => true]);
     }
