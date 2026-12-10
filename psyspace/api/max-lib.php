@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+
+/** Серверная интеграция с MAX. Токен читается только из config.php. */
+function psyspace_max_config(): array {
+    static $config = null;
+    if (is_array($config)) return $config;
+    $path = __DIR__ . '/config.php';
+    if (!is_file($path) || !is_readable($path)) return $config = [];
+    $all = require $path;
+    return $config = (is_array($all) && isset($all['max']) && is_array($all['max'])) ? $all['max'] : [];
+}
+
+function psyspace_max_send_user_message(int $maxUserId, string $message): bool {
+    $cfg = psyspace_max_config();
+    $token = trim((string)($cfg['bot_token'] ?? ''));
+    if ($token === '' || $maxUserId < 1 || !function_exists('curl_init')) return false;
+
+    $url = 'https://platform-api2.max.ru/messages?user_id=' . rawurlencode((string)$maxUserId);
+    $payload = json_encode(['text' => $message], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($payload)) return false;
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Authorization: ' . $token, 'Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 12,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $response = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    if ($response === false || $status < 200 || $status >= 300) {
+        error_log('[MAX] Message delivery failed; HTTP ' . $status . ($error !== '' ? '; transport error' : ''));
+        return false;
+    }
+    return true;
+}
+
+/** Отправляет подтверждение только инициатору заявки; не мешает сохранению консультации. */
+function psyspace_max_notify_consultation_confirmed(PDO $pdo, int $consultationId): void {
+    try {
+        $stmt = $pdo->prepare(
+            "SELECT c.requester_id, c.desired_datetime, c.consultation_mode, c.meeting_url,
+                    cl.name AS class_name, p.full_name AS provider_name, m.max_user_id
+             FROM consultations c
+             INNER JOIN classes cl ON cl.id = c.class_id
+             LEFT JOIN users p ON p.id = c.provider_id
+             LEFT JOIN psyspace_max_links m ON m.user_id = c.requester_id
+             WHERE c.id = :id LIMIT 1"
+        );
+        $stmt->execute(['id' => $consultationId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row || empty($row['max_user_id'])) return;
+
+        $date = date('d.m.Y', strtotime((string)$row['desired_datetime']));
+        $time = date('H:i', strtotime((string)$row['desired_datetime']));
+        $mode = ($row['consultation_mode'] ?? '') === 'online' ? 'Онлайн' : 'Очно';
+        $message = "Ваша заявка на консультацию подтверждена.\n"
+            . 'Класс: ' . (string)$row['class_name'] . "\n"
+            . 'Дата: ' . $date . ' в ' . $time . "\n"
+            . 'Формат: ' . $mode . "\n"
+            . 'Специалист: ' . (string)($row['provider_name'] ?: 'психолог');
+        if ($mode === 'Онлайн' && !empty($row['meeting_url'])) {
+            $message .= "\nСсылка на встречу в MAX: " . (string)$row['meeting_url'];
+        }
+        psyspace_max_send_user_message((int)$row['max_user_id'], $message);
+    } catch (Throwable $e) {
+        // Ошибка MAX не должна отменять уже подтверждённую консультацию.
+        error_log('[MAX] Consultation notification skipped due to internal error.');
+    }
+}
