@@ -418,6 +418,8 @@ try {
         if ($capacityFull) psyspace_json(['ok' => false, 'error' => 'day_full'], 409);
         if ($slotConflict) psyspace_json(['ok' => false, 'error' => 'slot_taken'], 409);
         psyspace_notify_consultation_request($pdo, $user, $newId, $desired);
+        // Дополнительно уведомляем в MAX именно назначенного специалиста, если он привязал аккаунт.
+        psyspace_max_notify_consultation_request($pdo, $newId);
         psyspace_audit($pdo, $user, 'consultations.request', 'consultation', $newId);
         psyspace_json(['ok' => true, 'id' => $newId], 201);
     }
