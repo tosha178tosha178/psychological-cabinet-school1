@@ -43,6 +43,39 @@ function psyspace_max_send_user_message(int $maxUserId, string $message): bool {
     return true;
 }
 
+/** Уведомляет назначенного специалиста о новой заявке; не мешает её сохранению. */
+function psyspace_max_notify_consultation_request(PDO $pdo, int $consultationId): void {
+    try {
+        $stmt = $pdo->prepare(
+            "SELECT c.provider_id, c.desired_datetime, c.consultation_mode,
+                    cl.name AS class_name, requester.full_name AS requester_name,
+                    m.max_user_id
+             FROM consultations c
+             INNER JOIN classes cl ON cl.id = c.class_id
+             INNER JOIN users requester ON requester.id = c.requester_id
+             LEFT JOIN psyspace_max_links m ON m.user_id = c.provider_id
+             WHERE c.id = :id LIMIT 1"
+        );
+        $stmt->execute(['id' => $consultationId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row || empty($row['max_user_id'])) return;
+
+        $timestamp = strtotime((string)$row['desired_datetime']);
+        if ($timestamp === false) return;
+        $mode = ($row['consultation_mode'] ?? '') === 'online' ? 'Онлайн' : 'Очно';
+        $message = "Новая заявка на консультацию в психологический кабинет.\n"
+            . 'Класс: ' . (string)$row['class_name'] . "\n"
+            . 'Заявитель: ' . (string)$row['requester_name'] . "\n"
+            . 'Желаемая дата: ' . date('d.m.Y', $timestamp) . ' в ' . date('H:i', $timestamp) . "\n"
+            . 'Формат: ' . $mode . "\n"
+            . 'Откройте кабинет, чтобы просмотреть заявку и принять решение.';
+        psyspace_max_send_user_message((int)$row['max_user_id'], $message);
+    } catch (Throwable $e) {
+        // Ошибка MAX не должна мешать регистрации заявки или штатным уведомлениям.
+        error_log('[MAX] New consultation request notification skipped due to internal error.');
+    }
+}
+
 /** Отправляет подтверждение только инициатору заявки; не мешает сохранению консультации. */
 function psyspace_max_notify_consultation_confirmed(PDO $pdo, int $consultationId): void {
     try {
