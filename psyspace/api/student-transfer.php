@@ -14,9 +14,9 @@ try {
     if (!$studentId || $studentId < 1 || !$targetClassId || $targetClassId < 1) {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
-    psyspace_require_permission($pdo, $user, 'classes.view');
-    psyspace_require_permission($pdo, $user, 'students.view');
-    psyspace_require_permission($pdo, $user, 'students.update');
+    if (!psyspace_is_admin($user)) {
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
     psyspace_require_student_access($pdo, $user, (int)$studentId);
     psyspace_require_class_access($pdo, $user, (int)$targetClassId);
 
