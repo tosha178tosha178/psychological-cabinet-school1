@@ -564,6 +564,34 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 .orbit-support-case-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .orbit-support-case-save{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(135deg,#399b68,#247b50);color:white;font-weight:700;cursor:pointer}
 .orbit-support-case-save:disabled{opacity:.6;cursor:wait}
+
+.orbit-support-history-btn{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:9px;margin-top:3px;padding:11px 16px;border:1px solid #b9ddc5;border-radius:12px;background:linear-gradient(135deg,#effaf2,#dff2e5);color:#236c43;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #28764f16;transition:transform .18s,box-shadow .18s,border-color .18s}
+.orbit-support-history-btn:hover{transform:translateY(-2px);border-color:#75b88b;box-shadow:0 9px 20px #28764f22}
+.orbit-support-history-btn .history-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#d1ead9;font-size:16px}
+.orbit-support-case-actions{justify-content:space-between;align-items:center;padding-top:8px}
+.orbit-support-case-save,.orbit-support-case-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:12px 19px;border-radius:12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.orbit-support-case-save{box-shadow:0 6px 15px #247b5030}
+.orbit-support-case-save:hover,.orbit-support-case-close:hover{transform:translateY(-2px)}
+.orbit-support-case-close{border:1px solid #e6c77e;background:linear-gradient(135deg,#fff8e8,#ffedc5);color:#865b0b;box-shadow:0 6px 15px #a77a2518}
+.orbit-support-case-close:disabled,.orbit-support-case-save:disabled{opacity:.6;cursor:wait;transform:none}
+.orbit-support-history-overlay{position:fixed;inset:0;z-index:10090;display:flex;align-items:center;justify-content:center;padding:18px;background:#17382d80;backdrop-filter:blur(6px)}
+.orbit-support-history-dialog{display:grid;gap:14px;width:min(760px,100%);max-height:min(82vh,850px);overflow:hidden;padding:22px;border:1px solid #dcebe1;border-radius:20px;background:#fbfefc;box-shadow:0 25px 80px #102e2450}
+.orbit-support-history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.orbit-support-history-head h3{margin:0;color:#20583a;font-size:20px}
+.orbit-support-history-head p{margin:4px 0 0;color:#718477;font-size:12px}
+.orbit-support-history-close{width:36px;height:36px;flex:none;border:1px solid #dce8df;border-radius:10px;background:#fff;color:#486653;font-size:20px;cursor:pointer}
+.orbit-support-history-list{display:grid;gap:10px;overflow:auto;padding:2px 4px 2px 0}
+.orbit-support-history-item{display:grid;gap:7px;padding:14px 15px;border:1px solid #dfebe2;border-radius:14px;background:#fff}
+.orbit-support-history-item-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.orbit-support-history-item strong{color:#254d35;font-size:14px}
+.orbit-support-history-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#edf3ef;color:#627369;font-size:10px;font-weight:800}
+.orbit-support-history-status.is-active{background:#e5f5e9;color:#28764f}
+.orbit-support-history-status.is-done{background:#edf1fa;color:#53698f}
+.orbit-support-history-meta{display:flex;gap:12px;flex-wrap:wrap;color:#78877e;font-size:11px}
+.orbit-support-history-description{margin:0;color:#425d4a;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.orbit-support-history-empty{padding:28px;text-align:center;border:1px dashed #d5e4d8;border-radius:14px;color:#74857a;font-size:13px}
+@media(max-width:620px){.orbit-support-case-actions{align-items:stretch;flex-direction:column-reverse}.orbit-support-case-actions button{width:100%}.orbit-support-history-dialog{padding:16px}.orbit-support-history-overlay{padding:10px}}
+
 .orbit-support-case-back{border:1px solid #cfe2d4;border-radius:11px;padding:10px 14px;background:#fff;color:#24563a;cursor:pointer}
 @media(max-width:760px){.orbit-support-person-card{grid-template-columns:repeat(2,minmax(0,1fr))}.orbit-support-fields{grid-template-columns:1fr}}
 
@@ -6670,6 +6698,33 @@ async function orbitOpenCorrectionFolder(folder){
 }
 const orbitSupportProfileLabels={peer_relations:"Отношения со сверстниками",group_position:"Положение в коллективе",communication:"Общение со взрослыми",emotional_state:"Эмоциональное состояние",behavior:"Поведение и саморегуляция",motivation:"Учебная мотивация",adaptation:"Адаптация к школьной среде"};
 const orbitSupportProfileValues={unknown:"Пока недостаточно данных",good:"В целом благополучно",some_difficulties:"Есть отдельные трудности",significant_difficulties:"Выраженные трудности"};
+
+function orbitShowSupportHistory(records,studentName){
+ const overlay=document.createElement("div");overlay.className="orbit-support-history-overlay";
+ const dialog=document.createElement("section");dialog.className="orbit-support-history-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label","История сопровождений");
+ const head=document.createElement("div");head.className="orbit-support-history-head";
+ const heading=document.createElement("div");const title=document.createElement("h3");title.textContent="История сопровождений";const subtitle=document.createElement("p");subtitle.textContent="Все записи сопровождения: "+studentName;heading.append(title,subtitle);
+ const close=document.createElement("button");close.type="button";close.className="orbit-support-history-close";close.setAttribute("aria-label","Закрыть");close.textContent="×";
+ const dismiss=()=>overlay.remove();close.addEventListener("click",dismiss);overlay.addEventListener("click",e=>{if(e.target===overlay)dismiss();});head.append(heading,close);dialog.append(head);
+ const list=document.createElement("div");list.className="orbit-support-history-list";
+ const statusLabels={new:"Новое",in_progress:"В работе",completed:"Завершено",archived:"В архиве"};
+ const dateLabel=value=>{if(!value)return "Не указана";const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"."+m[2]+"."+m[1]:String(value);};
+ const ordered=[...(Array.isArray(records)?records:[])].sort((a,b)=>Number(b.id)-Number(a.id));
+ if(!ordered.length){const empty=document.createElement("div");empty.className="orbit-support-history-empty";empty.textContent="У этого учащегося пока нет записей сопровождения.";list.append(empty);}
+ ordered.forEach(record=>{
+  const card=document.createElement("article");card.className="orbit-support-history-item";
+  const top=document.createElement("div");top.className="orbit-support-history-item-top";
+  const name=document.createElement("strong");name.textContent=record.request_type||"Сопровождение без указанного направления";
+  const badge=document.createElement("span");badge.className="orbit-support-history-status "+(["new","in_progress"].includes(record.status)?"is-active":"is-done");badge.textContent=statusLabels[record.status]||"Статус не указан";top.append(name,badge);
+  const meta=document.createElement("div");meta.className="orbit-support-history-meta";
+  const dates=document.createElement("span");dates.textContent="Период: "+dateLabel(record.start_date)+" — "+dateLabel(record.end_date);
+  const updated=document.createElement("span");updated.textContent="Запись №"+record.id;meta.append(dates,updated);card.append(top,meta);
+  if(record.request_description){const description=document.createElement("p");description.className="orbit-support-history-description";description.textContent=record.request_description;card.append(description);}
+  list.append(card);
+ });
+ dialog.append(list);overlay.append(dialog);document.body.append(overlay);close.focus();
+}
+
 async function orbitOpenSupportStudentCard(item,folder){
  const root=document.getElementById("omw-content");if(!root)return;
  const nav=document.getElementById("omw-unified-nav");
@@ -6692,7 +6747,7 @@ async function orbitOpenSupportStudentCard(item,folder){
   const titleWrap=document.createElement("div");const title=document.createElement("h2");title.textContent=folder==="ovz"?"Карточка сопровождения учащегося с ОВЗ":"Карточка индивидуального сопровождения";const subtitle=document.createElement("div");subtitle.className="orbit-support-case-subtitle";subtitle.textContent="Рабочая запись психологического сопровождения";titleWrap.append(title,subtitle);
   const back=document.createElement("button");back.type="button";back.className="orbit-support-case-back";back.textContent="← К списку учащихся";back.onclick=()=>orbitOpenCorrectionFolder(folder);head.append(titleWrap,back);section.append(head);
   const person=document.createElement("section");person.className="orbit-support-person-card";
-  [["ФИО",student.display_name],["Дата рождения",student.birth_date],["Пол",student.gender],["Класс",student.class_name]].forEach(([label,value])=>{const cell=document.createElement("div");const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value||"Не указано";cell.append(small,strong);person.append(cell);});section.append(person);
+  [["ФИО",student.display_name],["Дата рождения",student.birth_date],["Пол",student.gender],["Класс",student.class_name]].forEach(([label,value])=>{const cell=document.createElement("div");const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value||"Не указано";cell.append(small,strong);person.append(cell);});const historyButton=document.createElement("button");historyButton.type="button";historyButton.className="orbit-support-history-btn";historyButton.innerHTML='<span class="history-icon" aria-hidden="true">◷</span><span>История сопровождений</span>';historyButton.addEventListener("click",()=>orbitShowSupportHistory(records,student.display_name||"учащегося"));person.append(historyButton);section.append(person);
   const form=document.createElement("form");form.className="orbit-support-panel";form.addEventListener("submit",async e=>{
    e.preventDefault();if(!oswHas("support.manage"))return;
    const save=form.querySelector(".orbit-support-case-save");save.disabled=true;save.textContent="Сохраняем…";
@@ -6715,7 +6770,7 @@ async function orbitOpenSupportStudentCard(item,folder){
   Object.entries(orbitSupportProfileLabels).forEach(([key,label])=>{const wrap=document.createElement("label");wrap.textContent=label;const select=document.createElement("select");select.name="profile_"+key;Object.entries(orbitSupportProfileValues).forEach(([v,t])=>select.add(new Option(t,v)));select.value=profile[key]||"unknown";select.disabled=!oswHas("support.manage");wrap.append(select);profileFields.append(wrap);});
   const resources=document.createElement("label");resources.textContent=folder==="ovz"?"Необходимые условия и ресурсы поддержки":"Ресурсы и сильные стороны учащегося";const resourcesInput=document.createElement("textarea");resourcesInput.name="profile_resources";resourcesInput.value=profile.resources||"";resourcesInput.disabled=!oswHas("support.manage");resources.append(resourcesInput);profileFields.append(resources);
   const notes=document.createElement("label");notes.textContent=folder==="ovz"?"Рекомендации и специальные условия":"Рабочие заметки по сопровождению";const notesInput=document.createElement("textarea");notesInput.name="profile_notes";notesInput.value=profile.notes||"";notesInput.disabled=!oswHas("support.manage");notes.append(notesInput);profileFields.append(notes);profilePanel.append(profileFields);form.append(profilePanel);
-  if(oswHas("support.manage")){const actions=document.createElement("div");actions.className="orbit-support-case-actions";const save=document.createElement("button");save.type="submit";save.className="orbit-support-case-save";save.textContent="Сохранить изменения";actions.append(save);form.append(actions);}
+  if(oswHas("support.manage")){const actions=document.createElement("div");actions.className="orbit-support-case-actions";const close=document.createElement("button");close.type="button";close.className="orbit-support-case-close";close.innerHTML='<span aria-hidden="true">✓</span><span>Закрыть сопровождение</span>';close.addEventListener("click",()=>{if(!window.confirm("Закрыть текущее сопровождение? Оно будет отмечено как завершённое и исчезнет из списка действующих сопровождений."))return;const statusField=form.querySelector('[name="status"]');if(statusField)statusField.value="completed";form.requestSubmit();});const save=document.createElement("button");save.type="submit";save.className="orbit-support-case-save";save.textContent="Сохранить изменения";actions.append(close,save);form.append(actions);}
   if(!oswHas("support.manage"))form.querySelectorAll("input,select,textarea").forEach(el=>el.disabled=true);
   loading.remove();section.append(form);root.append(section);
  }catch(e){loading.textContent="Не удалось открыть карточку сопровождения: "+e.message;}
