@@ -6464,6 +6464,8 @@ async function orbitTrustRequest(path,opts={}){if(opts.method&&opts.method!=="GE
 function orbitTrustConfirm(title,message,confirmLabel){return new Promise(resolve=>{const overlay=orbitTrustNode("div","obx-confirm-overlay");const dialog=orbitTrustNode("section","obx-confirm-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.append(orbitTrustNode("h3","",title),orbitTrustNode("p","",message));const actions=orbitTrustNode("div","obx-confirm-actions");const cancel=orbitTrustNode("button","obx-btn obx-btn-light","Отмена");cancel.type="button";const accept=orbitTrustNode("button","obx-btn obx-btn-danger",confirmLabel||"Подтвердить");accept.type="button";actions.append(cancel,accept);dialog.append(actions);overlay.append(dialog);document.body.append(overlay);const done=value=>{overlay.remove();resolve(value);};cancel.addEventListener("click",()=>done(false));accept.addEventListener("click",()=>done(true));overlay.addEventListener("click",e=>{if(e.target===overlay)done(false);});const key=e=>{if(e.key==="Escape"){document.removeEventListener("keydown",key);done(false);}};document.addEventListener("keydown",key);accept.focus();});}
 async function orbitRenderTrustBox(tab,root){
  root.replaceChildren();
+ try{if((!oswUser||!oswAccess?.role||!oswCsrf)&&typeof oswEnsureSession==="function")await oswEnsureSession();}
+ catch(error){const failure=orbitTrustNode("div","obx-status is-error","Не удалось подтвердить вход в кабинет. Обновите страницу и войдите повторно.");root.append(failure);return;}
  const shell=orbitTrustNode("div","obx-shell");
  const toolbar=orbitTrustNode("div","obx-toolbar");
  const summary=orbitTrustNode("div","obx-summary");
