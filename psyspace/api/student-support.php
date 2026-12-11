@@ -32,6 +32,27 @@ try {
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     $supportId = filter_var($input['support_id'] ?? null, FILTER_VALIDATE_INT);
+    // Closing a case is a status-only operation: preserve dates, description and profile.
+    if (($input['action'] ?? '') === 'close') {
+        if (!$studentId || $studentId < 1 || !$supportId || $supportId < 1) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+        }
+        psyspace_require_student_access($pdo, $user, (int)$studentId);
+        $pdo->beginTransaction();
+        $closeStmt = $pdo->prepare("UPDATE student_support SET status = 'completed' WHERE id = :support_id AND student_id = :student_id");
+        $closeStmt->execute(['support_id' => (int)$supportId, 'student_id' => (int)$studentId]);
+        if ($closeStmt->rowCount() === 0) {
+            $exists = $pdo->prepare('SELECT 1 FROM student_support WHERE id = :support_id AND student_id = :student_id');
+            $exists->execute(['support_id' => (int)$supportId, 'student_id' => (int)$studentId]);
+            if (!$exists->fetchColumn()) {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
+            }
+        }
+        psyspace_audit($pdo, $user, 'support.close', 'student', (int)$studentId);
+        $pdo->commit();
+        psyspace_json(['ok' => true, 'status' => 'completed']);
+    }
     if (isset($input['support_id']) && $input['support_id'] !== null && $input['support_id'] !== '' && (!$supportId || $supportId < 1)) psyspace_json(['ok' => false, 'error' => 'invalid_support'], 400);
     $status = $input['status'] ?? 'new';
     $requestType = trim((string)($input['request_type'] ?? ''));
