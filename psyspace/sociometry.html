@@ -82,9 +82,11 @@ h1{font-size:clamp(24px,4vw,30px);letter-spacing:-.6px;margin:0 0 8px;color:#1b3
   <div id="identityArea" class="pin-area" hidden>
     <h2 class="step-title">Создай данные для повторного входа</h2>
     <p class="step-hint">Укажи свою фамилию и придумай секретное слово. Запомни их: по ним ты сможешь вернуться к тестированию с любого устройства.</p>
-    <form id="identityForm" class="pin-form" style="display:grid;gap:12px">
-      <input id="surnameInput" class="field" type="text" autocomplete="family-name" maxlength="100" placeholder="Фамилия" required>
-      <input id="secretWordInput" class="field" type="password" autocomplete="new-password" minlength="3" maxlength="100" placeholder="Секретное слово" required>
+    <form id="identityForm" class="pin-form" style="display:grid;gap:12px" autocomplete="off">
+      <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0">
+      <input type="password" name="password" autocomplete="current-password" tabindex="-1" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0">
+      <input id="surnameInput" name="student_surname" class="field" type="text" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" maxlength="100" placeholder="Фамилия" required>
+      <input id="secretWordInput" name="student_secret_word" class="field" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" minlength="3" maxlength="100" placeholder="Секретное слово" required>
       <button id="identitySubmit" class="btn" type="submit">Продолжить</button>
     </form>
     <button id="showPinAgain" class="btn-back" type="button" hidden>Вернуться к PIN-коду</button>
