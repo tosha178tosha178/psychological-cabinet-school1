@@ -6721,7 +6721,7 @@ function orbitRenderStudentSupportList(student,folder,records){
   const badge=document.createElement("span");badge.className="orbit-support-history-status "+(["new","in_progress"].includes(record.status)?"is-active":"is-done");badge.textContent=labels[record.status]||"Статус не указан";top.append(name,badge);
   const meta=document.createElement("div");meta.className="orbit-support-history-meta";const dates=document.createElement("span");dates.textContent="Период: "+dateLabel(record.start_date)+" — "+dateLabel(record.end_date);const id=document.createElement("span");id.textContent="Запись №"+record.id;meta.append(dates,id);card.append(top,meta);
   if(record.request_description){const desc=document.createElement("p");desc.className="orbit-support-history-description";desc.textContent=record.request_description;card.append(desc);}
-  card.addEventListener("click",()=>orbitOpenSupportStudentCard({id:student.id,support_id:record.id},folder));list.append(card);
+  card.addEventListener("click",()=>orbitOpenSupportStudentCard({id:student.id,support_id:record.id,history_record:true},folder));list.append(card);
  });
  section.append(list);
  if(oswHas("support.manage")){
@@ -6772,7 +6772,7 @@ async function orbitOpenSupportStudentCard(item,folder){
   ]);
   const student=studentData.student||{};
   const records=supportData.support||[];
-  const support=records.find(x=>Number(x.id)===Number(item.support_id))||records.find(x=>["new","in_progress"].includes(x.status))||records[0];
+  const orderedRecords=[...records].sort((a,b)=>Number(b.id)-Number(a.id));const support=item.history_record?orderedRecords.find(x=>Number(x.id)===Number(item.support_id)):orderedRecords.find(x=>x.status==="in_progress")||orderedRecords.find(x=>Number(x.id)===Number(item.support_id))||orderedRecords.find(x=>x.status==="new")||orderedRecords[0];
   if(!support)throw Error("Не найдена запись сопровождения учащегося.");
   let profile={};try{profile=typeof support.psychological_profile==="string"?JSON.parse(support.psychological_profile||"{}"):(support.psychological_profile||{});}catch(e){profile={};}
   const section=document.createElement("div");section.className="orbit-support-case";
