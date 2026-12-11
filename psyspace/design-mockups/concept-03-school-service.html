@@ -547,6 +547,26 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 .orbit-support-row .orbit-support-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e4f2e8;color:#39845a;font-size:18px}
 .orbit-support-row .orbit-support-person{display:grid;gap:3px;flex:1}
 .orbit-support-row small{color:#718477}
+.orbit-support-case{display:grid;gap:18px}
+.orbit-support-case-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.orbit-support-case-head h2{margin:0 0 5px;color:#174d35}
+.orbit-support-case-subtitle{color:#6b8073;font-size:14px}
+.orbit-support-person-card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:17px;border:1px solid #dcebe1;border-radius:16px;background:linear-gradient(135deg,#f7fcf8,#eef7f1)}
+.orbit-support-person-card div{display:grid;gap:4px;min-width:0}
+.orbit-support-person-card small{color:#718477}
+.orbit-support-person-card strong{color:#244d35;overflow-wrap:anywhere}
+.orbit-support-panel{padding:18px;border:1px solid #deebe2;border-radius:16px;background:#fff}
+.orbit-support-panel h3{margin:0 0 14px;color:#24563a}
+.orbit-support-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.orbit-support-fields label{display:grid;gap:6px;color:#476454;font-size:13px;font-weight:600}
+.orbit-support-fields input,.orbit-support-fields select,.orbit-support-fields textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #d5e5da;border-radius:10px;background:#fbfefc;color:#244b35;font:inherit}
+.orbit-support-fields textarea{min-height:100px;resize:vertical}
+.orbit-support-case-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.orbit-support-case-save{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(135deg,#399b68,#247b50);color:white;font-weight:700;cursor:pointer}
+.orbit-support-case-save:disabled{opacity:.6;cursor:wait}
+.orbit-support-case-back{border:1px solid #cfe2d4;border-radius:11px;padding:10px 14px;background:#fff;color:#24563a;cursor:pointer}
+@media(max-width:760px){.orbit-support-person-card{grid-template-columns:repeat(2,minmax(0,1fr))}.orbit-support-fields{grid-template-columns:1fr}}
+
 @media(max-width:640px){.orbit-correction-folder-head{align-items:flex-start;flex-direction:column}.orbit-add-support-btn{width:100%}}
 
 
@@ -6644,9 +6664,61 @@ async function orbitOpenCorrectionFolder(folder){
   status.remove();
   if(!rows.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent=folder==="ovz"?"Пока нет учащихся с ОВЗ, добавленных на сопровождение. Нажмите «Добавить ученика на сопровождение», чтобы создать первую запись.":"Пока нет учащихся, добавленных на индивидуальное сопровождение. Нажмите «Добавить ученика на сопровождение», чтобы создать первую запись.";root.append(empty);return;}
   const list=document.createElement("div");list.className="orbit-support-list";
-  rows.forEach((item,index)=>{const row=document.createElement("button");row.type="button";row.className="orbit-support-row";const avatar=document.createElement("span");avatar.className="orbit-support-avatar";avatar.textContent="♧";const person=document.createElement("span");person.className="orbit-support-person";const name=document.createElement("strong");name.textContent=item.display_name||"Учащийся";const meta=document.createElement("small");meta.textContent=[item.class_name,item.request_type].filter(Boolean).join(" · ");person.append(name,meta);const num=document.createElement("small");num.textContent=String(index+1);row.append(avatar,person,num);row.addEventListener("click",()=>oswOpenStudent(item.id));list.append(row);});
+  rows.forEach((item,index)=>{const row=document.createElement("button");row.type="button";row.className="orbit-support-row";const avatar=document.createElement("span");avatar.className="orbit-support-avatar";avatar.textContent="♧";const person=document.createElement("span");person.className="orbit-support-person";const name=document.createElement("strong");name.textContent=item.display_name||"Учащийся";const meta=document.createElement("small");meta.textContent=[item.class_name,item.request_type].filter(Boolean).join(" · ");person.append(name,meta);const num=document.createElement("small");num.textContent=String(index+1);row.append(avatar,person,num);row.addEventListener("click",()=>orbitOpenSupportStudentCard(item,folder));list.append(row);});
   root.append(list);
  }catch(e){status.className="omw-empty";status.textContent="Не удалось загрузить список сопровождения: "+e.message;}
+}
+const orbitSupportProfileLabels={peer_relations:"Отношения со сверстниками",group_position:"Положение в коллективе",communication:"Общение со взрослыми",emotional_state:"Эмоциональное состояние",behavior:"Поведение и саморегуляция",motivation:"Учебная мотивация",adaptation:"Адаптация к школьной среде"};
+const orbitSupportProfileValues={unknown:"Пока недостаточно данных",good:"В целом благополучно",some_difficulties:"Есть отдельные трудности",significant_difficulties:"Выраженные трудности"};
+async function orbitOpenSupportStudentCard(item,folder){
+ const root=document.getElementById("omw-content");if(!root)return;
+ const nav=document.getElementById("omw-unified-nav");
+ if(nav){nav._orbitBackAction=()=>orbitOpenCorrectionFolder(folder);nav._orbitHomeAction=()=>orbitOpenCorrectionFolder(folder);}
+ root.replaceChildren();
+ const loading=document.createElement("div");loading.className="omw-empty";loading.textContent="Загружаем карточку сопровождения…";root.append(loading);
+ try{
+  if(typeof oswEnsureSession==="function")await oswEnsureSession();
+  const [studentData,supportData]=await Promise.all([
+   oswApi("api/student-item.php?id="+encodeURIComponent(item.id)),
+   oswApi("api/student-support.php?student_id="+encodeURIComponent(item.id))
+  ]);
+  const student=studentData.student||{};
+  const records=supportData.support||[];
+  const support=records.find(x=>Number(x.id)===Number(item.support_id))||records.find(x=>["new","in_progress"].includes(x.status))||records[0];
+  if(!support)throw Error("Не найдена запись сопровождения учащегося.");
+  let profile={};try{profile=typeof support.psychological_profile==="string"?JSON.parse(support.psychological_profile||"{}"):(support.psychological_profile||{});}catch(e){profile={};}
+  const section=document.createElement("div");section.className="orbit-support-case";
+  const head=document.createElement("div");head.className="orbit-support-case-head";
+  const titleWrap=document.createElement("div");const title=document.createElement("h2");title.textContent=folder==="ovz"?"Карточка сопровождения учащегося с ОВЗ":"Карточка индивидуального сопровождения";const subtitle=document.createElement("div");subtitle.className="orbit-support-case-subtitle";subtitle.textContent="Рабочая запись психологического сопровождения";titleWrap.append(title,subtitle);
+  const back=document.createElement("button");back.type="button";back.className="orbit-support-case-back";back.textContent="← К списку учащихся";back.onclick=()=>orbitOpenCorrectionFolder(folder);head.append(titleWrap,back);section.append(head);
+  const person=document.createElement("section");person.className="orbit-support-person-card";
+  [["ФИО",student.display_name],["Дата рождения",student.birth_date],["Пол",student.gender],["Класс",student.class_name]].forEach(([label,value])=>{const cell=document.createElement("div");const small=document.createElement("small");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value||"Не указано";cell.append(small,strong);person.append(cell);});section.append(person);
+  const form=document.createElement("form");form.className="orbit-support-panel";form.addEventListener("submit",async e=>{
+   e.preventDefault();if(!oswHas("support.manage"))return;
+   const save=form.querySelector(".orbit-support-case-save");save.disabled=true;save.textContent="Сохраняем…";
+   const nextProfile={};Object.keys(orbitSupportProfileLabels).forEach(key=>{const field=form.querySelector('[name="profile_'+key+'"]');nextProfile[key]=field?.value||"unknown";});
+   nextProfile.resources=form.querySelector('[name="profile_resources"]').value.trim();nextProfile.notes=form.querySelector('[name="profile_notes"]').value.trim();
+   try{await oswApi("api/student-support.php",{method:"POST",body:JSON.stringify({student_id:Number(student.id),support_id:Number(support.id),status:form.querySelector('[name="status"]').value,request_type:form.querySelector('[name="request_type"]').value.trim(),request_description:form.querySelector('[name="request_description"]').value.trim(),start_date:form.querySelector('[name="start_date"]').value||null,end_date:form.querySelector('[name="end_date"]').value||null,psychological_profile:nextProfile})});await orbitOpenSupportStudentCard(item,folder);}
+   catch(err){alert("Не удалось сохранить карточку сопровождения: "+err.message);save.disabled=false;save.textContent="Сохранить изменения";}
+  });
+  const caseTitle=document.createElement("h3");caseTitle.textContent=folder==="ovz"?"Организация сопровождения учащегося с ОВЗ":"Параметры индивидуального сопровождения";form.append(caseTitle);
+  const fields=document.createElement("div");fields.className="orbit-support-fields";
+  const addField=(label,name,value,type="text",options=null,full=false)=>{const wrap=document.createElement("label");wrap.textContent=label;let el;if(options){el=document.createElement("select");options.forEach(([v,t])=>el.add(new Option(t,v)));}else{el=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")el.type=type;}el.name=name;el.value=value??"";if(full)wrap.style.gridColumn="1 / -1";wrap.append(el);fields.append(wrap);return el;};
+  addField("Направление / запрос","request_type",support.request_type||"");
+  addField("Статус сопровождения","status",support.status||"new","text",[["new","Новое"],["in_progress","В работе"],["completed","Завершено"],["archived","В архиве"]]);
+  addField("Дата начала","start_date",support.start_date||"","date");
+  addField("Плановая дата окончания","end_date",support.end_date||"","date");
+  addField("Содержание запроса и исходная ситуация","request_description",support.request_description||"","textarea",null,true);
+  form.append(fields);section.append(form);
+  const profilePanel=document.createElement("section");profilePanel.className="orbit-support-panel";const profileHeading=document.createElement("h3");profileHeading.textContent=folder==="ovz"?"Психолого-педагогические особенности и потребности":"Психологический профиль учащегося";profilePanel.append(profileHeading);
+  const profileFields=document.createElement("div");profileFields.className="orbit-support-fields";
+  Object.entries(orbitSupportProfileLabels).forEach(([key,label])=>{const wrap=document.createElement("label");wrap.textContent=label;const select=document.createElement("select");select.name="profile_"+key;Object.entries(orbitSupportProfileValues).forEach(([v,t])=>select.add(new Option(t,v)));select.value=profile[key]||"unknown";select.disabled=!oswHas("support.manage");wrap.append(select);profileFields.append(wrap);});
+  const resources=document.createElement("label");resources.textContent=folder==="ovz"?"Необходимые условия и ресурсы поддержки":"Ресурсы и сильные стороны учащегося";const resourcesInput=document.createElement("textarea");resourcesInput.name="profile_resources";resourcesInput.value=profile.resources||"";resourcesInput.disabled=!oswHas("support.manage");resources.append(resourcesInput);profileFields.append(resources);
+  const notes=document.createElement("label");notes.textContent=folder==="ovz"?"Рекомендации и специальные условия":"Рабочие заметки по сопровождению";const notesInput=document.createElement("textarea");notesInput.name="profile_notes";notesInput.value=profile.notes||"";notesInput.disabled=!oswHas("support.manage");notes.append(notesInput);profileFields.append(notes);profilePanel.append(profileFields);section.append(profilePanel);
+  if(oswHas("support.manage")){const actions=document.createElement("div");actions.className="orbit-support-case-actions";const save=document.createElement("button");save.type="submit";save.className="orbit-support-case-save";save.textContent="Сохранить изменения";form.append(save);actions.append(save);section.append(actions);}
+  if(!oswHas("support.manage"))form.querySelectorAll("input,select,textarea").forEach(el=>el.disabled=true);
+  loading.remove();root.append(section);
+ }catch(e){loading.textContent="Не удалось открыть карточку сопровождения: "+e.message;}
 }
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
 function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=false;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.classList.toggle("orbit-correction-mode",key==="development");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
