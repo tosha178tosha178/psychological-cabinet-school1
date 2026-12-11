@@ -6672,7 +6672,7 @@ async function orbitOpenCorrectionFolder(folder){
  const root=document.getElementById("omw-content");if(!root)return;
  orbitCorrectionFolderActive=folder;
  const nav=document.getElementById("omw-unified-nav");
- if(nav){nav._orbitBackAction=()=>orbitRenderCorrectionFolders(root);nav._orbitHomeAction=()=>orbitRenderCorrectionFolders(root);}
+ if(nav){nav._orbitBackAction=()=>openPreventionWorkspace();nav._orbitHomeAction=()=>openPreventionWorkspace();}
  root.replaceChildren();
  const head=document.createElement("div");head.className="orbit-correction-folder-head";
  const heading=document.createElement("h2");heading.textContent=folder==="ovz"?"Сопровождение учащихся с ОВЗ":"Индивидуальное сопровождение";
