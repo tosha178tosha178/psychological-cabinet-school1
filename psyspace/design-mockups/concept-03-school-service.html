@@ -6422,7 +6422,7 @@ const orbitModuleConfig={
  diagnostics:{title:"Психодиагностика",description:"Оригинальное рабочее пространство психодиагностики основного кабинета.",tabs:["Психодиагностика"],cards:[]},
  consult:{title:"Консультирование",description:"Планирование, обработка заявок и журнал индивидуальной и групповой консультационной работы.",tabs:["Консультирование"],cards:[]},
  calendar:{title:"Календарь и планирование",description:"Полный календарь школьных событий, личных записей и консультаций.",tabs:["Календарь"],cards:[]},
- trust:{title:"Ящик доверия",description:"Обращения, диалоги по секретному слову и материалы для QR-точки.",tabs:["Обзор","Входящие","Закрытые","QR"],cards:[["Входящие обращения","Обработка новых обращений"],["Диалог по секретному слову","Работа с анонимным обращением"],["Закрытые обращения","Архив завершенных диалогов"],["QR-код","Публичная точка входа"]]},
+ trust:{title:"Ящик доверия",description:"Анонимные обращения учеников, защищённые диалоги с психологической службой и печатная QR-точка входа.",tabs:["Обзор","Входящие","Закрытые","QR-код"],cards:[]},
  library:{title:"Методическая библиотека",description:"Материалы психологической службы: упражнения, диагностика, памятки и источники.",tabs:["Обзор","Материалы"],endpoint:"api/library-materials.php",items:"materials",cards:[["Психологические упражнения","Практики для индивидуальной и групповой работы"],["Диагностические материалы","Методики и инструменты обследования"],["Памятки и рекомендации","Материалы для учащихся, родителей и педагогов"],["Профессиональные источники","Литература и ссылки"]]},
  analytics:{title:"Отчёты и аналитика",description:"Сводные результаты, социометрия и анализ психологического климата.",tabs:["Обзор","Социометрия","Психологический климат","Анализ"],cards:[["Сводные отчёты","Отчетность по работе психологической службы"],["Социометрия","Социальная структура класса"],["Психологический климат","Обобщенная оценка отношений в коллективе"],["Анализ результатов","Интерпретация диагностических данных"]]},
  week:{title:"Неделя психологии",description:"План, участники, активности и итоговые материалы недели психологии.",tabs:["Обзор","Участники","Итоги"],endpoint:"api/autumn-week-report-data.php",cards:[["План недели","Планирование активностей"],["Участники и классы","Сводка участия"],["Итоги и анализ","Результаты и аналитика"]]},
@@ -6457,7 +6457,135 @@ function orbitUnifiedNavSetup(shellId,contentSelector,homeAction,homeLabel="↶ 
   home?.addEventListener("click",()=>bar._orbitHomeAction?.());
  }
 }
-function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(["library","emergency"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
+
+function orbitTrustNode(tag,cls,textValue){const el=document.createElement(tag);if(cls)el.className=cls;if(textValue!==undefined)el.textContent=String(textValue);return el;}
+function orbitTrustDate(value){if(!value)return "Дата не указана";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?String(value):d.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});}
+async function orbitTrustRequest(path,opts={}){if(opts.method&&opts.method!=="GET"&&!oswCsrf&&typeof oswEnsureSession==="function")await oswEnsureSession();return oswApi(path,opts);}
+function orbitTrustConfirm(title,message,confirmLabel){return new Promise(resolve=>{const overlay=orbitTrustNode("div","obx-confirm-overlay");const dialog=orbitTrustNode("section","obx-confirm-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.append(orbitTrustNode("h3","",title),orbitTrustNode("p","",message));const actions=orbitTrustNode("div","obx-confirm-actions");const cancel=orbitTrustNode("button","obx-btn obx-btn-light","Отмена");cancel.type="button";const accept=orbitTrustNode("button","obx-btn obx-btn-danger",confirmLabel||"Подтвердить");accept.type="button";actions.append(cancel,accept);dialog.append(actions);overlay.append(dialog);document.body.append(overlay);const done=value=>{overlay.remove();resolve(value);};cancel.addEventListener("click",()=>done(false));accept.addEventListener("click",()=>done(true));overlay.addEventListener("click",e=>{if(e.target===overlay)done(false);});const key=e=>{if(e.key==="Escape"){document.removeEventListener("keydown",key);done(false);}};document.addEventListener("keydown",key);accept.focus();});}
+async function orbitRenderTrustBox(tab,root){
+ root.replaceChildren();
+ const shell=orbitTrustNode("div","obx-shell");
+ const toolbar=orbitTrustNode("div","obx-toolbar");
+ const summary=orbitTrustNode("div","obx-summary");
+ const count=orbitTrustNode("strong","","Загружаем обращения…");
+ const sub=orbitTrustNode("small","","Доступ только администратору и психологам");
+ summary.append(count,sub);
+ const actions=orbitTrustNode("div","obx-toolbar-actions");
+ const refresh=orbitTrustNode("button","obx-btn obx-btn-light","↻ Обновить");refresh.type="button";
+ const poster=orbitTrustNode("button","obx-btn obx-btn-primary","▦ Открыть QR-код для печати");poster.type="button";
+ poster.addEventListener("click",()=>window.open("/psyspace/trust-box-poster.html","_blank","noopener"));
+ refresh.addEventListener("click",()=>loadList());
+ actions.append(poster,refresh);toolbar.append(summary,actions);shell.append(toolbar);
+ const status=orbitTrustNode("div","obx-status");status.hidden=true;shell.append(status);
+ const list=orbitTrustNode("div","obx-list");shell.append(list);
+ root.append(shell);
+ const role=String(oswUser?.role||oswRole?.()||"");
+ const isAdmin=["admin","administrator","school_admin"].includes(role);
+ function showStatus(message,error=false){status.hidden=false;status.textContent=message;status.classList.toggle("is-error",error);}
+ function hideStatus(){status.hidden=true;status.textContent="";status.classList.remove("is-error");}
+ function showEmpty(message){const empty=orbitTrustNode("div","obx-empty",message);list.replaceChildren(empty);}
+ async function loadList(){
+  hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Загружаем обращения…"));refresh.disabled=true;
+  try{
+   const data=await orbitTrustRequest("api/trust-box-admin.php");
+   const chats=Array.isArray(data.chats)?data.chats:[];
+   const active=chats.filter(x=>x.status==="open");
+   const closed=chats.filter(x=>x.status==="closed");
+   count.textContent="Активных обращений: "+active.length+" · В истории: "+closed.length;
+   let rows=tab==="Входящие"?active:tab==="Закрытые"?closed:chats;
+   if(tab==="QR-код"){renderQr();return;}
+   list.replaceChildren();
+   if(!rows.length){showEmpty(tab==="Закрытые"?"Сохранённых завершённых обращений пока нет.":"Активных обращений нет. Когда ученик отправит сообщение через QR-код, оно появится здесь.");return;}
+   rows.forEach(chat=>{
+    const card=orbitTrustNode("button","obx-card");card.type="button";
+    const main=orbitTrustNode("span","obx-card-main");
+    const title=orbitTrustNode("strong","",chat.topic||"Анонимное обращение");
+    const meta=orbitTrustNode("span","obx-card-meta","Обращение №"+chat.id+" · "+orbitTrustDate(chat.updated_at||chat.created_at));
+    const extra=orbitTrustNode("span","obx-card-meta",chat.status==="open"?"Ожидает ответа / диалог открыт":(Number(chat.saved)===1?"Диалог сохранён":"Диалог завершён без сохранения"));
+    main.append(title,meta,extra);
+    const badges=orbitTrustNode("span","obx-card-badges");
+    const state=orbitTrustNode("span","obx-state "+(chat.status==="open"?"is-open":"is-closed"),chat.status==="open"?"Активно":"Завершено");
+    badges.append(state);
+    if(Number(chat.risk_flag)===1)badges.append(orbitTrustNode("span","obx-risk-badge","Технический сигнал"));
+    card.append(main,badges);card.addEventListener("click",()=>openChat(Number(chat.id)));list.append(card);
+   });
+  }catch(error){count.textContent="Не удалось загрузить обращения";showStatus("Ошибка загрузки: "+(error.message||"проверьте доступ и авторизацию."),true);list.replaceChildren();}
+  finally{refresh.disabled=false;}
+ }
+ function renderQr(){
+  list.replaceChildren();
+  const panel=orbitTrustNode("section","obx-qr-panel");
+  panel.append(orbitTrustNode("div","obx-qr-icon","▦"),orbitTrustNode("h2","","QR-код для учеников"));
+  panel.append(orbitTrustNode("p","","Откройте готовый плакат для печати. Ученики смогут отсканировать QR-код, отправить анонимное обращение и продолжить защищённую переписку по личной ссылке."));
+  const row=orbitTrustNode("div","obx-qr-actions");
+  const open=orbitTrustNode("button","obx-btn obx-btn-primary","Открыть плакат для печати");open.type="button";open.addEventListener("click",()=>window.open("/psyspace/trust-box-poster.html","_blank","noopener"));
+  const form=orbitTrustNode("a","obx-btn obx-btn-light","Открыть форму обращения");form.href="/psyspace/trust-box.html";form.target="_blank";form.rel="noopener";
+  row.append(open,form);panel.append(row);
+  panel.append(orbitTrustNode("p","obx-qr-note","В плакате используется действующая публичная форма и существующая защищённая система чатов. Адреса и логика публичной части не изменяются."));
+  list.append(panel);
+ }
+ async function openChat(id){
+  hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Открываем переписку…"));
+  try{
+   const data=await orbitTrustRequest("api/trust-box-admin.php?id="+encodeURIComponent(id));
+   const chat=data.chat||{},messages=Array.isArray(data.messages)?data.messages:[];
+   renderDetail(chat,messages);
+  }catch(error){showStatus("Не удалось открыть обращение: "+(error.message||"ошибка сервера."),true);await loadList();}
+ }
+ function renderDetail(chat,messages){
+  list.replaceChildren();
+  const back=orbitTrustNode("button","obx-btn obx-btn-light","← К обращениям");back.type="button";back.addEventListener("click",loadList);list.append(back);
+  const head=orbitTrustNode("div","obx-detail-head");
+  const heading=orbitTrustNode("div","");
+  heading.append(orbitTrustNode("span","obx-eyebrow","АНОНИМНОЕ ОБРАЩЕНИЕ"),orbitTrustNode("h2","",chat.topic||"Обращение №"+chat.id),orbitTrustNode("p","","Создано: "+orbitTrustDate(chat.created_at)+" · Обновлено: "+orbitTrustDate(chat.updated_at)));
+  const state=orbitTrustNode("span","obx-state "+(chat.status==="open"?"is-open":"is-closed"),chat.status==="open"?"Активный диалог":"Завершено");
+  head.append(heading,state);list.append(head);
+  if(Number(chat.risk_flag)===1){const risk=orbitTrustNode("div","obx-risk","Система отметила повышенную активность с IP-адреса за короткий период. Это только технический сигнал: несколько учеников могут пользоваться одной школьной сетью.");list.append(risk);}
+  const transcript=orbitTrustNode("div","obx-transcript");
+  if(Number(chat.content_deleted)===1){transcript.append(orbitTrustNode("p","obx-empty","Содержание диалога удалено при завершении без сохранения."));}
+  else if(!messages.length){transcript.append(orbitTrustNode("p","obx-empty","В этом обращении пока нет сообщений."));}
+  else messages.forEach(message=>{
+   const bubble=orbitTrustNode("article","obx-message "+(message.sender==="psychologist"?"is-staff":"is-student"));
+   bubble.append(orbitTrustNode("small","",message.sender==="psychologist"?"Психологическая служба":"Ученик"));
+   bubble.append(orbitTrustNode("div","obx-message-text",message.message||""));
+   bubble.append(orbitTrustNode("time","",orbitTrustDate(message.created_at)));
+   transcript.append(bubble);
+  });
+  list.append(transcript);
+  if(chat.status==="open"){
+   const reply=orbitTrustNode("form","obx-reply");
+   const label=orbitTrustNode("label","","Ответ психологической службы");label.htmlFor="obx-reply-text";
+   const textarea=orbitTrustNode("textarea");textarea.id="obx-reply-text";textarea.maxLength=5000;textarea.rows=3;textarea.required=true;textarea.placeholder="Напишите ответ ученику…";
+   const send=orbitTrustNode("button","obx-btn obx-btn-primary","Отправить ответ");send.type="submit";
+   reply.append(label,textarea,send);
+   reply.addEventListener("submit",async e=>{e.preventDefault();const message=textarea.value.trim();if(!message)return;send.disabled=true;send.textContent="Отправляем…";try{await orbitTrustRequest("api/trust-box-admin.php",{method:"POST",body:JSON.stringify({action:"reply",chat_id:Number(chat.id),message})});await openChat(Number(chat.id));}catch(error){showStatus("Не удалось отправить ответ: "+(error.message||"ошибка сервера."),true);send.disabled=false;send.textContent="Отправить ответ";}});
+   list.append(reply);
+   const closeActions=orbitTrustNode("div","obx-close-actions");
+   const save=orbitTrustNode("button","obx-btn obx-btn-light","Завершить и сохранить диалог");save.type="button";
+   const discard=orbitTrustNode("button","obx-btn obx-btn-danger","Завершить без сохранения");discard.type="button";
+   save.addEventListener("click",()=>closeChat(chat,true));
+   discard.addEventListener("click",()=>closeChat(chat,false));
+   closeActions.append(save,discard);list.append(closeActions);
+  }else if(Number(chat.saved)===1&&isAdmin){
+   const del=orbitTrustNode("button","obx-btn obx-btn-danger","Удалить из истории");del.type="button";del.addEventListener("click",()=>deleteChat(chat));list.append(del);
+  }
+ }
+ async function closeChat(chat,saveDialog){
+  const confirmed=await orbitTrustConfirm(saveDialog?"Завершить и сохранить диалог?":"Завершить без сохранения?",saveDialog?"Переписка останется в истории, но ученик больше не сможет открыть чат по прежней ссылке.":"Все сообщения будут удалены, а публичная ссылка на чат перестанет работать.","Завершить");
+  if(!confirmed)return;
+  try{await orbitTrustRequest("api/trust-box-admin.php",{method:"POST",body:JSON.stringify({action:"close",chat_id:Number(chat.id),save_dialog:saveDialog})});await loadList();}
+  catch(error){showStatus("Не удалось завершить диалог: "+(error.message||"ошибка сервера."),true);}
+ }
+ async function deleteChat(chat){
+  const confirmed=await orbitTrustConfirm("Удалить обращение из истории?","Будет удалена запись обращения и связанная переписка. Это действие нельзя отменить.","Удалить");
+  if(!confirmed)return;
+  try{await orbitTrustRequest("api/trust-box-admin.php",{method:"POST",body:JSON.stringify({action:"delete",chat_id:Number(chat.id)})});await loadList();}
+  catch(error){showStatus("Не удалось удалить обращение: "+(error.message||"ошибка сервера."),true);}
+ }
+ if(tab==="QR-код")renderQr();else loadList();
+}
+
+function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(key==="trust"){orbitRenderTrustBox(tab,root);return;}if(["library","emergency"].includes(key)){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
 function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=false;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
@@ -14810,4 +14938,41 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   showHome();
  }})(); 
 </script>
+
+<style id="orbit-trust-box-workspace">
+.obx-shell{display:grid;gap:14px;min-width:0}
+.obx-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;border:1px solid #dce9df;border-radius:17px;background:#fff;box-shadow:0 4px 16px #1a422b08}
+.obx-summary strong,.obx-summary small{display:block}.obx-summary strong{font-size:15px;color:#234b39}.obx-summary small{margin-top:4px;color:#718278;font-size:12px}
+.obx-toolbar-actions,.obx-qr-actions,.obx-close-actions{display:flex;gap:9px;flex-wrap:wrap}
+.obx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 14px;border:1px solid transparent;border-radius:11px;font:inherit;font-size:12px;font-weight:750;cursor:pointer;text-decoration:none}
+.obx-btn:disabled{opacity:.55;cursor:wait}.obx-btn-primary{background:#28764f;border-color:#28764f;color:#fff}.obx-btn-light{background:#fff;border-color:#dce7de;color:#315b42}.obx-btn-danger{background:#fff7f6;border-color:#e7c4c0;color:#a43f36}
+.obx-status{padding:12px 14px;border-radius:12px;background:#f2f7f3;color:#3d684c;font-size:13px}.obx-status.is-error{background:#fff1ef;color:#9b3e35}
+.obx-list{display:grid;gap:10px;min-width:0}
+.obx-empty,.obx-loading{padding:34px 20px;text-align:center;border:1px dashed #d6e3d8;border-radius:16px;background:#fff;color:#718278;font-size:13px}
+.obx-card{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:16px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:16px;background:#fff;color:#263b2f;cursor:pointer;box-shadow:0 4px 15px #1a422b08}
+.obx-card:hover{border-color:#9ac7a5;box-shadow:0 8px 24px #247a551a}
+.obx-card-main{display:grid;gap:5px;min-width:0}.obx-card-main strong{font-size:14px}.obx-card-meta{font-size:11px;color:#718278;overflow-wrap:anywhere}
+.obx-card-badges{display:flex;align-items:flex-end;gap:7px;flex-direction:column;flex:0 0 auto}
+.obx-state{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800;white-space:nowrap;background:#eef3ef;color:#617269}
+.obx-state.is-open{background:#e8f5eb;color:#28754a}.obx-state.is-closed{background:#edf1fa;color:#52678f}
+.obx-risk-badge{font-size:9px;font-weight:750;color:#795b2d;background:#fff8ed;padding:5px 8px;border-radius:20px}
+.obx-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px;border:1px solid #e0e9e2;border-radius:16px;background:#fff}
+.obx-detail-head h2{margin:5px 0;color:#246b47;font-size:19px}.obx-detail-head p{margin:0;color:#718278;font-size:11px}
+.obx-eyebrow{font-size:10px;letter-spacing:.12em;color:#6b9475;font-weight:850}
+.obx-risk{padding:12px 14px;background:#fff8ed;border:1px solid #f0dfbd;border-radius:12px;color:#795b2d;font-size:12px;line-height:1.5}
+.obx-transcript{display:flex;flex-direction:column;gap:10px;padding:17px;background:#f8fbf8;border:1px solid #e0e9e2;border-radius:16px;min-height:130px}
+.obx-message{max-width:88%;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #e3eae4;white-space:pre-wrap;overflow-wrap:anywhere}
+.obx-message.is-student{align-self:flex-start;border-bottom-left-radius:5px}.obx-message.is-staff{align-self:flex-end;background:#e9f5ed;border-color:#d6eadc;border-bottom-right-radius:5px}
+.obx-message small{display:block;font-size:10px;color:#64816d;margin-bottom:5px}.obx-message-text{font-size:13px;line-height:1.5}.obx-message time{display:block;font-size:9px;color:#87938b;text-align:right;margin-top:6px}
+.obx-reply{display:grid;gap:9px;padding:15px 0}.obx-reply label{font-size:12px;font-weight:750;color:#405c49}.obx-reply textarea{width:100%;resize:vertical;min-height:95px;border:1px solid #d8e3da;border-radius:12px;padding:12px;font:inherit;font-size:13px}
+.obx-close-actions{padding:5px 0 16px}.obx-qr-panel{padding:28px;border:1px solid #dce9df;border-radius:18px;background:linear-gradient(135deg,#f8fcf9,#eef7f0);text-align:center}
+.obx-qr-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:17px;background:#e0f2e5;color:#28764f;font-size:30px}
+.obx-qr-panel h2{margin:0 0 9px;color:#24563a}.obx-qr-panel>p{max-width:650px;margin:0 auto 18px;color:#667d70;font-size:13px;line-height:1.6}.obx-qr-actions{justify-content:center}.obx-qr-panel .obx-qr-note{margin:18px auto 0;font-size:11px;color:#819188}
+.obx-confirm-overlay{position:fixed;inset:0;z-index:10080;display:flex;align-items:center;justify-content:center;padding:16px;background:#193b346b;backdrop-filter:blur(5px)}
+.obx-confirm-dialog{width:min(480px,100%);padding:22px;border:1px solid #dce9df;border-radius:20px;background:#fff;box-shadow:0 24px 70px #193b3340}
+.obx-confirm-dialog h3{margin:0 0 9px;color:#234b39;font-size:19px}.obx-confirm-dialog p{margin:0;color:#65796d;font-size:13px;line-height:1.55}
+.obx-confirm-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:620px){.obx-toolbar{align-items:flex-start}.obx-toolbar-actions{width:100%}.obx-toolbar-actions .obx-btn{flex:1}.obx-card{align-items:flex-start;padding:14px}.obx-card-badges{align-items:flex-end}.obx-detail-head{flex-direction:column}.obx-message{max-width:96%}.obx-close-actions .obx-btn{width:100%}.obx-qr-panel{padding:20px}}
+</style>
+
 </body></html>
