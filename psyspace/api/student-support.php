@@ -32,6 +32,23 @@ try {
     $input = psyspace_read_json();
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     $supportId = filter_var($input['support_id'] ?? null, FILTER_VALIDATE_INT);
+    // Delete one accompaniment record; authorization is limited to support managers.
+    if (($input['action'] ?? '') === 'delete') {
+        if (!$studentId || $studentId < 1 || !$supportId || $supportId < 1) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+        }
+        psyspace_require_student_access($pdo, $user, (int)$studentId);
+        $pdo->beginTransaction();
+        $deleteStmt = $pdo->prepare('DELETE FROM student_support WHERE id = :support_id AND student_id = :student_id');
+        $deleteStmt->execute(['support_id' => (int)$supportId, 'student_id' => (int)$studentId]);
+        if ($deleteStmt->rowCount() !== 1) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'not_found'], 404);
+        }
+        psyspace_audit($pdo, $user, 'support.delete', 'student', (int)$studentId);
+        $pdo->commit();
+        psyspace_json(['ok' => true, 'deleted' => true]);
+    }
     // Closing a case is a status-only operation: preserve dates, description and profile.
     if (($input['action'] ?? '') === 'close') {
         if (!$studentId || $studentId < 1 || !$supportId || $supportId < 1) {
