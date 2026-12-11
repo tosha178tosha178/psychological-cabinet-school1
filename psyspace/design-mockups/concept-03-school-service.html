@@ -544,7 +544,11 @@ body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orb
 .orbit-support-list{display:grid;gap:10px}
 .orbit-support-row{display:flex;align-items:center;gap:14px;padding:14px 17px;border:1px solid #deebe2;border-radius:14px;background:#fbfefc;color:#214b34;text-align:left;cursor:pointer}
 .orbit-support-row:hover{border-color:#a9d2b5;background:#f3faf5}
-.orbit-support-row .orbit-support-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e4f2e8;color:#39845a;font-size:18px}
+.orbit-support-row.is-boy{border-left:3px solid #b9d5ee}
+.orbit-support-row.is-girl{border-left:3px solid #f0c7d5}
+.orbit-support-row .orbit-support-avatar{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#e4f2e8;color:#39845a;font-size:22px;line-height:1;font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.orbit-support-row.is-boy .orbit-support-avatar{background:#dcecff;border:1px solid #b9d5ee}
+.orbit-support-row.is-girl .orbit-support-avatar{background:#ffdfeb;border:1px solid #f0c7d5}
 .orbit-support-row .orbit-support-person{display:grid;gap:3px;flex:1}
 .orbit-support-row small{color:#718477}
 .orbit-support-case{display:grid;gap:18px}
@@ -6690,7 +6694,7 @@ async function orbitOpenCorrectionFolder(folder){
   status.remove();
   if(!rows.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent=folder==="ovz"?"Пока нет учащихся с ОВЗ, добавленных на сопровождение. Нажмите «Добавить ученика на сопровождение», чтобы создать первую запись.":"Пока нет учащихся, добавленных на индивидуальное сопровождение. Нажмите «Добавить ученика на сопровождение», чтобы создать первую запись.";root.append(empty);return;}
   const list=document.createElement("div");list.className="orbit-support-list";
-  rows.forEach((item,index)=>{const row=document.createElement("button");row.type="button";row.className="orbit-support-row";const avatar=document.createElement("span");avatar.className="orbit-support-avatar";avatar.textContent="♧";const person=document.createElement("span");person.className="orbit-support-person";const name=document.createElement("strong");name.textContent=item.display_name||"Учащийся";const meta=document.createElement("small");meta.textContent=[item.class_name,item.request_type].filter(Boolean).join(" · ");person.append(name,meta);const num=document.createElement("small");num.textContent=String(index+1);row.append(avatar,person,num);row.addEventListener("click",()=>orbitOpenSupportStudentCard(item,folder));list.append(row);});
+  rows.forEach((item,index)=>{const gender=oswGender(item.gender);const row=document.createElement("button");row.type="button";row.className="orbit-support-row"+(gender==="boy"?" is-boy":gender==="girl"?" is-girl":"");const avatar=document.createElement("span");avatar.className="orbit-support-avatar";avatar.textContent=oswGenderIcon(item.gender)||"♧";avatar.setAttribute("aria-label",gender==="boy"?"Мальчик":gender==="girl"?"Девочка":"Пол не указан");const person=document.createElement("span");person.className="orbit-support-person";const name=document.createElement("strong");name.textContent=item.display_name||"Учащийся";const meta=document.createElement("small");meta.textContent=[item.class_name,item.request_type].filter(Boolean).join(" · ");person.append(name,meta);const num=document.createElement("small");num.textContent=String(index+1);row.append(avatar,person,num);row.addEventListener("click",()=>orbitOpenSupportStudentCard(item,folder));list.append(row);});
   root.append(list);
  }catch(e){status.className="omw-empty";status.textContent="Не удалось загрузить список сопровождения: "+e.message;}
 }
