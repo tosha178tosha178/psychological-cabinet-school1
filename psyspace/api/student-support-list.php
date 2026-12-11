@@ -12,6 +12,10 @@ try {
     psyspace_require_permission($pdo, $user, 'support.view');
 
     $classId = isset($_GET['class_id']) ? filter_var($_GET['class_id'], FILTER_VALIDATE_INT) : null;
+    $studentId = isset($_GET['student_id']) ? filter_var($_GET['student_id'], FILTER_VALIDATE_INT) : null;
+    if (isset($_GET['student_id']) && (!$studentId || $studentId < 1)) {
+        psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
+    }
     if (isset($_GET['class_id']) && (!$classId || $classId < 1)) {
         psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
     }
@@ -36,6 +40,10 @@ try {
                 WHERE ss2.student_id = s.id AND ss2.status IN ('new', 'in_progress')
               )";
     $params = [];
+    if ($studentId !== null) {
+        $sql .= ' AND s.id = :student_id';
+        $params['student_id'] = (int)$studentId;
+    }
     if (!psyspace_is_admin($user)) {
         $sql .= ' AND EXISTS (
             SELECT 1 FROM user_class_access a
