@@ -6887,7 +6887,7 @@ async function teacherEmergencySend(){
     :"Сигнал не подтверждён сервером. Проверьте соединение и повторите отправку.");
  }
 }
-function openTeacherEmergencyAlert(){
+function openTeacherEmergencyAlert(existingAlert=null){
  if(teacherEmergencyModal){if(teacherEmergencyPhase==="failed")teacherEmergencyModal.querySelector(".tea-retry")?.click();return;}
  const overlay=document.createElement("div");
  overlay.className="teacher-emergency-overlay";
@@ -6899,9 +6899,43 @@ function openTeacherEmergencyAlert(){
  overlay.addEventListener("click",event=>{if(event.target===overlay&&teacherEmergencyPhase!=="accepted"&&teacherEmergencyPhase!=="failed"){event.preventDefault();}});
  document.addEventListener("keydown",teacherEmergencyKeyGuard,true);
  document.body.append(overlay);
- teacherEmergencySend();
+ if(existingAlert&&Number(existingAlert.id)>0){
+  teacherEmergencyAlertId=Number(existingAlert.id);
+  overlay.querySelector(".tea-class").textContent="Ваш класс: "+String(existingAlert.class_name||"не указан")+" · сигнал №"+teacherEmergencyAlertId;
+  if(existingAlert.status==="accepted"){
+   teacherEmergencySetPhase("accepted");
+  }else{
+   teacherEmergencySetPhase("pending");
+   if(teacherEmergencyPoll)clearInterval(teacherEmergencyPoll);
+   teacherEmergencyPoll=setInterval(teacherEmergencyPollStatus,2500);
+   teacherEmergencyPollStatus();
+  }
+ }else{
+  teacherEmergencySend();
+ }
 }
 window.openTeacherEmergencyAlert=openTeacherEmergencyAlert;
+
+// Restore the teacher's active emergency request after reload or a fresh login.
+// GET returns only this teacher's own pending/accepted request; no new alert is created.
+async function restoreTeacherEmergencyAlert(){
+ try{
+  await oswEnsureSession();
+  const role=String(oswAccess?.role||oswUser?.role||"").trim().toLowerCase().replace(/[ -]+/g,"_");
+  if(!["class_teacher","teacher"].includes(role))return;
+  const data=await oswApi("api/emergency-alerts.php");
+  if(data.alert&&["pending","accepted"].includes(data.alert.status)){
+   openTeacherEmergencyAlert(data.alert);
+  }
+ }catch(error){
+  console.warn("Could not restore active teacher emergency alert",error);
+ }
+}
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",restoreTeacherEmergencyAlert,{once:true});
+}else{
+ restoreTeacherEmergencyAlert();
+}
 
 async function openEmergencyByRole(){
  try{
