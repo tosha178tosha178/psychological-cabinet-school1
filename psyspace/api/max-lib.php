@@ -109,3 +109,63 @@ function psyspace_max_notify_consultation_confirmed(PDO $pdo, int $consultationI
         error_log('[MAX] Consultation notification skipped due to internal error.');
     }
 }
+
+/** Отправляет экстренное оповещение с подтверждением получения через inline callback. */
+function psyspace_max_send_emergency_alert(int $maxUserId, string $message, string $callbackPayload): bool {
+    $cfg = psyspace_max_config();
+    $token = trim((string)($cfg['bot_token'] ?? ''));
+    if (empty($cfg['enabled']) || $token === '' || $maxUserId < 1 || !function_exists('curl_init')) return false;
+    $url = 'https://platform-api2.max.ru/messages?user_id=' . rawurlencode((string)$maxUserId);
+    $payload = json_encode([
+        'text' => $message,
+        'attachments' => [[
+            'type' => 'inline_keyboard',
+            'payload' => ['buttons' => [[[
+                'type' => 'callback',
+                'text' => 'Принял информацию',
+                'payload' => $callbackPayload
+            ]]]]
+        ]]
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($payload)) return false;
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Authorization: ' . $token, 'Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 12,
+        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $response = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    if ($response === false || $status < 200 || $status >= 300) {
+        error_log('[MAX] Emergency alert delivery failed; HTTP ' . $status . ($error !== '' ? '; transport error' : ''));
+        return false;
+    }
+    return true;
+}
+
+/** Обновляет исходное сообщение MAX после нажатия callback-кнопки. */
+function psyspace_max_answer_callback(string $callbackId, string $message, string $notification = ''): bool {
+    $cfg = psyspace_max_config();
+    $token = trim((string)($cfg['bot_token'] ?? ''));
+    if ($token === '' || $callbackId === '' || !function_exists('curl_init')) return false;
+    $url = 'https://platform-api2.max.ru/answers?callback_id=' . rawurlencode($callbackId);
+    $payload = json_encode([
+        'message' => ['text' => $message],
+        'notification' => $notification !== '' ? $notification : null
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($payload)) return false;
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Authorization: ' . $token, 'Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 12,
+        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $response = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $response !== false && $status >= 200 && $status < 300;
+}
