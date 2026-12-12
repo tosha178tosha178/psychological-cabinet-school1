@@ -71,6 +71,24 @@ try {
             $requestId = (int)$testingMatch[2];
             $tokenHash = hash('sha256', $testingMatch[3]);
             try {
+                // Run schema adjustments before the row-lock transaction: MySQL DDL implicitly commits.
+                if ($testingMatch[1] === 'accept') {
+                    $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
+                        event_id BIGINT UNSIGNED NOT NULL,
+                        class_id BIGINT UNSIGNED NOT NULL,
+                        PRIMARY KEY (event_id,class_id),
+                        KEY idx_calendar_event_classes_class (class_id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                    $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
+                    $visibilityType = strtolower((string)($visibilityColumn['Type'] ?? ''));
+                    preg_match('/varchar\\((\\d+)\\)/', $visibilityType, $visibilityLength);
+                    if ($visibilityColumn && (
+                        stripos($visibilityType, 'enum(') === 0
+                        || (isset($visibilityLength[1]) && (int)$visibilityLength[1] < 24)
+                    )) {
+                        $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
+                    }
+                }
                 $pdo->beginTransaction();
                 $requestStmt = $pdo->prepare(
                     "SELECT * FROM testing_requests WHERE id=:id AND callback_token_hash=:token_hash LIMIT 1 FOR UPDATE"
@@ -104,21 +122,6 @@ try {
                 if ($decisionName === '') $decisionName = 'Психологическая служба';
                 $eventId = null;
                 if ($decision === 'approved') {
-                    $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
-                        event_id BIGINT UNSIGNED NOT NULL,
-                        class_id BIGINT UNSIGNED NOT NULL,
-                        PRIMARY KEY (event_id,class_id),
-                        KEY idx_calendar_event_classes_class (class_id)
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-                    $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
-                    $visibilityType = strtolower((string)($visibilityColumn['Type'] ?? ''));
-                    preg_match('/varchar\\((\\d+)\\)/', $visibilityType, $visibilityLength);
-                    if ($visibilityColumn && (
-                        stripos($visibilityType, 'enum(') === 0
-                        || (isset($visibilityLength[1]) && (int)$visibilityLength[1] < 24)
-                    )) {
-                        $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
-                    }
                     $details = "Методика: " . $methodTitle
                         . "\nКласс: " . $className
                         . "\nЗапросил: " . (string)$request['requester_id']
