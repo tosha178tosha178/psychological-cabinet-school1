@@ -6820,7 +6820,90 @@ async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=
 function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.classList.toggle("orbit-correction-mode",key==="development");root.classList.toggle("orbit-emergency-mode",key==="emergency");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});const preventionNav=document.querySelector("#orbit-prevention-workspace .orbit-unified-nav");if(preventionNav)preventionNav.hidden=true;setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 function closePreventionWorkspace(){setTopNavActive("home");window.psyspaceResetHomeTasksDate?.();document.body.classList.remove("opw-active");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
-function openModule(key){jump(key);}
+
+/* Class-teacher emergency alert: persistent server-side request with MAX acknowledgement. */
+let teacherEmergencyModal=null,teacherEmergencyPoll=null,teacherEmergencyPhase="sending",teacherEmergencyAlertId=0,teacherEmergencyOldOverflow="";
+function closeTeacherEmergencyAlert(){
+ if(!teacherEmergencyModal||!["accepted","failed"].includes(teacherEmergencyPhase))return;
+ if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
+ document.removeEventListener("keydown",teacherEmergencyKeyGuard,true);
+ teacherEmergencyModal.remove();teacherEmergencyModal=null;
+ document.body.style.overflow=teacherEmergencyOldOverflow;
+}
+function teacherEmergencyKeyGuard(event){
+ if(event.key==="Escape"&&teacherEmergencyPhase!=="accepted"&&teacherEmergencyPhase!=="failed"){event.preventDefault();event.stopImmediatePropagation();}
+}
+function teacherEmergencySetPhase(phase,message){
+ if(!teacherEmergencyModal)return;
+ teacherEmergencyPhase=phase;
+ const box=teacherEmergencyModal.querySelector(".tea-status");
+ const title=teacherEmergencyModal.querySelector(".tea-title");
+ const detail=teacherEmergencyModal.querySelector(".tea-detail");
+ const close=teacherEmergencyModal.querySelector(".tea-close");
+ const retry=teacherEmergencyModal.querySelector(".tea-retry");
+ const animation=teacherEmergencyModal.querySelector(".tea-animation");
+ box.className="tea-status tea-status-"+phase;
+ animation.className="tea-animation tea-animation-"+phase;
+ if(phase==="sending"){
+  title.textContent="Отправляем сигнал";detail.textContent="Передаём сообщение психологической службе. Это займёт несколько секунд.";
+ }else if(phase==="pending"){
+  title.textContent="Запрос направлен в психологическую службу";detail.textContent="Ожидаем подтверждения. Не закрывайте это окно — психологическая служба уже получила сигнал в MAX.";
+ }else if(phase==="accepted"){
+  title.textContent="Психологическая служба уже в пути";detail.textContent="Специалист подтвердил получение экстренного сигнала. Оставайтесь рядом с ребёнком и следуйте инструкциям ниже.";
+ }else{
+  title.textContent="Не удалось отправить сигнал";detail.textContent=message||"Проверьте соединение и повторите отправку. До подтверждения отправки не считайте психологическую службу уведомлённой.";
+ }
+ close.hidden=phase!=="accepted"&&phase!=="failed";
+ retry.hidden=phase!=="failed";
+}
+async function teacherEmergencyPollStatus(){
+ if(!teacherEmergencyAlertId||!teacherEmergencyModal)return;
+ try{
+  const data=await oswApi("api/emergency-alerts.php?id="+encodeURIComponent(teacherEmergencyAlertId));
+  if(data.alert&&data.alert.status==="accepted"){
+   if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
+   teacherEmergencySetPhase("accepted");
+  }
+ }catch(error){/* Keep the waiting state; the server remains the source of truth. */}
+}
+async function teacherEmergencySend(){
+ teacherEmergencySetPhase("sending");
+ try{
+  const data=await oswApi("api/emergency-alerts.php",{method:"POST",body:JSON.stringify({action:"create"})});
+  if(!data.alert||!data.alert.id)throw new Error("Сервер не вернул номер экстренного сигнала.");
+  teacherEmergencyAlertId=Number(data.alert.id);
+  const classNode=teacherEmergencyModal.querySelector(".tea-class");
+  classNode.textContent="Ваш класс: "+data.alert.class_name+" · сигнал №"+teacherEmergencyAlertId;
+  if(data.alert.status==="accepted"){teacherEmergencySetPhase("accepted");return;}
+  teacherEmergencySetPhase("pending");
+  if(teacherEmergencyPoll)clearInterval(teacherEmergencyPoll);
+  teacherEmergencyPoll=setInterval(teacherEmergencyPollStatus,2500);
+  teacherEmergencyPollStatus();
+ }catch(error){
+  teacherEmergencySetPhase("failed",error.message==="max_staff_not_connected"
+   ?"Не удалось отправить сигнал: MAX не подключён хотя бы у одного психолога или администратора. Сообщите о ситуации по телефону школы или напрямую; при непосредственной угрозе звоните 112."
+   :error.message==="teacher_class_not_assigned"||error.message==="teacher_class_ambiguous"
+    ?"Не удалось определить единственный класс, закреплённый за вашей учётной записью. Обратитесь к администратору кабинета."
+    :"Сигнал не подтверждён сервером. Проверьте соединение и повторите отправку.");
+ }
+}
+function openTeacherEmergencyAlert(){
+ if(teacherEmergencyModal){teacherEmergencyModal.querySelector(".tea-retry")?.click();return;}
+ const overlay=document.createElement("div");
+ overlay.className="teacher-emergency-overlay";
+ overlay.innerHTML='<section class="teacher-emergency-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherEmergencyHeading"><div class="tea-alert-top"><span class="tea-alert-mark">!</span><span>ЭКСТРЕННЫЙ СИГНАЛ</span></div><div class="tea-animation tea-animation-sending"><i></i><i></i><i></i><b>!</b></div><div class="tea-status tea-status-sending"><h2 class="tea-title" id="teacherEmergencyHeading">Отправляем сигнал</h2><p class="tea-detail">Передаём сообщение психологической службе. Это займёт несколько секунд.</p><p class="tea-class"></p></div><div class="tea-instructions"><h3>Что сделать сейчас</h3><ol><li>Обеспечьте безопасность ребёнка и окружающих. Не оставляйте ребёнка одного, если ему может угрожать опасность.</li><li>Говорите спокойно, не давите вопросами и не требуйте немедленно рассказывать подробности.</li><li>При угрозе жизни или здоровью, травме либо непосредственной опасности сразу звоните <a href="tel:112">112</a> — не ждите ответа из кабинета.</li></ol><div class="tea-hotline"><strong>Детский телефон доверия</strong><a href="tel:88002000122">8-800-2000-122</a><span>или короткий номер <a href="tel:124">124</a> с мобильного телефона. Бесплатная психологическая поддержка; не заменяет 112.</span></div></div><div class="tea-actions"><button type="button" class="tea-retry" hidden>Повторить отправку</button><button type="button" class="tea-close" hidden>Закрыть уведомление</button></div><p class="tea-lock-note">Окно останется открытым до подтверждения психологической службы. Если ситуация угрожает жизни или здоровью — звоните 112 немедленно.</p></section>';
+ teacherEmergencyModal=overlay;teacherEmergencyAlertId=0;teacherEmergencyPhase="sending";
+ teacherEmergencyOldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
+ overlay.querySelector(".tea-close").addEventListener("click",closeTeacherEmergencyAlert);
+ overlay.querySelector(".tea-retry").addEventListener("click",teacherEmergencySend);
+ overlay.addEventListener("click",event=>{if(event.target===overlay&&teacherEmergencyPhase!=="accepted"&&teacherEmergencyPhase!=="failed"){event.preventDefault();}});
+ document.addEventListener("keydown",teacherEmergencyKeyGuard,true);
+ document.body.append(overlay);
+ teacherEmergencySend();
+}
+window.openTeacherEmergencyAlert=openTeacherEmergencyAlert;
+
+function openModule(key){if(key==="emergency"&&oswRole()==="class_teacher"){openTeacherEmergencyAlert();return;}jump(key);}
 
 function setTopNavActive(key){
  const aliases={support:"students",development:"prevention",events:"calendar",week:"calendar",docs:"library"};
@@ -15548,5 +15631,44 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
   background:radial-gradient(circle,rgba(208,53,64,.2),rgba(255,255,255,0) 72%)!important;
  }
 }
+
+/* Full-screen class-teacher emergency acknowledgement modal. */
+.teacher-emergency-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:18px;background:rgba(35,24,27,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.teacher-emergency-dialog{position:relative;width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:26px;border:1px solid #efb9b9;border-top:6px solid #c5323d;border-radius:25px;background:linear-gradient(155deg,#fff 0%,#fff8f7 58%,#fff0ef 100%);box-shadow:0 24px 80px rgba(55,15,20,.32);color:#54272b}
+.tea-alert-top{display:flex;align-items:center;gap:10px;color:#a52c35;font-size:11px;font-weight:900;letter-spacing:.14em}
+.tea-alert-mark{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:#c5323d;color:#fff;font-size:17px}
+.tea-animation{position:relative;display:grid;place-items:center;width:106px;height:106px;margin:17px auto 15px;border-radius:50%;background:radial-gradient(circle,#ffe1e0 0%,#fff0ef 62%,transparent 70%)}
+.tea-animation:before,.tea-animation:after{content:"";position:absolute;inset:7px;border:2px solid rgba(197,50,61,.28);border-radius:50%;animation:teaRadar 2.2s ease-out infinite}
+.tea-animation:after{animation-delay:1.1s}
+.tea-animation i{position:absolute;width:7px;height:7px;border-radius:50%;background:#c5323d;animation:teaOrbit 1.8s linear infinite}
+.tea-animation i:nth-child(1){animation-delay:0s}.tea-animation i:nth-child(2){animation-delay:.6s}.tea-animation i:nth-child(3){animation-delay:1.2s}
+.tea-animation b{position:relative;z-index:1;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#ed777b,#bd2d39);color:#fff;font-size:29px;box-shadow:0 7px 17px rgba(189,45,57,.28)}
+@keyframes teaRadar{0%{transform:scale(.55);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+@keyframes teaOrbit{0%{transform:rotate(0deg) translateX(43px) rotate(0deg)}100%{transform:rotate(360deg) translateX(43px) rotate(-360deg)}}
+.tea-status{text-align:center}.tea-title{margin:0;color:#9e2933;font-size:23px;line-height:1.22;font-weight:850}.tea-detail{margin:9px auto 0;max-width:440px;color:#79565a;font-size:14px;line-height:1.55}.tea-class{margin:9px 0 0;color:#9d4149;font-size:12px;font-weight:750}
+.tea-status-pending .tea-title{color:#a52d37}.tea-animation-pending b{animation:teaPulse 1.25s ease-in-out infinite}
+@keyframes teaPulse{50%{transform:scale(1.09);box-shadow:0 0 0 12px rgba(197,50,61,.08),0 7px 17px rgba(189,45,57,.28)}}
+.tea-animation-accepted{background:radial-gradient(circle,#dff4e6 0%,#eff9f2 65%,transparent 72%)}
+.tea-animation-accepted:before,.tea-animation-accepted:after{border-color:rgba(47,139,83,.26);animation-duration:2.8s}
+.tea-animation-accepted b{background:linear-gradient(145deg,#55b87b,#26824f);font-size:0}
+.tea-animation-accepted b:after{content:"✓";font-size:28px}
+.tea-status-accepted .tea-title{color:#247344}
+.tea-animation-failed{background:radial-gradient(circle,#fff0d9 0%,#fff8ed 65%,transparent 72%)}
+.tea-animation-failed:before,.tea-animation-failed:after,.tea-animation-failed i{display:none}
+.tea-animation-failed b{background:linear-gradient(145deg,#d9a14d,#ad6c2d)}
+.tea-instructions{margin:20px 0 0;padding:17px 18px;border:1px solid #f0d7d4;border-radius:17px;background:#fff}
+.tea-instructions h3{margin:0 0 9px;color:#71363a;font-size:15px}
+.tea-instructions ol{margin:0;padding-left:19px;color:#614b4d;font-size:12px;line-height:1.55}
+.tea-instructions li+li{margin-top:7px}
+.tea-instructions a,.tea-hotline a{color:#b12f3a;font-weight:850;text-decoration:underline;text-underline-offset:2px}
+.tea-hotline{display:grid;gap:4px;margin-top:13px;padding:12px;border-radius:12px;background:#fff2f1;color:#74484b;font-size:12px}
+.tea-hotline>a{font-size:17px;text-decoration:none}
+.tea-hotline span{font-size:11px;line-height:1.45}
+.tea-actions{display:flex;justify-content:center;gap:10px;margin-top:17px}
+.tea-actions button{min-height:45px;padding:11px 20px;border:0;border-radius:13px;background:#b8323d;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 5px 13px rgba(184,50,61,.18)}
+.tea-actions .tea-close{background:#2f8755;box-shadow:0 5px 13px rgba(47,135,85,.18)}
+.tea-lock-note{margin:12px 0 0;text-align:center;color:#997477;font-size:10px;line-height:1.45}
+@media(max-width:600px){.teacher-emergency-overlay{padding:10px;align-items:end}.teacher-emergency-dialog{max-height:calc(100dvh - 20px);padding:19px 16px 15px;border-radius:22px 22px 18px 18px}.tea-animation{width:84px;height:84px;margin:12px auto}.tea-animation b{width:42px;height:42px}.tea-title{font-size:20px}.tea-detail{font-size:12px}.tea-instructions{margin-top:14px;padding:13px}.tea-instructions ol{font-size:11px}.tea-hotline{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){.tea-animation:before,.tea-animation:after,.tea-animation i,.tea-animation-pending b{animation:none!important}}
 </style>
 </body></html>
