@@ -29,7 +29,10 @@ function method_admin_decrypt_pin(string $encoded,string $secret): string {
  if($pin===false)throw new RuntimeException('PIN decryption failed');return $pin;
 }
 try{
- $pdo=psyspace_db();$http=$_SERVER['REQUEST_METHOD']??'GET';
+ $pdo=psyspace_db();
+ $targetColumn=$pdo->query("SHOW COLUMNS FROM method_test_sessions LIKE 'target_students_json'")->fetch(PDO::FETCH_ASSOC);
+ if(!$targetColumn)$pdo->exec("ALTER TABLE method_test_sessions ADD COLUMN target_students_json LONGTEXT NULL");
+ $http=$_SERVER['REQUEST_METHOD']??'GET';
  if(!in_array($http,['GET','POST','PATCH'],true)){header('Allow: GET, POST, PATCH');psyspace_json(['ok'=>false,'error'=>'method_not_allowed'],405);}
  if($http!=='GET')psyspace_check_same_origin();
  $user=psyspace_require_auth($pdo);
@@ -109,8 +112,6 @@ try{
   $def=$key!==''?psyspace_method_definition($pdo,$key):null;if(!$classId||$classId<1||!$def||$title===''||psyspace_text_length($title)>150)psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
   psyspace_require_method_catalog_visible($pdo,$key);
   psyspace_require_class_access($pdo,$user,(int)$classId);
-  $targetColumn=$pdo->query("SHOW COLUMNS FROM method_test_sessions LIKE 'target_students_json'")->fetch(PDO::FETCH_ASSOC);
-  if(!$targetColumn)$pdo->exec("ALTER TABLE method_test_sessions ADD COLUMN target_students_json LONGTEXT NULL");
   $requestedIds=$input['student_ids']??[];
   if(!is_array($requestedIds))psyspace_json(['ok'=>false,'error'=>'invalid_students'],400);
   $requestedIds=array_values(array_unique(array_filter(array_map('intval',$requestedIds),static fn($id)=>$id>0)));
