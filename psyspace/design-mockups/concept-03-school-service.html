@@ -13393,23 +13393,28 @@ async function orbitDiagnosticsRequest(host){
 
  // Запрос можно адресовать всему классу или конкретным учащимся.
  // Социометрия по своей природе является групповой методикой и остаётся только классной.
- let requestStudents=[];
- let requestStudentLoad=0;
- const participantField=odNode("div",null,"form-field od-request-participant-field");
- const participantLabel=odNode("label","Кого тестируем?");
- const participantScope=odNode("select");participantScope.className="field";
- participantScope.append(Object.assign(odNode("option","Весь класс"),{value:"class"}),Object.assign(odNode("option","Выбрать учащихся"),{value:"selected"}));
- participantField.append(participantLabel,participantScope);
- const participantBox=odNode("div",null,"od-student-picker form-field");participantBox.hidden=true;
- const participantRows=odNode("div",null,"od-student-picker-rows");
- const participantAdd=odNode("button","＋ Добавить учащегося","od-student-picker-add");participantAdd.type="button";
- const participantHint=odNode("p","Можно выбрать одного или нескольких учащихся. Повторно один и тот же ученик не добавляется.","od-student-picker-hint");
- participantBox.append(participantRows,participantAdd,participantHint);
- if(!form.dataset.requestParticipantsReady){
+ let requestStudents=Array.isArray(form._odRequestStudents)?form._odRequestStudents:[];
+ let requestStudentLoad=Number(form._odRequestStudentLoad)||0;
+ let participantField=form.querySelector(".od-request-participant-field");
+ let participantScope=participantField?.querySelector("select");
+ let participantBox=form.querySelector(".od-request-student-picker");
+ let participantRows=participantBox?.querySelector(".od-student-picker-rows");
+ let participantAdd=participantBox?.querySelector(".od-student-picker-add");
+ if(!participantField||!participantScope||!participantBox||!participantRows||!participantAdd){
+  participantField=odNode("div",null,"form-field od-request-participant-field");
+  const participantLabel=odNode("label","Кого тестируем?");
+  participantScope=odNode("select");participantScope.className="field";
+  participantScope.append(Object.assign(odNode("option","Весь класс"),{value:"class"}),Object.assign(odNode("option","Выбрать учащихся"),{value:"selected"}));
+  participantField.append(participantLabel,participantScope);
+  participantBox=odNode("div",null,"od-student-picker form-field od-request-student-picker");
+  participantRows=odNode("div",null,"od-student-picker-rows");
+  participantAdd=odNode("button","＋ Добавить учащегося","od-student-picker-add");participantAdd.type="button";
+  const participantHint=odNode("p","Можно выбрать одного или нескольких учащихся. Повторно один и тот же ученик не добавляется.","od-student-picker-hint");
+  participantBox.append(participantRows,participantAdd,participantHint);
   const classField=classSelect.closest(".form-field");
   if(classField)classField.after(participantField,participantBox);
-  form.dataset.requestParticipantsReady="1";
  }
+ const saveRequestStudentState=()=>{form._odRequestStudents=requestStudents;form._odRequestStudentLoad=requestStudentLoad;};
  const refreshRequestStudentRows=()=>{
   const selected=Array.from(participantRows.querySelectorAll("select")).map(el=>el.value).filter(Boolean);
   participantRows.querySelectorAll("select").forEach(select=>{
@@ -13431,8 +13436,8 @@ async function orbitDiagnosticsRequest(host){
   row.append(select,remove);participantRows.append(row);refreshRequestStudentRows();select.value=value;
  };
  const loadRequestStudents=async()=>{
-  const loadId=++requestStudentLoad;
-  participantRows.replaceChildren();requestStudents=[];
+  const loadId=++requestStudentLoad;saveRequestStudentState();
+  participantRows.replaceChildren();requestStudents=[];saveRequestStudentState();
   participantBox.hidden=participantScope.value!=="selected"||methodSelect.value==="sociometry";
   if(participantBox.hidden)return;
   if(!classSelect.value){participantRows.append(odNode("p","Сначала выберите класс.","od-student-picker-hint"));return;}
@@ -13440,7 +13445,7 @@ async function orbitDiagnosticsRequest(host){
   try{
    const data=await odApi("api/students-list.php?class_id="+encodeURIComponent(classSelect.value));
    if(loadId!==requestStudentLoad)return;
-   requestStudents=Array.isArray(data.students)?data.students:[];
+   requestStudents=Array.isArray(data.students)?data.students:[];saveRequestStudentState();
    participantRows.replaceChildren();
    if(!requestStudents.length){participantRows.append(odNode("p","В выбранном классе нет доступных учащихся.","od-student-picker-hint"));participantAdd.disabled=true;return;}
    addRequestStudentRow();
@@ -13450,14 +13455,14 @@ async function orbitDiagnosticsRequest(host){
    participantAdd.disabled=true;
   }
  };
- if(!participantScope.dataset.bound){
-  participantScope.dataset.bound="1";
+ if(!form.dataset.requestParticipantsReady){
+  form.dataset.requestParticipantsReady="1";
   participantScope.addEventListener("change",loadRequestStudents);
   classSelect.addEventListener("change",()=>{if(participantScope.value==="selected")loadRequestStudents();});
   methodSelect.addEventListener("change",()=>{
    const groupOnly=methodSelect.value==="sociometry";
    participantField.hidden=groupOnly;
-   if(groupOnly){participantScope.value="class";participantRows.replaceChildren();requestStudents=[];participantBox.hidden=true;}
+   if(groupOnly){participantScope.value="class";participantRows.replaceChildren();requestStudents=[];saveRequestStudentState();participantBox.hidden=true;}
    else participantBox.hidden=participantScope.value!=="selected";
    if(!groupOnly&&participantScope.value==="selected")loadRequestStudents();
   });
@@ -13547,7 +13552,7 @@ async function orbitDiagnosticsRequest(host){
     const participantLabel=selectedStudentIds.length?" для "+selectedStudentIds.length+" выбранных учащихся":" для всего класса";
     status.textContent="Запрос отправлен психологам"+participantLabel+". Событие «Тестирование для "+(result.class_name||"выбранного класса")+"» добавлено в их календарь"+(result.date_label?" на "+result.date_label:"")+".";
     form.reset();
-    participantRows.replaceChildren();requestStudents=[];participantBox.hidden=true;participantScope.value="class";
+    participantRows.replaceChildren();requestStudents=[];saveRequestStudentState();participantBox.hidden=true;participantScope.value="class";
     timeField.value="10:00";
     const next=new Date();next.setDate(next.getDate()+1);
     dateField.value=next.getFullYear()+"-"+String(next.getMonth()+1).padStart(2,"0")+"-"+String(next.getDate()).padStart(2,"0");
