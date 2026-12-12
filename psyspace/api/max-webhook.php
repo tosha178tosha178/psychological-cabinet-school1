@@ -110,6 +110,15 @@ try {
                         PRIMARY KEY (event_id,class_id),
                         KEY idx_calendar_event_classes_class (class_id)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                    $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
+                    $visibilityType = strtolower((string)($visibilityColumn['Type'] ?? ''));
+                    preg_match('/varchar\\((\\d+)\\)/', $visibilityType, $visibilityLength);
+                    if ($visibilityColumn && (
+                        stripos($visibilityType, 'enum(') === 0
+                        || (isset($visibilityLength[1]) && (int)$visibilityLength[1] < 24)
+                    )) {
+                        $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
+                    }
                     $details = "Методика: " . $methodTitle
                         . "\nКласс: " . $className
                         . "\nЗапросил: " . (string)$request['requester_id']
