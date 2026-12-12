@@ -47,7 +47,7 @@ try {
         foreach ($rows as &$row) {
             $row['details'] = json_decode((string)$row['details_json'], true) ?: [];
             unset($row['details_json']);
-            $row['status_label'] = $row['status'] === 'follow_up' ? 'Требуется сопровождение' : 'Помощь оказана';
+            $row['status_label'] = $row['status'] === 'completed' ? 'Закрыт' : 'В работе';
         }
         unset($row);
         // Teacher emergency alerts are part of the same history, even when no
