@@ -29,6 +29,12 @@ try {
         INDEX idx_ea_entries_source (source_type, source_id, created_at),
         INDEX idx_ea_entries_user (user_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS emergency_assistance_case_details (
+        source_type VARCHAR(24) NOT NULL, source_id BIGINT UNSIGNED NOT NULL,
+        user_id BIGINT UNSIGNED NOT NULL, details_json LONGTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (source_type, source_id), INDEX idx_ea_details_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $caseStmt = $pdo->query(
@@ -88,9 +94,13 @@ try {
         });
         $rows = array_slice($rows,0,300);
         $entryStmt = $pdo->prepare("SELECT e.id,e.source_type,e.source_id,e.entry_type,e.entry_text,e.created_at,u.full_name AS author_name FROM emergency_assistance_case_entries e LEFT JOIN users u ON u.id=e.user_id WHERE (e.source_type='case' AND e.source_id=:case_id) OR (e.source_type='teacher_alert' AND e.source_id=:alert_id) ORDER BY e.created_at ASC,e.id ASC");
+        $detailsStmt = $pdo->prepare('SELECT details_json FROM emergency_assistance_case_details WHERE source_type=:source_type AND source_id=:source_id');
         foreach ($rows as &$historyRow) {
             $entryStmt->execute(['case_id'=>(int)$historyRow['id'],'alert_id'=>(int)$historyRow['id']]);
             $historyRow['entries'] = $entryStmt->fetchAll(PDO::FETCH_ASSOC);
+            $detailsStmt->execute(['source_type'=>(string)$historyRow['source_type'],'source_id'=>(int)$historyRow['id']]);
+            $editableDetails = json_decode((string)($detailsStmt->fetchColumn() ?: ''), true);
+            if (is_array($editableDetails)) $historyRow['details'] = array_replace($historyRow['details'] ?? [], $editableDetails);
         }
         unset($historyRow);
         psyspace_audit($pdo,$user,'emergency_assistance.list','school',null);
@@ -101,6 +111,23 @@ try {
     $known = (string)($_SESSION['psyspace_csrf'] ?? '');
     if ($known === '' || $token === '' || !hash_equals($known,$token)) psyspace_json(['ok'=>false,'error'=>'csrf_failed'],403);
     $isAdmin = in_array((string)($user['role'] ?? ''), ['admin','administrator','school_admin'], true);
+    if (($payload['action'] ?? '') === 'update_details') {
+        $sourceType = (string)($payload['source_type'] ?? 'case'); $sourceId = (int)($payload['id'] ?? 0);
+        if (!in_array($sourceType,['case','teacher_alert'],true) || $sourceId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_case_reference'],400);
+        $exists = $pdo->prepare($sourceType === 'case' ? 'SELECT id FROM emergency_assistance_cases WHERE id=:id' : 'SELECT id FROM emergency_assistance_alerts WHERE id=:id');
+        $exists->execute(['id'=>$sourceId]); if (!$exists->fetchColumn()) psyspace_json(['ok'=>false,'error'=>'case_not_found'],404);
+        $incoming = $payload['details'] ?? null; if (!is_array($incoming)) psyspace_json(['ok'=>false,'error'=>'invalid_details'],400);
+        $clean = [];
+        foreach (['observations','safety','actions','contact','outcome'] as $field) {
+            $value = $incoming[$field] ?? []; if (!is_array($value) || count($value)>40) psyspace_json(['ok'=>false,'error'=>'invalid_details'],400);
+            $clean[$field]=[];
+            foreach ($value as $item) { if (!is_string($item) || mb_strlen($item,'UTF-8')>2000) psyspace_json(['ok'=>false,'error'=>'invalid_details'],400); $item=trim($item); if($item!=='')$clean[$field][]=$item; }
+        }
+        $saveDetails=$pdo->prepare('INSERT INTO emergency_assistance_case_details (source_type,source_id,user_id,details_json) VALUES (:source_type,:source_id,:user_id,:details_json) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),details_json=VALUES(details_json),updated_at=CURRENT_TIMESTAMP');
+        $saveDetails->execute(['source_type'=>$sourceType,'source_id'=>$sourceId,'user_id'=>(int)$user['id'],'details_json'=>json_encode($clean,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
+        psyspace_audit($pdo,$user,'emergency_assistance.update_details',$sourceType==='case'?'emergency_assistance_case':'emergency_assistance_alert',$sourceId);
+        psyspace_json(['ok'=>true,'updated'=>true]);
+    }
     if (($payload['action'] ?? '') === 'add_entry' || ($payload['action'] ?? '') === 'update_status') {
         $sourceType = (string)($payload['source_type'] ?? 'case');
         $sourceId = (int)($payload['id'] ?? 0);
@@ -136,6 +163,7 @@ try {
         if ($caseId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_case_id'],400);
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $pdo->prepare("DELETE FROM emergency_assistance_case_entries WHERE source_type='case' AND source_id=:id")->execute(['id'=>$caseId]);
+        $pdo->prepare("DELETE FROM emergency_assistance_case_details WHERE source_type='case' AND source_id=:id")->execute(['id'=>$caseId]);
         $del = $pdo->prepare('DELETE FROM emergency_assistance_cases WHERE id=:id');
         $del->execute(['id'=>$caseId]);
         if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'case_not_found'],404);
@@ -148,6 +176,7 @@ try {
         if ($alertId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_alert_id'],400);
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $pdo->prepare("DELETE FROM emergency_assistance_case_entries WHERE source_type='teacher_alert' AND source_id=:id")->execute(['id'=>$alertId]);
+        $pdo->prepare("DELETE FROM emergency_assistance_case_details WHERE source_type='teacher_alert' AND source_id=:id")->execute(['id'=>$alertId]);
         $del = $pdo->prepare('DELETE FROM emergency_assistance_alerts WHERE id=:id');
         $del->execute(['id'=>$alertId]);
         if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'alert_not_found'],404);
@@ -162,6 +191,7 @@ try {
             $casesDeleted = $pdo->exec('DELETE FROM emergency_assistance_cases');
             $alertsDeleted = $pdo->exec('DELETE FROM emergency_assistance_alerts');
             $pdo->exec('DELETE FROM emergency_assistance_case_entries');
+            $pdo->exec('DELETE FROM emergency_assistance_case_details');
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
