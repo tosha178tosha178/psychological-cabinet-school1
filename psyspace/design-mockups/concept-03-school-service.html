@@ -6903,7 +6903,27 @@ function openTeacherEmergencyAlert(){
 }
 window.openTeacherEmergencyAlert=openTeacherEmergencyAlert;
 
-function openModule(key){if(key==="emergency"&&oswRole()==="class_teacher"){openTeacherEmergencyAlert();return;}jump(key);}
+async function openEmergencyByRole(){
+ try{
+  // Получаем актуальную роль с сервера непосредственно перед открытием
+  // экстренной помощи: локальный профиль мог быть ещё не загружен или устареть.
+  await oswEnsureSession();
+  const role=String(oswAccess?.role||oswUser?.role||"").trim().toLowerCase().replace(/[ -]+/g,"_");
+  if(["class_teacher","teacher"].includes(role)){
+   openTeacherEmergencyAlert();
+   return;
+  }
+  if(["admin","administrator","school_admin","psychologist"].includes(role)){
+   orbitOpenModule("emergency");
+   return;
+  }
+  alert("У вашей учётной записи нет доступа к экстренной помощи.");
+ }catch(error){
+  alert("Не удалось проверить роль пользователя. Обновите страницу и войдите в кабинет повторно.");
+  console.error("Emergency assistance role check failed",error);
+ }
+}
+function openModule(key){if(key==="emergency"){openEmergencyByRole();return;}jump(key);}
 
 function setTopNavActive(key){
  const aliases={support:"students",development:"prevention",events:"calendar",week:"calendar",docs:"library"};
@@ -6944,6 +6964,7 @@ function jump(key){
   window.scrollTo({top:0,behavior:"smooth"});
   return;
  }
+ if(key==="emergency"){openEmergencyByRole();return;}
  if(key==="students"){openStudentsWorkspace("classes");return;}
  if(key==="support"){openStudentsWorkspace("support");return;}
  if(key==="prevention"){openPreventionWorkspace();return;}
