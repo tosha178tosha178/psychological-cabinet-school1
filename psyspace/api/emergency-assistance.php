@@ -29,6 +29,13 @@ try {
         INDEX idx_ea_entries_source (source_type, source_id, created_at),
         INDEX idx_ea_entries_user (user_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS emergency_assistance_alert_case_status (
+        source_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+        status VARCHAR(24) NOT NULL DEFAULT 'in_progress',
+        closed_by BIGINT UNSIGNED NULL,
+        closed_at TIMESTAMP NULL DEFAULT NULL,
+        INDEX idx_ea_alert_case_status_closed_by (closed_by)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS emergency_assistance_case_details (
         source_type VARCHAR(24) NOT NULL, source_id BIGINT UNSIGNED NOT NULL,
         user_id BIGINT UNSIGNED NOT NULL, details_json LONGTEXT NOT NULL,
@@ -61,13 +68,17 @@ try {
              LEFT JOIN users p ON p.id=a.accepted_by
              ORDER BY a.created_at DESC,a.id DESC LIMIT 300"
         );
-        foreach ($alertStmt->fetchAll(PDO::FETCH_ASSOC) as $alert) {
-            $label = [
+        $alertRows = $alertStmt->fetchAll(PDO::FETCH_ASSOC);
+        $closureStmt = $pdo->prepare("SELECT status,closed_at,closed_by FROM emergency_assistance_alert_case_status WHERE source_id=:id LIMIT 1");
+        foreach ($alertRows as $alert) {
+            $closureStmt->execute(['id'=>(int)$alert['id']]);
+            $closure = $closureStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $caseStatus = (string)($closure['status'] ?? 'in_progress');
+            $label = $caseStatus === 'completed' ? 'Закрыт' : ($alert['status'] === 'accepted' ? 'В работе' : ([
                 'pending'=>'Ожидает реакции',
-                'accepted'=>'Принято психологической службой',
                 'delivery_failed'=>'Не удалось доставить уведомление',
                 'cancelled'=>'Отменено классным руководителем'
-            ][$alert['status']] ?? (string)$alert['status'];
+            ][$alert['status']] ?? (string)$alert['status']));
             $rows[] = [
                 'id'=>(int)$alert['id'],
                 'scenario_id'=>'teacher_emergency',
@@ -76,6 +87,8 @@ try {
                 'student_name'=>'',
                 'status'=>(string)$alert['status'],
                 'status_label'=>$label,
+                'case_status'=>$caseStatus,
+                'case_closed_at'=>(string)($closure['closed_at'] ?? ''),
                 'created_at'=>(string)$alert['created_at'],
                 'author_name'=>(string)($alert['author_name'] ?? ''),
                 'source_type'=>'teacher_alert',
@@ -157,12 +170,17 @@ try {
             psyspace_audit($pdo,$user,'emergency_assistance.add_entry',$sourceType === 'case' ? 'emergency_assistance_case' : 'emergency_assistance_alert',$sourceId);
             psyspace_json(['ok'=>true,'entry_id'=>$entryId],201);
         }
-        if ($sourceType !== 'case') psyspace_json(['ok'=>false,'error'=>'status_change_not_available'],400);
         $newStatus = (string)($payload['status'] ?? '');
         if (!in_array($newStatus,['completed','follow_up'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_status'],400);
-        $upd = $pdo->prepare('UPDATE emergency_assistance_cases SET status=:status WHERE id=:id');
-        $upd->execute(['status'=>$newStatus,'id'=>$sourceId]);
-        psyspace_audit($pdo,$user,'emergency_assistance.update_status','emergency_assistance_case',$sourceId);
+        if ($sourceType === 'teacher_alert') {
+            if ($newStatus !== 'completed') psyspace_json(['ok'=>false,'error'=>'invalid_status'],400);
+            $upd = $pdo->prepare("INSERT INTO emergency_assistance_alert_case_status (source_id,status,closed_by,closed_at) VALUES (:id,'completed',:user_id,NOW()) ON DUPLICATE KEY UPDATE status='completed',closed_by=VALUES(closed_by),closed_at=NOW()");
+            $upd->execute(['id'=>$sourceId,'user_id'=>(int)$user['id']]);
+        } else {
+            $upd = $pdo->prepare('UPDATE emergency_assistance_cases SET status=:status WHERE id=:id');
+            $upd->execute(['status'=>$newStatus,'id'=>$sourceId]);
+        }
+        psyspace_audit($pdo,$user,'emergency_assistance.update_status',$sourceType === 'case' ? 'emergency_assistance_case' : 'emergency_assistance_alert',$sourceId);
         psyspace_json(['ok'=>true,'status'=>$newStatus]);
     }
     if (($payload['action'] ?? '') === 'delete_case') {
