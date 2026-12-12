@@ -35,51 +35,89 @@ try {
 
     $type = (string)($update['update_type'] ?? $update['type'] ?? '');
 
-    // MAX callback: only a linked active psychologist/admin may acknowledge an alert.
+    // MAX callback: acknowledge the button press in MAX and notify the class teacher.
     if ($type === 'message_callback') {
         require_once __DIR__ . '/db.php';
         require_once __DIR__ . '/max-lib.php';
-        $pdo = psyspace_db();
         $callback = is_array($update['callback'] ?? null) ? $update['callback'] : [];
         $callbackPayload = trim((string)($callback['payload'] ?? ''));
         $callbackId = trim((string)($callback['callback_id'] ?? ''));
         $maxUserId = filter_var($callback['user']['user_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!preg_match('/^ea_accept:([1-9][0-9]*):([a-f0-9]{48})$/', $callbackPayload, $match)
-            || !$maxUserId || $maxUserId < 1 || $callbackId === '') exit;
 
-        $staffStmt = $pdo->prepare(
-            "SELECT u.id,u.role FROM psyspace_max_links m
-             INNER JOIN users u ON u.id=m.user_id
-             WHERE m.max_user_id=:max_user_id AND u.is_active=1
-               AND u.role IN ('admin','administrator','school_admin','psychologist')
-             LIMIT 1"
-        );
-        $staffStmt->execute(['max_user_id'=>(int)$maxUserId]);
-        $staff = $staffStmt->fetch(PDO::FETCH_ASSOC);
-        if (!$staff) {
-            psyspace_max_answer_callback($callbackId, '⛔ Подтвердить экстренный вызов могут только психолог или администратор.', 'Недостаточно прав.');
+        if ($callbackId === '') {
+            error_log('[MAX emergency] Callback received without callback_id.');
             exit;
         }
 
-        $alertId = (int)$match[1];
-        $tokenHash = hash('sha256', $match[2]);
-        $accept = $pdo->prepare(
-            "UPDATE emergency_assistance_alerts
-             SET status='accepted',accepted_by=:accepted_by,accepted_at=NOW()
-             WHERE id=:id AND status='pending' AND accept_token_hash=:token_hash"
-        );
-        $accept->execute(['accepted_by'=>(int)$staff['id'],'id'=>$alertId,'token_hash'=>$tokenHash]);
-        if ($accept->rowCount() === 1) {
-            $classStmt = $pdo->prepare('SELECT class_name FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
-            $classStmt->execute(['id'=>$alertId]);
-            $className = (string)($classStmt->fetchColumn() ?: 'неизвестный класс');
-            psyspace_max_answer_callback(
-                $callbackId,
-                "✅ ИНФОРМАЦИЯ ПРИНЯТА\n\nКласс: ".$className."\nПсихологическая служба подтвердила получение экстренного сигнала. Классному руководителю отправлен статус «Психологическая служба уже в пути».",
-                'Подтверждение принято.'
+        try {
+            if (!preg_match('/^ea_accept:([1-9][0-9]*):([a-f0-9]{48})$/', $callbackPayload, $match)
+                || !$maxUserId || $maxUserId < 1) {
+                psyspace_max_answer_callback($callbackId, '⛔ Не удалось подтвердить экстренный сигнал: данные кнопки некорректны. Откройте кабинет и свяжитесь с инициатором.', 'Не удалось подтвердить сигнал.');
+                exit;
+            }
+
+            $pdo = psyspace_db();
+            $staffStmt = $pdo->prepare(
+                "SELECT u.id,u.role FROM psyspace_max_links m
+                 INNER JOIN users u ON u.id=m.user_id
+                 WHERE m.max_user_id=:max_user_id AND u.is_active=1
+                   AND u.role IN ('admin','administrator','school_admin','psychologist')
+                 LIMIT 1"
             );
-        } else {
-            psyspace_max_answer_callback($callbackId, 'ℹ️ Этот сигнал уже был подтверждён или ссылка подтверждения недействительна.', 'Сигнал уже обработан.');
+            $staffStmt->execute(['max_user_id'=>(int)$maxUserId]);
+            $staff = $staffStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$staff) {
+                psyspace_max_answer_callback($callbackId, '⛔ Подтвердить экстренный вызов могут только психолог или администратор.', 'Недостаточно прав.');
+                exit;
+            }
+
+            $alertId = (int)$match[1];
+            $tokenHash = hash('sha256', $match[2]);
+            $accept = $pdo->prepare(
+                "UPDATE emergency_assistance_alerts
+                 SET status='accepted',accepted_by=:accepted_by,accepted_at=NOW()
+                 WHERE id=:id AND status='pending' AND accept_token_hash=:token_hash"
+            );
+            $accept->execute(['accepted_by'=>(int)$staff['id'],'id'=>$alertId,'token_hash'=>$tokenHash]);
+
+            if ($accept->rowCount() === 1) {
+                $teacherStmt = $pdo->prepare(
+                    "SELECT a.class_name,u.full_name,m.max_user_id
+                     FROM emergency_assistance_alerts a
+                     INNER JOIN users u ON u.id=a.teacher_id
+                     LEFT JOIN psyspace_max_links m ON m.user_id=u.id
+                     WHERE a.id=:id LIMIT 1"
+                );
+                $teacherStmt->execute(['id'=>$alertId]);
+                $teacher = $teacherStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $className = (string)($teacher['class_name'] ?? 'неизвестный класс');
+                $teacherMessage = "✅ ПСИХОЛОГИЧЕСКАЯ СЛУЖБА ПРИНЯЛА ЭКСТРЕННЫЙ СИГНАЛ\n\n"
+                    . "Класс: ".$className."\n"
+                    . "Специалист подтвердил получение сигнала в MAX и направляется к классу. Оставайтесь рядом с ребёнком и следуйте инструкциям в кабинете.";
+                $teacherNotified = !empty($teacher['max_user_id'])
+                    ? psyspace_max_send_user_message((int)$teacher['max_user_id'], $teacherMessage)
+                    : false;
+
+                psyspace_max_answer_callback(
+                    $callbackId,
+                    "✅ ИНФОРМАЦИЯ ПРИНЯТА\n\nКласс: ".$className."\nПсихологическая служба подтвердила получение экстренного сигнала."
+                        . ($teacherNotified ? "\nКлассному руководителю отправлено сообщение в MAX." : "\nНе удалось отправить отдельное сообщение классному руководителю в MAX; статус заявки сохранён в кабинете."),
+                    'Подтверждение принято.'
+                );
+            } else {
+                $check = $pdo->prepare('SELECT status FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
+                $check->execute(['id'=>$alertId]);
+                $currentStatus = (string)($check->fetchColumn() ?: '');
+                if ($currentStatus === 'accepted') {
+                    psyspace_max_answer_callback($callbackId, 'ℹ️ Этот экстренный сигнал уже был подтверждён ранее. Статус сохранён.', 'Сигнал уже подтверждён.');
+                } else {
+                    psyspace_max_answer_callback($callbackId, '⛔ Не удалось подтвердить сигнал: заявка не найдена или кнопка устарела. Проверьте актуальную заявку в кабинете и свяжитесь с классным руководителем.', 'Не удалось подтвердить сигнал.');
+                    error_log('[MAX emergency] Callback did not match a pending alert. Alert ID: '.$alertId);
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[MAX emergency] Callback processing failed: '.$e->getMessage());
+            psyspace_max_answer_callback($callbackId, '⛔ Не удалось подтвердить экстренный сигнал из-за ошибки сервера. Свяжитесь с классным руководителем напрямую и повторите проверку в кабинете.', 'Ошибка подтверждения.');
         }
         exit;
     }
