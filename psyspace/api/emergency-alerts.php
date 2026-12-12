@@ -22,6 +22,7 @@ try {
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             $stmt = $pdo->query(
                 "SELECT a.id,a.class_name,a.status,a.created_at,a.accepted_at,
+                        UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
                         t.full_name AS teacher_name,p.full_name AS accepted_by_name
                  FROM emergency_assistance_alerts a
                  LEFT JOIN users t ON t.id=a.teacher_id
@@ -34,10 +35,10 @@ try {
         }
         $id = (int)($_GET['id'] ?? 0);
         if ($id > 0) {
-            $stmt = $pdo->prepare('SELECT id,class_name,status,created_at,accepted_at FROM emergency_assistance_alerts WHERE id=:id AND teacher_id=:teacher_id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id,class_name,status,created_at,accepted_at,UNIX_TIMESTAMP(created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts FROM emergency_assistance_alerts WHERE id=:id AND teacher_id=:teacher_id LIMIT 1');
             $stmt->execute(['id'=>$id,'teacher_id'=>(int)$user['id']]);
         } else {
-            $stmt = $pdo->prepare("SELECT id,class_name,status,created_at,accepted_at FROM emergency_assistance_alerts WHERE teacher_id=:teacher_id AND status IN ('pending','accepted') ORDER BY id DESC LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id,class_name,status,created_at,accepted_at,UNIX_TIMESTAMP(created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts FROM emergency_assistance_alerts WHERE teacher_id=:teacher_id AND status IN ('pending','accepted') ORDER BY id DESC LIMIT 1");
             $stmt->execute(['teacher_id'=>(int)$user['id']]);
         }
         $alert = $stmt->fetch();
@@ -68,7 +69,7 @@ try {
         $acceptedNow = $accept->rowCount() === 1;
 
         $info = $pdo->prepare(
-            "SELECT a.status,a.class_name,a.accepted_at,
+            "SELECT a.status,a.class_name,a.accepted_at,UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
                     t.full_name AS teacher_name,tmax.max_user_id AS teacher_max_id,
                     p.id AS accepted_by_id,p.full_name AS accepted_by_name
              FROM emergency_assistance_alerts a
@@ -126,6 +127,7 @@ try {
             'alert'=>[
                 'id'=>$alertId,'class_name'=>(string)$alert['class_name'],
                 'status'=>'accepted','accepted_at'=>$alert['accepted_at'],
+                'created_at_ts'=>(int)$alert['created_at_ts'],'server_now_ts'=>(int)$alert['server_now_ts'],
                 'accepted_by_id'=>(int)$alert['accepted_by_id'],
                 'accepted_by_name'=>(string)($alert['accepted_by_name'] ?? '')
             ],
@@ -192,7 +194,7 @@ try {
     $class = $classes[0];
 
     // Reuse an existing active alert instead of creating duplicates on repeated taps/reloads.
-    $existingStmt = $pdo->prepare("SELECT id,class_name,status,created_at,accepted_at FROM emergency_assistance_alerts WHERE teacher_id=:teacher_id AND status IN ('pending','accepted') ORDER BY id DESC LIMIT 1");
+    $existingStmt = $pdo->prepare("SELECT id,class_name,status,created_at,accepted_at,UNIX_TIMESTAMP(created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts FROM emergency_assistance_alerts WHERE teacher_id=:teacher_id AND status IN ('pending','accepted') ORDER BY id DESC LIMIT 1");
     $existingStmt->execute(['teacher_id'=>(int)$user['id']]);
     $existing = $existingStmt->fetch();
     if ($existing) {
@@ -241,7 +243,10 @@ try {
         psyspace_json(['ok'=>false,'error'=>'max_delivery_failed'],502);
     }
     psyspace_audit($pdo,$user,'emergency_alert.create','emergency_assistance_alert',$alertId);
-    $alert = ['id'=>$alertId,'class_name'=>(string)$class['name'],'status'=>'pending','created_at'=>date('Y-m-d H:i:s'),'accepted_at'=>null];
+    $createdStmt = $pdo->prepare('SELECT created_at,UNIX_TIMESTAMP(created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
+    $createdStmt->execute(['id'=>$alertId]);
+    $createdAt = $createdStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $alert = ['id'=>$alertId,'class_name'=>(string)$class['name'],'status'=>'pending','created_at'=>(string)($createdAt['created_at'] ?? ''),'created_at_ts'=>(int)($createdAt['created_at_ts'] ?? 0),'server_now_ts'=>(int)($createdAt['server_now_ts'] ?? 0),'accepted_at'=>null];
     psyspace_json(['ok'=>true,'alert'=>$alert,'notified'=>$sent],201);
 } catch (Throwable $e) {
     error_log('[PsySpace emergency alert] '.$e->getMessage());
