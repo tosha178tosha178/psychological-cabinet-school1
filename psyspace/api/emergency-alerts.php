@@ -22,7 +22,7 @@ try {
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             $stmt = $pdo->query(
                 "SELECT a.id,a.class_name,a.status,a.created_at,a.accepted_at,
-                        UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
+                        UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(a.accepted_at) AS accepted_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
                         t.full_name AS teacher_name,p.full_name AS accepted_by_name
                  FROM emergency_assistance_alerts a
                  LEFT JOIN users t ON t.id=a.teacher_id
@@ -69,7 +69,7 @@ try {
         $acceptedNow = $accept->rowCount() === 1;
 
         $info = $pdo->prepare(
-            "SELECT a.status,a.class_name,a.accepted_at,UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
+            "SELECT a.status,a.class_name,a.accepted_at,UNIX_TIMESTAMP(a.created_at) AS created_at_ts,UNIX_TIMESTAMP(a.accepted_at) AS accepted_at_ts,UNIX_TIMESTAMP(NOW()) AS server_now_ts,
                     t.full_name AS teacher_name,tmax.max_user_id AS teacher_max_id,
                     p.id AS accepted_by_id,p.full_name AS accepted_by_name
              FROM emergency_assistance_alerts a
@@ -127,7 +127,7 @@ try {
             'alert'=>[
                 'id'=>$alertId,'class_name'=>(string)$alert['class_name'],
                 'status'=>'accepted','accepted_at'=>$alert['accepted_at'],
-                'created_at_ts'=>(int)$alert['created_at_ts'],'server_now_ts'=>(int)$alert['server_now_ts'],
+                'created_at_ts'=>(int)$alert['created_at_ts'],'accepted_at_ts'=>(int)$alert['accepted_at_ts'],'server_now_ts'=>(int)$alert['server_now_ts'],
                 'accepted_by_id'=>(int)$alert['accepted_by_id'],
                 'accepted_by_name'=>(string)($alert['accepted_by_name'] ?? '')
             ],
