@@ -4,12 +4,16 @@ require_once __DIR__ . '/_init.php';
 require_once __DIR__ . '/permissions.php';
 require_once __DIR__ . '/max-lib.php';
 
+function psyspace_emergency_alert_is_staff(array $user): bool {
+    return in_array((string)($user['role'] ?? ''), ['admin','administrator','school_admin','psychologist'], true);
+}
+
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
     $role = (string)($user['role'] ?? '');
     $isTeacher = in_array($role, ['class_teacher','teacher'], true);
-    $isStaff = ea_staff($user);
+    $isStaff = psyspace_emergency_alert_is_staff($user);
     if (!$isTeacher && !$isStaff) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
 
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
