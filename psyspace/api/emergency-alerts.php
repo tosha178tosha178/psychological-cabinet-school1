@@ -90,18 +90,18 @@ try {
                    AND m.max_user_id IS NOT NULL AND u.id<>:accepted_by"
             );
             $recipientsStmt->execute(['accepted_by'=>(int)$user['id']]);
-            $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\\n\\n"
-                . "Класс: ".(string)$alert['class_name']."\\n"
-                . "Заявка №".$alertId."\\n"
-                . "Принял информацию: ".$acceptedByName."\\n\\n"
+            $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\n\n"
+                . "Класс: ".(string)$alert['class_name']."\n"
+                . "Заявка №".$alertId."\n"
+                . "Принял информацию: ".$acceptedByName."\n\n"
                 . "Повторно реагировать на этот сигнал не требуется.";
             foreach ($recipientsStmt->fetchAll(PDO::FETCH_COLUMN) as $maxUserId) {
                 psyspace_max_send_user_message((int)$maxUserId,$teamMessage);
             }
             if (!empty($alert['teacher_max_id'])) {
-                $teacherMessage = "✅ ПСИХОЛОГИЧЕСКАЯ СЛУЖБА ПРИНЯЛА ЭКСТРЕННЫЙ СИГНАЛ\\n\\n"
-                    . "Класс: ".(string)$alert['class_name']."\\n"
-                    . "Принял информацию: ".$acceptedByName."\\n"
+                $teacherMessage = "✅ ПСИХОЛОГИЧЕСКАЯ СЛУЖБА ПРИНЯЛА ЭКСТРЕННЫЙ СИГНАЛ\n\n"
+                    . "Класс: ".(string)$alert['class_name']."\n"
+                    . "Принял информацию: ".$acceptedByName."\n"
                     . "Специалист направляется к классу. Оставайтесь рядом с ребёнком.";
                 psyspace_max_send_user_message((int)$alert['teacher_max_id'],$teacherMessage);
             }
