@@ -134,6 +134,7 @@ try {
                 if ($decision === 'approved') {
                     $details = "Методика: " . $methodTitle
                         . "\nКласс: " . $className
+                        . "\nУчастники: " . $participantsLabel
                         . "\nЗапросил: " . $requesterName
                         . "\nПодтвердил: " . $decisionName
                         . "\nСтатус: подтверждено психологической службой.";
