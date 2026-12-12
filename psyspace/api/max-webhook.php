@@ -184,7 +184,7 @@ try {
                     $resultMessage = "✅ ЗАЯВКА ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName."\n\nСобытие добавлено в календарь психологической службы и соответствующего класса.";
                 } else {
                     $message = 'Заявка на тестирование отклонена психологом ' . $decisionName
-                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · ' . $dateLabel . '.';
+                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . $participantsLabel . ' · ' . $dateLabel . '.';
                     psyspace_notification_store($pdo, $staff, 'testing_request_rejected',
                         'Заявка на тестирование отклонена', $message, 'diagnostics', $requestId,
                         array_merge($staffRecipients, [$requesterId]));
