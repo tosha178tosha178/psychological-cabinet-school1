@@ -5,6 +5,14 @@ require_once __DIR__.'/permissions.php';
 require_once __DIR__.'/method-definitions.php';
 require_once __DIR__.'/method-catalog.php';
 
+function method_admin_target_ids(array $session): array {
+ $raw=$session['target_students_json']??null;
+ if(!is_string($raw)||trim($raw)==='')return [];
+ $ids=json_decode($raw,true);
+ if(!is_array($ids))return [];
+ $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn($id)=>$id>0)));
+ return $ids;
+}
 function method_admin_secret(): string {
  $path=__DIR__.'/config.php'; if(!is_file($path)||!is_readable($path)) throw new RuntimeException('Configuration unavailable');
  $cfg=require $path; $secret=is_array($cfg)?(string)($cfg['setup_key']??''):'';
@@ -74,8 +82,16 @@ try{
    $def=psyspace_method_definition($pdo,(string)$session['method_key']);if(!$def)psyspace_json(['ok'=>false,'error'=>'method_unavailable'],404);
    $q=$pdo->prepare('SELECT r.student_id,s.display_name,s.gender,r.answers_json,r.score,r.submitted_at FROM method_test_responses r INNER JOIN students s ON s.id=r.student_id WHERE r.session_id=:sid ORDER BY s.display_name');$q->execute(['sid'=>(int)$sessionId]);$responses=$q->fetchAll();
    foreach($responses as &$r){$r['answers']=json_decode((string)$r['answers_json'],true)?:[];unset($r['answers_json']);}$responses=array_values($responses);unset($r);
-   $q=$pdo->prepare('SELECT s.id,s.display_name,s.gender,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=:sid WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');
-   $q->execute(['sid'=>(int)$sessionId,'cid'=>(int)$classId]);$roster=$q->fetchAll();
+   $targetIds=method_admin_target_ids($session);
+   if($targetIds){
+    $placeholders=implode(',',array_fill(0,count($targetIds),'?'));
+    $q=$pdo->prepare('SELECT s.id,s.display_name,s.gender,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=? WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$placeholders.') ORDER BY s.display_name');
+    $q->execute(array_merge([(int)$sessionId,(int)$classId],$targetIds));
+   }else{
+    $q=$pdo->prepare('SELECT s.id,s.display_name,s.gender,CASE WHEN r.id IS NULL THEN 0 ELSE 1 END AS responded FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL LEFT JOIN method_test_responses r ON r.student_id=s.id AND r.session_id=:sid WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');
+    $q->execute(['sid'=>(int)$sessionId,'cid'=>(int)$classId]);
+   }
+   $roster=$q->fetchAll();
    psyspace_audit($pdo,$user,'method_test.results.view','method_test_session',(int)$sessionId);
    psyspace_json(['ok'=>true,'session'=>$session,'method'=>$def,'responses'=>$responses,'roster'=>$roster,'students_total'=>count($roster)]);
   }
@@ -89,10 +105,25 @@ try{
   $def=$key!==''?psyspace_method_definition($pdo,$key):null;if(!$classId||$classId<1||!$def||$title===''||psyspace_text_length($title)>150)psyspace_json(['ok'=>false,'error'=>'invalid_input'],400);
   psyspace_require_method_catalog_visible($pdo,$key);
   psyspace_require_class_access($pdo,$user,(int)$classId);
-  $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$count->execute(['cid'=>(int)$classId]);
-  if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
-  $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at,connections_open) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),1)");
-  $q->execute(['cid'=>(int)$classId,'uid'=>(int)$user['id'],'key'=>$key,'title'=>$title,'token'=>$token]);$id=(int)$pdo->lastInsertId();
+  $pdo->exec("ALTER TABLE method_test_sessions ADD COLUMN IF NOT EXISTS target_students_json LONGTEXT NULL");
+  $requestedIds=$input['student_ids']??[];
+  if(!is_array($requestedIds))psyspace_json(['ok'=>false,'error'=>'invalid_students'],400);
+  $requestedIds=array_values(array_unique(array_filter(array_map('intval',$requestedIds),static fn($id)=>$id>0)));
+  if(count($requestedIds)>100)psyspace_json(['ok'=>false,'error'=>'too_many_students'],400);
+  if($requestedIds){
+   $marks=implode(',',array_fill(0,count($requestedIds),'?'));
+   $valid=$pdo->prepare('SELECT s.id FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.')');
+   $valid->execute(array_merge([(int)$classId],$requestedIds));
+   $validIds=array_map('intval',$valid->fetchAll(PDO::FETCH_COLUMN));
+   sort($validIds);$expected=$requestedIds;sort($expected);
+   if($validIds!==$expected)psyspace_json(['ok'=>false,'error'=>'students_not_in_class'],400);
+  }else{
+   $count=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$count->execute(['cid'=>(int)$classId]);
+   if((int)$count->fetchColumn()<2)psyspace_json(['ok'=>false,'error'=>'class_needs_two_students'],400);
+  }
+  $token=bin2hex(random_bytes(32));$targetJson=$requestedIds?json_encode($requestedIds):null;
+  $q=$pdo->prepare("INSERT INTO method_test_sessions(class_id,created_by,method_key,title,public_token,status,expires_at,connections_open,target_students_json) VALUES(:cid,:uid,:key,:title,:token,'open',DATE_ADD(NOW(),INTERVAL 30 DAY),1,:targets)");
+  $q->execute(['cid'=>(int)$classId,'uid'=>(int)$user['id'],'key'=>$key,'title'=>$title,'token'=>$token,'targets'=>$targetJson]);$id=(int)$pdo->lastInsertId();
   psyspace_audit($pdo,$user,'method_test.session.create','method_test_session',$id);
   psyspace_json(['ok'=>true,'session_id'=>$id,'token'=>$token,'url'=>'/psyspace/method-test.html?token='.$token],201);
  }
@@ -101,7 +132,9 @@ try{
  psyspace_require_class_access($pdo,$user,(int)$session['class_id']);$action=(string)($input['action']??'close');
  if($action==='get_pins'){
   if($session['status']!=='open'||strtotime((string)$session['expires_at'])<time())psyspace_json(['ok'=>false,'error'=>'session_unavailable'],409);
-  $secret=method_admin_secret();$q=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');$q->execute(['cid'=>(int)$session['class_id']]);
+  $secret=method_admin_secret();$targetIds=method_admin_target_ids($session);
+  if($targetIds){$marks=implode(',',array_fill(0,count($targetIds),'?'));$q=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN ('.$marks.') ORDER BY s.display_name');$q->execute(array_merge([(int)$session['class_id']],$targetIds));}
+  else{$q=$pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid ORDER BY s.display_name');$q->execute(['cid'=>(int)$session['class_id']]);}
   $find=$pdo->prepare('SELECT pin_ciphertext,used_at FROM method_test_pins WHERE session_id=:sid AND student_id=:student');$insert=$pdo->prepare('INSERT INTO method_test_pins(session_id,student_id,pin_hash,pin_ciphertext) VALUES(:sid,:student,:hash,:cipher)');
   $recoveryFind=$pdo->prepare('SELECT recovery_pin_ciphertext FROM method_test_pins WHERE session_id=:sid AND student_id=:student');
   $recoverySave=$pdo->prepare('UPDATE method_test_pins SET recovery_pin_hash=:hash,recovery_pin_ciphertext=:cipher WHERE session_id=:sid AND student_id=:student');$items=[];
