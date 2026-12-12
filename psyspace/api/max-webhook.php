@@ -94,6 +94,9 @@ try {
                 $requesterId = (int)$request['requester_id'];
                 $classId = (int)$request['class_id'];
                 $className = (string)$request['class_name'];
+                $requesterNameStmt = $pdo->prepare('SELECT full_name FROM users WHERE id=:id LIMIT 1');
+                $requesterNameStmt->execute(['id'=>(int)$request['requester_id']]);
+                $requesterName = trim((string)($requesterNameStmt->fetchColumn() ?: 'Классный руководитель'));
                 $methodTitle = (string)$request['method_title'];
                 $startAt = (string)$request['start_at'];
                 $decisionBy = (int)$staff['id'];
@@ -177,7 +180,6 @@ try {
                 );
                 $others->execute(['decider'=>$decisionBy]);
                 foreach ($others->fetchAll(PDO::FETCH_COLUMN) as $otherId) psyspace_max_send_user_message((int)$otherId, $resultMessage);
-                psyspace_audit($pdo, $staff, 'diagnostics.testing_request_'.$decision, 'testing_request', $requestId);
                 psyspace_max_answer_callback($callbackId, $resultMessage, $decision === 'approved' ? 'Заявка одобрена.' : 'Заявка отклонена.');
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
