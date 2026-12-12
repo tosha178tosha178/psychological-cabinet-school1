@@ -6454,6 +6454,7 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace #page-autumn-week .aw-analytics th{background:#f0f7f2;color:#42634e;font-size:11px}
 #orbit-module-workspace #page-autumn-week .aw-analytics td{color:#4d6757}
 #orbit-module-workspace #page-autumn-week .aw-analytics .aw-note{padding:14px 16px;border:1px solid #f0e2bd;border-radius:14px;background:#fff9e9;color:#7b6841;line-height:1.6}
+#orbit-module-workspace .orbit-unified-nav[hidden]{display:none!important}
 #orbit-module-workspace .orbit-unified-nav{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 15px;padding:10px 12px;border:1px solid #dce9e1;border-radius:15px;background:linear-gradient(120deg,#f7fbf8,#edf6f0);box-shadow:0 4px 14px #234d310a}
 #orbit-module-workspace .orbit-unified-nav button{min-height:38px;padding:9px 14px;border:1px solid #cfe1d4;border-radius:11px;background:#fff;color:#2d6947;font-size:12px;font-weight:750;cursor:pointer}
 #orbit-module-workspace .orbit-unified-nav button:disabled{opacity:.42;cursor:not-allowed}
@@ -7231,7 +7232,7 @@ function orbitEnsureAutumnWeekExtensionBridge(){
 function orbitLoadAutumnWeekFoldersScript(){
  if(window.__orbitAutumnWeekFoldersPromise)return window.__orbitAutumnWeekFoldersPromise;
  window.__orbitAutumnWeekFoldersPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");script.src="/psyspace/autumn-week-folders.js?v=20261212-1";
+  const script=document.createElement("script");script.src="/psyspace/autumn-week-folders.js?v=20261212-2";
   script.onload=()=>resolve();script.onerror=()=>reject(new Error("Не удалось загрузить модуль папок Недели психологии."));
   document.head.append(script);
  });
