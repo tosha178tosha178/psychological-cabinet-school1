@@ -68,7 +68,7 @@ try{
   }
   if($sessionId&&$readAction==='connection_status'){
    $q=$pdo->prepare('SELECT id,connections_open FROM method_test_sessions WHERE id=:id AND class_id=:cid');$q->execute(['id'=>(int)$sessionId,'cid'=>(int)$classId]);$session=$q->fetch();if(!$session)psyspace_json(['ok'=>false,'error'=>'not_found'],404);
-   $active=$pdo->prepare('SELECT COUNT(*) FROM method_test_connections WHERE session_id=:sid AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND)');$active->execute(['sid'=>(int)$sessionId]);
+   $active=$pdo->prepare('SELECT COUNT(DISTINCT student_id) FROM method_test_connections WHERE session_id=:sid AND student_id IS NOT NULL AND last_seen_at>=DATE_SUB(NOW(),INTERVAL 45 SECOND)');$active->execute(['sid'=>(int)$sessionId]);
    $targetSession=$pdo->prepare('SELECT target_students_json FROM method_test_sessions WHERE id=:id');$targetSession->execute(['id'=>(int)$sessionId]);$targetRaw=$targetSession->fetchColumn();
    if(is_string($targetRaw)&&$targetRaw!==''){$targetDecoded=json_decode($targetRaw,true);$totalCount=is_array($targetDecoded)?count($targetDecoded):0;}
    else{$total=$pdo->prepare('SELECT COUNT(*) FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=:cid');$total->execute(['cid'=>(int)$classId]);$totalCount=(int)$total->fetchColumn();}
