@@ -6821,6 +6821,37 @@ function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNav
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});const preventionNav=document.querySelector("#orbit-prevention-workspace .orbit-unified-nav");if(preventionNav)preventionNav.hidden=true;setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 function closePreventionWorkspace(){setTopNavActive("home");window.psyspaceResetHomeTasksDate?.();document.body.classList.remove("opw-active");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
 
+/* Server-anchored emergency timer shared by the teacher and staff notification. */
+let emergencyTimerInterval=null;
+function emergencyTimerFormat(seconds){
+ const total=Math.max(0,Math.floor(Number(seconds)||0));
+ const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),secs=total%60;
+ return [hours,minutes,secs].map(v=>String(v).padStart(2,"0")).join(":");
+}
+function emergencyTimerSync(root,alert,accepted=false){
+ const timer=root?.querySelector(".ea-live-timer");
+ if(!timer||!alert)return;
+ const created=Number(alert.created_at_ts||0),serverNow=Number(alert.server_now_ts||0);
+ if(!created||!serverNow)return;
+ timer.dataset.baseSeconds=String(Math.max(0,serverNow-created));
+ timer.dataset.anchorMs=String(performance.now());
+ timer.dataset.stopped=accepted?"1":"0";
+ timer.classList.toggle("is-running",!accepted);
+ timer.classList.toggle("is-stopped",accepted);
+ const caption=timer.querySelector(".ea-live-timer-caption");
+ if(caption)caption.textContent=accepted?"Психологическая служба приняла сигнал за":"До принятия сигнала психологической службой";
+ emergencyTimerPaint(timer);
+ if(!emergencyTimerInterval)emergencyTimerInterval=setInterval(()=>{
+  document.querySelectorAll(".ea-live-timer[data-base-seconds]").forEach(emergencyTimerPaint);
+ },250);
+}
+function emergencyTimerPaint(timer){
+ const base=Number(timer.dataset.baseSeconds||0),anchor=Number(timer.dataset.anchorMs||0);
+ const stopped=timer.dataset.stopped==="1";
+ const elapsed=base+(stopped?0:Math.max(0,performance.now()-anchor)/1000);
+ const value=timer.querySelector(".ea-live-timer-value");
+ if(value)value.textContent=emergencyTimerFormat(elapsed);
+}
 /* Class-teacher emergency alert: persistent server-side request with MAX acknowledgement. */
 let teacherEmergencyModal=null,teacherEmergencyPoll=null,teacherEmergencyPhase="sending",teacherEmergencyAlertId=0,teacherEmergencyOldOverflow="";
 function closeTeacherEmergencyAlert(){
@@ -6864,6 +6895,7 @@ async function teacherEmergencyPollStatus(){
  if(!teacherEmergencyAlertId||!teacherEmergencyModal)return;
  try{
   const data=await oswApi("api/emergency-alerts.php?id="+encodeURIComponent(teacherEmergencyAlertId));
+  if(data.alert)emergencyTimerSync(teacherEmergencyModal,data.alert,data.alert.status==="accepted");
   if(data.alert&&data.alert.status==="accepted"){
    if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
    teacherEmergencySetPhase("accepted");
@@ -6895,6 +6927,7 @@ async function teacherEmergencySend(){
   const data=await oswApi("api/emergency-alerts.php",{method:"POST",body:JSON.stringify({action:"create"})});
   if(!data.alert||!data.alert.id)throw new Error("Сервер не вернул номер экстренного сигнала.");
   teacherEmergencyAlertId=Number(data.alert.id);
+  emergencyTimerSync(teacherEmergencyModal,data.alert,data.alert.status==="accepted");
   const classNode=teacherEmergencyModal.querySelector(".tea-class");
   classNode.textContent="Ваш класс: "+data.alert.class_name+" · сигнал №"+teacherEmergencyAlertId;
   if(data.alert.status==="accepted"){teacherEmergencySetPhase("accepted");return;}
@@ -6914,7 +6947,7 @@ function openTeacherEmergencyAlert(existingAlert=null){
  if(teacherEmergencyModal){if(teacherEmergencyPhase==="failed")teacherEmergencyModal.querySelector(".tea-retry")?.click();return;}
  const overlay=document.createElement("div");
  overlay.className="teacher-emergency-overlay";
- overlay.innerHTML='<section class="teacher-emergency-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherEmergencyHeading"><div class="tea-alert-top"><span class="tea-alert-mark">!</span><span>ЭКСТРЕННЫЙ СИГНАЛ</span></div><div class="tea-animation tea-animation-sending"><i></i><i></i><i></i><b>!</b></div><div class="tea-status tea-status-sending"><h2 class="tea-title" id="teacherEmergencyHeading">Отправляем сигнал</h2><p class="tea-detail">Передаём сообщение психологической службе. Это займёт несколько секунд.</p><p class="tea-class"></p></div><div class="tea-instructions"><h3>Что сделать сейчас</h3><ol><li>Обеспечьте безопасность ребёнка и окружающих. Не оставляйте ребёнка одного, если ему может угрожать опасность.</li><li>Говорите спокойно, не давите вопросами и не требуйте немедленно рассказывать подробности.</li><li>При угрозе жизни или здоровью, травме либо непосредственной опасности сразу звоните <a href="tel:112">112</a> — не ждите ответа из кабинета.</li></ol><div class="tea-hotline"><strong>Детский телефон доверия</strong><a href="tel:88002000122">8-800-2000-122</a><span>или короткий номер <a href="tel:124">124</a> с мобильного телефона. Бесплатная психологическая поддержка; не заменяет 112.</span></div></div><div class="tea-actions"><button type="button" class="tea-cancel" hidden>Отменить обращение</button><button type="button" class="tea-retry" hidden>Повторить отправку</button><button type="button" class="tea-close" hidden>Закрыть уведомление</button></div><p class="tea-lock-note">Окно останется открытым до подтверждения психологической службы. Если ситуация угрожает жизни или здоровью — звоните 112 немедленно.</p></section>';
+ overlay.innerHTML='<section class="teacher-emergency-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherEmergencyHeading"><div class="tea-alert-top"><span class="tea-alert-mark">!</span><span>ЭКСТРЕННЫЙ СИГНАЛ</span></div><div class="tea-animation tea-animation-sending"><i></i><i></i><i></i><b>!</b></div><div class="tea-status tea-status-sending"><h2 class="tea-title" id="teacherEmergencyHeading">Отправляем сигнал</h2><p class="tea-detail">Передаём сообщение психологической службе. Это займёт несколько секунд.</p><p class="tea-class"></p><div class="ea-live-timer ea-live-timer--teacher" aria-live="off"><span class="ea-live-timer-label">ВРЕМЯ ОЖИДАНИЯ</span><strong class="ea-live-timer-value">00:00:00</strong><small class="ea-live-timer-caption">До принятия сигнала психологической службой</small></div></div><div class="tea-instructions"><h3>Что сделать сейчас</h3><ol><li>Обеспечьте безопасность ребёнка и окружающих. Не оставляйте ребёнка одного, если ему может угрожать опасность.</li><li>Говорите спокойно, не давите вопросами и не требуйте немедленно рассказывать подробности.</li><li>При угрозе жизни или здоровью, травме либо непосредственной опасности сразу звоните <a href="tel:112">112</a> — не ждите ответа из кабинета.</li></ol><div class="tea-hotline"><strong>Детский телефон доверия</strong><a href="tel:88002000122">8-800-2000-122</a><span>или короткий номер <a href="tel:124">124</a> с мобильного телефона. Бесплатная психологическая поддержка; не заменяет 112.</span></div></div><div class="tea-actions"><button type="button" class="tea-cancel" hidden>Отменить обращение</button><button type="button" class="tea-retry" hidden>Повторить отправку</button><button type="button" class="tea-close" hidden>Закрыть уведомление</button></div><p class="tea-lock-note">Окно останется открытым до подтверждения психологической службы. Если ситуация угрожает жизни или здоровью — звоните 112 немедленно.</p></section>';
  teacherEmergencyModal=overlay;teacherEmergencyAlertId=0;teacherEmergencyPhase="sending";
  teacherEmergencyOldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
  overlay.querySelector(".tea-close").addEventListener("click",closeTeacherEmergencyAlert);
@@ -6926,6 +6959,7 @@ function openTeacherEmergencyAlert(existingAlert=null){
  if(existingAlert&&Number(existingAlert.id)>0){
   teacherEmergencyAlertId=Number(existingAlert.id);
   overlay.querySelector(".tea-class").textContent="Ваш класс: "+String(existingAlert.class_name||"не указан")+" · сигнал №"+teacherEmergencyAlertId;
+  emergencyTimerSync(overlay,existingAlert,existingAlert.status==="accepted");
   if(existingAlert.status==="accepted"){
    teacherEmergencySetPhase("accepted");
   }else if(existingAlert.status==="delivery_failed"){
@@ -6972,6 +7006,7 @@ function staffEmergencyRender(alert,accepted=false){
  const detail=staffEmergencyModal.querySelector(".sea-detail");
  const button=staffEmergencyModal.querySelector(".sea-ack");
  const state=staffEmergencyModal.querySelector(".sea-state");
+ emergencyTimerSync(staffEmergencyModal,alert,accepted);
  if(accepted){
   state.textContent="СИГНАЛ ПРИНЯТ";
   title.textContent="Информация уже принята";
@@ -7015,7 +7050,7 @@ function staffEmergencyShow(alert){
   document.head.append(style);
  }
  const overlay=document.createElement("div");overlay.className="sea-overlay";
- overlay.innerHTML='<section class="sea-dialog" role="alertdialog" aria-modal="true" aria-labelledby="seaTitle"><div class="sea-icon">!</div><div class="sea-state">ТРЕБУЕТСЯ РЕАКЦИЯ</div><h2 class="sea-title" id="seaTitle">Экстренное обращение</h2><p class="sea-detail"></p><button type="button" class="sea-ack">Принял информацию</button></section>';
+ overlay.innerHTML='<section class="sea-dialog" role="alertdialog" aria-modal="true" aria-labelledby="seaTitle"><div class="sea-icon">!</div><div class="sea-state">ТРЕБУЕТСЯ РЕАКЦИЯ</div><h2 class="sea-title" id="seaTitle">Экстренное обращение</h2><p class="sea-detail"></p><div class="ea-live-timer ea-live-timer--staff" aria-live="off"><span class="ea-live-timer-label">ВРЕМЯ ОЖИДАНИЯ</span><strong class="ea-live-timer-value">00:00:00</strong><small class="ea-live-timer-caption">До принятия сигнала психологической службой</small></div><button type="button" class="sea-ack">Принял информацию</button></section>';
  overlay.querySelector(".sea-ack").addEventListener("click",staffEmergencyAcknowledge);
  document.body.append(overlay);staffEmergencyModal=overlay;
  staffEmergencyRender(alert,alert.status==="accepted");
@@ -15850,6 +15885,19 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 .tea-animation-cancelled b:after{content:"✓";font-size:28px}
 .tea-status-cancelled .tea-title{color:#247344}
 @media(max-width:600px){.tea-confirm-dialog{padding:25px 19px;border-radius:24px}.tea-confirm-dialog h2{font-size:21px}.tea-confirm-actions{flex-direction:column}}
+/* Shared live timer for emergency-response waiting states. */
+.ea-live-timer{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(310px,100%);margin:15px auto 2px;padding:13px 18px 12px;border:1px solid #f0c5c2;border-radius:17px;background:linear-gradient(145deg,#fff 0%,#fff2f0 100%);box-shadow:0 8px 22px rgba(161,54,59,.09),inset 0 1px 0 rgba(255,255,255,.95);text-align:center}
+.ea-live-timer-label{color:#a94a4f;font-size:9px;font-weight:900;letter-spacing:.16em}
+.ea-live-timer-value{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";color:#a72e39;font-size:clamp(27px,6vw,35px);font-weight:850;line-height:1.12;letter-spacing:.055em;text-shadow:0 1px 0 #fff}
+.ea-live-timer-caption{color:#95666a;font-size:10px;line-height:1.35}
+.ea-live-timer.is-running .ea-live-timer-value{animation:eaTimerGlow 2.4s ease-in-out infinite}
+.ea-live-timer.is-stopped{border-color:#cce7d4;background:linear-gradient(145deg,#fff 0%,#eff9f2 100%);box-shadow:0 7px 18px rgba(47,135,85,.08)}
+.ea-live-timer.is-stopped .ea-live-timer-label,.ea-live-timer.is-stopped .ea-live-timer-value{color:#26764a}
+.ea-live-timer.is-stopped .ea-live-timer-caption{color:#648b72}
+@keyframes eaTimerGlow{50%{text-shadow:0 0 15px rgba(191,55,64,.18),0 1px 0 #fff;transform:translateY(-1px)}}
+.sea-dialog .ea-live-timer{margin:0 auto 20px;width:min(300px,100%);padding:12px 16px}
+@media(max-width:600px){.ea-live-timer{margin:12px auto 0;padding:11px 14px}.ea-live-timer-value{font-size:29px}}
+@media(prefers-reduced-motion:reduce){.ea-live-timer.is-running .ea-live-timer-value{animation:none}}
 /* Full-screen class-teacher emergency acknowledgement modal. */
 .teacher-emergency-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:18px;background:rgba(35,24,27,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .teacher-emergency-dialog{position:relative;width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:26px;border:1px solid #efb9b9;border-top:6px solid #c5323d;border-radius:25px;background:linear-gradient(155deg,#fff 0%,#fff8f7 58%,#fff0ef 100%);box-shadow:0 24px 80px rgba(55,15,20,.32);color:#54272b}
