@@ -516,6 +516,90 @@ body.auth-pending .auth-loading-screen{display:flex}
 #additionalMethodCategories .diagnostics-method-accordion-body .method-card-main{width:100%}
 @media(max-width:760px){#additionalMethodCategories .diagnostics-method-accordion-grid{grid-template-columns:minmax(0,1fr)}}
 
+
+/* Методическая библиотека психологического кабинета */
+#page-library .library-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+#page-library .library-folder-card{position:relative;min-height:190px;text-align:left;align-items:flex-start;padding:24px 25px 25px 104px;border:1px solid #e2ebe4;border-radius:22px;background:linear-gradient(145deg,#fff 0%,#f8fbf8 100%);box-shadow:0 10px 28px rgba(28,68,46,.055);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;display:flex;flex-direction:column;gap:9px}
+#page-library .library-folder-card:hover{transform:translateY(-3px);border-color:#b8d8c2;box-shadow:0 16px 34px rgba(28,68,46,.1)}
+#page-library .library-folder-card .class-card-icon{position:absolute;left:24px;top:25px;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f5eb,#d6ecdc);font-size:29px}
+#page-library .library-folder-card strong{font-size:18px;line-height:1.3;color:#214b36}
+#page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow){font-size:13px;line-height:1.55;color:#718078;max-width:440px}
+#page-library .library-folder-card .class-card-arrow{position:absolute;right:20px;bottom:18px;color:#39845a;font-size:20px}
+#page-library .library-subscreen{margin-top:4px}
+#page-library .library-section-heading{margin:20px 0 22px}
+#page-library .library-section-heading h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.035em;color:#203e2d;margin:7px 0}
+#page-library .library-section-heading p{max-width:780px;color:#738078;line-height:1.65;margin:0}
+#page-library .library-kicker{font-size:10px;font-weight:800;letter-spacing:.16em;color:#6d9a78}
+#page-library .library-exercise-grid,#page-library .library-diagnostic-grid,#page-library .library-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#page-library .library-exercise-card,#page-library .library-diagnostic-card,#page-library .library-source-card,#page-library .library-material-card{border:1px solid #e4ebe5;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(25,61,43,.045);padding:20px;min-width:0}
+#page-library .library-exercise-card{display:flex;flex-direction:column;gap:10px}
+#page-library .library-card-top{display:flex;align-items:center;gap:12px}
+#page-library .library-card-icon{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#eaf5ed;display:grid;place-items:center;font-size:22px}
+#page-library .library-card-meta{font-size:11px;color:#7b8b80;font-weight:650}
+#page-library .library-exercise-card h3,#page-library .library-diagnostic-card h3,#page-library .library-source-card h3,#page-library .library-material-card h3{font-size:16px;line-height:1.35;color:#244b35;margin:0}
+#page-library .library-exercise-card p,#page-library .library-diagnostic-card p,#page-library .library-source-card p,#page-library .library-material-card p{font-size:13px;line-height:1.6;color:#718078;margin:0}
+#page-library .library-card-action{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:7px}
+#page-library .library-card-action button{border:0;border-radius:12px;background:#eaf5ed;color:#286342;font-weight:750;padding:10px 14px;cursor:pointer}
+#page-library .library-exercise-workspace,#page-library .library-method-detail{margin-top:18px;padding:clamp(20px,4vw,32px);border:1px solid #dce9df;border-radius:23px;background:linear-gradient(145deg,#fff,#f4faf5);box-shadow:0 14px 35px rgba(26,66,44,.07)}
+#page-library .library-exercise-workspace h3,#page-library .library-method-detail h3{font-size:23px;color:#244b35;margin:8px 0}
+#page-library .library-instruction{font-size:14px;line-height:1.8;color:#53675a;white-space:pre-line}
+#page-library .library-timer-wrap{display:flex;align-items:center;justify-content:center;padding:22px}
+#page-library .library-timer-ring{width:176px;height:176px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#3d9561 0deg,#dcebe0 0deg);position:relative;box-shadow:0 0 0 10px #edf6ef,0 12px 28px rgba(34,91,54,.12)}
+#page-library .library-timer-ring:before{content:"";position:absolute;inset:10px;background:#fff;border-radius:50%}
+#page-library .library-timer-value{position:relative;z-index:1;font-size:37px;font-weight:800;letter-spacing:-.05em;color:#234a34;font-variant-numeric:tabular-nums}
+#page-library .library-timer-phase{font-size:13px;text-align:center;color:#63806d;min-height:22px;font-weight:700}
+#page-library .library-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#page-library .library-controls button{border:0;border-radius:13px;padding:12px 19px;font-weight:750;cursor:pointer}
+#page-library .library-controls .is-primary{background:#26784d;color:#fff}
+#page-library .library-controls .is-secondary{background:#e8f1e9;color:#315e40}
+#page-library .library-method-detail .library-method-description{font-size:14px;line-height:1.8;color:#56685c;white-space:pre-line;margin:15px 0}
+#page-library .library-method-detail .library-method-age{display:inline-flex;padding:7px 11px;border-radius:10px;background:#edf5ef;color:#477154;font-size:12px;font-weight:700}
+#page-library .library-method-detail .library-request-button{margin-top:20px;border:0;border-radius:14px;padding:14px 20px;background:linear-gradient(135deg,#27794e,#3c9a65);color:#fff;font-weight:800;box-shadow:0 8px 20px rgba(39,121,78,.2);cursor:pointer}
+#page-library .library-filter-row{display:flex;align-items:center;gap:14px;margin:14px 0 18px}
+#page-library .library-filter-row .search{flex:1;min-width:0}
+#page-library .library-count{font-size:12px;color:#819087;white-space:nowrap}
+#page-library .library-diagnostic-card{cursor:pointer;transition:transform .18s,border-color .18s}
+#page-library .library-diagnostic-card:hover{transform:translateY(-2px);border-color:#b9d8c2}
+#page-library .library-add-card{width:100%;min-height:150px;border:1.5px dashed #9fc8aa;border-radius:20px;background:linear-gradient(135deg,#f5fbf6,#edf7ef);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#2b6742;cursor:pointer;transition:.2s}
+#page-library .library-add-card:hover{border-color:#4d9b67;background:#edf8ef;transform:translateY(-2px)}
+#page-library .library-add-plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#dcefe1;color:#2d8050;font-size:29px;font-weight:400}
+#page-library .library-add-card strong{font-size:17px}
+#page-library .library-add-card>span:last-child{font-size:12px;color:#718578}
+#page-library .library-material-form{margin-top:17px;padding:23px;border:1px solid #dfe9e1;border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(25,61,43,.06)}
+#page-library .library-form-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+#page-library .library-form-heading h3{margin:5px 0;color:#244b35;font-size:20px}
+#page-library .library-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#page-library .library-field{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:750;color:#52665a}
+#page-library .library-field-wide{grid-column:1/-1}
+#page-library .library-field input,#page-library .library-field select,#page-library .library-field textarea{width:100%;border:1px solid #dce6de;border-radius:11px;background:#fbfdfb;padding:12px 13px;font:inherit;font-size:14px;color:#263d2f;outline:none}
+#page-library .library-field input:focus,#page-library .library-field select:focus,#page-library .library-field textarea:focus{border-color:#73ad83;box-shadow:0 0 0 3px rgba(86,158,105,.12)}
+#page-library .library-form-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:17px}
+#page-library .library-form-actions p{font-size:11px;color:#839087;margin:0;line-height:1.5}
+#page-library .library-form-status{font-size:12px;color:#2d754b}
+#page-library .library-material-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+#page-library .library-material-card{position:relative}
+#page-library .library-material-card .library-material-tag{display:inline-flex;padding:5px 9px;border-radius:8px;background:#edf5ef;color:#4c7857;font-size:10px;font-weight:800;margin-bottom:11px}
+#page-library .library-material-card .library-material-body{white-space:pre-line;margin-top:10px;color:#596b5f}
+#page-library .library-material-delete{position:absolute;right:14px;top:13px;border:0;background:transparent;color:#a1aaa4;font-size:18px;cursor:pointer}
+#page-library .library-source-filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+#page-library .library-source-filters button{border:1px solid #dce8df;border-radius:999px;background:#fff;color:#627569;padding:9px 13px;font-size:12px;font-weight:750;cursor:pointer}
+#page-library .library-source-filters button.active{background:#e6f3e9;border-color:#9ec8a8;color:#286343}
+#page-library .library-source-card{display:flex;flex-direction:column;gap:10px}
+#page-library .library-source-card .library-source-type{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#73977c;font-weight:800}
+#page-library .library-source-card a{margin-top:auto;display:inline-flex;align-items:center;gap:6px;color:#26764a;font-size:12px;font-weight:800;text-decoration:none;padding-top:7px}
+#page-library .library-source-card a:hover{text-decoration:underline}
+@media(max-width:720px){
+ #page-library .library-home-grid,#page-library .library-exercise-grid,#page-library .library-diagnostic-grid,#page-library .library-source-grid,#page-library .library-material-list{grid-template-columns:1fr;gap:12px}
+ #page-library .library-folder-card{min-height:150px;padding:19px 18px 20px 86px;border-radius:18px}
+ #page-library .library-folder-card .class-card-icon{left:17px;top:19px;width:54px;height:54px;border-radius:16px;font-size:25px}
+ #page-library .library-folder-card strong{font-size:16px}
+ #page-library .library-form-grid{grid-template-columns:1fr}
+ #page-library .library-field-wide{grid-column:auto}
+ #page-library .library-form-actions{align-items:stretch;flex-direction:column}
+ #page-library .library-filter-row{align-items:stretch;flex-direction:column}
+ #page-library .library-timer-ring{width:156px;height:156px}
+ #page-library .library-timer-value{font-size:32px}
+}
 </style><style id="orbit-module-workspace-styles">
 .orbit-module-workspace{max-width:1600px;margin:-34px auto 0!important;padding:0 clamp(14px,2vw,28px) 28px!important;color:#243b31}
 body.orbit-module-active .topgrid,body.orbit-module-active .contentgrid,body.orbit-module-active #cataloggrid,body.orbit-module-active .footer{display:none!important}
@@ -6500,7 +6584,7 @@ const orbitModuleConfig={
  consult:{title:"Консультирование",description:"Планирование, обработка заявок и журнал индивидуальной и групповой консультационной работы.",tabs:["Консультирование"],cards:[]},
  calendar:{title:"Календарь и планирование",description:"Полный календарь школьных событий, личных записей и консультаций.",tabs:["Календарь"],cards:[]},
  trust:{title:"Ящик доверия",description:"Анонимные обращения учеников, защищённые диалоги с психологической службой и печатная QR-точка входа.",tabs:["Обзор","Входящие","Закрытые","QR-код"],cards:[]},
- library:{title:"Методическая библиотека",description:"Материалы психологической службы: упражнения, диагностика, памятки и источники.",tabs:["Обзор","Материалы"],endpoint:"api/library-materials.php",items:"materials",cards:[["Психологические упражнения","Практики для индивидуальной и групповой работы"],["Диагностические материалы","Методики и инструменты обследования"],["Памятки и рекомендации","Материалы для учащихся, родителей и педагогов"],["Профессиональные источники","Литература и ссылки"]]},
+ library:{title:"Методическая библиотека",description:"Практические упражнения, диагностические методики, памятки и профессиональные источники.",tabs:[],cards:[]},
  analytics:{title:"Отчёты и аналитика",description:"Сводные результаты, социометрия и анализ психологического климата.",tabs:["Обзор","Социометрия","Психологический климат","Анализ"],cards:[["Сводные отчёты","Отчетность по работе психологической службы"],["Социометрия","Социальная структура класса"],["Психологический климат","Обобщенная оценка отношений в коллективе"],["Анализ результатов","Интерпретация диагностических данных"]]},
  week:{title:"Неделя психологии",description:"План, участники, активности и итоговые материалы недели психологии.",tabs:["Обзор","Участники","Итоги"],endpoint:"api/autumn-week-report-data.php",cards:[["План недели","Планирование активностей"],["Участники и классы","Сводка участия"],["Итоги и анализ","Результаты и аналитика"]]},
  emergency:{title:"Экстренная помощь",description:"Экстренная психологическая помощь учащимся: карточки ситуаций и история зарегистрированных случаев.",tabs:["Обзор"],cards:[["Карточки ситуаций","Девять сценариев и алгоритмы первичной помощи"],["История случаев","Сохранённые случаи и последующее сопровождение"]]},
@@ -6660,6 +6744,241 @@ async function orbitRenderTrustBox(tab,root){
  if(tab==="QR-код")renderQr();else loadList();
 }
 
+
+/* Методическая библиотека: перенос функциональности из оригинального раздела. */
+function orbitRenderLiveModule(key,tab,root){
+ if(!root)return;
+ root.innerHTML="<section class=\"page-view\" id=\"page-library\">\n  <div class=\"page-intro\" id=\"libraryHomeIntro\"><h2>Методическая библиотека</h2><p>Практические инструменты, диагностические методики и профессиональные материалы для повседневной работы педагога-психолога.</p></div>\n  <div class=\"library-home-grid\" id=\"libraryHomeGrid\">\n    <button class=\"class-card library-folder-card\" type=\"button\" data-library-open=\"exercises\"><span class=\"class-card-icon\">🌿</span><strong>Психологические упражнения</strong><span>Интерактивные практики саморегуляции, внимания, общения и рефлексии.</span><span class=\"class-card-arrow\">↗</span></button>\n    <button class=\"class-card library-folder-card\" type=\"button\" data-library-open=\"diagnostics\"><span class=\"class-card-icon\">🧠</span><strong>Диагностические материалы</strong><span>Каталог методик с описанием назначения, содержания и возрастных ориентиров.</span><span class=\"class-card-arrow\">↗</span></button>\n    <button class=\"class-card library-folder-card\" type=\"button\" data-library-open=\"pamphlets\"><span class=\"class-card-icon\">📘</span><strong>Памятки и рекомендации</strong><span>Создавайте собственные материалы для учащихся, родителей и педагогов.</span><span class=\"class-card-arrow\">↗</span></button>\n    <button class=\"class-card library-folder-card\" type=\"button\" data-library-open=\"sources\"><span class=\"class-card-icon\">📚</span><strong>Профессиональные источники</strong><span>Научные журналы, электронные библиотеки, профильные организации и нормативные ресурсы.</span><span class=\"class-card-arrow\">↗</span></button>\n  </div>\n  <section class=\"library-subscreen\" id=\"libraryExercisesScreen\" hidden>\n    <div class=\"folder-backbar\"><button class=\"secondary-btn\" type=\"button\" data-library-back>← Методическая библиотека</button></div>\n    <div class=\"library-section-heading\"><span class=\"library-kicker\">ПРАКТИКА И САМОРЕГУЛЯЦИЯ</span><h2>Психологические упражнения</h2><p>Короткие упражнения с понятной инструкцией и встроенным таймером. Их можно использовать как самостоятельную практику или часть занятия.</p></div>\n    <div class=\"library-exercise-grid\" id=\"libraryExerciseGrid\"></div>\n    <section class=\"library-exercise-workspace\" id=\"libraryExerciseWorkspace\" hidden></section>\n  </section>\n  <section class=\"library-subscreen\" id=\"libraryDiagnosticsScreen\" hidden>\n    <div class=\"folder-backbar\"><button class=\"secondary-btn\" type=\"button\" data-library-back>← Методическая библиотека</button></div>\n    <div class=\"library-section-heading\"><span class=\"library-kicker\">КАТАЛОГ МЕТОДИК</span><h2>Диагностические материалы</h2><p>Здесь собраны методики, уже доступные в психологического кабинета. Откройте карточку, чтобы ознакомиться с назначением и возрастными рекомендациями.</p></div>\n    <div class=\"library-filter-row\"><input class=\"search\" id=\"libraryDiagnosticSearch\" type=\"search\" placeholder=\"Найти методику…\" aria-label=\"Поиск диагностической методики\"><span id=\"libraryDiagnosticCount\" class=\"library-count\"></span></div>\n    <div class=\"library-diagnostic-grid\" id=\"libraryDiagnosticGrid\"></div>\n    <section class=\"library-method-detail\" id=\"libraryMethodDetail\" hidden></section>\n  </section>\n  <section class=\"library-subscreen\" id=\"libraryPamphletsScreen\" hidden>\n    <div class=\"folder-backbar\"><button class=\"secondary-btn\" type=\"button\" data-library-back>← Методическая библиотека</button></div>\n    <div class=\"library-section-heading\"><span class=\"library-kicker\">ВАША БАЗА МАТЕРИАЛОВ</span><h2>Памятки и рекомендации</h2><p>Создавайте материалы для разных аудиторий и возвращайтесь к ним в любое время.</p></div>\n    <button class=\"library-add-card\" id=\"libraryAddPamphlet\" type=\"button\"><span class=\"library-add-plus\">＋</span><strong>Добавить материал</strong><span>Создать памятку, рекомендацию или краткую инструкцию</span></button>\n    <form class=\"library-material-form\" id=\"libraryMaterialForm\" hidden>\n      <div class=\"library-form-heading\"><div><span class=\"library-kicker\">НОВЫЙ МАТЕРИАЛ</span><h3>Создание памятки или рекомендации</h3></div><button class=\"secondary-btn\" id=\"libraryCancelPamphlet\" type=\"button\">Закрыть</button></div>\n      <div class=\"library-form-grid\">\n        <label class=\"library-field library-field-wide\"><span>Название материала</span><input id=\"libraryMaterialTitle\" maxlength=\"180\" required placeholder=\"Например, Как поддержать ребёнка перед контрольной\"></label>\n        <label class=\"library-field\"><span>Для кого</span><select id=\"libraryMaterialAudience\" required><option value=\"Учащиеся\">Учащиеся</option><option value=\"Родители\">Родители</option><option value=\"Педагоги\">Педагоги</option><option value=\"Специалисты\">Педагоги-психологи</option><option value=\"Все аудитории\">Для всех</option></select></label>\n        <label class=\"library-field\"><span>Тип материала</span><select id=\"libraryMaterialType\"><option>Памятка</option><option>Рекомендации</option><option>Инструкция</option><option>Информационная карточка</option></select></label>\n        <label class=\"library-field library-field-wide\"><span>Краткое описание</span><textarea id=\"libraryMaterialSummary\" rows=\"2\" maxlength=\"500\" placeholder=\"О чём этот материал и когда он пригодится\"></textarea></label>\n        <label class=\"library-field library-field-wide\"><span>Содержание</span><textarea id=\"libraryMaterialBody\" rows=\"8\" required placeholder=\"Введите текст материала. Можно использовать абзацы и списки.\"></textarea></label>\n      </div>\n      <div class=\"library-form-actions\"><p>Материалы сохраняются в общей библиотеке психологического кабинета и доступны сотрудникам с разных устройств. Удалять можно свои материалы, администратор может удалять любые.</p><button class=\"primary-btn\" type=\"submit\">Сохранить материал</button></div>\n      <p class=\"library-form-status\" id=\"libraryMaterialStatus\" aria-live=\"polite\"></p>\n    </form>\n    <div class=\"library-material-list\" id=\"libraryMaterialList\"></div>\n  </section>\n  <section class=\"library-subscreen\" id=\"librarySourcesScreen\" hidden>\n    <div class=\"folder-backbar\"><button class=\"secondary-btn\" type=\"button\" data-library-back>← Методическая библиотека</button></div>\n    <div class=\"library-section-heading\"><span class=\"library-kicker\">ПРОФЕССИОНАЛЬНАЯ ОРИЕНТАЦИЯ</span><h2>Профессиональные источники</h2><p>Подборка научных публикаций, электронных библиотек, профильных организаций и официальных документов. Используйте фильтры, чтобы быстрее найти нужный ресурс.</p></div>\n    <div class=\"library-source-filters\" id=\"librarySourceFilters\"></div>\n    <div class=\"library-source-grid\" id=\"librarySourceGrid\"></div>\n  </section>\n</section>";
+ orbitInitLibraryModule();
+}
+function orbitInitLibraryModule(){
+ const apiRequest=async(path,opts={})=>{
+  if(opts.method&&opts.method!=="GET"&&!oswCsrf&&typeof oswEnsureSession==="function")await oswEnsureSession();
+  return oswApi(path,opts);
+ };
+ /* ===== Методическая библиотека: упражнения, диагностика, материалы и источники ===== */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const screens=["libraryExercisesScreen","libraryDiagnosticsScreen","libraryPamphletsScreen","librarySourcesScreen"];
+ const libraryExercises=[
+  {id:"breath-46",icon:"🌬️",title:"Спокойное дыхание 4–6",category:"Дыхательная практика",duration:180,summary:"Мягкий ритм дыхания с более длинным выдохом.",instructions:"Устройтесь удобно и не форсируйте дыхание.\n\nСпокойно вдохните через нос примерно на 4 счёта, затем мягко выдохните примерно на 6 счётов. Не задерживайте дыхание и не стремитесь вдохнуть как можно глубже.\n\nЕсли появляется дискомфорт, головокружение или нехватка воздуха — прекратите упражнение и вернитесь к обычному дыханию. Практику можно выполнять с открытыми глазами.",phases:[["Вдох",4],["Выдох",6]]},
+  {id:"square-breath",icon:"▦",title:"Дыхание по квадрату",category:"Дыхательная практика",duration:120,summary:"Ровный ритм из четырёх одинаковых этапов.",instructions:"Следуйте четырём мягким этапам: вдох, пауза после вдоха, выдох, пауза после выдоха. Каждый этап — около 3 секунд.\n\nНе задерживайте дыхание через усилие. Если паузы неприятны, пропускайте их и просто наблюдайте за естественным дыханием. Упражнение подходит только при комфортном самочувствии.",phases:[["Вдох",3],["Пауза",3],["Выдох",3],["Пауза",3]]},
+  {id:"grounding-54321",icon:"🌱",title:"Заземление 5–4–3–2–1",category:"Ориентация в настоящем",duration:180,summary:"Переключение внимания на окружающую обстановку через органы чувств.",instructions:"Спокойно осмотритесь вокруг и последовательно отметьте:\n\n5 предметов, которые вы видите.\n4 ощущения от прикосновения или опоры.\n3 звука, которые слышите.\n2 запаха, которые можете заметить.\n1 вкус или одно доброе слово, которое хочется сказать себе.\n\nНе нужно торопиться или обязательно находить все пункты. Можно адаптировать последовательность под ситуацию.",phases:[["Заметьте 5 предметов",36],["Отметьте 4 ощущения",36],["Прислушайтесь к 3 звукам",36],["Заметьте 2 запаха",36],["Выберите 1 вкус или слово",36]]},
+  {id:"body-scan",icon:"🧘",title:"Мягкое сканирование тела",category:"Осознанность",duration:240,summary:"Наблюдение за телесными ощущениями без оценки и попытки их изменить.",instructions:"Сядьте или встаньте так, чтобы вам было удобно. Переводите внимание от стоп к голеням, коленям, животу, плечам, рукам и лицу.\n\nВ каждом участке просто замечайте ощущения: тепло, прохладу, напряжение, расслабление или отсутствие заметных ощущений. Ничего не нужно исправлять. Если внимание отвлеклось, спокойно вернитесь к следующему участку тела.\n\nМожно пропускать любые зоны, если это некомфортно.",phases:[["Стопы и ноги",60],["Живот и спина",60],["Плечи и руки",60],["Лицо и общее ощущение",60]]},
+  {id:"emotion-weather",icon:"☀️",title:"Погода моего настроения",category:"Эмоциональная рефлексия",duration:180,summary:"Короткая практика распознавания и бережного называния эмоций.",instructions:"Представьте, что ваше настроение сегодня — это погода. Какая она: солнечная, облачная, ветреная, дождливая или переменчивая?\n\nНазовите чувство одним или двумя словами. Затем спросите себя: где в теле я его замечаю? Что могло повлиять на него? Что сейчас помогло бы мне почувствовать себя немного устойчивее?\n\nНе нужно оценивать эмоцию как хорошую или плохую. Любое чувство можно заметить и назвать.",phases:[["Назовите погоду настроения",60],["Заметьте чувство",60],["Подумайте о поддержке",60]]},
+  {id:"attention-pause",icon:"🎯",title:"Пауза внимания",category:"Концентрация и переключение",duration:120,summary:"Короткая практика возвращения внимания к одной выбранной задаче.",instructions:"Выберите один нейтральный предмет перед собой. В течение минуты спокойно рассматривайте его: форму, цвет, линии, фактуру и детали.\n\nЗатем переведите взгляд на более широкий план и отметьте три предмета вокруг. В завершение назовите одно небольшое действие, с которого удобно продолжить работу.\n\nЕсли внимание отвлекается — это нормально. Просто возвращайтесь к выбранному предмету.",phases:[["Рассматривайте один предмет",60],["Отметьте три предмета",30],["Выберите следующий шаг",30]]}
+ ];
+ const librarySources=[
+  {category:"Научные журналы",icon:"🔬",title:"Психологическая наука и образование",description:"Научные публикации по общей, возрастной, педагогической и социальной психологии, вопросам развития и образования.",url:"https://psyjournals.ru/",domain:"psyjournals.ru",type:"Научный журнал"},
+  {category:"Научные журналы",icon:"📖",title:"Культурно-историческая психология",description:"Исследования развития, обучения, деятельности и культурно-исторического подхода в психологии.",url:"https://psyjournals.ru/journals/chp",domain:"psyjournals.ru",type:"Научный журнал"},
+  {category:"Электронные библиотеки",icon:"📚",title:"КиберЛенинка",description:"Открытая научная электронная библиотека с публикациями по психологии, педагогике и смежным дисциплинам.",url:"https://cyberleninka.ru/",domain:"cyberleninka.ru",type:"Открытая библиотека"},
+  {category:"Электронные библиотеки",icon:"🗂️",title:"Научная электронная библиотека eLIBRARY.RU",description:"Каталог научных публикаций, журналов и библиографических сведений. Доступность полных текстов зависит от правообладателя.",url:"https://elibrary.ru/",domain:"elibrary.ru",type:"Научная библиотека"},
+  {category:"Профессиональные организации",icon:"🏛️",title:"Российская академия образования",description:"Научные материалы, экспертные публикации и информация о проектах в сфере образования и психолого-педагогических исследований.",url:"https://pirao.ru/",domain:"pirao.ru",type:"Научная организация"},
+  {category:"Профессиональные организации",icon:"🧠",title:"Психологический институт РАО",description:"Научные направления, исследования и профессиональные материалы по психологии развития и образования.",url:"https://pi-rao.ru/",domain:"pi-rao.ru",type:"Научный институт"},
+  {category:"Официальные ресурсы",icon:"⚖️",title:"Министерство просвещения Российской Федерации",description:"Официальные документы, приказы, разъяснения и новости государственной политики в сфере общего образования.",url:"https://edu.gov.ru/",domain:"edu.gov.ru",type:"Официальный ресурс"},
+  {category:"Официальные ресурсы",icon:"📑",title:"Официальный интернет-портал правовой информации",description:"Проверка актуальных редакций федеральных законов, постановлений и иных нормативных правовых актов.",url:"https://pravo.gov.ru/",domain:"pravo.gov.ru",type:"Нормативная база"},
+  {category:"Официальные ресурсы",icon:"🎓",title:"Федеральный институт педагогических измерений",description:"Демонстрационные материалы, спецификации и документы по оценочным процедурам. Полезен для понимания образовательного контекста и требований к оцениванию.",url:"https://fipi.ru/",domain:"fipi.ru",type:"Образовательный ресурс"},
+  {category:"Профессиональные организации",icon:"🤝",title:"Федерация психологов образования России",description:"Профессиональное сообщество, информация о мероприятиях, экспертных инициативах и развитии психологической службы образования.",url:"https://rospsy.ru/",domain:"rospsy.ru",type:"Профессиональное сообщество"}
+ ];
+ const sourceCategories=["Все источники",...new Set(librarySources.map(x=>x.category))];
+ let activeSourceCategory="Все источники",activeExercise=null,exerciseTimer=null,exerciseRemaining=0,exerciseRunning=false,exercisePhaseIndex=0,exercisePhaseRemaining=0;
+ let currentMethod=null;
+ const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ function showLibraryScreen(name){
+  $("libraryHomeIntro").hidden=name!=="home";$("libraryHomeGrid").hidden=name!=="home";
+  screens.forEach(id=>$(id).hidden=id!=="library"+name[0].toUpperCase()+name.slice(1)+"Screen");
+  if(name==="home"){screens.forEach(id=>$(id).hidden=true);}
+  if(name==="exercises")renderExercises();
+  if(name==="diagnostics")renderDiagnosticMethods();
+  if(name==="pamphlets")loadPamphlets();
+  if(name==="sources")renderSources();
+  window.scrollTo({top:0,behavior:"smooth"});
+ }
+ function renderExercises(){
+  const root=$("libraryExerciseGrid");if(!root)return;root.replaceChildren();
+  libraryExercises.forEach(item=>{
+   const card=document.createElement("article");card.className="library-exercise-card";
+   card.innerHTML='<div class="library-card-top"><span class="library-card-icon">'+item.icon+'</span><div><div class="library-card-meta">'+escapeHtml(item.category)+' · '+Math.round(item.duration/60)+' мин</div><h3>'+escapeHtml(item.title)+'</h3></div></div><p>'+escapeHtml(item.summary)+'</p><div class="library-card-action"><span class="library-card-meta">Инструкция и таймер</span><button type="button">Открыть практику ↗</button></div>';
+   card.querySelector("button").addEventListener("click",()=>openExercise(item));root.append(card);
+  });
+ }
+ function openExercise(item){
+  stopExerciseTimer();activeExercise=item;exerciseRemaining=item.duration;exercisePhaseIndex=0;exercisePhaseRemaining=item.phases[0]?.[1]||item.duration;exerciseRunning=false;
+  const root=$("libraryExerciseWorkspace");root.hidden=false;
+  root.innerHTML='<div class="library-kicker">'+escapeHtml(item.category.toUpperCase())+'</div><h3>'+escapeHtml(item.icon)+' '+escapeHtml(item.title)+'</h3><p class="library-instruction">'+escapeHtml(item.instructions)+'</p><div class="library-timer-wrap"><div class="library-timer-ring" id="libraryTimerRing"><span class="library-timer-value" id="libraryTimerValue"></span></div></div><div class="library-timer-phase" id="libraryTimerPhase"></div><div class="library-controls"><button type="button" class="is-primary" id="libraryTimerStart">Начать</button><button type="button" class="is-secondary" id="libraryTimerPause" disabled>Пауза</button><button type="button" class="is-secondary" id="libraryTimerReset">Завершить</button></div><p class="library-card-meta" style="text-align:center;margin-top:15px">Можно остановиться раньше, если упражнение стало некомфортным.</p>';
+  $("libraryTimerStart").addEventListener("click",startExerciseTimer);$("libraryTimerPause").addEventListener("click",pauseExerciseTimer);$("libraryTimerReset").addEventListener("click",()=>{stopExerciseTimer();root.hidden=true;activeExercise=null;});
+  updateExerciseTimer();root.scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ function startExerciseTimer(){if(!activeExercise||exerciseRunning)return;if(exerciseRemaining<=0){exerciseRemaining=activeExercise.duration;exercisePhaseIndex=0;exercisePhaseRemaining=activeExercise.phases[0]?.[1]||exerciseRemaining;}exerciseRunning=true;$("libraryTimerStart").textContent="Продолжить";$("libraryTimerStart").disabled=true;$("libraryTimerPause").disabled=false;exerciseTimer=setInterval(tickExerciseTimer,1000);}
+ function pauseExerciseTimer(){if(!exerciseRunning)return;exerciseRunning=false;clearInterval(exerciseTimer);exerciseTimer=null;$("libraryTimerStart").disabled=false;$("libraryTimerPause").disabled=true;}
+ function stopExerciseTimer(){if(exerciseTimer)clearInterval(exerciseTimer);exerciseTimer=null;exerciseRunning=false;}
+ function tickExerciseTimer(){
+  if(exerciseRemaining>0)exerciseRemaining--;
+  exercisePhaseRemaining--;
+  if(exercisePhaseRemaining<=0&&activeExercise?.phases?.length){exercisePhaseIndex=(exercisePhaseIndex+1)%activeExercise.phases.length;exercisePhaseRemaining=activeExercise.phases[exercisePhaseIndex][1];}
+  updateExerciseTimer();
+  if(exerciseRemaining<=0){stopExerciseTimer();$("libraryTimerStart").disabled=true;$("libraryTimerPause").disabled=true;$("libraryTimerPhase").textContent="Практика завершена. Поблагодарите себя за это время.";}
+ }
+ function updateExerciseTimer(){
+  if(!$("libraryTimerValue"))return;
+  const m=Math.floor(exerciseRemaining/60),sec=exerciseRemaining%60;$("libraryTimerValue").textContent=String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+  const phase=activeExercise?.phases?.[exercisePhaseIndex]?.[0]||"Спокойный темп";
+  $("libraryTimerPhase").textContent=phase+(exerciseRunning?" · выполняйте в комфортном ритме":"");
+  const progress=activeExercise?1-exerciseRemaining/activeExercise.duration:0;$("libraryTimerRing").style.background="conic-gradient(#3d9561 "+(progress*360)+"deg,#dcebe0 "+(progress*360)+"deg)";
+ }
+ function getAllDiagnosticMethods(){
+  const groups=Array.isArray(window.psyspaceExtraMethodGroups)?window.psyspaceExtraMethodGroups:(typeof psyspaceExtraMethodGroups!=="undefined"?psyspaceExtraMethodGroups:[]);
+  const result=[],seen=new Set();
+  groups.forEach(group=>(group.items||[]).forEach(item=>{if(!seen.has(item[0])&&(!window.psyspaceMethodIsVisible||psyspaceMethodIsVisible(item[0]))){seen.add(item[0]);result.push({key:item[0],title:item[1],summary:item[2],age:item[3],group:group.title});}}));
+  return result;
+ }
+ function renderDiagnosticMethods(){
+  const root=$("libraryDiagnosticGrid");if(!root)return;root.replaceChildren();
+  const q=($("libraryDiagnosticSearch")?.value||"").trim().toLocaleLowerCase("ru");
+  const methods=getAllDiagnosticMethods().filter(m=>(m.title+" "+m.summary+" "+m.group).toLocaleLowerCase("ru").includes(q));
+  $("libraryDiagnosticCount").textContent=methods.length+" методик";
+  methods.forEach(method=>{
+   const card=document.createElement("article");card.className="library-diagnostic-card";
+   card.innerHTML='<div class="library-card-top"><span class="library-card-icon">🧠</span><div><div class="library-card-meta">'+escapeHtml(method.group)+'</div><h3>'+escapeHtml(method.title)+'</h3></div></div><p>'+escapeHtml(method.summary)+'</p><div class="library-card-action"><span class="library-card-meta">'+escapeHtml(method.age||"Возраст по решению психолога")+'</span><button type="button">Описание ↗</button></div>';
+   card.addEventListener("click",()=>openLibraryMethod(method));root.append(card);
+  });
+  if(!methods.length){root.innerHTML='<div class="library-material-card"><p>По вашему запросу методики не найдены.</p></div>';}
+ }
+ function openLibraryMethod(method){
+  currentMethod=method;const info=psyspaceMethodPresentation?.[method.key]||null;
+  const description=info?.description||method.summary;
+  const detail=$("libraryMethodDetail");detail.hidden=false;
+  detail.innerHTML='<div class="library-kicker">ОПИСАНИЕ МЕТОДИКИ</div><h3>'+escapeHtml(method.title)+'</h3><span class="library-method-age">Возрастная группа: '+escapeHtml(method.age||"определяется специалистом")+'</span><p class="library-method-description">'+escapeHtml(description)+'</p><button class="library-method-request library-request-button" type="button">Запросить тестирование ↗</button>';
+  detail.querySelector("button").addEventListener("click",()=>requestLibraryMethod(method));detail.scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ async function requestLibraryMethod(method){
+  if(typeof showPage==="function")showPage("diagnostics");
+  try{
+   if(typeof closeDiagnosticsCatalog==="function")closeDiagnosticsCatalog();
+   await openTestingRequestPanel();
+   const select=$("testingRequestMethod");
+   if(select&&Array.from(select.options).some(option=>option.value===method.key)){
+    select.value=method.key;select.dispatchEvent(new Event("change",{bubbles:true}));
+    $("testingRequestStatus").textContent="Методика «"+method.title+"» уже выбрана. Укажите класс, дату и время.";
+   }else{
+    $("testingRequestStatus").textContent="Эта методика сейчас недоступна для отправки запроса. Обновите каталог или выберите другую.";
+    $("testingRequestStatus").classList.add("is-error");
+   }
+   $("testingRequestPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(error){console.warn("Не удалось открыть запрос тестирования из библиотеки",error);}
+ }
+ const storageKey="psyspace_library_materials_v1";
+ let pamphletItems=[],legacyPamphlets=[];
+ function readLegacyPamphlets(){try{const v=JSON.parse(localStorage.getItem(storageKey)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+ function saveLegacyPamphlets(items){try{if(items.length)localStorage.setItem(storageKey,JSON.stringify(items));else localStorage.removeItem(storageKey);return true;}catch(e){return false;}}
+ function setPamphletStatus(message,isError=false){const status=$("libraryMaterialStatus");if(status){status.textContent=message;status.classList.toggle("is-error",!!isError);}}
+ async function loadPamphlets(){
+  const root=$("libraryMaterialList");if(root)root.innerHTML='<div class="library-material-card"><p>Загружаем общую библиотеку материалов…</p></div>';
+  try{
+   const data=await apiRequest("api/library-materials.php");
+   pamphletItems=Array.isArray(data.materials)?data.materials:[];
+   legacyPamphlets=readLegacyPamphlets();
+   renderPamphlets();
+   if(legacyPamphlets.length)setPamphletStatus("На этом устройстве найдены материалы из прежней версии. Их можно отдельно перенести в общую библиотеку.");
+   else setPamphletStatus("Материалы сохраняются в общей базе психологического кабинета и доступны с разных устройств.");
+  }catch(error){
+   console.error("[психологического кабинета library] Не удалось загрузить материалы",error);
+   if(root)root.innerHTML='<div class="library-material-card"><h3>Не удалось загрузить общую библиотеку</h3><p>Проверьте подключение и попробуйте ещё раз.</p><button type="button" class="library-request-button" id="libraryRetryPamphlets">Повторить загрузку</button></div>';
+   $("libraryRetryPamphlets")?.addEventListener("click",loadPamphlets);
+   setPamphletStatus("Ошибка загрузки общей библиотеки: "+(error.message||"ошибка сервера"),true);
+  }
+ }
+ function renderPamphlets(){
+  const root=$("libraryMaterialList");if(!root)return;root.replaceChildren();
+  if(legacyPamphlets.length){
+   const legacy=document.createElement("section");legacy.className="library-material-card";
+   legacy.innerHTML='<div class="library-kicker">ПРЕЖНЯЯ ВЕРСИЯ</div><h3>Найдены материалы на этом устройстве</h3><p>Можно перенести их в общую библиотеку. Исходные записи будут удаляться из памяти браузера только после успешного сохранения каждой памятки.</p><button type="button" class="library-request-button" id="libraryImportLegacy">Перенести '+legacyPamphlets.length+' '+(legacyPamphlets.length===1?'материал':'материала')+' в общую библиотеку</button>';
+   root.append(legacy);
+   $("libraryImportLegacy")?.addEventListener("click",migrateLegacyPamphlets);
+  }
+  const items=pamphletItems.slice().sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))||Number(b.id)-Number(a.id));
+  if(!items.length&&!legacyPamphlets.length){root.innerHTML='<div class="library-material-card"><div class="library-kicker">ОБЩАЯ БИБЛИОТЕКА</div><h3>Здесь пока нет материалов</h3><p>Добавьте первую памятку или рекомендацию — она станет доступна другим сотрудникам психологического кабинета.</p></div>';return;}
+  items.forEach(item=>{
+   const card=document.createElement("article");card.className="library-material-card";
+   const date=item.created_at?new Date(String(item.created_at).replace(" ","T")):null;
+   const dateLabel=date&&!Number.isNaN(date.getTime())?new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"long",year:"numeric"}).format(date):"";
+   card.innerHTML=(item.can_delete?'<button type="button" class="library-material-delete" aria-label="Удалить материал" title="Удалить">×</button>':"")+
+    '<span class="library-material-tag">'+escapeHtml(item.type)+' · '+escapeHtml(item.audience)+'</span><h3>'+escapeHtml(item.title)+'</h3>'+
+    (item.summary?'<p>'+escapeHtml(item.summary)+'</p>':"")+
+    '<p class="library-material-body">'+escapeHtml(item.body)+'</p>'+
+    '<div class="library-card-meta">Автор: '+escapeHtml(item.author_name||"Сотрудник психологического кабинета")+(dateLabel?' · '+escapeHtml(dateLabel):"")+'</div>';
+   const remove=card.querySelector(".library-material-delete");
+   if(remove)remove.addEventListener("click",async()=>{
+    if(!confirm("Удалить материал «"+item.title+"» из общей библиотеки?"))return;
+    remove.disabled=true;
+    try{
+     await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify({action:"delete",id:item.id})});
+     pamphletItems=pamphletItems.filter(x=>Number(x.id)!==Number(item.id));renderPamphlets();
+     setPamphletStatus("Материал удалён из общей библиотеки.");
+    }catch(error){remove.disabled=false;setPamphletStatus("Не удалось удалить материал: "+(error.message||"ошибка сервера"),true);}
+   });
+   root.append(card);
+  });
+ }
+ async function migrateLegacyPamphlets(){
+  if(!legacyPamphlets.length)return;
+  if(!confirm("Перенести "+legacyPamphlets.length+" старых материалов в общую библиотеку? Они станут доступны другим сотрудникам."))return;
+  const button=$("libraryImportLegacy");if(button)button.disabled=true;
+  let moved=0;
+  while(legacyPamphlets.length){
+   const old=legacyPamphlets[0];
+   try{
+    await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify({
+     action:"create",title:String(old.title||"").trim(),audience:old.audience||"Все аудитории",
+     type:old.type||"Памятка",summary:String(old.summary||""),body:String(old.body||"").trim()
+    })});
+    legacyPamphlets.shift();moved++;
+    if(!saveLegacyPamphlets(legacyPamphlets))throw new Error("Не удалось обновить локальный список после переноса.");
+   }catch(error){
+    setPamphletStatus("Перенесено: "+moved+". Остальные материалы пока оставлены на этом устройстве. "+(error.message||"Ошибка сохранения."),true);
+    if(button)button.disabled=false;
+    return;
+   }
+  }
+  await loadPamphlets();
+  setPamphletStatus("Перенос завершён. В общей библиотеке сохранено материалов: "+moved+".");
+ }
+
+ function renderSources(){
+  const filters=$("librarySourceFilters"),root=$("librarySourceGrid");if(!filters||!root)return;
+  filters.replaceChildren();
+  sourceCategories.forEach(category=>{const b=document.createElement("button");b.type="button";b.textContent=category;b.classList.toggle("active",category===activeSourceCategory);b.addEventListener("click",()=>{activeSourceCategory=category;renderSources();});filters.append(b);});
+  root.replaceChildren();
+  librarySources.filter(item=>activeSourceCategory==="Все источники"||item.category===activeSourceCategory).forEach(item=>{
+   const card=document.createElement("article");card.className="library-source-card";
+   card.innerHTML='<div class="library-card-top"><span class="library-card-icon">'+item.icon+'</span><div><div class="library-source-type">'+escapeHtml(item.category)+'</div><h3>'+escapeHtml(item.title)+'</h3></div></div><p>'+escapeHtml(item.description)+'</p><div class="library-card-meta">'+escapeHtml(item.type)+' · '+escapeHtml(item.domain)+'</div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Открыть ресурс ↗</a>';
+   root.append(card);
+  });
+ }
+ document.querySelectorAll("[data-library-open]").forEach(button=>button.addEventListener("click",()=>showLibraryScreen(button.dataset.libraryOpen)));
+ document.querySelectorAll("[data-library-back]").forEach(button=>button.addEventListener("click",()=>showLibraryScreen("home")));
+ $("libraryDiagnosticSearch")?.addEventListener("input",renderDiagnosticMethods);
+ $("libraryAddPamphlet")?.addEventListener("click",()=>{$("libraryMaterialForm").hidden=false;$("libraryAddPamphlet").hidden=true;$("libraryMaterialTitle").focus();});
+ $("libraryCancelPamphlet")?.addEventListener("click",()=>{$("libraryMaterialForm").hidden=true;$("libraryAddPamphlet").hidden=false;});
+ $("libraryMaterialForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=$("libraryMaterialForm"),submit=form.querySelector('button[type="submit"]');
+  const item={title:$("libraryMaterialTitle").value.trim(),audience:$("libraryMaterialAudience").value,type:$("libraryMaterialType").value,summary:$("libraryMaterialSummary").value.trim(),body:$("libraryMaterialBody").value.trim()};
+  if(!item.title||!item.body)return;
+  if(submit)submit.disabled=true;
+  setPamphletStatus("Сохраняем материал в общей библиотеке…");
+  try{
+   const data=await apiRequest("api/library-materials.php",{method:"POST",body:JSON.stringify(Object.assign({action:"create"},item))});
+   if(data.material)pamphletItems.unshift(data.material);
+   form.reset();form.hidden=true;$("libraryAddPamphlet").hidden=false;
+   renderPamphlets();setPamphletStatus("Материал сохранён в общей библиотеке психологического кабинета.");
+  }catch(error){
+   setPamphletStatus("Не удалось сохранить материал: "+(error.message||"ошибка сервера"),true);
+  }finally{if(submit)submit.disabled=false;}
+ });
+})();
+}
+
 function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="development"){orbitRenderCorrectionFolders(root);return;}if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(key==="trust"){orbitRenderTrustBox(tab,root);return;}if(key==="emergency"){window.__emergencyAssistStatus?.render(root);return;}if(key==="library"){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 function orbitRenderCorrectionFolders(root){
  const nav=document.getElementById("omw-unified-nav");
@@ -6817,7 +7136,7 @@ async function orbitOpenSupportStudentCard(item,folder){
  }catch(e){loading.textContent="Не удалось открыть карточку сопровождения: "+e.message;}
 }
 async function orbitLoadModuleData(key){const cfg=orbitModuleConfig[key],status=document.getElementById("omw-data-status"),list=document.getElementById("omw-data-list");if(!cfg?.endpoint||!status||!list)return;status.textContent="Загружаем данные…";list.replaceChildren();try{const r=await fetch("/psyspace/"+String(cfg.endpoint).replace(/^\/+/, ""),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await r.json();if(!r.ok||data.ok===false)throw Error(data.error||"request_failed");const arr=Array.isArray(data[cfg.items])?data[cfg.items]:Array.isArray(data.sessions)?data.sessions:Array.isArray(data.events)?data.events:Array.isArray(data.materials)?data.materials:[];status.textContent="Получены актуальные данные раздела.";if(!arr.length){const empty=document.createElement("div");empty.className="omw-empty";empty.textContent="В API нет записей для отображения.";list.append(empty);return;}arr.slice(0,30).forEach(item=>{const row=document.createElement("article");row.className="omw-row";row.textContent=typeof item==="string"?item:(item.title||item.name||item.label||item.date||JSON.stringify(item));list.append(row);});}catch(e){status.textContent="Не удалось загрузить данные. Возможно, требуется вход в кабинет или доступ к API.";}}
-function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.classList.toggle("orbit-correction-mode",key==="development");root.classList.toggle("orbit-emergency-mode",key==="emergency");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
+function orbitOpenModule(key,tabIndex=0){if(key!=="diagnostics"){orbitUnifiedNavSetup("orbit-module-workspace","#omw-content",()=>{if(key==="prevention"||key==="development"){openPreventionWorkspace();return;}const first=document.querySelector("#omw-nav button");if(first)first.click();else orbitRenderModuleTab(key,orbitModuleConfig[key]?.tabs?.[0]);});const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}else{const bar=document.getElementById("omw-unified-nav");if(bar)bar.hidden=true;}if(key==="students"){openStudentsWorkspace();return;}const cfg=orbitModuleConfig[key];if(!cfg)return;setTopNavActive(key);orbitModuleCurrent=key;orbitHideMain();const root=document.getElementById("orbit-module-workspace");root.classList.toggle("orbit-correction-mode",key==="development");root.classList.toggle("orbit-emergency-mode",key==="emergency");root.hidden=false;document.getElementById("omw-title").textContent=cfg.title;document.getElementById("omw-description").textContent=cfg.description;const nav=document.getElementById("omw-nav");nav.replaceChildren();if(key==="library"){nav.hidden=true;orbitRenderLiveModule(key,"",document.getElementById("omw-content"));window.scrollTo({top:0,behavior:"smooth"});return;}else nav.hidden=false;const menuPages=window.orbitRoleMenuPages instanceof Set?window.orbitRoleMenuPages:null;const parentCode=({consult:'consultations',trust:'trust-box',analytics:'reports',docs:'documents'})[key]||key;const moduleTabs=cfg.tabs.map((tab,i)=>({tab,i})).filter(({i})=>!menuPages||!menuPages.has('visibility-v3')||menuPages.has('tab-'+key+'-'+i));if(menuPages&&menuPages.has('visibility-v3')&&!menuPages.has(parentCode)){closeOrbitModuleWorkspace();return;}const available=moduleTabs.length?moduleTabs:[{tab:cfg.tabs[0],i:0}];const selected=available.find(x=>x.i===tabIndex)||available[0];available.forEach(({tab,i})=>{const b=document.createElement("button");b.type="button";b.textContent=tab;b.classList.toggle("active",i===selected.i);b.onclick=()=>{nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));orbitRenderModuleTab(key,tab);};nav.append(b);});orbitRenderModuleTab(key,selected.tab);window.scrollTo({top:0,behavior:"smooth"});}
 function openPreventionWorkspace(){orbitUnifiedNavSetup("orbit-prevention-workspace",".opw-grid",()=>{document.getElementById("orbit-prevention-workspace").scrollIntoView({block:"start"});});const preventionNav=document.querySelector("#orbit-prevention-workspace .orbit-unified-nav");if(preventionNav)preventionNav.hidden=true;setTopNavActive("prevention");document.getElementById("orbit-module-workspace")?.setAttribute("hidden","hidden");document.body.classList.remove("orbit-module-active","osw-active");document.getElementById("orbit-students-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.setAttribute("hidden","hidden");document.querySelector(".contentgrid")?.setAttribute("hidden","hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.setAttribute("hidden","hidden"));document.body.classList.add("opw-active");const view=document.getElementById("orbit-prevention-workspace");if(view)view.hidden=false;window.scrollTo({top:0,behavior:"smooth"});}
 function closePreventionWorkspace(){setTopNavActive("home");window.psyspaceResetHomeTasksDate?.();document.body.classList.remove("opw-active");document.getElementById("orbit-prevention-workspace")?.setAttribute("hidden","hidden");document.querySelector(".topgrid")?.removeAttribute("hidden");document.querySelector(".contentgrid")?.removeAttribute("hidden");document.querySelectorAll(".modulegroup").forEach(el=>el.removeAttribute("hidden"));window.scrollTo({top:0,behavior:"smooth"});}
 
