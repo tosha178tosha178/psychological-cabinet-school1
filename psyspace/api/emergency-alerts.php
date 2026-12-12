@@ -85,29 +85,38 @@ try {
         if ($acceptedNow) {
             $acceptedByName = trim((string)($alert['accepted_by_name'] ?? ''));
             if ($acceptedByName === '') $acceptedByName = 'Психологическая служба';
-            $recipientsStmt = $pdo->prepare(
+            // Notify every MAX-linked psychologist/admin, including the person who accepted in the cabinet.
+            $recipientsStmt = $pdo->query(
                 "SELECT DISTINCT m.max_user_id
                  FROM psyspace_max_links m
                  INNER JOIN users u ON u.id=m.user_id
                  WHERE u.is_active=1
                    AND u.role IN ('admin','administrator','school_admin','psychologist')
-                   AND m.max_user_id IS NOT NULL AND u.id<>:accepted_by"
+                   AND m.max_user_id IS NOT NULL"
             );
-            $recipientsStmt->execute(['accepted_by'=>(int)$user['id']]);
             $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\n\n"
                 . "Класс: ".(string)$alert['class_name']."\n"
                 . "Заявка №".$alertId."\n"
                 . "Принял информацию: ".$acceptedByName."\n\n"
                 . "Повторно реагировать на этот сигнал не требуется.";
+            $maxSent = 0;
+            $maxFailed = 0;
             foreach ($recipientsStmt->fetchAll(PDO::FETCH_COLUMN) as $maxUserId) {
-                psyspace_max_send_user_message((int)$maxUserId,$teamMessage);
+                if (psyspace_max_send_user_message((int)$maxUserId,$teamMessage)) {
+                    $maxSent++;
+                } else {
+                    $maxFailed++;
+                    error_log('[PsySpace emergency alert] MAX acceptance notification failed for alert '.$alertId.'; recipient='.$maxUserId);
+                }
             }
             if (!empty($alert['teacher_max_id'])) {
                 $teacherMessage = "✅ ПСИХОЛОГИЧЕСКАЯ СЛУЖБА ПРИНЯЛА ЭКСТРЕННЫЙ СИГНАЛ\n\n"
                     . "Класс: ".(string)$alert['class_name']."\n"
                     . "Принял информацию: ".$acceptedByName."\n"
                     . "Специалист направляется к классу. Оставайтесь рядом с ребёнком.";
-                psyspace_max_send_user_message((int)$alert['teacher_max_id'],$teacherMessage);
+                if (!psyspace_max_send_user_message((int)$alert['teacher_max_id'],$teacherMessage)) {
+                    error_log('[PsySpace emergency alert] MAX teacher confirmation failed for alert '.$alertId.'; teacher_max_id='.$alert['teacher_max_id']);
+                }
             }
             psyspace_audit($pdo,$user,'emergency_alert.accept','emergency_assistance_alert',$alertId);
         }
@@ -119,7 +128,8 @@ try {
                 'status'=>'accepted','accepted_at'=>$alert['accepted_at'],
                 'accepted_by_id'=>(int)$alert['accepted_by_id'],
                 'accepted_by_name'=>(string)($alert['accepted_by_name'] ?? '')
-            ]
+            ],
+            'max_notifications'=>$acceptedNow ? ['sent'=>$maxSent ?? 0,'failed'=>$maxFailed ?? 0] : null
         ]);
     }
 
