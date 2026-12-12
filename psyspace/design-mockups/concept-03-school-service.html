@@ -6863,6 +6863,9 @@ async function teacherEmergencyPollStatus(){
   if(data.alert&&data.alert.status==="accepted"){
    if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
    teacherEmergencySetPhase("accepted");
+  }else if(data.alert&&data.alert.status==="delivery_failed"){
+   if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
+   teacherEmergencySetPhase("failed","Не удалось подтвердить или доставить экстренный сигнал. Не считайте психологическую службу уведомлённой. Свяжитесь со специалистом напрямую; при непосредственной угрозе звоните 112.");
   }
  }catch(error){/* Keep the waiting state; the server remains the source of truth. */}
 }
@@ -6904,6 +6907,8 @@ function openTeacherEmergencyAlert(existingAlert=null){
   overlay.querySelector(".tea-class").textContent="Ваш класс: "+String(existingAlert.class_name||"не указан")+" · сигнал №"+teacherEmergencyAlertId;
   if(existingAlert.status==="accepted"){
    teacherEmergencySetPhase("accepted");
+  }else if(existingAlert.status==="delivery_failed"){
+   teacherEmergencySetPhase("failed","Не удалось подтвердить или доставить экстренный сигнал. Свяжитесь со специалистом напрямую; при непосредственной угрозе звоните 112.");
   }else{
    teacherEmergencySetPhase("pending");
    if(teacherEmergencyPoll)clearInterval(teacherEmergencyPoll);
@@ -6924,7 +6929,7 @@ async function restoreTeacherEmergencyAlert(){
   const role=String(oswAccess?.role||oswUser?.role||"").trim().toLowerCase().replace(/[ -]+/g,"_");
   if(!["class_teacher","teacher"].includes(role))return;
   const data=await oswApi("api/emergency-alerts.php");
-  if(data.alert&&["pending","accepted"].includes(data.alert.status)){
+  if(data.alert&&["pending","accepted","delivery_failed"].includes(data.alert.status)){
    openTeacherEmergencyAlert(data.alert);
   }
  }catch(error){
