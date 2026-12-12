@@ -50,7 +50,144 @@ try {
         }
 
         try {
-            if (!preg_match('/^ea_accept:([1-9][0-9]*):([a-f0-9]{48})$/', $callbackPayload, $match)
+            // Testing request decision: first psychologist/admin to press a button wins.
+        if (preg_match('/^tr_(accept|reject):([1-9][0-9]*):([a-f0-9]{48})$/', $callbackPayload, $testingMatch)
+            && $maxUserId && $maxUserId > 0) {
+            require_once __DIR__ . '/notifications-lib.php';
+            $pdo = psyspace_db();
+            $staffStmt = $pdo->prepare(
+                "SELECT u.id,u.role,u.full_name FROM psyspace_max_links m
+                 INNER JOIN users u ON u.id=m.user_id
+                 WHERE m.max_user_id=:max_user_id AND u.is_active=1
+                   AND u.role IN ('admin','administrator','school_admin','psychologist') LIMIT 1"
+            );
+            $staffStmt->execute(['max_user_id'=>(int)$maxUserId]);
+            $staff = $staffStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$staff) {
+                psyspace_max_answer_callback($callbackId, '⛔ Принимать решения по заявкам могут только психологи и администраторы.', 'Недостаточно прав.');
+                exit;
+            }
+            $decision = $testingMatch[1] === 'accept' ? 'approved' : 'rejected';
+            $requestId = (int)$testingMatch[2];
+            $tokenHash = hash('sha256', $testingMatch[3]);
+            try {
+                $pdo->beginTransaction();
+                $requestStmt = $pdo->prepare(
+                    "SELECT * FROM testing_requests WHERE id=:id AND callback_token_hash=:token_hash LIMIT 1 FOR UPDATE"
+                );
+                $requestStmt->execute(['id'=>$requestId,'token_hash'=>$tokenHash]);
+                $request = $requestStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$request || $request['status'] !== 'pending') {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    $statusStmt = $pdo->prepare(
+                        "SELECT r.status,u.full_name FROM testing_requests r LEFT JOIN users u ON u.id=r.decided_by WHERE r.id=:id LIMIT 1"
+                    );
+                    $statusStmt->execute(['id'=>$requestId]);
+                    $current = $statusStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                    $statusText = ($current['status'] ?? '') === 'approved'
+                        ? 'Заявка уже одобрена специалистом: ' . (string)($current['full_name'] ?: 'психолог') . '.'
+                        : ((($current['status'] ?? '') === 'rejected') ? 'Заявка уже отклонена.' : 'Заявка не найдена или кнопка устарела.');
+                    psyspace_max_answer_callback($callbackId, 'ℹ️ ' . $statusText, 'Заявка уже обработана.');
+                    exit;
+                }
+
+                $requesterId = (int)$request['requester_id'];
+                $classId = (int)$request['class_id'];
+                $className = (string)$request['class_name'];
+                $methodTitle = (string)$request['method_title'];
+                $startAt = (string)$request['start_at'];
+                $decisionBy = (int)$staff['id'];
+                $decisionName = trim((string)$staff['full_name']);
+                if ($decisionName === '') $decisionName = 'Психологическая служба';
+                $eventId = null;
+                if ($decision === 'approved') {
+                    $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
+                        event_id BIGINT UNSIGNED NOT NULL,
+                        class_id BIGINT UNSIGNED NOT NULL,
+                        PRIMARY KEY (event_id,class_id),
+                        KEY idx_calendar_event_classes_class (class_id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                    $details = "Методика: " . $methodTitle
+                        . "\nКласс: " . $className
+                        . "\nЗапросил: " . (string)$request['requester_id']
+                        . "\nПодтвердил: " . $decisionName
+                        . "\nСтатус: подтверждено психологической службой.";
+                    $eventStmt = $pdo->prepare(
+                        "INSERT INTO calendar_events (owner_id,visibility,title,details,start_at,end_at,all_day)
+                         VALUES (:owner_id,'classes',:title,:details,:start_at,NULL,0)"
+                    );
+                    $eventStmt->execute([
+                        'owner_id'=>$decisionBy,'title'=>'Тестирование · '.$className,
+                        'details'=>$details,'start_at'=>$startAt
+                    ]);
+                    $eventId = (int)$pdo->lastInsertId();
+                    $pdo->prepare('INSERT INTO calendar_event_classes (event_id,class_id) VALUES (:event_id,:class_id)')
+                        ->execute(['event_id'=>$eventId,'class_id'=>$classId]);
+                }
+                $update = $pdo->prepare(
+                    "UPDATE testing_requests SET status=:status,decided_by=:decided_by,decided_at=NOW(),calendar_event_id=:event_id
+                     WHERE id=:id AND status='pending'"
+                );
+                $update->execute([
+                    'status'=>$decision,'decided_by'=>$decisionBy,'event_id'=>$eventId,
+                    'id'=>$requestId
+                ]);
+                if ($update->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    psyspace_max_answer_callback($callbackId, 'Заявка уже обработана другим специалистом.', 'Заявка уже обработана.');
+                    exit;
+                }
+                $pdo->commit();
+
+                $requesterStmt = $pdo->prepare('SELECT id,full_name FROM users WHERE id=:id LIMIT 1');
+                $requesterStmt->execute(['id'=>$requesterId]);
+                $requester = $requesterStmt->fetch(PDO::FETCH_ASSOC) ?: ['id'=>$requesterId,'full_name'=>'Классный руководитель'];
+                $dateLabel = date('d.m.Y H:i', strtotime($startAt));
+                $staffRecipients = psyspace_notification_staff_ids($pdo);
+                $teacherRecipients = psyspace_notification_class_teacher_ids($pdo, [$classId]);
+                if ($decision === 'approved') {
+                    $message = 'Запланированное тестирование подтверждено психологом ' . $decisionName
+                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · ' . $dateLabel . '.';
+                    psyspace_notification_store($pdo, $staff, 'testing_request_approved',
+                        'Тестирование подтверждено', $message, 'calendar', (int)$eventId,
+                        array_merge($staffRecipients, $teacherRecipients, [$requesterId]));
+                    $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
+                    $teacherMaxStmt->execute(['id'=>$requesterId]);
+                    $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
+                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName);
+                    $resultMessage = "✅ ЗАЯВКА ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName."\n\nСобытие добавлено в календарь психологической службы и соответствующего класса.";
+                } else {
+                    $message = 'Заявка на тестирование отклонена психологом ' . $decisionName
+                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · ' . $dateLabel . '.';
+                    psyspace_notification_store($pdo, $staff, 'testing_request_rejected',
+                        'Заявка на тестирование отклонена', $message, 'diagnostics', $requestId,
+                        array_merge($staffRecipients, [$requesterId]));
+                    $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
+                    $teacherMaxStmt->execute(['id'=>$requesterId]);
+                    $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
+                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "❌ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName);
+                    $resultMessage = "❌ ЗАЯВКА ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName;
+                }
+                // Update every other MAX-linked specialist so the original action is no longer actionable.
+                $others = $pdo->prepare(
+                    "SELECT DISTINCT m.max_user_id FROM psyspace_max_links m
+                     INNER JOIN users u ON u.id=m.user_id
+                     WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin','psychologist')
+                       AND u.id<>:decider AND m.max_user_id IS NOT NULL"
+                );
+                $others->execute(['decider'=>$decisionBy]);
+                foreach ($others->fetchAll(PDO::FETCH_COLUMN) as $otherId) psyspace_max_send_user_message((int)$otherId, $resultMessage);
+                psyspace_audit($pdo, $staff, 'diagnostics.testing_request_'.$decision, 'testing_request', $requestId);
+                psyspace_max_answer_callback($callbackId, $resultMessage, $decision === 'approved' ? 'Заявка одобрена.' : 'Заявка отклонена.');
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                error_log('[MAX testing request] Callback processing failed: '.$e->getMessage());
+                psyspace_max_answer_callback($callbackId, '⛔ Не удалось обработать заявку из-за ошибки сервера. Откройте психологический кабинет и проверьте заявку.', 'Ошибка обработки заявки.');
+            }
+            exit;
+        }
+
+        if (!preg_match('/^ea_accept:([1-9][0-9]*):([a-f0-9]{48})$/', $callbackPayload, $match)
                 || !$maxUserId || $maxUserId < 1) {
                 psyspace_max_answer_callback($callbackId, '⛔ Не удалось подтвердить экстренный сигнал: данные кнопки некорректны. Откройте кабинет и свяжитесь с инициатором.', 'Не удалось подтвердить сигнал.');
                 exit;
