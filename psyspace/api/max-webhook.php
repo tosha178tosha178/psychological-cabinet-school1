@@ -102,10 +102,10 @@ try {
                 );
                 $otherRecipientsStmt->execute(['accepted_by'=>(int)$staff['id']]);
                 $otherRecipients = $otherRecipientsStmt->fetchAll(PDO::FETCH_COLUMN);
-                $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\\n\\n"
-                    . "Класс: ".$acceptedClassName."\\n"
-                    . "Заявка №".$alertId."\\n"
-                    . "Принял информацию: ".$acceptedByName."\\n\\n"
+                $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\n\n"
+                    . "Класс: ".$acceptedClassName."\n"
+                    . "Заявка №".$alertId."\n"
+                    . "Принял информацию: ".$acceptedByName."\n\n"
                     . "Повторно реагировать на этот сигнал не требуется.";
                 foreach ($otherRecipients as $otherMaxUserId) {
                     psyspace_max_send_user_message((int)$otherMaxUserId, $teamMessage);
@@ -149,7 +149,7 @@ try {
                     if ($acceptedByName === '') $acceptedByName = 'другой специалист';
                     psyspace_max_answer_callback(
                         $callbackId,
-                        "ℹ️ ЭТОТ ЭКСТРЕННЫЙ СИГНАЛ УЖЕ ПРИНЯТ\\n\\nИнформацию принял: ".$acceptedByName."\\nПовторно реагировать на этот сигнал не требуется.",
+                        "ℹ️ ЭТОТ ЭКСТРЕННЫЙ СИГНАЛ УЖЕ ПРИНЯТ\n\nИнформацию принял: ".$acceptedByName."\nПовторно реагировать на этот сигнал не требуется.",
                         'Сигнал уже принят.'
                     );
                 } else {
