@@ -6831,15 +6831,19 @@ function emergencyTimerFormat(seconds){
 function emergencyTimerSync(root,alert,accepted=false){
  const timer=root?.querySelector(".ea-live-timer");
  if(!timer||!alert)return;
- const created=Number(alert.created_at_ts||0),serverNow=Number(alert.server_now_ts||0);
- if(!created||!serverNow)return;
- timer.dataset.baseSeconds=String(Math.max(0,serverNow-created));
- timer.dataset.anchorMs=String(performance.now());
+ // Сначала фиксируем состояние. Ответ API подтверждения может не содержать
+ // серверные timestamp-поля, но уже запущенный таймер всё равно обязан остановиться.
  timer.dataset.stopped=accepted?"1":"0";
  timer.classList.toggle("is-running",!accepted);
  timer.classList.toggle("is-stopped",accepted);
  const caption=timer.querySelector(".ea-live-timer-caption");
  if(caption)caption.textContent=accepted?"Психологическая служба приняла сигнал за":"До принятия сигнала психологической службой";
+ const created=Number(alert.created_at_ts||0),serverNow=Number(alert.server_now_ts||0);
+ if(created>0&&serverNow>0){
+  timer.dataset.baseSeconds=String(Math.max(0,serverNow-created));
+  timer.dataset.anchorMs=String(performance.now());
+ }
+ // При отсутствии timestamp сохраняем уже рассчитанное значение и замораживаем его.
  emergencyTimerPaint(timer);
  if(!emergencyTimerInterval)emergencyTimerInterval=setInterval(()=>{
   document.querySelectorAll(".ea-live-timer[data-base-seconds]").forEach(emergencyTimerPaint);
