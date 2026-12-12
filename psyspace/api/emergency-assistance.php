@@ -54,6 +54,7 @@ try {
         // psychologist has yet opened and completed a separate assistance case.
         $alertStmt = $pdo->query(
             "SELECT a.id,a.class_name,a.status,a.created_at,a.accepted_at,
+                    CASE WHEN a.accepted_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND,a.created_at,a.accepted_at) ELSE NULL END AS response_time_seconds,
                     t.full_name AS author_name,COALESCE(p.full_name,'') AS accepted_by_name
              FROM emergency_assistance_alerts a
              LEFT JOIN users t ON t.id=a.teacher_id
@@ -78,6 +79,7 @@ try {
                 'created_at'=>(string)$alert['created_at'],
                 'author_name'=>(string)($alert['author_name'] ?? ''),
                 'source_type'=>'teacher_alert',
+                'response_time_seconds'=>$alert['response_time_seconds'] !== null ? max(0,(int)$alert['response_time_seconds']) : null,
                 'details'=>[
                     'observations'=>[],
                     'safety'=>[],
