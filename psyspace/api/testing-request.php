@@ -63,7 +63,6 @@ try {
         psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
     }
     psyspace_require_class_access($pdo, $user, (int)$classId);
-
     psyspace_require_method_catalog_visible($pdo, $methodKey);
     if ($methodKey === 'sociometry') {
         $methodTitle = 'Социометрия';
@@ -91,48 +90,71 @@ try {
     $className = (string)($classStmt->fetchColumn() ?: '');
     if ($className === '') psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
 
-    // Старые установки календаря могли хранить visibility как ENUM('private','shared').
-    // Запросы тестирования должны быть доступны только администраторам и психологам.
-    $visibilityColumn = $pdo->query("SHOW COLUMNS FROM calendar_events LIKE 'visibility'")->fetch(PDO::FETCH_ASSOC);
-    $visibilityType = strtolower((string)($visibilityColumn['Type'] ?? ''));
-    preg_match('/varchar\\((\\d+)\\)/', $visibilityType, $visibilityLength);
-    if ($visibilityColumn && (
-        stripos($visibilityType, 'enum(') === 0
-        || (isset($visibilityLength[1]) && (int)$visibilityLength[1] < 24)
-    )) {
-        $pdo->exec("ALTER TABLE calendar_events MODIFY visibility VARCHAR(24) NOT NULL DEFAULT 'private'");
-    }
+    // Заявка хранится отдельно от календаря: неподтверждённые запросы не занимают календарь.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS testing_requests (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        requester_id BIGINT UNSIGNED NOT NULL,
+        class_id BIGINT UNSIGNED NOT NULL,
+        class_name VARCHAR(120) NOT NULL,
+        method_key VARCHAR(100) NOT NULL,
+        method_title VARCHAR(255) NOT NULL,
+        start_at DATETIME NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        callback_token_hash CHAR(64) NOT NULL,
+        decided_by BIGINT UNSIGNED NULL,
+        decided_at DATETIME NULL,
+        decision_note VARCHAR(500) NULL,
+        calendar_event_id BIGINT UNSIGNED NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_testing_requests_status_date (status, start_at),
+        KEY idx_testing_requests_requester (requester_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     $startAt = $dateTime->format('Y-m-d H:i:s');
-    $endAt = null;
-    $title = 'Тестирование для ' . $className;
-    $details = "Методика: " . $methodTitle
-        . "\nКласс: " . $className
-        . "\nЗапросил: " . (string)$user['full_name']
-        . "\nСтатус: запрос ожидает организации психологом.";
-
-    $stmt = $pdo->prepare(
-        "INSERT INTO calendar_events (owner_id, visibility, title, details, start_at, end_at, all_day)
-         VALUES (:owner_id, 'psychologists', :title, :details, :start_at, :end_at, 0)"
+    $token = bin2hex(random_bytes(24));
+    $insert = $pdo->prepare(
+        "INSERT INTO testing_requests
+         (requester_id,class_id,class_name,method_key,method_title,start_at,status,callback_token_hash)
+         VALUES (:requester_id,:class_id,:class_name,:method_key,:method_title,:start_at,'pending',:token_hash)"
     );
-    $stmt->execute([
-        'owner_id' => (int)$user['id'],
-        'title' => $title,
-        'details' => $details,
-        'start_at' => $startAt,
-        'end_at' => $endAt
+    $insert->execute([
+        'requester_id' => (int)$user['id'], 'class_id' => (int)$classId,
+        'class_name' => $className, 'method_key' => $methodKey,
+        'method_title' => $methodTitle, 'start_at' => $startAt,
+        'token_hash' => hash('sha256', $token)
     ]);
-    $eventId = (int)$pdo->lastInsertId();
+    $requestId = (int)$pdo->lastInsertId();
 
-    psyspace_notify_testing_request($pdo, $user, $eventId, $className, $methodTitle, $startAt);
-    psyspace_audit($pdo, $user, 'diagnostics.testing_request', 'calendar_event', $eventId);
+    $requesterName = trim((string)($user['full_name'] ?? 'Классный руководитель'));
+    psyspace_notification_store(
+        $pdo, $user, 'testing_request_created', 'Новая заявка на тестирование',
+        'Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Желаемое время: ' . $dateTime->format('d.m.Y H:i'),
+        'diagnostics', $requestId, psyspace_notification_staff_ids($pdo)
+    );
 
+    require_once __DIR__ . '/max-lib.php';
+    $maxStmt = $pdo->query(
+        "SELECT DISTINCT m.max_user_id FROM psyspace_max_links m
+         INNER JOIN users u ON u.id=m.user_id
+         WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin','psychologist')
+           AND m.max_user_id IS NOT NULL"
+    );
+    $message = "🧠 НОВАЯ ЗАЯВКА НА ТЕСТИРОВАНИЕ\n\n"
+        . "Класс: " . $className . "\n"
+        . "Методика: " . $methodTitle . "\n"
+        . "Инициатор: " . $requesterName . "\n"
+        . "Желаемая дата: " . $dateTime->format('d.m.Y H:i') . "\n\n"
+        . "Одобрите или отклоните заявку кнопками ниже. Решение будет видно всем сотрудникам в кабинете.";
+    $maxSent = 0;
+    foreach ($maxStmt->fetchAll(PDO::FETCH_COLUMN) as $maxUserId) {
+        if (psyspace_max_send_testing_request((int)$maxUserId, $message, $requestId, $token)) $maxSent++;
+    }
+
+    psyspace_audit($pdo, $user, 'diagnostics.testing_request_created', 'testing_request', $requestId);
     psyspace_json([
-        'ok' => true,
-        'event_id' => $eventId,
-        'class_name' => $className,
-        'method_title' => $methodTitle,
-        'date_label' => $dateTime->format('d.m.Y H:i')
+        'ok' => true, 'request_id' => $requestId, 'status' => 'pending',
+        'class_name' => $className, 'method_title' => $methodTitle,
+        'date_label' => $dateTime->format('d.m.Y H:i'), 'max_recipients' => $maxSent
     ], 201);
 } catch (Throwable $e) {
     error_log('[PsySpace] Testing request failure: ' . $e->getMessage());
