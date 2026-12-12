@@ -90,6 +90,22 @@ try {
     $className = (string)($classStmt->fetchColumn() ?: '');
     if ($className === '') psyspace_json(['ok' => false, 'error' => 'invalid_class'], 400);
 
+    $requestedIds = $input['student_ids'] ?? [];
+    if (!is_array($requestedIds)) psyspace_json(['ok' => false, 'error' => 'invalid_students'], 400);
+    $requestedIds = array_values(array_unique(array_filter(array_map('intval', $requestedIds), static fn($id) => $id > 0)));
+    if (count($requestedIds) > 100) psyspace_json(['ok' => false, 'error' => 'too_many_students'], 400);
+    $studentNames = [];
+    if ($requestedIds) {
+        $marks = implode(',', array_fill(0, count($requestedIds), '?'));
+        $studentStmt = $pdo->prepare('SELECT s.id,s.display_name FROM students s INNER JOIN student_class_history h ON h.student_id=s.id AND h.end_date IS NULL WHERE s.is_active=1 AND h.class_id=? AND s.id IN (' . $marks . ') ORDER BY s.display_name');
+        $studentStmt->execute(array_merge([(int)$classId], $requestedIds));
+        $students = $studentStmt->fetchAll(PDO::FETCH_ASSOC);
+        $validIds = array_map('intval', array_column($students, 'id'));
+        $expectedIds = $requestedIds; sort($validIds); sort($expectedIds);
+        if ($validIds !== $expectedIds) psyspace_json(['ok' => false, 'error' => 'students_not_in_class'], 400);
+        $studentNames = array_map(static fn($row) => (string)$row['display_name'], $students);
+    }
+
     // Заявка хранится отдельно от календаря: неподтверждённые запросы не занимают календарь.
     $pdo->exec("CREATE TABLE IF NOT EXISTS testing_requests (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -101,6 +117,7 @@ try {
         start_at DATETIME NOT NULL,
         status VARCHAR(20) NOT NULL DEFAULT 'pending',
         callback_token_hash CHAR(64) NOT NULL,
+        student_ids_json LONGTEXT NULL,
         decided_by BIGINT UNSIGNED NULL,
         decided_at DATETIME NULL,
         decision_note VARCHAR(500) NULL,
@@ -109,26 +126,29 @@ try {
         KEY idx_testing_requests_status_date (status, start_at),
         KEY idx_testing_requests_requester (requester_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $studentColumn = $pdo->query("SHOW COLUMNS FROM testing_requests LIKE 'student_ids_json'")->fetch(PDO::FETCH_ASSOC);
+    if (!$studentColumn) $pdo->exec("ALTER TABLE testing_requests ADD COLUMN student_ids_json LONGTEXT NULL");
 
     $startAt = $dateTime->format('Y-m-d H:i:s');
     $token = bin2hex(random_bytes(24));
     $insert = $pdo->prepare(
         "INSERT INTO testing_requests
-         (requester_id,class_id,class_name,method_key,method_title,start_at,status,callback_token_hash)
-         VALUES (:requester_id,:class_id,:class_name,:method_key,:method_title,:start_at,'pending',:token_hash)"
+         (requester_id,class_id,class_name,method_key,method_title,start_at,status,callback_token_hash,student_ids_json)
+         VALUES (:requester_id,:class_id,:class_name,:method_key,:method_title,:start_at,'pending',:token_hash,:student_ids_json)"
     );
     $insert->execute([
         'requester_id' => (int)$user['id'], 'class_id' => (int)$classId,
         'class_name' => $className, 'method_key' => $methodKey,
         'method_title' => $methodTitle, 'start_at' => $startAt,
-        'token_hash' => hash('sha256', $token)
+        'token_hash' => hash('sha256', $token),
+        'student_ids_json' => $requestedIds ? json_encode($requestedIds, JSON_UNESCAPED_UNICODE) : null
     ]);
     $requestId = (int)$pdo->lastInsertId();
 
     $requesterName = trim((string)($user['full_name'] ?? 'Классный руководитель'));
     psyspace_notification_store(
         $pdo, $user, 'testing_request_created', 'Новая заявка на тестирование',
-        'Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Желаемое время: ' . $dateTime->format('d.m.Y H:i'),
+        'Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . ($studentNames ? implode(', ', $studentNames) : 'весь класс') . ' · Желаемое время: ' . $dateTime->format('d.m.Y H:i'),
         'diagnostics', $requestId, psyspace_notification_staff_ids($pdo)
     );
 
@@ -154,6 +174,7 @@ try {
     psyspace_json([
         'ok' => true, 'request_id' => $requestId, 'status' => 'pending',
         'class_name' => $className, 'method_title' => $methodTitle,
+        'participants' => $studentNames ?: [],
         'date_label' => $dateTime->format('d.m.Y H:i'), 'max_recipients' => $maxSent
     ], 201);
 } catch (Throwable $e) {
