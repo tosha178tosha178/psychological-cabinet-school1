@@ -92,6 +92,7 @@ try {
         $pdo->prepare("UPDATE emergency_assistance_alerts SET status='delivery_failed' WHERE id=:id AND status='pending'")->execute(['id'=>$alertId]);
         psyspace_json(['ok'=>false,'error'=>'max_delivery_failed'],502);
     }
+    psyspace_audit($pdo,$user,'emergency_alert.create','emergency_assistance_alert',$alertId);
     $alert = ['id'=>$alertId,'class_name'=>(string)$class['name'],'status'=>'pending','created_at'=>date('Y-m-d H:i:s'),'accepted_at'=>null];
     psyspace_json(['ok'=>true,'alert'=>$alert,'notified'=>$sent],201);
 } catch (Throwable $e) {
