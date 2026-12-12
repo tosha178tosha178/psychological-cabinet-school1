@@ -180,8 +180,8 @@ try {
                     $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
                     $teacherMaxStmt->execute(['id'=>$requesterId]);
                     $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
-                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName);
-                    $resultMessage = "✅ ЗАЯВКА ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName."\n\nСобытие добавлено в календарь психологической службы и соответствующего класса.";
+                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName);
+                    $resultMessage = "✅ ЗАЯВКА ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName."\n\nСобытие добавлено в календарь психологической службы и соответствующего класса.";
                 } else {
                     $message = 'Заявка на тестирование отклонена психологом ' . $decisionName
                         . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . $participantsLabel . ' · ' . $dateLabel . '.';
@@ -191,8 +191,8 @@ try {
                     $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
                     $teacherMaxStmt->execute(['id'=>$requesterId]);
                     $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
-                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "❌ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName);
-                    $resultMessage = "❌ ЗАЯВКА ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName;
+                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "❌ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName);
+                    $resultMessage = "❌ ЗАЯВКА ОТКЛОНЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nРешение принял: ".$decisionName;
                 }
                 // Update every other MAX-linked specialist so the original action is no longer actionable.
                 $others = $pdo->prepare(
