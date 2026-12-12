@@ -16,6 +16,18 @@ function ea_staff(array $user): bool {
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    // Append-only work log shared by psychologist-created cases and teacher alerts.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS emergency_assistance_case_entries (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        source_type VARCHAR(24) NOT NULL,
+        source_id BIGINT UNSIGNED NOT NULL,
+        user_id BIGINT UNSIGNED NOT NULL,
+        entry_type VARCHAR(32) NOT NULL DEFAULT 'note',
+        entry_text TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_ea_entries_source (source_type, source_id, created_at),
+        INDEX idx_ea_entries_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     if (!ea_staff($user)) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
@@ -75,6 +87,12 @@ try {
             return $date !== 0 ? $date : ((int)$b['id'] <=> (int)$a['id']);
         });
         $rows = array_slice($rows,0,300);
+        $entryStmt = $pdo->prepare("SELECT e.id,e.source_type,e.source_id,e.entry_type,e.entry_text,e.created_at,u.full_name AS author_name FROM emergency_assistance_case_entries e LEFT JOIN users u ON u.id=e.user_id WHERE (e.source_type='case' AND e.source_id=:case_id) OR (e.source_type='teacher_alert' AND e.source_id=:alert_id) ORDER BY e.created_at ASC,e.id ASC");
+        foreach ($rows as &$historyRow) {
+            $entryStmt->execute(['case_id'=>(int)$historyRow['id'],'alert_id'=>(int)$historyRow['id']]);
+            $historyRow['entries'] = $entryStmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        unset($historyRow);
         psyspace_audit($pdo,$user,'emergency_assistance.list','school',null);
         psyspace_json(['ok'=>true,'cases'=>$rows]);
     }
@@ -83,11 +101,41 @@ try {
     $known = (string)($_SESSION['psyspace_csrf'] ?? '');
     if ($known === '' || $token === '' || !hash_equals($known,$token)) psyspace_json(['ok'=>false,'error'=>'csrf_failed'],403);
     $isAdmin = in_array((string)($user['role'] ?? ''), ['admin','administrator','school_admin'], true);
+    if (($payload['action'] ?? '') === 'add_entry' || ($payload['action'] ?? '') === 'update_status') {
+        $sourceType = (string)($payload['source_type'] ?? 'case');
+        $sourceId = (int)($payload['id'] ?? 0);
+        if (!in_array($sourceType,['case','teacher_alert'],true) || $sourceId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_case_reference'],400);
+        if ($sourceType === 'case') {
+            $exists = $pdo->prepare('SELECT id FROM emergency_assistance_cases WHERE id=:id');
+        } else {
+            $exists = $pdo->prepare('SELECT id FROM emergency_assistance_alerts WHERE id=:id');
+        }
+        $exists->execute(['id'=>$sourceId]);
+        if (!$exists->fetchColumn()) psyspace_json(['ok'=>false,'error'=>'case_not_found'],404);
+        if (($payload['action'] ?? '') === 'add_entry') {
+            $entryText = trim((string)($payload['entry_text'] ?? ''));
+            $entryType = (string)($payload['entry_type'] ?? 'note');
+            if ($entryText === '' || mb_strlen($entryText,'UTF-8') > 8000 || !in_array($entryType,['note','assessment','action','outcome','follow_up'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_entry'],400);
+            $ins = $pdo->prepare('INSERT INTO emergency_assistance_case_entries (source_type,source_id,user_id,entry_type,entry_text) VALUES (:source_type,:source_id,:user_id,:entry_type,:entry_text)');
+            $ins->execute(['source_type'=>$sourceType,'source_id'=>$sourceId,'user_id'=>(int)$user['id'],'entry_type'=>$entryType,'entry_text'=>$entryText]);
+            $entryId = (int)$pdo->lastInsertId();
+            psyspace_audit($pdo,$user,'emergency_assistance.add_entry',$sourceType === 'case' ? 'emergency_assistance_case' : 'emergency_assistance_alert',$sourceId);
+            psyspace_json(['ok'=>true,'entry_id'=>$entryId],201);
+        }
+        if ($sourceType !== 'case') psyspace_json(['ok'=>false,'error'=>'status_change_not_available'],400);
+        $newStatus = (string)($payload['status'] ?? '');
+        if (!in_array($newStatus,['completed','follow_up'],true)) psyspace_json(['ok'=>false,'error'=>'invalid_status'],400);
+        $upd = $pdo->prepare('UPDATE emergency_assistance_cases SET status=:status WHERE id=:id');
+        $upd->execute(['status'=>$newStatus,'id'=>$sourceId]);
+        psyspace_audit($pdo,$user,'emergency_assistance.update_status','emergency_assistance_case',$sourceId);
+        psyspace_json(['ok'=>true,'status'=>$newStatus]);
+    }
     if (($payload['action'] ?? '') === 'delete_case') {
         if (!$isAdmin) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
         $caseId = (int)($payload['id'] ?? 0);
         if ($caseId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_case_id'],400);
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $pdo->prepare("DELETE FROM emergency_assistance_case_entries WHERE source_type='case' AND source_id=:id")->execute(['id'=>$caseId]);
         $del = $pdo->prepare('DELETE FROM emergency_assistance_cases WHERE id=:id');
         $del->execute(['id'=>$caseId]);
         if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'case_not_found'],404);
@@ -99,6 +147,7 @@ try {
         $alertId = (int)($payload['id'] ?? 0);
         if ($alertId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_alert_id'],400);
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $pdo->prepare("DELETE FROM emergency_assistance_case_entries WHERE source_type='teacher_alert' AND source_id=:id")->execute(['id'=>$alertId]);
         $del = $pdo->prepare('DELETE FROM emergency_assistance_alerts WHERE id=:id');
         $del->execute(['id'=>$alertId]);
         if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'alert_not_found'],404);
@@ -112,6 +161,7 @@ try {
         try {
             $casesDeleted = $pdo->exec('DELETE FROM emergency_assistance_cases');
             $alertsDeleted = $pdo->exec('DELETE FROM emergency_assistance_alerts');
+            $pdo->exec('DELETE FROM emergency_assistance_case_entries');
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
