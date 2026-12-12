@@ -16,6 +16,7 @@ function ea_staff(array $user): bool {
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
+    if (!ea_staff($user)) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
     // Append-only work log shared by psychologist-created cases and teacher alerts.
     $pdo->exec("CREATE TABLE IF NOT EXISTS emergency_assistance_case_entries (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -28,7 +29,6 @@ try {
         INDEX idx_ea_entries_source (source_type, source_id, created_at),
         INDEX idx_ea_entries_user (user_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    if (!ea_staff($user)) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
     if ($method === 'GET') {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $caseStmt = $pdo->query(
