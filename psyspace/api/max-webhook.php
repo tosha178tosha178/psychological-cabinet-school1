@@ -124,7 +124,7 @@ try {
                 if ($decision === 'approved') {
                     $details = "Методика: " . $methodTitle
                         . "\nКласс: " . $className
-                        . "\nЗапросил: " . (string)$request['requester_id']
+                        . "\nЗапросил: " . $requesterName
                         . "\nПодтвердил: " . $decisionName
                         . "\nСтатус: подтверждено психологической службой.";
                     $eventStmt = $pdo->prepare(
