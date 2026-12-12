@@ -37,7 +37,10 @@ function psyspace_max_send_user_message(int $maxUserId, string $message): bool {
     curl_close($ch);
 
     if ($response === false || $status < 200 || $status >= 300) {
-        error_log('[MAX] Message delivery failed; HTTP ' . $status . ($error !== '' ? '; transport error' : ''));
+        $responseText = is_string($response) ? substr(preg_replace('/[\\r\\n\\t]+/', ' ', $response), 0, 1000) : '';
+        error_log('[MAX] Message delivery failed; recipient=' . $maxUserId . '; HTTP ' . $status
+            . ($error !== '' ? '; transport error=' . substr($error, 0, 300) : '')
+            . ($responseText !== '' ? '; response=' . $responseText : ''));
         return false;
     }
     return true;
