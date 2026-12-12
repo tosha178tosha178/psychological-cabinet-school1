@@ -30,7 +30,52 @@ try {
     psyspace_check_same_origin();
     psyspace_require_csrf_header();
     $payload = psyspace_read_json();
-    if (($payload['action'] ?? '') !== 'create') psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
+    $action = (string)($payload['action'] ?? '');
+
+    if ($action === 'cancel') {
+        $alertId = (int)($payload['alert_id'] ?? 0);
+        if ($alertId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_alert_id'],400);
+
+        // Only the initiating teacher may cancel, and only before a specialist accepts.
+        $cancel = $pdo->prepare(
+            "UPDATE emergency_assistance_alerts
+             SET status='cancelled'
+             WHERE id=:id AND teacher_id=:teacher_id AND status='pending'"
+        );
+        $cancel->execute(['id'=>$alertId,'teacher_id'=>(int)$user['id']]);
+        if ($cancel->rowCount() !== 1) {
+            $check = $pdo->prepare('SELECT status,class_name FROM emergency_assistance_alerts WHERE id=:id AND teacher_id=:teacher_id LIMIT 1');
+            $check->execute(['id'=>$alertId,'teacher_id'=>(int)$user['id']]);
+            $current = $check->fetch(PDO::FETCH_ASSOC);
+            if (!$current) psyspace_json(['ok'=>false,'error'=>'alert_not_found'],404);
+            if (($current['status'] ?? '') === 'accepted') psyspace_json(['ok'=>false,'error'=>'already_accepted','message'=>'Психологическая служба уже приняла сигнал. Отменить выезд через кабинет нельзя — свяжитесь со специалистом напрямую.'],409);
+            if (($current['status'] ?? '') === 'cancelled') psyspace_json(['ok'=>true,'status'=>'cancelled','already_cancelled'=>true]);
+            psyspace_json(['ok'=>false,'error'=>'cannot_cancel_alert'],409);
+        }
+
+        $classStmt = $pdo->prepare('SELECT class_name FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
+        $classStmt->execute(['id'=>$alertId]);
+        $className = (string)($classStmt->fetchColumn() ?: 'неизвестный класс');
+        $recipientsStmt = $pdo->query(
+            "SELECT m.max_user_id FROM users u
+             INNER JOIN psyspace_max_links m ON m.user_id=u.id
+             WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin','psychologist')
+               AND m.max_user_id IS NOT NULL"
+        );
+        $recipients = $recipientsStmt->fetchAll(PDO::FETCH_COLUMN);
+        $message = "ℹ️ ЭКСТРЕННОЕ ОБРАЩЕНИЕ ОТМЕНЕНО\n\n"
+            . "Класс: ".$className."\n"
+            . "Заявка №".$alertId."\n"
+            . "Классный руководитель отменил обращение. Сигнал был отправлен ошибочно либо необходимость в экстренном реагировании отпала. Не направляйте специалиста по этой заявке.";
+        $notified = 0;
+        foreach ($recipients as $maxUserId) {
+            if (psyspace_max_send_user_message((int)$maxUserId,$message)) $notified++;
+        }
+        psyspace_audit($pdo,$user,'emergency_alert.cancel','emergency_assistance_alert',$alertId);
+        psyspace_json(['ok'=>true,'status'=>'cancelled','notified'=>$notified]);
+    }
+
+    if ($action !== 'create') psyspace_json(['ok'=>false,'error'=>'invalid_action'],400);
 
     // The class is resolved only from the teacher's own active user_class_access link.
     $classStmt = $pdo->prepare(
