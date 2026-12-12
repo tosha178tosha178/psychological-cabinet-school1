@@ -6824,7 +6824,7 @@ function closePreventionWorkspace(){setTopNavActive("home");window.psyspaceReset
 /* Class-teacher emergency alert: persistent server-side request with MAX acknowledgement. */
 let teacherEmergencyModal=null,teacherEmergencyPoll=null,teacherEmergencyPhase="sending",teacherEmergencyAlertId=0,teacherEmergencyOldOverflow="";
 function closeTeacherEmergencyAlert(){
- if(!teacherEmergencyModal||!["accepted","failed"].includes(teacherEmergencyPhase))return;
+ if(!teacherEmergencyModal||!["accepted","failed","cancelled"].includes(teacherEmergencyPhase))return;
  if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
  document.removeEventListener("keydown",teacherEmergencyKeyGuard,true);
  teacherEmergencyModal.remove();teacherEmergencyModal=null;
@@ -6841,6 +6841,7 @@ function teacherEmergencySetPhase(phase,message){
  const detail=teacherEmergencyModal.querySelector(".tea-detail");
  const close=teacherEmergencyModal.querySelector(".tea-close");
  const retry=teacherEmergencyModal.querySelector(".tea-retry");
+ const cancel=teacherEmergencyModal.querySelector(".tea-cancel");
  const animation=teacherEmergencyModal.querySelector(".tea-animation");
  box.className="tea-status tea-status-"+phase;
  animation.className="tea-animation tea-animation-"+phase;
@@ -6850,11 +6851,14 @@ function teacherEmergencySetPhase(phase,message){
   title.textContent="Запрос направлен в психологическую службу";detail.textContent="Ожидаем подтверждения. Не закрывайте это окно — психологическая служба уже получила сигнал в MAX.";
  }else if(phase==="accepted"){
   title.textContent="Психологическая служба уже в пути";detail.textContent="Специалист подтвердил получение экстренного сигнала. Оставайтесь рядом с ребёнком и следуйте инструкциям ниже.";
+ }else if(phase==="cancelled"){
+  title.textContent="Обращение отменено";detail.textContent="Психологическая служба получила уведомление об отмене. Если помощь всё ещё нужна, отправьте новый сигнал.";
  }else{
   title.textContent="Не удалось отправить сигнал";detail.textContent=message||"Проверьте соединение и повторите отправку. До подтверждения отправки не считайте психологическую службу уведомлённой.";
  }
- close.hidden=phase!=="accepted"&&phase!=="failed";
+ close.hidden=phase!=="accepted"&&phase!=="failed"&&phase!=="cancelled";
  retry.hidden=phase!=="failed";
+ if(cancel)cancel.hidden=phase!=="pending";
 }
 async function teacherEmergencyPollStatus(){
  if(!teacherEmergencyAlertId||!teacherEmergencyModal)return;
@@ -6868,6 +6872,22 @@ async function teacherEmergencyPollStatus(){
    teacherEmergencySetPhase("failed","Не удалось подтвердить или доставить экстренный сигнал. Не считайте психологическую службу уведомлённой. Свяжитесь со специалистом напрямую; при непосредственной угрозе звоните 112.");
   }
  }catch(error){/* Keep the waiting state; the server remains the source of truth. */}
+}
+async function teacherEmergencyCancel(){
+ if(!teacherEmergencyAlertId||!teacherEmergencyModal||teacherEmergencyPhase!=="pending")return;
+ const button=teacherEmergencyModal.querySelector(".tea-cancel");
+ if(button){button.disabled=true;button.textContent="Отменяем…";}
+ try{
+  const data=await oswApi("api/emergency-alerts.php",{method:"POST",body:JSON.stringify({action:"cancel",alert_id:teacherEmergencyAlertId})});
+  if(data.status==="cancelled"){
+   if(teacherEmergencyPoll){clearInterval(teacherEmergencyPoll);teacherEmergencyPoll=null;}
+   teacherEmergencySetPhase("cancelled");
+  }else throw new Error("Сервер не подтвердил отмену обращения.");
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="Отменить обращение";}
+  alert(error.message==="already_accepted"?"Психологическая служба уже приняла сигнал. Позвоните специалисту напрямую, чтобы сообщить об изменении ситуации.":"Не удалось отменить обращение. Проверьте соединение и повторите попытку.");
+  teacherEmergencyPollStatus();
+ }
 }
 async function teacherEmergencySend(){
  teacherEmergencySetPhase("sending");
@@ -6894,11 +6914,12 @@ function openTeacherEmergencyAlert(existingAlert=null){
  if(teacherEmergencyModal){if(teacherEmergencyPhase==="failed")teacherEmergencyModal.querySelector(".tea-retry")?.click();return;}
  const overlay=document.createElement("div");
  overlay.className="teacher-emergency-overlay";
- overlay.innerHTML='<section class="teacher-emergency-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherEmergencyHeading"><div class="tea-alert-top"><span class="tea-alert-mark">!</span><span>ЭКСТРЕННЫЙ СИГНАЛ</span></div><div class="tea-animation tea-animation-sending"><i></i><i></i><i></i><b>!</b></div><div class="tea-status tea-status-sending"><h2 class="tea-title" id="teacherEmergencyHeading">Отправляем сигнал</h2><p class="tea-detail">Передаём сообщение психологической службе. Это займёт несколько секунд.</p><p class="tea-class"></p></div><div class="tea-instructions"><h3>Что сделать сейчас</h3><ol><li>Обеспечьте безопасность ребёнка и окружающих. Не оставляйте ребёнка одного, если ему может угрожать опасность.</li><li>Говорите спокойно, не давите вопросами и не требуйте немедленно рассказывать подробности.</li><li>При угрозе жизни или здоровью, травме либо непосредственной опасности сразу звоните <a href="tel:112">112</a> — не ждите ответа из кабинета.</li></ol><div class="tea-hotline"><strong>Детский телефон доверия</strong><a href="tel:88002000122">8-800-2000-122</a><span>или короткий номер <a href="tel:124">124</a> с мобильного телефона. Бесплатная психологическая поддержка; не заменяет 112.</span></div></div><div class="tea-actions"><button type="button" class="tea-retry" hidden>Повторить отправку</button><button type="button" class="tea-close" hidden>Закрыть уведомление</button></div><p class="tea-lock-note">Окно останется открытым до подтверждения психологической службы. Если ситуация угрожает жизни или здоровью — звоните 112 немедленно.</p></section>';
+ overlay.innerHTML='<section class="teacher-emergency-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherEmergencyHeading"><div class="tea-alert-top"><span class="tea-alert-mark">!</span><span>ЭКСТРЕННЫЙ СИГНАЛ</span></div><div class="tea-animation tea-animation-sending"><i></i><i></i><i></i><b>!</b></div><div class="tea-status tea-status-sending"><h2 class="tea-title" id="teacherEmergencyHeading">Отправляем сигнал</h2><p class="tea-detail">Передаём сообщение психологической службе. Это займёт несколько секунд.</p><p class="tea-class"></p></div><div class="tea-instructions"><h3>Что сделать сейчас</h3><ol><li>Обеспечьте безопасность ребёнка и окружающих. Не оставляйте ребёнка одного, если ему может угрожать опасность.</li><li>Говорите спокойно, не давите вопросами и не требуйте немедленно рассказывать подробности.</li><li>При угрозе жизни или здоровью, травме либо непосредственной опасности сразу звоните <a href="tel:112">112</a> — не ждите ответа из кабинета.</li></ol><div class="tea-hotline"><strong>Детский телефон доверия</strong><a href="tel:88002000122">8-800-2000-122</a><span>или короткий номер <a href="tel:124">124</a> с мобильного телефона. Бесплатная психологическая поддержка; не заменяет 112.</span></div></div><div class="tea-actions"><button type="button" class="tea-cancel" hidden>Отменить обращение</button><button type="button" class="tea-retry" hidden>Повторить отправку</button><button type="button" class="tea-close" hidden>Закрыть уведомление</button></div><p class="tea-lock-note">Окно останется открытым до подтверждения психологической службы. Если ситуация угрожает жизни или здоровью — звоните 112 немедленно.</p></section>';
  teacherEmergencyModal=overlay;teacherEmergencyAlertId=0;teacherEmergencyPhase="sending";
  teacherEmergencyOldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
  overlay.querySelector(".tea-close").addEventListener("click",closeTeacherEmergencyAlert);
  overlay.querySelector(".tea-retry").addEventListener("click",teacherEmergencySend);
+ overlay.querySelector(".tea-cancel").addEventListener("click",teacherEmergencyCancel);
  overlay.addEventListener("click",event=>{if(event.target===overlay&&teacherEmergencyPhase!=="accepted"&&teacherEmergencyPhase!=="failed"){event.preventDefault();}});
  document.addEventListener("keydown",teacherEmergencyKeyGuard,true);
  document.body.append(overlay);
@@ -6942,6 +6963,18 @@ if(document.readyState==="loading"){
  restoreTeacherEmergencyAlert();
 }
 
+function openTeacherEmergencyConfirm(){
+ if(teacherEmergencyModal)return;
+ const overlay=document.createElement("div");
+ overlay.className="teacher-emergency-overlay";
+ overlay.innerHTML='<section class="tea-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="teaConfirmHeading"><div class="tea-confirm-icon">!</div><div class="tea-confirm-eyebrow">ЭКСТРЕННЫЙ СИГНАЛ</div><h2 id="teaConfirmHeading">В вашем классе ребёнку требуется экстренная помощь?</h2><p>Если ситуация требует срочного вмешательства психологической службы, подтвердите отправку сигнала. Специалисты получат уведомление в MAX.</p><div class="tea-confirm-note">При непосредственной угрозе жизни или здоровью немедленно звоните 112. Не ждите ответа из кабинета.</div><div class="tea-confirm-actions"><button type="button" class="tea-confirm-no">Нет, вернуться</button><button type="button" class="tea-confirm-yes">Да, отправить сигнал</button></div></section>';
+ const close=()=>{overlay.remove();document.body.style.overflow=teacherEmergencyOldOverflow;};
+ teacherEmergencyOldOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
+ overlay.querySelector(".tea-confirm-no").addEventListener("click",close);
+ overlay.querySelector(".tea-confirm-yes").addEventListener("click",()=>{overlay.remove();document.body.style.overflow=teacherEmergencyOldOverflow;openTeacherEmergencyAlert();});
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ document.body.append(overlay);
+}
 async function openEmergencyByRole(){
  try{
   // Получаем актуальную роль с сервера непосредственно перед открытием
@@ -6949,7 +6982,7 @@ async function openEmergencyByRole(){
   await oswEnsureSession();
   const role=String(oswAccess?.role||oswUser?.role||"").trim().toLowerCase().replace(/[ -]+/g,"_");
   if(["class_teacher","teacher"].includes(role)){
-   openTeacherEmergencyAlert();
+   openTeacherEmergencyConfirm();
    return;
   }
   if(["admin","administrator","school_admin","psychologist"].includes(role)){
@@ -15692,6 +15725,25 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
  }
 }
 
+/* Confirmation step before a class teacher sends an emergency signal. */
+.tea-confirm-dialog{width:min(490px,100%);padding:30px 28px;border:1px solid #f0c7c5;border-radius:28px;background:linear-gradient(155deg,#fff 0%,#fff8f6 100%);box-shadow:0 28px 90px rgba(48,18,22,.35);text-align:center;color:#532d30}
+.tea-confirm-icon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 15px;border-radius:22px;background:linear-gradient(145deg,#f08b8c,#bf3440);color:#fff;font-size:38px;font-weight:900;box-shadow:0 12px 28px rgba(191,52,64,.25)}
+.tea-confirm-eyebrow{color:#ae3d46;font-size:10px;font-weight:900;letter-spacing:.18em}
+.tea-confirm-dialog h2{margin:12px 0;color:#7e2932;font-size:24px;line-height:1.2;font-weight:850}
+.tea-confirm-dialog>p{margin:0 auto;color:#76565a;font-size:14px;line-height:1.6;max-width:390px}
+.tea-confirm-note{margin:17px 0;padding:12px 14px;border:1px solid #f1d8b8;border-radius:14px;background:#fff8ec;color:#815b31;font-size:12px;line-height:1.5;text-align:left}
+.tea-confirm-actions{display:flex;gap:10px;margin-top:20px}
+.tea-confirm-actions button{flex:1;min-height:48px;padding:12px;border:0;border-radius:14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.tea-confirm-no{background:#edf1f3;color:#52636d}
+.tea-confirm-yes{background:linear-gradient(135deg,#d94e58,#ad2634);color:#fff;box-shadow:0 7px 18px rgba(173,38,52,.2)}
+.tea-actions .tea-cancel{background:#fff0e9;color:#a64b37;border:1px solid #efc4b5;box-shadow:none}
+.tea-actions button:disabled{opacity:.6;cursor:wait}
+.tea-animation-cancelled{background:radial-gradient(circle,#e5f3eb 0%,#f2faf5 65%,transparent 72%)}
+.tea-animation-cancelled:before,.tea-animation-cancelled:after,.tea-animation-cancelled i{display:none}
+.tea-animation-cancelled b{background:linear-gradient(145deg,#55b87b,#26824f);font-size:0}
+.tea-animation-cancelled b:after{content:"✓";font-size:28px}
+.tea-status-cancelled .tea-title{color:#247344}
+@media(max-width:600px){.tea-confirm-dialog{padding:25px 19px;border-radius:24px}.tea-confirm-dialog h2{font-size:21px}.tea-confirm-actions{flex-direction:column}}
 /* Full-screen class-teacher emergency acknowledgement modal. */
 .teacher-emergency-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:18px;background:rgba(35,24,27,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .teacher-emergency-dialog{position:relative;width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:26px;border:1px solid #efb9b9;border-top:6px solid #c5323d;border-radius:25px;background:linear-gradient(155deg,#fff 0%,#fff8f7 58%,#fff0ef 100%);box-shadow:0 24px 80px rgba(55,15,20,.32);color:#54272b}
