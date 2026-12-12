@@ -49,7 +49,9 @@ try {
     $existingStmt = $pdo->prepare("SELECT id,class_name,status,created_at,accepted_at FROM emergency_assistance_alerts WHERE teacher_id=:teacher_id AND status IN ('pending','accepted') ORDER BY id DESC LIMIT 1");
     $existingStmt->execute(['teacher_id'=>(int)$user['id']]);
     $existing = $existingStmt->fetch();
-    if ($existing && $existing['status'] === 'pending') {
+    if ($existing) {
+        // Never create a second active signal while the previous one is pending
+        // or already accepted. This also makes retries safe after a page reload.
         psyspace_json(['ok'=>true,'alert'=>$existing,'reused'=>true]);
     }
 
