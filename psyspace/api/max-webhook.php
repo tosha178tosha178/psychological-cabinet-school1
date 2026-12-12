@@ -180,7 +180,7 @@ try {
                     $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
                     $teacherMaxStmt->execute(['id'=>$requesterId]);
                     $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
-                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName);
+                    if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nУчастники: ".$participantsLabel."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName);
                     $resultMessage = "✅ ЗАЯВКА ОДОБРЕНА\n\nКласс: ".$className."\nМетодика: ".$methodTitle."\nДата: ".$dateLabel."\nПодтвердил: ".$decisionName."\n\nСобытие добавлено в календарь психологической службы и соответствующего класса.";
                 } else {
                     $message = 'Заявка на тестирование отклонена психологом ' . $decisionName
