@@ -203,6 +203,7 @@ try {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $pdo->prepare("DELETE FROM emergency_assistance_case_entries WHERE source_type='teacher_alert' AND source_id=:id")->execute(['id'=>$alertId]);
         $pdo->prepare("DELETE FROM emergency_assistance_case_details WHERE source_type='teacher_alert' AND source_id=:id")->execute(['id'=>$alertId]);
+        $pdo->prepare('DELETE FROM emergency_assistance_alert_case_status WHERE source_id=:id')->execute(['id'=>$alertId]);
         $del = $pdo->prepare('DELETE FROM emergency_assistance_alerts WHERE id=:id');
         $del->execute(['id'=>$alertId]);
         if ($del->rowCount() < 1) psyspace_json(['ok'=>false,'error'=>'alert_not_found'],404);
@@ -218,6 +219,7 @@ try {
             $alertsDeleted = $pdo->exec('DELETE FROM emergency_assistance_alerts');
             $pdo->exec('DELETE FROM emergency_assistance_case_entries');
             $pdo->exec('DELETE FROM emergency_assistance_case_details');
+            $pdo->exec('DELETE FROM emergency_assistance_alert_case_status');
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
