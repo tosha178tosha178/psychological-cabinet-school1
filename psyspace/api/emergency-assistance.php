@@ -100,7 +100,13 @@ try {
             $historyRow['entries'] = $entryStmt->fetchAll(PDO::FETCH_ASSOC);
             $detailsStmt->execute(['source_type'=>(string)$historyRow['source_type'],'source_id'=>(int)$historyRow['id']]);
             $editableDetails = json_decode((string)($detailsStmt->fetchColumn() ?: ''), true);
-            if (is_array($editableDetails)) $historyRow['details'] = array_replace($historyRow['details'] ?? [], $editableDetails);
+            if (is_array($editableDetails)) {
+                $baseDetails = $historyRow['details'] ?? [];
+                if (isset($editableDetails['outcome']) && is_array($editableDetails['outcome']) && isset($baseDetails['outcome']) && is_array($baseDetails['outcome'])) {
+                    $editableDetails['outcome'] = array_replace($baseDetails['outcome'], ['assessment'=>$editableDetails['outcome']]);
+                }
+                $historyRow['details'] = array_replace($baseDetails, $editableDetails);
+            }
         }
         unset($historyRow);
         psyspace_audit($pdo,$user,'emergency_assistance.list','school',null);
