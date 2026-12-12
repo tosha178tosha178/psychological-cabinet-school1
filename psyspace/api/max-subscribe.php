@@ -23,7 +23,7 @@ try {
 
     $body = json_encode([
         'url' => 'https://psysbor1.ru/psyspace/api/max-webhook.php',
-        'update_types' => ['bot_started'],
+        'update_types' => ['bot_started', 'message_callback'],
         'secret' => $secret,
     ], JSON_UNESCAPED_SLASHES);
     $ch = curl_init('https://platform-api2.max.ru/subscriptions');
