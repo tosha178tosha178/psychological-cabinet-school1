@@ -542,6 +542,12 @@ body.auth-pending .auth-loading-screen{display:flex}
 #page-library .library-card-action button{border:0;border-radius:12px;background:#eaf5ed;color:#286342;font-weight:750;padding:10px 14px;cursor:pointer}
 #page-library .library-method-modal{position:fixed;inset:0;z-index:100510;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,31,23,.62);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);overflow-y:auto}
 #page-library .library-method-modal[hidden]{display:none!important}
+#page-library .library-request-students{display:grid;gap:9px;padding:12px;border:1px solid #e0ebe3;border-radius:12px;background:#f8fbf8}
+#page-library .library-request-student-rows{display:grid;gap:8px}
+#page-library .library-request-student-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px}
+#page-library .library-request-add-student{justify-self:start;border:1px solid #cfe2d3;border-radius:10px;background:#fff;color:#287449;padding:9px 13px;font-weight:700;cursor:pointer}
+#page-library .library-request-remove-student{border:1px solid #ecd8d5;border-radius:10px;background:#fff7f6;color:#a34c43;font-size:22px;cursor:pointer}
+#page-library .library-request-students-hint{margin:0;color:#718078;font-size:12px}
 #page-library .library-request-form{display:grid;gap:14px;margin-top:18px}
 #page-library .library-request-form .library-field{display:grid;gap:7px;color:#53675a;font-size:13px;font-weight:700}
 #page-library .library-request-form input,#page-library .library-request-form select{width:100%;min-height:48px;border:1px solid #dce8df;border-radius:12px;padding:11px 13px;background:#fff;color:#294c37;font:inherit}
@@ -6952,7 +6958,7 @@ function orbitInitLibraryModule(){
   const modal=$("libraryRequestModal"),dialog=$("libraryRequestDialog");
   const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
   const dateValue=tomorrow.getFullYear()+"-"+String(tomorrow.getMonth()+1).padStart(2,"0")+"-"+String(tomorrow.getDate()).padStart(2,"0");
-  dialog.innerHTML='<button type="button" class="library-modal-close" id="libraryRequestClose" aria-label="Закрыть">×</button><div class="library-kicker">ЗАЯВКА ПСИХОЛОГИЧЕСКОЙ СЛУЖБЕ</div><h3 id="libraryRequestTitle">Запросить тестирование</h3><p class="library-method-description">Укажите класс и желаемое время. Заявка поступит психологам на согласование в MAX. После одобрения событие появится в календаре.</p><form id="libraryRequestForm" class="library-request-form"><label class="library-field"><span>Методика</span><input id="libraryRequestMethodTitle" readonly></label><label class="library-field"><span>Класс</span><select id="libraryRequestClass" required><option value="">Загружаем доступные классы…</option></select></label><div class="library-request-datetime"><label class="library-field"><span>Желаемая дата</span><input id="libraryRequestDate" type="date" min="'+dateValue+'" value="'+dateValue+'" required></label><label class="library-field"><span>Время</span><input id="libraryRequestTime" type="time" value="10:00" required></label></div><p class="library-request-status" id="libraryRequestStatus" aria-live="polite"></p><button class="library-request-button" id="libraryRequestSubmit" type="submit">Отправить заявку психологам</button></form>';
+  dialog.innerHTML='<button type="button" class="library-modal-close" id="libraryRequestClose" aria-label="Закрыть">×</button><div class="library-kicker">ЗАЯВКА ПСИХОЛОГИЧЕСКОЙ СЛУЖБЕ</div><h3 id="libraryRequestTitle">Запросить тестирование</h3><p class="library-method-description">Укажите класс и желаемое время. Заявка поступит психологам на согласование в MAX. После одобрения событие появится в календаре.</p><form id="libraryRequestForm" class="library-request-form"><label class="library-field"><span>Методика</span><input id="libraryRequestMethodTitle" readonly></label><label class="library-field"><span>Класс</span><select id="libraryRequestClass" required><option value="">Загружаем доступные классы…</option></select></label><label class="library-field"><span>Участники тестирования</span><select id="libraryRequestScope"><option value="class">Весь класс</option><option value="selected">Выбрать учащихся</option></select></label><div class="library-request-students" id="libraryRequestStudents" hidden><div class="library-request-student-rows" id="libraryRequestStudentRows"></div><button type="button" class="library-request-add-student" id="libraryRequestAddStudent">＋ Добавить учащегося</button><p class="library-request-students-hint">Можно выбрать одного или нескольких учащихся.</p></div><div class="library-request-datetime"><label class="library-field"><span>Желаемая дата</span><input id="libraryRequestDate" type="date" min="'+dateValue+'" value="'+dateValue+'" required></label><label class="library-field"><span>Время</span><input id="libraryRequestTime" type="time" value="10:00" required></label></div><p class="library-request-status" id="libraryRequestStatus" aria-live="polite"></p><button class="library-request-button" id="libraryRequestSubmit" type="submit">Отправить заявку психологам</button></form>';
   $("libraryRequestMethodTitle").value=method.title;
   modal.hidden=false;document.body.classList.add("library-modal-open");
   const close=()=>{modal.hidden=true;document.body.classList.remove("library-modal-open");};
@@ -6972,13 +6978,47 @@ function orbitInitLibraryModule(){
    classSelect.replaceChildren(new Option("Не удалось загрузить классы",""));
    status.textContent="Не удалось загрузить список классов. Обновите страницу и попробуйте снова.";status.classList.add("is-error");submit.disabled=true;
   }
+  const scope=$("libraryRequestScope"),studentsBox=$("libraryRequestStudents"),rows=$("libraryRequestStudentRows"),addStudent=$("libraryRequestAddStudent");
+  let availableStudents=[];
+  const refreshStudentOptions=()=>{
+   const chosen=Array.from(rows.querySelectorAll("select")).map(select=>select.value).filter(Boolean);
+   rows.querySelectorAll("select").forEach(select=>{
+    const current=select.value;select.replaceChildren(new Option("Выберите учащегося",""));
+    availableStudents.forEach(student=>{const option=new Option(student.display_name,String(student.id));option.disabled=chosen.includes(String(student.id))&&String(student.id)!==current;select.add(option);});
+    select.value=current;
+   });
+  };
+  const addStudentRow=(value="")=>{
+   const row=document.createElement("div");row.className="library-request-student-row";
+   const select=document.createElement("select");select.required=true;select.setAttribute("aria-label","Учащийся");
+   const remove=document.createElement("button");remove.type="button";remove.className="library-request-remove-student";remove.textContent="×";remove.setAttribute("aria-label","Удалить учащегося");
+   remove.addEventListener("click",()=>{row.remove();refreshStudentOptions();});
+   select.addEventListener("change",refreshStudentOptions);
+   row.append(select,remove);rows.append(row);refreshStudentOptions();select.value=value;
+  };
+  const loadRequestStudents=async()=>{
+   rows.replaceChildren();availableStudents=[];
+   if(scope.value!=="selected"){studentsBox.hidden=true;return;}
+   studentsBox.hidden=false;
+   const classId=Number(classSelect.value);
+   if(!classId){rows.textContent="Сначала выберите класс.";return;}
+   try{
+    const data=await apiRequest("api/students-list.php?class_id="+encodeURIComponent(classId));
+    availableStudents=Array.isArray(data.students)?data.students:[];
+    if(!availableStudents.length){rows.textContent="В выбранном классе нет доступных учащихся.";addStudent.disabled=true;return;}
+    addStudent.disabled=false;addStudentRow();
+   }catch(error){rows.textContent="Не удалось загрузить список учащихся.";addStudent.disabled=true;}
+  };
+  scope.addEventListener("change",loadRequestStudents);
+  classSelect.addEventListener("change",()=>{if(scope.value==="selected")loadRequestStudents();});
+  addStudent.addEventListener("click",()=>{if(rows.querySelectorAll("select").length<availableStudents.length)addStudentRow();refreshStudentOptions();});
   $("libraryRequestForm").addEventListener("submit",async event=>{
    event.preventDefault();status.classList.remove("is-error");
-   const classId=Number(classSelect.value),date=$("libraryRequestDate").value,time=$("libraryRequestTime").value;
-   if(!classId||!date||!time){status.textContent="Заполните класс, дату и время.";status.classList.add("is-error");return;}
+   const classId=Number(classSelect.value),date=$("libraryRequestDate").value,time=$("libraryRequestTime").value,studentIds=scope.value==="selected"?Array.from(rows.querySelectorAll("select")).map(select=>Number(select.value)).filter(Boolean):[];
+   if(!classId||!date||!time||(scope.value==="selected"&&!studentIds.length)){status.textContent="Выберите класс, дату, время и хотя бы одного учащегося.";status.classList.add("is-error");return;}
    submit.disabled=true;submit.textContent="Отправляем заявку…";status.textContent="Передаём заявку психологам на согласование.";
    try{
-    const result=await apiRequest("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:method.key,start_at:date+"T"+time})});
+    const result=await apiRequest("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:method.key,start_at:date+"T"+time,student_ids:studentIds})});
     status.textContent="Заявка №"+result.request_id+" сохранена. "+(Number(result.max_recipients)>0?"Уведомления с кнопками одобрения и отклонения отправлены психологам в MAX.":"MAX-уведомления не доставлены: проверьте подключение MAX у психологов. Заявка сохранена в кабинете.")+" В календаре она появится только после одобрения.";
     submit.textContent="Заявка отправлена";$("libraryRequestClose").textContent="×";
     setTimeout(close,1800);
