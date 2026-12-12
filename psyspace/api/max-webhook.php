@@ -81,6 +81,36 @@ try {
             $accept->execute(['accepted_by'=>(int)$staff['id'],'id'=>$alertId,'token_hash'=>$tokenHash]);
 
             if ($accept->rowCount() === 1) {
+                // Inform all other MAX-linked specialists that this signal is already accepted.
+                $acceptedByStmt = $pdo->prepare('SELECT full_name FROM users WHERE id=:id LIMIT 1');
+                $acceptedByStmt->execute(['id'=>(int)$staff['id']]);
+                $acceptedByName = trim((string)($acceptedByStmt->fetchColumn() ?: ''));
+                if ($acceptedByName === '') $acceptedByName = 'Психологическая служба';
+
+                $alertInfoStmt = $pdo->prepare('SELECT class_name FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
+                $alertInfoStmt->execute(['id'=>$alertId]);
+                $acceptedClassName = (string)($alertInfoStmt->fetchColumn() ?: 'неизвестный класс');
+
+                $otherRecipientsStmt = $pdo->prepare(
+                    "SELECT DISTINCT m.max_user_id
+                     FROM psyspace_max_links m
+                     INNER JOIN users u ON u.id=m.user_id
+                     WHERE u.is_active=1
+                       AND u.role IN ('admin','administrator','school_admin','psychologist')
+                       AND m.max_user_id IS NOT NULL
+                       AND u.id<>:accepted_by"
+                );
+                $otherRecipientsStmt->execute(['accepted_by'=>(int)$staff['id']]);
+                $otherRecipients = $otherRecipientsStmt->fetchAll(PDO::FETCH_COLUMN);
+                $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\\n\\n"
+                    . "Класс: ".$acceptedClassName."\\n"
+                    . "Заявка №".$alertId."\\n"
+                    . "Принял информацию: ".$acceptedByName."\\n\\n"
+                    . "Повторно реагировать на этот сигнал не требуется.";
+                foreach ($otherRecipients as $otherMaxUserId) {
+                    psyspace_max_send_user_message((int)$otherMaxUserId, $teamMessage);
+                }
+
                 $teacherStmt = $pdo->prepare(
                     "SELECT a.class_name,u.full_name,m.max_user_id
                      FROM emergency_assistance_alerts a
@@ -105,11 +135,23 @@ try {
                     'Подтверждение принято.'
                 );
             } else {
-                $check = $pdo->prepare('SELECT status FROM emergency_assistance_alerts WHERE id=:id LIMIT 1');
+                $check = $pdo->prepare(
+                    'SELECT a.status,u.full_name AS accepted_by_name
+                     FROM emergency_assistance_alerts a
+                     LEFT JOIN users u ON u.id=a.accepted_by
+                     WHERE a.id=:id LIMIT 1'
+                );
                 $check->execute(['id'=>$alertId]);
-                $currentStatus = (string)($check->fetchColumn() ?: '');
+                $current = $check->fetch(PDO::FETCH_ASSOC) ?: [];
+                $currentStatus = (string)($current['status'] ?? '');
                 if ($currentStatus === 'accepted') {
-                    psyspace_max_answer_callback($callbackId, 'ℹ️ Этот экстренный сигнал уже был подтверждён ранее. Статус сохранён.', 'Сигнал уже подтверждён.');
+                    $acceptedByName = trim((string)($current['accepted_by_name'] ?? ''));
+                    if ($acceptedByName === '') $acceptedByName = 'другой специалист';
+                    psyspace_max_answer_callback(
+                        $callbackId,
+                        "ℹ️ ЭТОТ ЭКСТРЕННЫЙ СИГНАЛ УЖЕ ПРИНЯТ\\n\\nИнформацию принял: ".$acceptedByName."\\nПовторно реагировать на этот сигнал не требуется.",
+                        'Сигнал уже принят.'
+                    );
                 } else {
                     psyspace_max_answer_callback($callbackId, '⛔ Не удалось подтвердить сигнал: заявка не найдена или кнопка устарела. Проверьте актуальную заявку в кабинете и свяжитесь с классным руководителем.', 'Не удалось подтвердить сигнал.');
                     error_log('[MAX emergency] Callback did not match a pending alert. Alert ID: '.$alertId);
