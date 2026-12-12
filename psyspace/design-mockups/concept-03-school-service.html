@@ -7857,7 +7857,7 @@ function orbitDiagnosticsCreate(panel,initialMode,preselectedMethod){
  cls.addEventListener("change",()=>{if(scope.value==="selected")loadClassStudents();});
  method.addEventListener("change",loadClassStudents);
  addStudent.addEventListener("click",()=>{if(studentRows.querySelectorAll("select").length<classStudents.length)addStudentPickerRow();refreshStudentRows();});
- participantBox.hidden=true;
+ participantBox.hidden=true;loadClassStudents();
  const submit=odNode("button","Создать тестирование","omw-action");submit.type="submit";
  const status=odNode("div",null,"od-alert");form.append(submit,status);
  form.onsubmit=async ev=>{
