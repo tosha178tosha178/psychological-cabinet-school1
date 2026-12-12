@@ -6950,7 +6950,6 @@ function orbitInitLibraryModule(){
  }
  async function openLibraryRequest(method){
   const modal=$("libraryRequestModal"),dialog=$("libraryRequestDialog");
-  const userRole=String(window.oswAccess?.role||window.oswUser?.role||"");
   const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
   const dateValue=tomorrow.getFullYear()+"-"+String(tomorrow.getMonth()+1).padStart(2,"0")+"-"+String(tomorrow.getDate()).padStart(2,"0");
   dialog.innerHTML='<button type="button" class="library-modal-close" id="libraryRequestClose" aria-label="Закрыть">×</button><div class="library-kicker">ЗАЯВКА ПСИХОЛОГИЧЕСКОЙ СЛУЖБЕ</div><h3 id="libraryRequestTitle">Запросить тестирование</h3><p class="library-method-description">Укажите класс и желаемое время. Заявка поступит психологам на согласование в MAX. После одобрения событие появится в календаре.</p><form id="libraryRequestForm" class="library-request-form"><label class="library-field"><span>Методика</span><input id="libraryRequestMethodTitle" readonly></label><label class="library-field"><span>Класс</span><select id="libraryRequestClass" required><option value="">Загружаем доступные классы…</option></select></label><div class="library-request-datetime"><label class="library-field"><span>Желаемая дата</span><input id="libraryRequestDate" type="date" min="'+dateValue+'" value="'+dateValue+'" required></label><label class="library-field"><span>Время</span><input id="libraryRequestTime" type="time" value="10:00" required></label></div><p class="library-request-status" id="libraryRequestStatus" aria-live="polite"></p><button class="library-request-button" id="libraryRequestSubmit" type="submit">Отправить заявку психологам</button></form>';
@@ -6980,7 +6979,7 @@ function orbitInitLibraryModule(){
    submit.disabled=true;submit.textContent="Отправляем заявку…";status.textContent="Передаём заявку психологам на согласование.";
    try{
     const result=await apiRequest("api/testing-request.php",{method:"POST",body:JSON.stringify({class_id:classId,method_key:method.key,start_at:date+"T"+time})});
-    status.textContent="Заявка №"+result.request_id+" отправлена психологам. Она появится в календаре только после одобрения.";
+    status.textContent="Заявка №"+result.request_id+" сохранена. "+(Number(result.max_recipients)>0?"Уведомления с кнопками одобрения и отклонения отправлены психологам в MAX.":"MAX-уведомления не доставлены: проверьте подключение MAX у психологов. Заявка сохранена в кабинете.")+" В календаре она появится только после одобрения.";
     submit.textContent="Заявка отправлена";$("libraryRequestClose").textContent="×";
     setTimeout(close,1800);
    }catch(error){
