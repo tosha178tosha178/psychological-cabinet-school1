@@ -112,6 +112,16 @@ try {
                 $requesterId = (int)$request['requester_id'];
                 $classId = (int)$request['class_id'];
                 $className = (string)$request['class_name'];
+                $targetStudentIds = json_decode((string)($request['student_ids_json'] ?? ''), true);
+                $targetStudentIds = is_array($targetStudentIds) ? array_values(array_unique(array_filter(array_map('intval', $targetStudentIds), static fn($id) => $id > 0))) : [];
+                $participantNames = [];
+                if ($targetStudentIds) {
+                    $marks = implode(',', array_fill(0, count($targetStudentIds), '?'));
+                    $participantStmt = $pdo->prepare('SELECT display_name FROM students WHERE is_active=1 AND id IN (' . $marks . ') ORDER BY display_name');
+                    $participantStmt->execute($targetStudentIds);
+                    $participantNames = array_map('strval', $participantStmt->fetchAll(PDO::FETCH_COLUMN));
+                }
+                $participantsLabel = $participantNames ? implode(', ', $participantNames) : 'весь класс';
                 $requesterNameStmt = $pdo->prepare('SELECT full_name FROM users WHERE id=:id LIMIT 1');
                 $requesterNameStmt->execute(['id'=>(int)$request['requester_id']]);
                 $requesterName = trim((string)($requesterNameStmt->fetchColumn() ?: 'Классный руководитель'));
@@ -162,7 +172,7 @@ try {
                 $teacherRecipients = psyspace_notification_class_teacher_ids($pdo, [$classId]);
                 if ($decision === 'approved') {
                     $message = 'Запланированное тестирование подтверждено психологом ' . $decisionName
-                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · ' . $dateLabel . '.';
+                        . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . $participantsLabel . ' · ' . $dateLabel . '.';
                     psyspace_notification_store($pdo, $staff, 'testing_request_approved',
                         'Тестирование подтверждено', $message, 'calendar', (int)$eventId,
                         array_merge($staffRecipients, $teacherRecipients, [$requesterId]));
