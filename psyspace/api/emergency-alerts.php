@@ -7,11 +7,27 @@ require_once __DIR__ . '/max-lib.php';
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
-    if (($user['role'] ?? '') !== 'class_teacher') {
-        psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
-    }
+    $role = (string)($user['role'] ?? '');
+    $isTeacher = in_array($role, ['class_teacher','teacher'], true);
+    $isStaff = ea_staff($user);
+    if (!$isTeacher && !$isStaff) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     if ($method === 'GET') {
+        if ($isStaff) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            $stmt = $pdo->query(
+                "SELECT a.id,a.class_name,a.status,a.created_at,a.accepted_at,
+                        t.full_name AS teacher_name,p.full_name AS accepted_by_name
+                 FROM emergency_assistance_alerts a
+                 LEFT JOIN users t ON t.id=a.teacher_id
+                 LEFT JOIN users p ON p.id=a.accepted_by
+                 WHERE a.status='pending'
+                    OR (a.status='accepted' AND a.accepted_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE))
+                 ORDER BY a.created_at ASC,a.id ASC LIMIT 30"
+            );
+            psyspace_json(['ok'=>true,'alerts'=>$stmt->fetchAll(PDO::FETCH_ASSOC)]);
+        }
         $id = (int)($_GET['id'] ?? 0);
         if ($id > 0) {
             $stmt = $pdo->prepare('SELECT id,class_name,status,created_at,accepted_at FROM emergency_assistance_alerts WHERE id=:id AND teacher_id=:teacher_id LIMIT 1');
@@ -31,6 +47,77 @@ try {
     psyspace_require_csrf_header();
     $payload = psyspace_read_json();
     $action = (string)($payload['action'] ?? '');
+
+    if ($action === 'accept_cabinet') {
+        if (!$isStaff) psyspace_json(['ok'=>false,'error'=>'forbidden'],403);
+        $alertId = (int)($payload['alert_id'] ?? 0);
+        if ($alertId < 1) psyspace_json(['ok'=>false,'error'=>'invalid_alert_id'],400);
+
+        // A single atomic state transition decides who accepted the alert,
+        // including races with another browser or the MAX callback.
+        $accept = $pdo->prepare(
+            "UPDATE emergency_assistance_alerts
+             SET status='accepted',accepted_by=:accepted_by,accepted_at=NOW()
+             WHERE id=:id AND status='pending'"
+        );
+        $accept->execute(['accepted_by'=>(int)$user['id'],'id'=>$alertId]);
+        $acceptedNow = $accept->rowCount() === 1;
+
+        $info = $pdo->prepare(
+            "SELECT a.status,a.class_name,a.accepted_at,
+                    t.full_name AS teacher_name,tmax.max_user_id AS teacher_max_id,
+                    p.id AS accepted_by_id,p.full_name AS accepted_by_name
+             FROM emergency_assistance_alerts a
+             INNER JOIN users t ON t.id=a.teacher_id
+             LEFT JOIN psyspace_max_links tmax ON tmax.user_id=t.id
+             LEFT JOIN users p ON p.id=a.accepted_by
+             WHERE a.id=:id LIMIT 1"
+        );
+        $info->execute(['id'=>$alertId]);
+        $alert = $info->fetch(PDO::FETCH_ASSOC);
+        if (!$alert) psyspace_json(['ok'=>false,'error'=>'alert_not_found'],404);
+        if ($alert['status'] !== 'accepted') psyspace_json(['ok'=>false,'error'=>'alert_not_pending'],409);
+
+        if ($acceptedNow) {
+            $acceptedByName = trim((string)($alert['accepted_by_name'] ?? ''));
+            if ($acceptedByName === '') $acceptedByName = 'Психологическая служба';
+            $recipientsStmt = $pdo->prepare(
+                "SELECT DISTINCT m.max_user_id
+                 FROM psyspace_max_links m
+                 INNER JOIN users u ON u.id=m.user_id
+                 WHERE u.is_active=1
+                   AND u.role IN ('admin','administrator','school_admin','psychologist')
+                   AND m.max_user_id IS NOT NULL AND u.id<>:accepted_by"
+            );
+            $recipientsStmt->execute(['accepted_by'=>(int)$user['id']]);
+            $teamMessage = "✅ ИНФОРМАЦИЯ ПО ЭКСТРЕННОМУ СИГНАЛУ ПРИНЯТА\\n\\n"
+                . "Класс: ".(string)$alert['class_name']."\\n"
+                . "Заявка №".$alertId."\\n"
+                . "Принял информацию: ".$acceptedByName."\\n\\n"
+                . "Повторно реагировать на этот сигнал не требуется.";
+            foreach ($recipientsStmt->fetchAll(PDO::FETCH_COLUMN) as $maxUserId) {
+                psyspace_max_send_user_message((int)$maxUserId,$teamMessage);
+            }
+            if (!empty($alert['teacher_max_id'])) {
+                $teacherMessage = "✅ ПСИХОЛОГИЧЕСКАЯ СЛУЖБА ПРИНЯЛА ЭКСТРЕННЫЙ СИГНАЛ\\n\\n"
+                    . "Класс: ".(string)$alert['class_name']."\\n"
+                    . "Принял информацию: ".$acceptedByName."\\n"
+                    . "Специалист направляется к классу. Оставайтесь рядом с ребёнком.";
+                psyspace_max_send_user_message((int)$alert['teacher_max_id'],$teacherMessage);
+            }
+            psyspace_audit($pdo,$user,'emergency_alert.accept','emergency_assistance_alert',$alertId);
+        }
+
+        psyspace_json([
+            'ok'=>true,'accepted_now'=>$acceptedNow,
+            'alert'=>[
+                'id'=>$alertId,'class_name'=>(string)$alert['class_name'],
+                'status'=>'accepted','accepted_at'=>$alert['accepted_at'],
+                'accepted_by_id'=>(int)$alert['accepted_by_id'],
+                'accepted_by_name'=>(string)($alert['accepted_by_name'] ?? '')
+            ]
+        ]);
+    }
 
     if ($action === 'cancel') {
         $alertId = (int)($payload['alert_id'] ?? 0);
