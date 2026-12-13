@@ -115,6 +115,55 @@ try {
 
     $input = psyspace_read_json();
     $action = (string)($input['action'] ?? '');
+    // Удаление заявки доступно только администраторам. Одобренное событие
+    // удаляется в той же транзакции, чтобы календарь и заявка не расходились.
+    if ($action === 'delete_request') {
+        if (!in_array(strtolower(trim($role)), ['admin', 'administrator', 'school_admin'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $requestId = filter_var($input['request_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$requestId || $requestId < 1) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_request'], 400);
+        }
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->prepare('SELECT id, status, calendar_event_id FROM testing_requests WHERE id = :id LIMIT 1 FOR UPDATE');
+            $lock->execute(['id' => (int)$requestId]);
+            $request = $lock->fetch(PDO::FETCH_ASSOC);
+            if (!$request) {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
+            }
+            $eventId = (int)($request['calendar_event_id'] ?? 0);
+            if ($eventId > 0) {
+                // Если событие по ошибке связано с другой одобренной заявкой,
+                // удаляем только связь текущей заявки, не затрагивая чужое событие.
+                $otherLink = $pdo->prepare(
+                    "SELECT id FROM testing_requests
+                     WHERE calendar_event_id = :event_id AND id <> :request_id
+                       AND status = 'approved' LIMIT 1"
+                );
+                $otherLink->execute(['event_id' => $eventId, 'request_id' => (int)$requestId]);
+                if ($otherLink->fetchColumn()) {
+                    $pdo->prepare('UPDATE testing_requests SET calendar_event_id = NULL WHERE id = :id')
+                        ->execute(['id' => (int)$requestId]);
+                } else {
+                    $pdo->prepare('DELETE FROM calendar_event_classes WHERE event_id = :event_id')
+                        ->execute(['event_id' => $eventId]);
+                    $pdo->prepare('DELETE FROM calendar_events WHERE id = :id')
+                        ->execute(['id' => $eventId]);
+                }
+            }
+            $pdo->prepare('DELETE FROM testing_requests WHERE id = :id')->execute(['id' => (int)$requestId]);
+            $pdo->commit();
+        } catch (Throwable $deleteError) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $deleteError;
+        }
+        psyspace_audit($pdo, $user, 'diagnostics.testing_request_deleted', 'testing_request', (int)$requestId);
+        psyspace_json(['ok' => true, 'request_id' => (int)$requestId, 'calendar_event_deleted' => $eventId > 0]);
+    }
+
     if (in_array($action, ['approve', 'reject'], true)) {
         if (!in_array($role, ['admin', 'administrator', 'school_admin', 'psychologist'], true)) {
             psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
