@@ -55,19 +55,9 @@ try {
             psyspace_json(['ok' => false, 'error' => 'invalid_credentials'], 401);
         }
 
-        // Меняем идентификатор сессии при повышении привилегий, но не удаляем
-        // прежнюю запись сессии: параллельные запросы страницы не должны потерять
-        // исходную авторизацию классного руководителя.
-        if (!session_regenerate_id(false)) {
-            psyspace_json(['ok' => false, 'error' => 'session_rotation_failed'], 500);
-        }
-        setcookie(session_name(), session_id(), [
-            'expires' => time() + 31536000,
-            'path' => '/psyspace/',
-            'secure' => true,
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
+        // Не меняем ID PHP-сессии при переключении роли: параллельные API-запросы
+        // страницы могут завершиться позже и перезаписать cookie старым ID.
+        // Учётная запись психолога уже проверена по паролю, исходная сессия остаётся той же.
         $_SESSION['psyspace_original_user_id'] = (int)$currentUser['id'];
         $_SESSION['psyspace_acting_as_user_id'] = (int)$psychologist['id'];
         $_SESSION['psyspace_user_id'] = (int)$psychologist['id'];
@@ -108,18 +98,8 @@ try {
             psyspace_json(['ok' => false, 'error' => 'teacher_account_unavailable'], 409);
         }
 
-        // Возвращаем исходного пользователя в той же PHP-сессии. Не удаляем
-        // сессию, в которой сохранена авторизация классного руководителя.
-        if (!session_regenerate_id(false)) {
-            psyspace_json(['ok' => false, 'error' => 'session_rotation_failed'], 500);
-        }
-        setcookie(session_name(), session_id(), [
-            'expires' => time() + 31536000,
-            'path' => '/psyspace/',
-            'secure' => true,
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
+        // Возвращаем исходного пользователя в той же PHP-сессии без ротации ID.
+        // Это исключает гонку cookie с параллельными запросами страницы.
         $_SESSION['psyspace_user_id'] = (int)$teacher['id'];
         $_SESSION['psyspace_last_activity'] = time();
         $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
