@@ -29,7 +29,38 @@ try {
                 psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
             }
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-            $stmt = $pdo->query(
+            // The inbox must also work before the first request has ever been submitted.
+            $pdo->exec("CREATE TABLE IF NOT EXISTS testing_requests (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                requester_id BIGINT UNSIGNED NOT NULL,
+                class_id BIGINT UNSIGNED NOT NULL,
+                class_name VARCHAR(120) NOT NULL,
+                method_key VARCHAR(100) NOT NULL,
+                method_title VARCHAR(255) NOT NULL,
+                start_at DATETIME NOT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                callback_token_hash CHAR(64) NOT NULL,
+                student_ids_json LONGTEXT NULL,
+                decided_by BIGINT UNSIGNED NULL,
+                decided_at DATETIME NULL,
+                decision_note VARCHAR(500) NULL,
+                calendar_event_id BIGINT UNSIGNED NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_testing_requests_status_date (status, start_at),
+                KEY idx_testing_requests_requester (requester_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $studentColumn = $pdo->query("SHOW COLUMNS FROM testing_requests LIKE 'student_ids_json'")->fetch(PDO::FETCH_ASSOC);
+            if (!$studentColumn) $pdo->exec("ALTER TABLE testing_requests ADD COLUMN student_ids_json LONGTEXT NULL");
+            $stmt = $pdo->query(\n                "SELECT r.id,r.class_id,r.class_name,r.method_key,r.method_title,r.start_at,r.status,
+                        r.student_ids_json,r.decided_by,r.decided_at,r.decision_note,r.calendar_event_id,r.created_at,
+                        requester.full_name AS requester_name,decider.full_name AS decider_name
+                 FROM testing_requests r
+                 LEFT JOIN users requester ON requester.id=r.requester_id
+                 LEFT JOIN users decider ON decider.id=r.decided_by
+                 ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,
+                          r.start_at DESC,r.id DESC
+                 LIMIT 300"
+            );
                 "SELECT r.id,r.class_id,r.class_name,r.method_key,r.method_title,r.start_at,r.status,
                         r.student_ids_json,r.decided_by,r.decided_at,r.decision_note,r.calendar_event_id,r.created_at,
                         requester.full_name AS requester_name,decider.full_name AS decider_name
