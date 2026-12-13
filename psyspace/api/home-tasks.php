@@ -142,6 +142,14 @@ try {
         KEY idx_home_work_tasks_user_created (user_id, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    // Таблица связей календарных событий с классами используется для проверки видимости классному руководителю.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
+        event_id BIGINT UNSIGNED NOT NULL,
+        class_id BIGINT UNSIGNED NOT NULL,
+        PRIMARY KEY (event_id,class_id),
+        KEY idx_calendar_event_classes_class (class_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
     // Отметки встроенных тестирований персональны и не меняют статус заявки или календарного события.
     $pdo->exec("CREATE TABLE IF NOT EXISTS home_work_task_completions (
         user_id BIGINT UNSIGNED NOT NULL,
