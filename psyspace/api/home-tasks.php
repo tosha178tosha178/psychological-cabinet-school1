@@ -150,6 +150,27 @@ try {
         KEY idx_calendar_event_classes_class (class_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+    // Таблица заявок может ещё не быть создана на старой установке; сохраняем совместимость.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS testing_requests (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        requester_id BIGINT UNSIGNED NOT NULL,
+        class_id BIGINT UNSIGNED NOT NULL,
+        class_name VARCHAR(120) NOT NULL,
+        method_key VARCHAR(100) NOT NULL,
+        method_title VARCHAR(255) NOT NULL,
+        start_at DATETIME NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        callback_token_hash CHAR(64) NOT NULL,
+        student_ids_json LONGTEXT NULL,
+        decided_by BIGINT UNSIGNED NULL,
+        decided_at DATETIME NULL,
+        decision_note VARCHAR(500) NULL,
+        calendar_event_id BIGINT UNSIGNED NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_testing_requests_status_date (status,start_at),
+        KEY idx_testing_requests_requester (requester_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
     // Отметки встроенных тестирований персональны и не меняют статус заявки или календарного события.
     $pdo->exec("CREATE TABLE IF NOT EXISTS home_work_task_completions (
         user_id BIGINT UNSIGNED NOT NULL,
