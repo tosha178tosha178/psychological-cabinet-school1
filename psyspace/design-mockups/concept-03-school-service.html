@@ -13883,6 +13883,7 @@ async function orbitDiagnosticsOriginalShowTestingRequests(focusRequestId=null){
     }
     list.append(card);
    });
+   if(focusRequestId){const target=Array.from(list.querySelectorAll("[data-request-id]")).find(card=>card.dataset.requestId===String(focusRequestId));if(target){target.scrollIntoView({block:"center",behavior:"smooth"});target.classList.add("is-notification-target");}}
   }catch(error){list.replaceChildren(odNode("p","Не удалось загрузить заявки: "+(error.message||"ошибка сервера"),"od-alert error"));count.textContent="Ошибка загрузки";}
  };
  screen.querySelector("#refreshTestingRequestsInbox").onclick=load;
