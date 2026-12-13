@@ -17232,6 +17232,21 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 #omw-content .oa-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #omw-content .oa-field{display:grid;gap:6px;font-size:12px;color:#64736a}
 #omw-content .oa-status{font-size:12px;color:#718078}
+#omw-content .oa-class-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#omw-content .oa-count{font-size:15px;font-weight:800;color:#286b49}
+#omw-content .oa-bar{height:6px;border-radius:20px;background:#edf3ee;overflow:hidden;margin:12px 0 7px}
+#omw-content .oa-bar span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#78b991,#286b49)}
+#omw-content .oa-fields{gap:10px}
+#omw-content .oa-field input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;min-height:18px;max-width:18px;border:1.5px solid #b9cfc0;border-radius:5px;background:#fff;display:inline-grid;place-content:center;vertical-align:middle;cursor:pointer;margin:0 8px 0 0}
+#omw-content .oa-field input[type=checkbox]::before{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) scale(0);margin-top:-2px}
+#omw-content .oa-field input[type=checkbox]:checked{background:#31845a;border-color:#31845a}
+#omw-content .oa-field input[type=checkbox]:checked::before{transform:rotate(-45deg) scale(1)}
+#omw-content .oa-field:has(input[type=checkbox]){display:flex;align-items:center;gap:5px;padding:12px 14px;border:1px solid #e2ebe5;border-radius:12px;background:#f8fbf8;color:#344b3d;font-size:13px;font-weight:600}
+#omw-content .oa-report-preview{font-family:inherit;white-space:pre-wrap}
+#omw-content .oa-section{box-shadow:0 3px 14px rgba(38,76,53,.035)}
+#omw-content .oa-card{box-shadow:0 3px 14px rgba(38,76,53,.035)}
+@media(max-width:520px){#omw-content .oa-fields{grid-template-columns:1fr}}
+
 @media(max-width:850px){#omw-content .oa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#omw-content .oa-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#omw-content .oa-grid,#omw-content .oa-class-grid,#omw-content .oa-fields{grid-template-columns:1fr}#omw-content .oa-section{padding:13px}}
 @media print{body *{visibility:hidden!important}#orbit-module-workspace,#orbit-module-workspace *{visibility:visible!important}#orbit-module-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}#omw-nav,#omw-unified-nav,.oa-tools,.oa-btn{display:none!important}#omw-content .oa-report-preview{max-height:none;overflow:visible;border:0}}
@@ -17273,11 +17288,13 @@ function orbitRenderAnalytics(tab,root){
   if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
  };
  const renderClasses=()=>{
-  const s=section("Классы и охват");s.append(el("p","oa-muted","Список классов и численность учащихся берутся из действующего реестра. Персональные результаты учащихся здесь не раскрываются."));
-  if(!state.classes.length)s.append(empty("Нет доступных классов или статистика не загрузилась."));
-  else{const grid=el("div","oa-class-grid");state.classes.forEach(c=>{const card=el("div","oa-class");card.append(el("strong","",c.name),el("span","",Number(c.students_count||0).toLocaleString("ru-RU")+" учащихся"));grid.append(card);});s.append(grid);}
+  const s=section("Классы и охват");s.append(el("p","oa-muted","Реестр активных классов и численность учащихся. Данные ограничены правами текущей роли."));
+  if(state.loading&&!state.students)s.append(empty("Загружаем реестр классов…"));
+  else if(!state.classes.length)s.append(empty("Для вашей роли нет доступных классов либо источник статистики временно недоступен."));
+  else{const grid=el("div","oa-class-grid");state.classes.forEach(c=>{const card=el("div","oa-class");const top=el("div","oa-class-top");top.append(el("strong","",c.name),el("span","oa-count",Number(c.students_count||0).toLocaleString("ru-RU")));const bar=el("div","oa-bar");const fill=el("span","");const max=Math.max(1,...state.classes.map(x=>Number(x.students_count||0)));fill.style.width=Math.max(2,Number(c.students_count||0)/max*100)+"%";bar.append(fill);card.append(top,bar,el("span","",({primary:"Начальная школа",middle:"Основная школа",senior:"Старшая школа",other:"Другие классы"})[c.level]||"Класс"));grid.append(card);});s.append(grid);}
   content.append(s);
-  const note=section("Единая история учащегося");note.append(empty("Хронологическая карточка, объединяющая диагностику, консультации, наблюдения и сопровождение, пока не формируется единым аналитическим API. Данные остаются в профильных разделах; автоматическое объединение без проверки связей и прав доступа не выполняется."));content.append(note);
+  const levels=section("Охват по уровням обучения");if(state.classes.length){const totals={primary:0,middle:0,senior:0,other:0};state.classes.forEach(c=>totals[c.level]=(totals[c.level]||0)+Number(c.students_count||0));const list=el("div","oa-list");[["Начальная школа",totals.primary],["Основная школа",totals.middle],["Старшая школа",totals.senior],["Другие",totals.other]].forEach(([name,n])=>{if(n){const row=el("div","oa-row");row.append(el("strong","",name),el("span","oa-pill",n+" учащихся"));list.append(row);}});levels.append(list);}else levels.append(empty("Распределение появится после загрузки реестра."));content.append(levels);
+  const note=section("Единая история учащегося");note.append(empty("Единая хронология диагностики, консультаций, наблюдений и сопровождения требует отдельного объединяющего API. Сейчас персональные сведения остаются в своих профильных разделах и не смешиваются без проверки связей и прав доступа."));content.append(note);
  };
  const renderDiagnostics=()=>{
   const s=section("Психодиагностика");s.append(el("p","oa-muted","Сводка сессий из действующего API. Включает фронтальные комплексы, индивидуальные методики и социометрию."));
@@ -17286,12 +17303,12 @@ function orbitRenderAnalytics(tab,root){
   const limitation=section("Методическая корректность");limitation.append(empty("Интерпретация строится по ключам и нормативам конкретной методики. Сводный общий балл психологического благополучия из несопоставимых тестов не рассчитывается. Сравнение периодов требует сопоставимых методик, состава участников и условий проведения."));content.append(limitation);
  };
  const renderService=()=>{
-  const grid=el("div","oa-grid");grid.append(kpi("Консультации",state.consultations?.total,"Завершённые записи"),kpi("Сопровождение",state.support?.total,"Активные учащиеся"),kpi("Мероприятия",state.events?.events?.length,"Записи доступного списка календаря"),kpi("Экстренная помощь",state.emergency?.cases?.length,"Случаи, доступные текущей роли"));content.append(grid);
+  const grid=el("div","oa-grid");grid.append(kpi("Консультации",state.consultations?.total,"Завершённые записи"),kpi("Сопровождение",state.support?.total,"Активные учащиеся"),kpi("Мероприятия",state.events?.events?.length,"Записи календаря на ближайшие 90 дней"),kpi("Экстренная помощь",state.emergency?.cases?.length,"Случаи, доступные текущей роли"));content.append(grid);
   [["Консультирование","consult","Журнал консультаций"],["Сопровождение","development","Работа с учащимися"],["Занятия и мероприятия","events","Планирование профилактической работы"],["Ящик доверия","trust","Обращения и закрытые диалоги"]].forEach(([title,key,desc])=>{const s=section(title);s.append(el("p","oa-muted",desc));const b=el("button","oa-btn","Открыть раздел");b.type="button";b.onclick=()=>go(key);s.append(b);content.append(s);});
   const privacy=section("Конфиденциальность");privacy.append(empty("В аналитике обращений Ящика доверия нельзя выводить тексты сообщений, секретные слова или сведения, позволяющие определить автора. Здесь предусмотрены только агрегированные показатели; отдельная статистика обращений пока не подключена."));content.append(privacy);
  };
  const renderBuilder=()=>{
-  const s=section("Конструктор отчёта");s.append(el("p","oa-muted","Сформируйте печатную сводку из доступных агрегированных показателей. Выбор периода сохраняется в документе, но ограничение периода применяется только к тем источникам, которые возвращают датированные записи."));
+  const s=section("Конструктор отчёта");s.append(el("p","oa-muted","Сформируйте печатную сводку из доступных агрегированных показателей. Важно: подключённые сводные API сейчас возвращают накопительные итоги, поэтому выбранный период будет указан в документе, но не ограничивает эти счётчики. Не используйте их как месячную или квартальную динамику."));
   const fields=el("div","oa-fields");
   const period=el("label","oa-field","Период отчёта");const select=el("select");[["month","Текущий месяц"],["quarter","Текущий квартал"],["half","Полугодие"],["year","Учебный год"],["custom","Произвольный период"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o);});period.append(select);
   const scope=el("label","oa-field","Масштаб");const scopeSelect=el("select");[["available","Доступные классы"],["school","Вся школа"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;scopeSelect.append(o);});if(isTeacher){scopeSelect.value="available";scopeSelect.disabled=true;}scope.append(scopeSelect);
@@ -17306,14 +17323,14 @@ function orbitRenderAnalytics(tab,root){
    if(selected.diagnostics)lines.push("ПСИХОДИАГНОСТИКА","Активных сессий: "+(state.diagnostics?.summary?.active??"нет данных"),"Завершённых сессий: "+(state.diagnostics?.summary?.completed??"нет данных"),"");
    if(selected.consultations)lines.push("КОНСУЛЬТАЦИОННАЯ РАБОТА","Завершённых консультаций: "+(state.consultations?.total??"нет данных"),"");
    if(selected.support)lines.push("СОПРОВОЖДЕНИЕ","Учащихся на активном сопровождении: "+(state.support?.total??"нет данных"),"");
-   if(selected.events)lines.push("ЗАНЯТИЯ И ПРОФИЛАКТИКА","Записей календаря в доступном списке: "+(state.events?.events?.length??"нет данных"),"");
+   if(selected.events)lines.push("ЗАНЯТИЯ И ПРОФИЛАКТИКА","Записей календаря в ближайшие 90 дней: "+(state.events?.events?.length??"нет данных"),"");
    lines.push("МЕТОДИЧЕСКОЕ ПРИМЕЧАНИЕ","Показатели отражают доступные записи системы и не являются оценкой распространённости психологических трудностей. Для анализа динамики необходимы сопоставимые измерения, единый период и учёт охвата.");
    if(state.errors.length)lines.push("Источники с ошибкой загрузки: "+state.errors.join(", "));
    preview.textContent=lines.join("\n");print.disabled=false;
   };
   print.onclick=()=>window.print();content.append(s);
  };
- const render=()=>{content.replaceChildren();if(tab==="Классы и учащиеся")renderClasses();else if(tab==="Диагностика")renderDiagnostics();else if(tab==="Работа службы")renderService();else if(tab==="Конструктор отчётов")renderBuilder();else renderOverview();};
+ const render=()=>{content.replaceChildren();intro.querySelector("h2").textContent=tab==="Обзор"?"Аналитический центр":tab;if(tab==="Классы и учащиеся")renderClasses();else if(tab==="Диагностика")renderDiagnostics();else if(tab==="Работа службы")renderService();else if(tab==="Конструктор отчётов")renderBuilder();else renderOverview();};
  const load=async()=>{
   if(state.loading)return;state.loading=true;refresh.disabled=true;refresh.textContent="Загружаем…";state.errors=[];
   const jobs=[
