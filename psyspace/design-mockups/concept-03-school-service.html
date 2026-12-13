@@ -6532,6 +6532,16 @@ html,body{overscroll-behavior-y:auto!important}
  right:16px!important;bottom:14px!important;font-size:18px!important;
 }
 </style>
+<style id="orbit-library-hidden-state-fix">
+/* Explicit hidden state must win over the library's grid/flex display rules. */
+#orbit-module-workspace.orbit-library-mode #page-library [hidden]{
+ display:none!important;
+}
+#orbit-module-workspace.orbit-library-mode #page-library .library-home-grid[hidden],
+#orbit-module-workspace.orbit-library-mode #page-library .library-subscreen[hidden]{
+ display:none!important;
+}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
