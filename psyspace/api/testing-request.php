@@ -214,6 +214,20 @@ try {
         $teacherMaxStmt->execute(['id' => $requesterId]);
         $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
         if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, $maxMessage);
+        $otherMaxStmt = $pdo->prepare(
+            "SELECT DISTINCT m.max_user_id FROM psyspace_max_links m
+             INNER JOIN users u ON u.id=m.user_id
+             WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin','psychologist')
+               AND u.id<>:decider AND m.max_user_id IS NOT NULL"
+        );
+        $otherMaxStmt->execute(['decider' => (int)$user['id']]);
+        $teamMessage = ($decision === 'approved' ? "✅ ЗАЯВКА УЖЕ ОДОБРЕНА" : "❌ ЗАЯВКА УЖЕ ОТКЛОНЕНА")
+            . "\\n\\nКласс: " . $className . "\\nМетодика: " . $methodTitle
+            . "\\nРешение принял: " . $decisionName
+            . "\\nЗаявка обработана в психологическом кабинете. Повторное действие не требуется.";
+        foreach ($otherMaxStmt->fetchAll(PDO::FETCH_COLUMN) as $otherMaxId) {
+            psyspace_max_send_user_message((int)$otherMaxId, $teamMessage);
+        }
 
         psyspace_audit($pdo, $user, 'diagnostics.testing_request_' . $decision, 'testing_request', (int)$requestId);
         psyspace_json(['ok' => true, 'request_id' => (int)$requestId, 'status' => $decision, 'decided_by' => $decisionName]);
