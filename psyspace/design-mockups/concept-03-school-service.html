@@ -6474,7 +6474,7 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace #page-autumn-week .aw-analytics .aw-card{position:relative}
 @media(max-width:680px){#orbit-module-workspace #page-autumn-week .awf-root-head{align-items:stretch}#orbit-module-workspace #page-autumn-week .awf-print-poster{width:100%}}
 </style><style id="testing-requests-inbox-styles">
-.testing-requests-inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;padding:12px 14px;border:1px solid #dce8e7;border-radius:13px;background:#f7fbf9;color:#315b42}.testing-requests-inbox-list{display:grid;gap:11px}.testing-request-inbox-card{display:grid;gap:12px;padding:16px;border:1px solid #dce8e7;border-radius:16px;background:#fff;box-shadow:0 5px 16px #204a4210}.testing-request-inbox-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.testing-request-inbox-top strong{font-size:15px}.testing-request-inbox-status{padding:5px 9px;border-radius:20px;background:#fff4dc;color:#936500;font-size:11px;font-weight:750}.testing-request-inbox-status.is-approved{background:#e8f5eb;color:#287447}.testing-request-inbox-status.is-rejected{background:#fff0ee;color:#a34840}.testing-request-inbox-meta{display:grid;gap:5px;color:#607782;font-size:12px;overflow-wrap:anywhere}.testing-request-inbox-actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:3px}.testing-request-inbox-decision,.testing-request-inbox-calendar{font-size:12px;color:#607782}.testing-request-inbox-calendar{color:#287447;font-weight:650}@media(max-width:600px){.testing-request-inbox-card{padding:13px}.testing-request-inbox-actions>*{flex:1 1 130px}}
+.testing-requests-inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;padding:12px 14px;border:1px solid #dce8e7;border-radius:13px;background:#f7fbf9;color:#315b42}.testing-requests-inbox-list{display:grid;gap:11px}.testing-request-inbox-card{display:grid;gap:12px;padding:16px;border:1px solid #dce8e7;border-radius:16px;background:#fff;box-shadow:0 5px 16px #204a4210}.testing-request-inbox-card.is-notification-target{border-color:#65a982;box-shadow:0 0 0 3px #65a98225}.testing-request-inbox-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.testing-request-inbox-top strong{font-size:15px}.testing-request-inbox-status{padding:5px 9px;border-radius:20px;background:#fff4dc;color:#936500;font-size:11px;font-weight:750}.testing-request-inbox-status.is-approved{background:#e8f5eb;color:#287447}.testing-request-inbox-status.is-rejected{background:#fff0ee;color:#a34840}.testing-request-inbox-meta{display:grid;gap:5px;color:#607782;font-size:12px;overflow-wrap:anywhere}.testing-request-inbox-actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:3px}.testing-request-inbox-decision,.testing-request-inbox-calendar{font-size:12px;color:#607782}.testing-request-inbox-calendar{color:#287447;font-weight:650}@media(max-width:600px){.testing-request-inbox-card{padding:13px}.testing-request-inbox-actions>*{flex:1 1 130px}}
 </style>
 </head>
 <body class="auth-pending">
@@ -13833,7 +13833,7 @@ async function orbitDiagnosticsOriginalOpenAllHistory(status){
  };
  await load(true);
  }
-async function orbitDiagnosticsOriginalShowTestingRequests(){
+async function orbitDiagnosticsOriginalShowTestingRequests(focusRequestId=null){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
  if(!["admin","administrator","school_admin","psychologist"].includes(String(oswRole()))){alert("Просматривать и обрабатывать заявки могут только психологи и администраторы.");return;}
  orbitDiagnosticsOriginalHideScreens();
@@ -13849,7 +13849,7 @@ async function orbitDiagnosticsOriginalShowTestingRequests(){
    list.replaceChildren();count.textContent="Всего заявок: "+(data.total??rows.length)+" · ожидают решения: "+rows.filter(row=>row.status==="pending").length;
    if(!rows.length){list.append(odNode("p","Поступивших заявок пока нет.","data-status"));return;}
    rows.forEach(row=>{
-    const card=odNode("article",null,"testing-request-inbox-card");
+    const card=odNode("article",null,"testing-request-inbox-card");card.dataset.requestId=String(row.id);
     const top=odNode("div",null,"testing-request-inbox-top");
     const title=odNode("strong",(row.method_title||"Тестирование")+" · "+(row.class_name||"Класс не указан"));
     const statusLabels={pending:"Ожидает решения",approved:"Одобрена",rejected:"Отклонена"};
