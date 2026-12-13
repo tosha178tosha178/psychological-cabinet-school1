@@ -6718,7 +6718,7 @@ async function oswLoadStats(){try{oswStats=await oswApi("api/students-stats.php"
 function oswHomeClasses(){const nav=document.getElementById("osw-unified-nav");if(nav){nav.hidden=true;nav._orbitBackAction=null;const back=nav.querySelector("[data-unified-back]");if(back)back.disabled=true;}oswMode="levels";oswLevel=null;oswCurrentClass=null;oswView="classes";oswSetTitle("Мои классы","Выберите ступень обучения");document.getElementById("osw-search").placeholder="Поиск по классу…";oswUpdateScopeStats();oswRenderLevels();}
 function oswRenderLevels(){const q=document.getElementById("osw-search").value.trim().toLowerCase();const levels=oswLevels.filter(l=>oswClasses.some(c=>oswClassLevel(c)===l.key&&String(c.name||"").toLowerCase().includes(q)));const content=oswContent();content.replaceChildren();if(!levels.length){oswStatus(oswClasses.length?"Классы не найдены.":"Нет доступных классов.");return;}const grid=document.createElement("div");grid.className="osw-class-grid";levels.forEach(l=>{const count=oswClasses.filter(c=>oswClassLevel(c)===l.key&&String(c.name||"").toLowerCase().includes(q)).length;const card=document.createElement("button");card.type="button";card.className="osw-class-card";card.innerHTML='<span class="osw-folder-icon">'+l.icon+'</span><span><strong>'+l.title+'</strong><small>'+count+' классов · '+l.range+'</small></span>';card.addEventListener("click",()=>oswOpenLevel(l));grid.append(card);});content.append(grid);}
 function oswOpenLevel(l){const nav=document.getElementById("osw-unified-nav");if(nav){nav.hidden=false;nav._orbitBackAction=()=>oswHomeClasses();const back=nav.querySelector("[data-unified-back]");if(back)back.disabled=false;}oswMode="level";oswLevel=l;oswCurrentClass=null;oswSetTitle(l.title,l.range+" · выберите класс");document.getElementById("osw-search").value="";document.getElementById("osw-search").placeholder="Поиск по классу…";oswUpdateScopeStats();oswRenderClassCards();}
-function oswRenderClassCards(){const q=document.getElementById("osw-search").value.trim().toLowerCase();const list=oswClasses.filter(c=>oswClassLevel(c)===oswLevel?.key&&String(c.name||"").toLowerCase().includes(q));const content=oswContent();content.replaceChildren();const grid=document.createElement("div");grid.className="osw-class-grid";list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(c=>{const card=document.createElement("button");card.type="button";card.className="osw-class-card";card.innerHTML='<span class="osw-folder-icon">📁</span><span><strong></strong><small>Открыть рабочее пространство класса</small></span>';card.querySelector("strong").textContent=c.name;card.addEventListener("click",()=>oswOpenClassWorkspace(c));grid.append(card);});content.append(grid);if(!list.length){const empty=document.createElement("div");empty.className="osw-empty";empty.textContent="В этой ступени нет подходящих классов.";content.append(empty);}}
+function oswRenderClassCards(){const q=document.getElementById("osw-search").value.trim().toLowerCase();const list=oswClasses.filter(c=>oswClassLevel(c)===oswLevel?.key&&String(c.name||"").toLowerCase().includes(q));const content=oswContent();content.replaceChildren();const grid=document.createElement("div");grid.className="osw-class-grid";list.sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(c=>{const card=document.createElement("button");card.type="button";card.className="osw-class-card";card.innerHTML='<span class="osw-folder-icon">📁</span><span><strong></strong><small>Состав учащихся и сопровождение класса</small></span>';card.querySelector("strong").textContent=c.name;card.addEventListener("click",()=>oswOpenClassWorkspace(c));grid.append(card);});content.append(grid);if(!list.length){const empty=document.createElement("div");empty.className="osw-empty";empty.textContent="В этой ступени нет подходящих классов.";content.append(empty);}}
 function oswOpenClassWorkspace(c){oswCurrentClass=c;oswMode="class-workspace";oswView="class";oswSetTitle("Класс "+c.name,"Рабочее пространство класса · все функции и записи сохраняются в кабинете");document.getElementById("osw-search").placeholder="";oswUpdateScopeStats();const content=oswContent();content.replaceChildren();content.append(oswBack("← "+(oswLevel?.title||"Все классы"),()=>oswLevel?oswOpenLevel(oswLevel):oswHomeClasses()));const grid=document.createElement("div");grid.className="osw-action-grid";const actions=[["📋","Списки учеников","Активный состав класса и индивидуальные карточки",()=>oswOpenRoster()],["🤝","Индивидуальное сопровождение","Учащиеся класса на сопровождении",()=>oswOpenSupportCatalog()],["▣","Архив учащихся","Архивные записи класса",()=>oswOpenArchive()]];actions.forEach(a=>{const b=document.createElement("button");b.type="button";b.className="osw-action-card";b.innerHTML='<span class="osw-folder-icon">'+a[0]+'</span><span><strong>'+a[1]+'</strong><small>'+a[2]+'</small></span>';b.addEventListener("click",a[3]);grid.append(b);});content.append(grid);}
 async function oswLoadClasses(){try{const d=await oswApi("api/classes-list.php");oswClasses=d.classes||[];await oswLoadStats();oswHomeClasses();}catch(e){oswStatus("Не удалось загрузить классы: "+e.message,"osw-error");}}
 async function oswOpenRoster(){oswMode="roster";oswView="roster";oswSetTitle("Класс "+oswCurrentClass.name+" · список учащихся","Активный состав выбранного класса");document.getElementById("osw-search").placeholder="Поиск по ФИО…";oswContent().replaceChildren();const top=document.createElement("div");top.className="osw-roster-head";top.append(oswBack("← Класс",()=>oswOpenClassWorkspace(oswCurrentClass)));const actions=document.createElement("div");actions.className="osw-buttons";if(oswHas("students.create"))actions.append(oswBtn("＋ Добавить учащегося","osw-primary",()=>oswOpenStudent(null)));if(oswHas("imports.run")&&oswHas("students.create"))actions.append(oswBtn("📥 Excel / CSV","osw-secondary",oswShowImport));top.append(actions);oswContent().append(top);oswImportBox();await oswFetchRoster();}
@@ -13837,7 +13837,7 @@ function orbitDiagnosticsOriginalRenderClassFolders(target,items,onChoose,option
   const grid=odNode("div",null,"class-level-inner");
   groups.get(def.key).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true})).forEach(item=>{
    const button=odNode("button",null,"class-card");button.type="button";
-   button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Открыть папку класса"),odNode("span","↗","class-card-arrow"));
+   button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span","Материалы и результаты класса"),odNode("span","↗","class-card-arrow"));
    button.addEventListener("click",()=>onChoose(item));grid.append(button);
   });
   panel.append(backbar,intro,grid);target.append(panel);
@@ -13845,7 +13845,7 @@ function orbitDiagnosticsOriginalRenderClassFolders(target,items,onChoose,option
  if(options.directClass||oswRole()==="class_teacher"){
   target.replaceChildren();target.classList.remove("class-level-picker");
   const directItems=(items||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ru",{numeric:true}));
-  directItems.forEach(item=>{const button=odNode("button",null,"class-card");button.type="button";button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span",typeof options.itemDescription==="function"?options.itemDescription(item):"Открыть папку класса"),odNode("span","↗","class-card-arrow"));button.addEventListener("click",()=>onChoose(item));target.append(button);});
+  directItems.forEach(item=>{const button=odNode("button",null,"class-card");button.type="button";button.append(odNode("span","📁","class-card-icon"),odNode("strong",item.name),odNode("span",typeof options.itemDescription==="function"?options.itemDescription(item):"Материалы и результаты класса"),odNode("span","↗","class-card-arrow"));button.addEventListener("click",()=>onChoose(item));target.append(button);});
   if(!directItems.length)target.append(odNode("div","Нет доступных классов.","data-status"));
   return;
  }
@@ -13898,7 +13898,7 @@ function orbitDiagnosticsOriginalShowClasses(){
   host.replaceChildren();
  };
  grid.classList.remove("class-level-picker");
- orbitDiagnosticsOriginalRenderClassFolders(grid,odClasses,openClass,{directClass:oswRole()==="class_teacher",itemDescription:()=>"Открыть папку класса"});
+ orbitDiagnosticsOriginalRenderClassFolders(grid,odClasses,openClass,{directClass:oswRole()==="class_teacher",itemDescription:()=>"Материалы и результаты класса"});
 }
 
 async function orbitDiagnosticsOriginalShowAllTests(){
@@ -16257,7 +16257,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     content.append(heading(level.title,level.description+" · выберите нужный класс."));
     const grid=document.createElement("div");grid.className="classes-grid consultations-class-grid";
     (shell._classes||[]).filter(item=>getLevel(item)===level.key).slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),"ru",{numeric:true})).forEach(item=>{
-     grid.append(makeCard("📁",item.name,"Открыть папку класса",async()=>{
+     grid.append(makeCard("📁",item.name,"Материалы и результаты класса",async()=>{
       navigate(async()=>{
        folder.replaceChildren();folder.append(heading("Консультационная работа · "+item.name,"Планирование и регистрация консультаций, просмотр заявок и записей класса."));
        try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
@@ -16395,7 +16395,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     await loadJournal();
    });
   };
-  cards.append(makeCard("🏫","Выбрать класс","Открыть папку консультационной работы нужного класса",()=>navigate(renderClassFlow)));
+  cards.append(makeCard("🏫","Выбрать класс","Выбор класса для просмотра заявок и записей",()=>navigate(renderClassFlow)));
   if(consultationRole==="class_teacher"){
    cards.append(makeCard("📅","Запросить консультацию","Выбрать участника, психолога, формат и свободное время",openConsultationBookingModal));
   }else if(oswAdmin()||consultationRole==="psychologist"){
