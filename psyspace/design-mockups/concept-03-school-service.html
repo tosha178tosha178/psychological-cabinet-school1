@@ -15320,7 +15320,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
     events.forEach(event=>{
       const isCompleted=Number(event.is_completed)===1;
-      const isTestingRequest=String(event.title||"").startsWith("Тестирование для");
+      const isTestingRequest=/^Тестирование(?:\s|$)/i.test(String(event.title||""));
       const card=consultationElement("article","psy-calendar-item"+(event.visibility==="private"?" is-private":"")+(isCompleted?" is-completed":"")+(isTestingRequest?" is-testing-request":""));
       card.dataset.eventId=String(event.id);
       const visibilityLabel=event.visibility==="shared"?"Для всех пользователей":event.visibility==="psychologists"?"Только психологам":event.visibility==="classes"?"Психологам и выбранным классам":"Личная запись";
