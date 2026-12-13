@@ -22,10 +22,15 @@ try {
  $pdo=psyspace_db();$user=store_demo_user($pdo);$action=(string)($_GET['action']??'list');
  if(($_SERVER['REQUEST_METHOD']??'GET')==='GET') {
   if($action==='method') {
+   $token=preg_replace('/[^a-f0-9]/','',(string)($_GET['token']??''));
+   if(strlen($token)!==64)store_demo_json(['ok'=>false,'error'=>'invalid_token'],400);
+   $q=$pdo->prepare('SELECT class_name,student_name,test_title,status,UNIX_TIMESTAMP(expires_at) AS expires_at FROM psyspace_store_demo_tests WHERE user_id=:uid AND token_hash=:hash LIMIT 1');
+   $q->execute(['uid'=>$user['id'],'hash'=>hash('sha256',$token)]);$test=$q->fetch(PDO::FETCH_ASSOC);
+   if(!$test||$test['status']!=='open'||(int)$test['expires_at']<=time())store_demo_json(['ok'=>false,'error'=>'test_unavailable'],404);
    $method=psyspace_method_definition($pdo,'class_climate');
    if(!$method)store_demo_json(['ok'=>false,'error'=>'method_unavailable'],404);
    unset($method['polarity']);
-   store_demo_json(['ok'=>true,'method'=>$method]);
+   store_demo_json(['ok'=>true,'method'=>$method,'test'=>$test]);
   }
   if($action!=='list')store_demo_json(['ok'=>false,'error'=>'invalid_action'],400);
   $pdo->prepare("DELETE FROM psyspace_store_demo_tests WHERE user_id=:uid AND expires_at<=NOW()")->execute(['uid'=>$user['id']]);
