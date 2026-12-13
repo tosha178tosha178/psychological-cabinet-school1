@@ -51,16 +51,7 @@ try {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $studentColumn = $pdo->query("SHOW COLUMNS FROM testing_requests LIKE 'student_ids_json'")->fetch(PDO::FETCH_ASSOC);
             if (!$studentColumn) $pdo->exec("ALTER TABLE testing_requests ADD COLUMN student_ids_json LONGTEXT NULL");
-            $stmt = $pdo->query(\n                "SELECT r.id,r.class_id,r.class_name,r.method_key,r.method_title,r.start_at,r.status,
-                        r.student_ids_json,r.decided_by,r.decided_at,r.decision_note,r.calendar_event_id,r.created_at,
-                        requester.full_name AS requester_name,decider.full_name AS decider_name
-                 FROM testing_requests r
-                 LEFT JOIN users requester ON requester.id=r.requester_id
-                 LEFT JOIN users decider ON decider.id=r.decided_by
-                 ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,
-                          r.start_at DESC,r.id DESC
-                 LIMIT 300"
-            );
+            $stmt = $pdo->query(
                 "SELECT r.id,r.class_id,r.class_name,r.method_key,r.method_title,r.start_at,r.status,
                         r.student_ids_json,r.decided_by,r.decided_at,r.decision_note,r.calendar_event_id,r.created_at,
                         requester.full_name AS requester_name,decider.full_name AS decider_name
