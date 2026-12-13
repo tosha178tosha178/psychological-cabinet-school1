@@ -19,7 +19,7 @@ try {
     $user = psyspace_require_auth($pdo);
     $role = (string)($user['role'] ?? '');
     // Запросить тестирование могут администратор, психолог и классный руководитель.
-    if (!in_array($role, ['admin', 'psychologist', 'class_teacher'], true)) {
+    if (!in_array($role, ['admin', 'administrator', 'school_admin', 'psychologist', 'class_teacher'], true)) {
         psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
     }
     psyspace_require_permission($pdo, $user, 'diagnostics.view');
