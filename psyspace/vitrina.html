@@ -113,6 +113,25 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h3 id="modalTitle">Вы выбрали продукт</h3><p id="modalText">Для оформления покупки потребуется подключение личного кабинета и платёжного сервиса. Сейчас можно оставить интерес к выбранному продукту через форму обратной связи.</p><div class="modal-actions"><button class="btn btn-light" id="modalClose">Закрыть</button><a class="btn btn-primary" id="modalRequest" href="#request">Оставить заявку</a></div></div></div>
 <script>
+// При каждом новом открытии и обновлении витрина начинается с верхней части страницы.
+// Отключаем восстановление прежней позиции прокрутки и убираем сохранённый якорь.
+(function(){
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e) {}
+if (location.hash) {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+}
+function resetPagePosition() {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+window.addEventListener('pageshow', resetPagePosition);
+window.addEventListener('load', function(){
+  resetPagePosition();
+  requestAnimationFrame(function(){ requestAnimationFrame(resetPagePosition); });
+  setTimeout(resetPagePosition, 100);
+});
+})();
 (function(){
 const tabs=[...document.querySelectorAll('.tab')], methods=[...document.querySelectorAll('.method')];
 tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===tab));const filter=tab.dataset.filter;methods.forEach(card=>card.hidden=filter!=='all'&&card.dataset.kind!==filter&&card.dataset.kind!=='all')}));
