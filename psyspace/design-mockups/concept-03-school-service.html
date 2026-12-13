@@ -6384,6 +6384,7 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card>span:not(.class-card-icon):not(.class-card-arrow){display:block;color:#718078;font-size:12px;line-height:1.55}
 #orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card .class-card-arrow{position:absolute;top:16px;right:17px;display:grid;place-items:center;width:30px;height:30px;border:1px solid #b9dfc5;border-radius:10px;background:linear-gradient(145deg,#e8f8ed,#ccebd6);color:#176f43;font-size:18px}
 #orbit-module-workspace .consultations-orbit-folder .consultation-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:8px}
+#orbit-module-workspace .consultations-orbit-folder .consultation-workspace.consultation-teacher-workspace{grid-template-columns:minmax(0,1fr);max-width:100%}
 #orbit-module-workspace .consultations-orbit-folder .consultation-panel{min-width:0;padding:20px;border:1px solid #dfe9e2;border-radius:18px;background:#fff;box-shadow:0 7px 24px rgba(32,70,44,.055)}
 #orbit-module-workspace .consultations-orbit-folder .consultation-record{padding:14px;border:1px solid #e2ebe4;border-radius:12px;background:#fbfdfb}
 @media(max-width:850px){#orbit-module-workspace .consultations-orbit-folder .consultation-workspace{grid-template-columns:1fr}}
@@ -14998,8 +14999,10 @@ function consultationElement(tag, className, textValue) {
     const workspace=consultationElement("div","consultation-workspace");
     const mainPanel=consultationElement("section","consultation-panel");
     const listPanel=consultationElement("section","consultation-panel");
-    workspace.append(mainPanel,listPanel);folder.append(workspace);
-    if(!staff&&!teacherRole){if(folder.dataset.calendarStandalone==="1")throw new Error("У текущей учётной записи нет прав на оформление консультаций.");mainPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
+    if(staff)workspace.append(mainPanel,listPanel);
+    else {workspace.classList.add("consultation-teacher-workspace");workspace.append(listPanel);}
+    folder.append(workspace);
+    if(!staff&&!teacherRole){if(folder.dataset.calendarStandalone==="1")throw new Error("У текущей учётной записи нет прав на оформление консультаций.");listPanel.append(consultationElement("p","data-status","Доступ к журналу консультаций не предоставлен."));return;}
     let data;
     try{
       data=await apiRequest("api/consultations.php?class_id="+encodeURIComponent(classId));
@@ -15244,21 +15247,22 @@ function consultationElement(tag, className, textValue) {
       renderCompletedConsultationJournal(listPanel,(data.consultations||[]).filter(row=>row.status==="completed"),true,className);
     }else{
       renderCompletedConsultationJournal(listPanel,data.consultations||[],false,className);
-      if((data.own_requests||[]).length){
-        listPanel.append(consultationElement("h4","","Мои заявки"));
-        const ownList=consultationElement("div","consultation-record-list");
-        data.own_requests.forEach(row=>{
-          const card=consultationElement("article","consultation-record");
-          card.append(consultationElement("strong","",row.participant_label||"Участник"));
-          card.append(consultationElement("div","consultation-record-meta",
-            (row.status==="pending"?"Ожидает подтверждения":row.status==="cancelled"?"Отклонена":"Назначена")+" · "+
-            consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
-          if(row.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
-          if(row.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
-          ownList.append(card);
-        });
-        listPanel.append(ownList);
-      }
+      const ownRequests=consultationDisclosure("Мои заявки","🗂️","Ваши обращения · "+className);
+      ownRequests.details.classList.add("consultation-journal","consultation-own-requests");
+      const ownList=consultationElement("div","consultation-record-list");
+      if(!(data.own_requests||[]).length)ownList.append(consultationElement("p","data-status","У вас пока нет заявок."));
+      (data.own_requests||[]).forEach(row=>{
+        const card=consultationElement("article","consultation-record");
+        card.append(consultationElement("strong","",row.participant_label||"Участник"));
+        card.append(consultationElement("div","consultation-record-meta",
+          (row.status==="pending"?"Ожидает подтверждения":row.status==="cancelled"?"Отклонена":"Назначена")+" · "+
+          consultationDateLabel(row.desired_datetime)+" · "+(row.provider_name||"специалист не назначен")));
+        if(row.consultation_mode==="online")card.append(consultationElement("span","consultation-status consultation-online-status","Онлайн · MAX"));
+        if(row.meeting_url)card.append(consultationButton("Подключиться к MAX",()=>window.open(row.meeting_url,"_blank","noopener,noreferrer"),true));
+        ownList.append(card);
+      });
+      ownRequests.body.append(ownList);
+      listPanel.append(ownRequests.details);
     }
   }
 
