@@ -13911,7 +13911,8 @@ function orbitDiagnosticsOriginalBind(){
   p.querySelector("#closeTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);
  p.querySelector("#backFromMethodDetail")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
  p.querySelector("#backOneFromMethodDetail")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
- const request=p.querySelector("#openTestingRequest");if(request)request.hidden=!(oswRole()==="class_teacher"||oswHas("diagnostics.view")||oswHas("diagnostics.manage"));\n const inbox=p.querySelector("#openTestingRequestsInbox");if(inbox)inbox.hidden=!["admin","administrator","school_admin","psychologist"].includes(String(oswRole()));
+ const request=p.querySelector("#openTestingRequest");if(request)request.hidden=!(oswRole()==="class_teacher"||oswHas("diagnostics.view")||oswHas("diagnostics.manage"));
+ const inbox=p.querySelector("#openTestingRequestsInbox");if(inbox)inbox.hidden=!["admin","administrator","school_admin","psychologist"].includes(String(oswRole()));
  const front=p.querySelector("#openFrontTestCreate");if(front)front.hidden=!oswHas("diagnostics.manage")||oswRole()==="class_teacher";
  const create=p.querySelector("#openDiagnosticsCatalog");if(create)create.hidden=!oswHas("diagnostics.manage");
  const results=p.querySelector("#openDiagnosticsClassCatalog");if(results)results.hidden=!oswHas("diagnostics.view")&&!oswHas("diagnostics.manage");
@@ -14005,7 +14006,8 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    methodCategoryScreen:"Категория методик",
    methodDetailScreen:"Создание тестирования",
    frontTestCreateScreen:"Создание фронтального тестирования",
-   testingRequestPanel:"Запросить тестирование",\n   testingRequestsInboxScreen:"Заявки на тестирование",
+   testingRequestPanel:"Запросить тестирование",
+   testingRequestsInboxScreen:"Заявки на тестирование",
    diagnosticsClassesDropdown:"Результаты тестирований",
    diagnosticsClassFolder:"Папка класса",
    diagnosticsAllTestsHome:"Все тестирования",
