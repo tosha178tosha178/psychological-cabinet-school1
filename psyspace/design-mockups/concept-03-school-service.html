@@ -13337,6 +13337,56 @@ body.osw-active .osw-roster-gender{margin-left:auto!important;white-space:nowrap
 #orbit-module-workspace #page-diagnostics .testing-request-submit{grid-column:1/-1}
 }
 #orbit-module-workspace #page-diagnostics .consultation-booking-entry .class-card-icon{background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c}
+
+/* Запрос консультации классным руководителем — отдельное модальное окно,
+   визуально согласованное с формой запроса тестирования. */
+body .consultation-booking-overlay{
+ position:fixed!important;inset:0!important;z-index:10060!important;
+ display:grid!important;place-items:center!important;
+ padding:clamp(12px,3vw,28px)!important;
+ background:rgba(17,35,27,.58)!important;
+ -webkit-backdrop-filter:blur(7px)!important;backdrop-filter:blur(7px)!important;
+ overflow-y:auto!important;
+}
+body .consultation-booking-dialog{
+ position:relative!important;width:min(920px,100%)!important;
+ max-height:min(92vh,900px)!important;overflow-y:auto!important;
+ margin:auto!important;padding:clamp(18px,3vw,30px)!important;
+ border:1px solid #dcebe0!important;border-radius:22px!important;
+ background:linear-gradient(145deg,#fff 0%,#f5fbf6 100%)!important;
+ box-shadow:0 24px 80px rgba(0,0,0,.28)!important;
+ color:#294536!important;
+}
+body .consultation-booking-header{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:16px!important;margin-bottom:14px!important}
+body .consultation-booking-heading small{display:block!important;margin-bottom:7px!important;color:#39845a!important;font-size:10px!important;font-weight:850!important;letter-spacing:.13em!important}
+body .consultation-booking-heading h2{margin:0!important;color:#234b35!important;font-size:clamp(21px,3vw,27px)!important;line-height:1.2!important;font-weight:850!important}
+body .consultation-booking-close{flex:0 0 38px!important;width:38px!important;height:38px!important;border:1px solid #d8e8dc!important;border-radius:11px!important;background:#fff!important;color:#456650!important;font-size:23px!important;line-height:1!important;cursor:pointer!important}
+body .consultation-booking-intro{margin:0 0 20px!important;color:#718078!important;font-size:13px!important;line-height:1.6!important}
+body .consultation-booking-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px 18px!important}
+body .consultation-booking-form .consultation-field{display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important;color:#496452!important;font-size:12px!important;font-weight:750!important}
+body .consultation-booking-form select,
+body .consultation-booking-form input,
+body .consultation-booking-form textarea{
+ box-sizing:border-box!important;width:100%!important;min-height:44px!important;
+ padding:10px 12px!important;border:1px solid #d8e7dc!important;border-radius:11px!important;
+ background:#fff!important;color:#294536!important;font:inherit!important;font-size:13px!important;
+}
+body .consultation-booking-form select:focus,
+body .consultation-booking-form input:focus{outline:3px solid rgba(75,151,98,.15)!important;border-color:#76ae83!important}
+body .consultation-booking-form .consultation-booking-date,
+body .consultation-booking-form .consultation-booking-actions{grid-column:1/-1!important}
+body .consultation-booking-form .consultation-booking-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important;flex-wrap:wrap!important;padding-top:5px!important}
+body .consultation-booking-form .consultation-booking-actions button{min-height:44px!important;padding:11px 18px!important;border-radius:11px!important;font-weight:800!important}
+@media(max-width:620px){
+ body .consultation-booking-overlay{padding:8px!important;align-items:start!important}
+ body .consultation-booking-dialog{max-height:calc(100dvh - 16px)!important;padding:17px!important;border-radius:17px!important}
+ body .consultation-booking-form{grid-template-columns:1fr!important;gap:12px!important}
+ body .consultation-booking-form .consultation-booking-date,
+ body .consultation-booking-form .consultation-booking-actions{grid-column:1!important}
+ body .consultation-booking-form .consultation-booking-actions{flex-direction:column!important}
+ body .consultation-booking-form .consultation-booking-actions button{width:100%!important}
+}
+
 #orbit-module-workspace #page-diagnostics .consultation-booking-actions .primary-btn{min-height:46px;padding:12px 22px;border-radius:12px;font-weight:800}
 #orbit-module-workspace #page-diagnostics #page-consultations:has(#consultationsLanding[hidden]) > .page-intro,
 #orbit-module-workspace #page-diagnostics #page-consultations:has(#consultationsClassesDropdown:not([hidden])) > .page-intro,
