@@ -34,8 +34,8 @@ try {
   }
   if($action!=='list')store_demo_json(['ok'=>false,'error'=>'invalid_action'],400);
   $pdo->prepare("DELETE FROM psyspace_store_demo_tests WHERE user_id=:uid AND expires_at<=NOW()")->execute(['uid'=>$user['id']]);
-  $q=$pdo->prepare("SELECT id,class_name,student_name,test_title,status,score,created_at,completed_at,UNIX_TIMESTAMP(expires_at) AS expires_at FROM psyspace_store_demo_tests WHERE user_id=:uid ORDER BY id DESC LIMIT 20");
-  $q->execute(['uid'=>$user['id']]);store_demo_json(['ok'=>true,'tests'=>$q->fetchAll(PDO::FETCH_ASSOC)]);
+  $q=$pdo->prepare("SELECT id,class_name,student_name,test_title,status,score,answers_json,created_at,completed_at,UNIX_TIMESTAMP(expires_at) AS expires_at FROM psyspace_store_demo_tests WHERE user_id=:uid ORDER BY id DESC LIMIT 20");
+  $q->execute(['uid'=>$user['id']]);$tests=$q->fetchAll(PDO::FETCH_ASSOC);foreach($tests as &$item){$item['answers']=$item['answers_json']?json_decode((string)$item['answers_json'],true):null;unset($item['answers_json']);}unset($item);store_demo_json(['ok'=>true,'tests'=>$tests]);
  }
  if(($_SERVER['REQUEST_METHOD']??'')!=='POST')store_demo_json(['ok'=>false,'error'=>'method_not_allowed'],405);
  psyspace_check_same_origin();$in=psyspace_read_json();$action=(string)($in['action']??'');
