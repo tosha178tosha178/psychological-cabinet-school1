@@ -24,6 +24,42 @@ try {
     }
     psyspace_require_permission($pdo, $user, 'diagnostics.view');
     if ($httpMethod === 'GET') {
+        if (isset($_GET['inbox']) && (string)$_GET['inbox'] === '1') {
+            if (!in_array($role, ['admin', 'administrator', 'school_admin', 'psychologist'], true)) {
+                psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+            }
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            $stmt = $pdo->query(
+                "SELECT r.id,r.class_id,r.class_name,r.method_key,r.method_title,r.start_at,r.status,
+                        r.student_ids_json,r.decided_by,r.decided_at,r.decision_note,r.calendar_event_id,r.created_at,
+                        requester.full_name AS requester_name,decider.full_name AS decider_name
+                 FROM testing_requests r
+                 LEFT JOIN users requester ON requester.id=r.requester_id
+                 LEFT JOIN users decider ON decider.id=r.decided_by
+                 ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,
+                          r.start_at DESC,r.id DESC
+                 LIMIT 300"
+            );
+            $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($requests as &$request) {
+                $ids = json_decode((string)($request['student_ids_json'] ?? ''), true);
+                $ids = is_array($ids) ? array_values(array_unique(array_filter(array_map('intval', $ids), static fn($id) => $id > 0))) : [];
+                $request['student_ids'] = $ids;
+                $request['students'] = [];
+                if ($ids) {
+                    $marks = implode(',', array_fill(0, count($ids), '?'));
+                    $studentsStmt = $pdo->prepare("SELECT id,display_name FROM students WHERE id IN ($marks) ORDER BY display_name");
+                    $studentsStmt->execute($ids);
+                    $request['students'] = $studentsStmt->fetchAll(PDO::FETCH_ASSOC);
+                }
+                $request['id'] = (int)$request['id'];
+                $request['class_id'] = (int)$request['class_id'];
+                $request['calendar_event_id'] = $request['calendar_event_id'] === null ? null : (int)$request['calendar_event_id'];
+                unset($request['student_ids_json']);
+            }
+            unset($request);
+            psyspace_json(['ok' => true, 'requests' => $requests, 'total' => count($requests)]);
+        }
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $methods = psyspace_method_catalog_is_visible($pdo, 'sociometry')
             ? [['key' => 'sociometry', 'title' => 'Социометрия']]
@@ -56,6 +92,132 @@ try {
     psyspace_require_csrf_header();
 
     $input = psyspace_read_json();
+    $action = (string)($input['action'] ?? '');
+    if (in_array($action, ['approve', 'reject'], true)) {
+        if (!in_array($role, ['admin', 'administrator', 'school_admin', 'psychologist'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $requestId = filter_var($input['request_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$requestId || $requestId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_request'], 400);
+        $decision = $action === 'approve' ? 'approved' : 'rejected';
+        $decisionName = trim((string)($user['full_name'] ?? 'Психологическая служба'));
+        if ($decisionName === '') $decisionName = 'Психологическая служба';
+
+        // Схема связей календарного события подготавливается до транзакции.
+        if ($decision === 'approved') {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS calendar_event_classes (
+                event_id BIGINT UNSIGNED NOT NULL,
+                class_id BIGINT UNSIGNED NOT NULL,
+                PRIMARY KEY (event_id,class_id),
+                KEY idx_calendar_event_classes_class (class_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $lock = $pdo->prepare("SELECT * FROM testing_requests WHERE id=:id LIMIT 1 FOR UPDATE");
+            $lock->execute(['id' => (int)$requestId]);
+            $request = $lock->fetch(PDO::FETCH_ASSOC);
+            if (!$request) {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'request_not_found'], 404);
+            }
+            if ((string)$request['status'] !== 'pending') {
+                $pdo->rollBack();
+                psyspace_json([
+                    'ok' => false, 'error' => 'already_processed',
+                    'status' => (string)$request['status']
+                ], 409);
+            }
+
+            $classId = (int)$request['class_id'];
+            $className = (string)$request['class_name'];
+            $methodTitle = (string)$request['method_title'];
+            $requesterId = (int)$request['requester_id'];
+            $startAt = (string)$request['start_at'];
+            $studentIds = json_decode((string)($request['student_ids_json'] ?? ''), true);
+            $studentIds = is_array($studentIds) ? array_values(array_unique(array_filter(array_map('intval', $studentIds), static fn($id) => $id > 0))) : [];
+            $participantNames = [];
+            if ($studentIds) {
+                $marks = implode(',', array_fill(0, count($studentIds), '?'));
+                $studentsStmt = $pdo->prepare("SELECT display_name FROM students WHERE is_active=1 AND id IN ($marks) ORDER BY display_name");
+                $studentsStmt->execute($studentIds);
+                $participantNames = array_map('strval', $studentsStmt->fetchAll(PDO::FETCH_COLUMN));
+            }
+            $participantsLabel = $participantNames ? implode(', ', $participantNames) : 'весь класс';
+            $eventId = null;
+            if ($decision === 'approved') {
+                $requesterStmt = $pdo->prepare('SELECT full_name FROM users WHERE id=:id LIMIT 1');
+                $requesterStmt->execute(['id' => $requesterId]);
+                $requesterName = trim((string)($requesterStmt->fetchColumn() ?: 'Классный руководитель'));
+                $details = "Методика: " . $methodTitle
+                    . "\nКласс: " . $className
+                    . "\nУчастники: " . $participantsLabel
+                    . "\nЗапросил: " . $requesterName
+                    . "\nПодтвердил: " . $decisionName
+                    . "\nСтатус: подтверждено психологической службой.";
+                $eventStmt = $pdo->prepare(
+                    "INSERT INTO calendar_events (owner_id,visibility,title,details,start_at,end_at,all_day)
+                     VALUES (:owner_id,'classes',:title,:details,:start_at,NULL,0)"
+                );
+                $eventStmt->execute([
+                    'owner_id' => (int)$user['id'], 'title' => 'Тестирование · ' . $className,
+                    'details' => $details, 'start_at' => $startAt
+                ]);
+                $eventId = (int)$pdo->lastInsertId();
+                $pdo->prepare('INSERT INTO calendar_event_classes (event_id,class_id) VALUES (:event_id,:class_id)')
+                    ->execute(['event_id' => $eventId, 'class_id' => $classId]);
+            }
+            $update = $pdo->prepare(
+                "UPDATE testing_requests
+                 SET status=:status,decided_by=:decided_by,decided_at=NOW(),calendar_event_id=:event_id
+                 WHERE id=:id AND status='pending'"
+            );
+            $update->execute([
+                'status' => $decision, 'decided_by' => (int)$user['id'],
+                'event_id' => $eventId, 'id' => (int)$requestId
+            ]);
+            if ($update->rowCount() !== 1) {
+                $pdo->rollBack();
+                psyspace_json(['ok' => false, 'error' => 'already_processed'], 409);
+            }
+            $pdo->commit();
+        } catch (Throwable $decisionError) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $decisionError;
+        }
+
+        require_once __DIR__ . '/max-lib.php';
+        $staffRecipients = psyspace_notification_staff_ids($pdo);
+        $teacherRecipients = psyspace_notification_class_teacher_ids($pdo, [$classId]);
+        $dateLabel = date('d.m.Y H:i', strtotime($startAt));
+        if ($decision === 'approved') {
+            $message = 'Запланированное тестирование подтверждено психологом ' . $decisionName
+                . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . $participantsLabel . ' · ' . $dateLabel . '.';
+            psyspace_notification_store($pdo, $user, 'testing_request_approved',
+                'Тестирование подтверждено', $message, 'calendar', (int)$eventId,
+                array_merge($staffRecipients, $teacherRecipients, [$requesterId]));
+            $maxMessage = "✅ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОДОБРЕНА\n\nКласс: " . $className
+                . "\nМетодика: " . $methodTitle . "\nУчастники: " . $participantsLabel
+                . "\nДата: " . $dateLabel . "\nПодтвердил: " . $decisionName;
+        } else {
+            $message = 'Заявка на тестирование отклонена психологом ' . $decisionName
+                . '. Класс: ' . $className . ' · Методика: ' . $methodTitle . ' · Участники: ' . $participantsLabel . ' · ' . $dateLabel . '.';
+            psyspace_notification_store($pdo, $user, 'testing_request_rejected',
+                'Заявка на тестирование отклонена', $message, 'diagnostics', (int)$requestId,
+                array_merge($staffRecipients, [$requesterId]));
+            $maxMessage = "❌ ЗАЯВКА НА ТЕСТИРОВАНИЕ ОТКЛОНЕНА\n\nКласс: " . $className
+                . "\nМетодика: " . $methodTitle . "\nУчастники: " . $participantsLabel
+                . "\nДата: " . $dateLabel . "\nРешение принял: " . $decisionName;
+        }
+        $teacherMaxStmt = $pdo->prepare('SELECT max_user_id FROM psyspace_max_links WHERE user_id=:id LIMIT 1');
+        $teacherMaxStmt->execute(['id' => $requesterId]);
+        $teacherMaxId = (int)($teacherMaxStmt->fetchColumn() ?: 0);
+        if ($teacherMaxId > 0) psyspace_max_send_user_message($teacherMaxId, $maxMessage);
+
+        psyspace_audit($pdo, $user, 'diagnostics.testing_request_' . $decision, 'testing_request', (int)$requestId);
+        psyspace_json(['ok' => true, 'request_id' => (int)$requestId, 'status' => $decision, 'decided_by' => $decisionName]);
+    }
     $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
     $methodKey = trim((string)($input['method_key'] ?? ''));
     $rawDateTime = trim((string)($input['start_at'] ?? ''));
