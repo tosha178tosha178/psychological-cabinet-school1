@@ -125,6 +125,54 @@ function trust_box_find_active_for_device(PDO $pdo): ?array
     return $chat ?: null;
 }
 
+/**
+ * Создаёт нейтральное внутреннее уведомление и отправляет MAX-сигнал
+ * всем активным психологам и администраторам, привязавшим MAX.
+ * Текст обращения и переписка никогда не передаются в уведомления.
+ */
+function trust_box_notify_staff(PDO $pdo, int $chatId, string $kind): void
+{
+    try {
+        require_once __DIR__ . '/notifications-lib.php';
+        require_once __DIR__ . '/max-lib.php';
+        $recipients = psyspace_notification_staff_ids($pdo);
+        if (!$recipients) return;
+
+        $title = $kind === 'new_chat'
+            ? 'Новое обращение в Ящик доверия'
+            : 'Новое сообщение в Ящике доверия';
+        $message = 'Обращение №' . $chatId . '. Откройте раздел «Ящик доверия» в кабинете.';
+        psyspace_notification_store(
+            $pdo,
+            ['id' => 0],
+            $kind === 'new_chat' ? 'trust_box_new_chat' : 'trust_box_new_message',
+            $title,
+            $message,
+            'trust',
+            $chatId,
+            $recipients
+        );
+
+        $marks = implode(',', array_fill(0, count($recipients), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT DISTINCT max_user_id FROM psyspace_max_links
+             WHERE user_id IN ($marks) AND max_user_id IS NOT NULL AND max_user_id > 0"
+        );
+        $stmt->execute($recipients);
+        $maxIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        $maxMessage = "Психологический кабинет МБОУ «СОШ № 1»\n"
+            . $title . "\n"
+            . 'Обращение №' . $chatId . ".\n"
+            . 'Откройте кабинет → Ящик доверия.';
+        foreach ($maxIds as $maxId) {
+            psyspace_max_send_user_message($maxId, $maxMessage);
+        }
+    } catch (Throwable $e) {
+        // Уведомления не должны отменять сохранение анонимного обращения.
+        error_log('[Trust Box] Staff notification failed: ' . $e->getMessage());
+    }
+}
+
 function trust_box_require_staff(PDO $pdo): array
 {
     $user = psyspace_require_auth($pdo);
