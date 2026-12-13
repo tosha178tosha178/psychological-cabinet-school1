@@ -55,7 +55,19 @@ try {
             psyspace_json(['ok' => false, 'error' => 'invalid_credentials'], 401);
         }
 
-        session_regenerate_id(true);
+        // Меняем идентификатор сессии при повышении привилегий, но не удаляем
+        // прежнюю запись сессии: параллельные запросы страницы не должны потерять
+        // исходную авторизацию классного руководителя.
+        if (!session_regenerate_id(false)) {
+            psyspace_json(['ok' => false, 'error' => 'session_rotation_failed'], 500);
+        }
+        setcookie(session_name(), session_id(), [
+            'expires' => time() + 31536000,
+            'path' => '/psyspace/',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
         $_SESSION['psyspace_original_user_id'] = (int)$currentUser['id'];
         $_SESSION['psyspace_acting_as_user_id'] = (int)$psychologist['id'];
         $_SESSION['psyspace_user_id'] = (int)$psychologist['id'];
@@ -91,12 +103,23 @@ try {
         $teacherStmt->execute(['id' => $originalTeacherId]);
         $teacher = $teacherStmt->fetch();
         if (!$teacher) {
-            $_SESSION = [];
-            session_destroy();
-            psyspace_json(['ok' => false, 'error' => 'teacher_account_unavailable'], 401);
+            // Не уничтожаем текущую сессию психолога: это не выход из кабинета.
+            // Оставляем подключение активным и сообщаем, что исходный профиль недоступен.
+            psyspace_json(['ok' => false, 'error' => 'teacher_account_unavailable'], 409);
         }
 
-        session_regenerate_id(true);
+        // Возвращаем исходного пользователя в той же PHP-сессии. Не удаляем
+        // сессию, в которой сохранена авторизация классного руководителя.
+        if (!session_regenerate_id(false)) {
+            psyspace_json(['ok' => false, 'error' => 'session_rotation_failed'], 500);
+        }
+        setcookie(session_name(), session_id(), [
+            'expires' => time() + 31536000,
+            'path' => '/psyspace/',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
         $_SESSION['psyspace_user_id'] = (int)$teacher['id'];
         $_SESSION['psyspace_last_activity'] = time();
         $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
