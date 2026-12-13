@@ -29,7 +29,7 @@ try{
   $pdo->prepare('UPDATE psyspace_store_auth_challenges SET consumed_at=NOW() WHERE id=:id')->execute(['id'=>(int)$c['id']]);$pdo->commit();
   store_issue_token($pdo,$uid);
   if($isNew){require_once __DIR__.'/max-lib.php';$admins=$pdo->query("SELECT DISTINCT m.max_user_id FROM psyspace_max_links m INNER JOIN users u ON u.id=m.user_id WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin') AND m.max_user_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
-  foreach($admins as $id)psyspace_max_send_user_message((int)$id,"🛍 Новая регистрация в магазине\nПользователь: ".$name."\nMAX ID: ".$max);
+  foreach($admins as $id)psyspace_max_send_user_message((int)$id,"🛍 Новая регистрация в магазине\nПользователь: ".$name."\nMAX ID: ".$max);}
   store_json(['ok'=>true,'status'=>'authorized','user'=>store_user($pdo,$uid)]);
  }
  if($a==='logout'&&$_SERVER['REQUEST_METHOD']==='POST'){
