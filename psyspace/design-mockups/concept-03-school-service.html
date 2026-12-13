@@ -7024,17 +7024,19 @@ function orbitInitLibraryModule(){
   currentMethod=method;const info=window.psyspaceMethodPresentation?.[method.key]||null;
   const description=info?.description||method.summary;
   const modal=$("libraryMethodModal"),detail=$("libraryMethodDetail");
-  detail.innerHTML='<button type="button" class="library-modal-close" id="libraryMethodClose" aria-label="Закрыть">×</button><div class="library-kicker">ОПИСАНИЕ МЕТОДИКИ</div><h3 id="libraryMethodTitle">'+escapeHtml(method.title)+'</h3><span class="library-method-age">Возрастная группа: '+escapeHtml(method.age||"определяется специалистом")+'</span><p class="library-method-description">'+escapeHtml(description)+'</p><button class="library-method-request library-request-button" type="button">Запросить тестирование ↗</button>';
+  const requestButton=String(oswRole()).trim().toLowerCase()==="class_teacher"?'<button class="library-method-request library-request-button" type="button">Запросить тестирование ↗</button>':"";
+  detail.innerHTML='<button type="button" class="library-modal-close" id="libraryMethodClose" aria-label="Закрыть">×</button><div class="library-kicker">ОПИСАНИЕ МЕТОДИКИ</div><h3 id="libraryMethodTitle">'+escapeHtml(method.title)+'</h3><span class="library-method-age">Возрастная группа: '+escapeHtml(method.age||"определяется специалистом")+'</span><p class="library-method-description">'+escapeHtml(description)+'</p>'+requestButton;
   modal.hidden=false;document.body.classList.add("library-modal-open");
   const close=()=>{modal.hidden=true;document.body.classList.remove("library-modal-open");};
   $("libraryMethodClose").addEventListener("click",close);
   modal.addEventListener("click",event=>{if(event.target===modal)close();},{once:true});
   const onEscape=event=>{if(event.key==="Escape"&&!modal.hidden){close();document.removeEventListener("keydown",onEscape);}};
   document.addEventListener("keydown",onEscape);
-  detail.querySelector(".library-method-request").addEventListener("click",()=>{close();document.removeEventListener("keydown",onEscape);openLibraryRequest(method);});
+  detail.querySelector(".library-method-request")?.addEventListener("click",()=>{if(String(oswRole()).trim().toLowerCase()!=="class_teacher")return;close();document.removeEventListener("keydown",onEscape);openLibraryRequest(method);});
   $("libraryMethodClose").focus();
  }
  async function openLibraryRequest(method){
+  if(String(oswRole()).trim().toLowerCase()!=="class_teacher"){alert("Запрашивать тестирование могут только классные руководители.");return;}
   const modal=$("libraryRequestModal"),dialog=$("libraryRequestDialog");
   const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
   const dateValue=tomorrow.getFullYear()+"-"+String(tomorrow.getMonth()+1).padStart(2,"0")+"-"+String(tomorrow.getDate()).padStart(2,"0");
@@ -13679,6 +13681,7 @@ async function orbitDiagnosticsRequest(host){
  submit.disabled=!availableClasses.length||!requestMethods.length;
 }
 async function orbitDiagnosticsOriginalShowRequest(){
+ if(String(oswRole()).trim().toLowerCase()!=="class_teacher"){alert("Запрашивать тестирование могут только классные руководители.");return;}
  orbitDiagnosticsOriginalHideScreens();
  const screen=orbitDiagnosticsOriginalPage.querySelector("#testingRequestPanel");
  if(!screen)return;
@@ -13913,6 +13916,8 @@ async function orbitDiagnosticsOriginalShowTestingRequests(focusRequestId=null){
 window.openTestingRequestsInbox=orbitDiagnosticsOriginalShowTestingRequests;
 function orbitDiagnosticsOriginalBind(){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
+ const requestLaunch=p.querySelector("#openTestingRequest");
+ if(requestLaunch)requestLaunch.hidden=String(oswRole()).trim().toLowerCase()!=="class_teacher";
  p.querySelector("#openDiagnosticsCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
  p.querySelector("#openFrontTestCreate")?.addEventListener("click",orbitDiagnosticsOriginalShowFront);
  p.querySelector("#openTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowRequest);
