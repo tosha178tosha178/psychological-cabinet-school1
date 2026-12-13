@@ -10307,7 +10307,6 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  overlay.addEventListener('click',e=>{if(e.target===overlay)window.closeNotificationsModal();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)window.closeNotificationsModal();});
  // Keep the header badge current without inserting demo counters.
- const poll=()=>{if(document.visibilityState==='visible'&&overlay.hidden){session().then(()=>api()).then(d=>{items=Array.isArray(d.notifications)?d.notifications:[];updateBadge(d.unread_count);drawDropdown();}).catch(()=>{});}};
  let notificationPollBusy=false;
  const poll=async()=>{if(notificationPollBusy||document.visibilityState!=='visible')return;notificationPollBusy=true;try{await session();const d=await api();items=Array.isArray(d.notifications)?d.notifications:[];updateBadge(d.unread_count);drawDropdown();if(!overlay.hidden)draw();}catch(e){}finally{notificationPollBusy=false;}};
  poll();document.addEventListener('visibilitychange',poll);setInterval(poll,15000);
