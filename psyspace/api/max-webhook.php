@@ -328,6 +328,21 @@ try {
 
     if ($type !== 'bot_started') exit;
     $payload = trim((string)($update['payload'] ?? ''));
+    // Storefront login is isolated from the existing school-staff account-link flow.
+    if (preg_match('/^store_([a-f0-9]{48})$/', $payload, $sm)) {
+        require_once __DIR__ . '/db.php';
+        $sp = psyspace_db();
+        $mid = filter_var($update['user']['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$mid || $mid < 1) exit;
+        $su = is_array($update['user'] ?? null) ? $update['user'] : [];
+        $sn = trim((string)($su['name'] ?? $su['first_name'] ?? 'Пользователь MAX'));
+        if ($sn === '') $sn = 'Пользователь MAX';
+        $sa = trim((string)($su['avatar_url'] ?? ''));
+        if ($sa !== '' && (!filter_var($sa, FILTER_VALIDATE_URL) || strtolower((string)parse_url($sa, PHP_URL_SCHEME)) !== 'https')) $sa = '';
+        $q = $sp->prepare('UPDATE psyspace_store_auth_challenges SET max_user_id=:m,display_name=:n,avatar_url=:a,confirmed_at=NOW() WHERE token_hash=:h AND confirmed_at IS NULL AND consumed_at IS NULL AND expires_at>NOW()');
+        $q->execute(['m'=>(int)$mid,'n'=>mb_substr($sn,0,190),'a'=>$sa !== '' ? $sa : null,'h'=>hash('sha256',$sm[1])]);
+        exit;
+    }
     $maxUserId = filter_var($update['user']['user_id'] ?? null, FILTER_VALIDATE_INT);
     if ($payload === '' || !$maxUserId || $maxUserId < 1 || strlen($payload) > 128) exit;
 
