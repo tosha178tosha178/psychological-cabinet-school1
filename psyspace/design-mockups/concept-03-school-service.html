@@ -13881,6 +13881,27 @@ async function orbitDiagnosticsOriginalShowTestingRequests(focusRequestId=null){
      card.append(odNode("div","Решение: "+(row.decider_name||"не указано")+(row.decided_at?" · "+new Date(String(row.decided_at).replace(" ","T")).toLocaleString("ru-RU"):""),"testing-request-inbox-decision"));
      if(row.status==="approved"&&row.calendar_event_id)card.append(odNode("div","Событие добавлено в календарь психологической службы.","testing-request-inbox-calendar"));
     }
+    if(["admin","administrator","school_admin"].includes(String(oswRole()).trim().toLowerCase())){
+     const adminActions=odNode("div",null,"testing-request-inbox-actions");
+     const remove=odNode("button","Удалить заявку","danger-btn");remove.type="button";
+     remove.addEventListener("click",async()=>{
+      const approved=row.status==="approved";
+      const message=approved
+       ?"Удалить одобренную заявку? Связанное событие также исчезнет из календаря. Это действие нельзя отменить."
+       :"Удалить эту заявку? Это действие нельзя отменить.";
+      if(!window.confirm(message))return;
+      remove.disabled=true;remove.textContent="Удаляем…";
+      try{
+       await odApi("api/testing-request.php",{method:"POST",body:JSON.stringify({action:"delete_request",request_id:Number(row.id)})});
+       await load();
+       if(typeof window.loadPsyspaceCalendar==="function")await window.loadPsyspaceCalendar();
+      }catch(error){
+       window.alert("Не удалось удалить заявку: "+(error.message||"ошибка сервера"));
+       remove.disabled=false;remove.textContent="Удалить заявку";
+      }
+     });
+     adminActions.append(remove);card.append(adminActions);
+    }
     list.append(card);
    });
    if(focusRequestId){const target=Array.from(list.querySelectorAll("[data-request-id]")).find(card=>card.dataset.requestId===String(focusRequestId));if(target){target.scrollIntoView({block:"center",behavior:"smooth"});target.classList.add("is-notification-target");}}
