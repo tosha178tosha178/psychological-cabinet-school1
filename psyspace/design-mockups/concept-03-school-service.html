@@ -6726,6 +6726,7 @@ async function orbitTrustRequest(path,opts={}){if(opts.method&&opts.method!=="GE
 function orbitTrustConfirm(title,message,confirmLabel){return new Promise(resolve=>{const overlay=orbitTrustNode("div","obx-confirm-overlay");const dialog=orbitTrustNode("section","obx-confirm-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.append(orbitTrustNode("h3","",title),orbitTrustNode("p","",message));const actions=orbitTrustNode("div","obx-confirm-actions");const cancel=orbitTrustNode("button","obx-btn obx-btn-light","Отмена");cancel.type="button";const accept=orbitTrustNode("button","obx-btn obx-btn-danger",confirmLabel||"Подтвердить");accept.type="button";actions.append(cancel,accept);dialog.append(actions);overlay.append(dialog);document.body.append(overlay);const done=value=>{overlay.remove();resolve(value);};cancel.addEventListener("click",()=>done(false));accept.addEventListener("click",()=>done(true));overlay.addEventListener("click",e=>{if(e.target===overlay)done(false);});const key=e=>{if(e.key==="Escape"){document.removeEventListener("keydown",key);done(false);}};document.addEventListener("keydown",key);accept.focus();});}
 async function orbitRenderTrustBox(tab,root){
  root.replaceChildren();
+ let currentChatId=0,currentChatUpdatedAt="",currentLastMessageId=0,trustPollBusy=false,listPollBusy=false;
  try{if((!oswUser||!oswAccess?.role||!oswCsrf)&&typeof oswEnsureSession==="function")await oswEnsureSession();}
  catch(error){const failure=orbitTrustNode("div","obx-status is-error","Не удалось подтвердить вход в кабинет. Обновите страницу и войдите повторно.");root.append(failure);return;}
  const shell=orbitTrustNode("div","obx-shell");
@@ -6748,8 +6749,8 @@ async function orbitRenderTrustBox(tab,root){
  function showStatus(message,error=false){status.hidden=false;status.textContent=message;status.classList.toggle("is-error",error);}
  function hideStatus(){status.hidden=true;status.textContent="";status.classList.remove("is-error");}
  function showEmpty(message){const empty=orbitTrustNode("div","obx-empty",message);list.replaceChildren(empty);}
- async function loadList(){
-  hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Загружаем обращения…"));refresh.disabled=true;
+ async function loadList(quiet=false){
+  if(!quiet){hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Загружаем обращения…"));}refresh.disabled=true;
   try{
    const data=await orbitTrustRequest("api/trust-box-admin.php");
    const chats=Array.isArray(data.chats)?data.chats:[];
@@ -6789,16 +6790,17 @@ async function orbitRenderTrustBox(tab,root){
   list.append(panel);
  }
  async function openChat(id){
-  hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Открываем переписку…"));
+  currentChatId=Number(id);hideStatus();list.replaceChildren(orbitTrustNode("div","obx-loading","Открываем переписку…"));
   try{
    const data=await orbitTrustRequest("api/trust-box-admin.php?id="+encodeURIComponent(id));
    const chat=data.chat||{},messages=Array.isArray(data.messages)?data.messages:[];
+   currentChatUpdatedAt=String(chat.updated_at||"");currentLastMessageId=messages.length?Number(messages[messages.length-1].id):0;
    renderDetail(chat,messages);
   }catch(error){showStatus("Не удалось открыть обращение: "+(error.message||"ошибка сервера."),true);await loadList();}
  }
  function renderDetail(chat,messages){
   list.replaceChildren();
-  const back=orbitTrustNode("button","obx-btn obx-btn-light","← К обращениям");back.type="button";back.addEventListener("click",loadList);list.append(back);
+  const back=orbitTrustNode("button","obx-btn obx-btn-light","← К обращениям");back.type="button";back.addEventListener("click",()=>{currentChatId=0;currentChatUpdatedAt="";currentLastMessageId=0;loadList();});list.append(back);
   const head=orbitTrustNode("div","obx-detail-head");
   const heading=orbitTrustNode("div","");
   heading.append(orbitTrustNode("span","obx-eyebrow","АНОНИМНОЕ ОБРАЩЕНИЕ"),orbitTrustNode("h2","",chat.topic||"Обращение №"+chat.id),orbitTrustNode("p","","Создано: "+orbitTrustDate(chat.created_at)+" · Обновлено: "+orbitTrustDate(chat.updated_at)));
@@ -6847,6 +6849,32 @@ async function orbitRenderTrustBox(tab,root){
   catch(error){showStatus("Не удалось удалить обращение: "+(error.message||"ошибка сервера."),true);}
  }
  if(tab==="QR-код")renderQr();else loadList();
+ // Синхронизация обращений и открытой переписки без перезагрузки страницы.
+ const trustPollTimer=window.setInterval(async()=>{
+  if(!root.isConnected){window.clearInterval(trustPollTimer);return;}
+  if(document.visibilityState!=="visible"||trustPollBusy)return;
+  trustPollBusy=true;
+  try{
+   if(currentChatId){
+    const data=await orbitTrustRequest("api/trust-box-admin.php?id="+encodeURIComponent(currentChatId));
+    const chat=data.chat||{},messages=Array.isArray(data.messages)?data.messages:[];
+    const nextUpdated=String(chat.updated_at||"");
+    const nextLast=messages.length?Number(messages[messages.length-1].id):0;
+    if(nextUpdated!==currentChatUpdatedAt||nextLast!==currentLastMessageId||chat.status!=="open"){
+     const composer=list.querySelector("#obx-reply-text");
+     const draft=composer?composer.value:"";
+     const hadFocus=composer&&document.activeElement===composer;
+     currentChatUpdatedAt=nextUpdated;currentLastMessageId=nextLast;
+     renderDetail(chat,messages);
+     const nextComposer=list.querySelector("#obx-reply-text");
+     if(nextComposer){nextComposer.value=draft;if(hadFocus)nextComposer.focus();}
+    }
+   }else if(tab!=="QR-код"){
+    await loadList(true);
+   }
+  }catch(error){/* Временная ошибка сети не должна сбрасывать открытый диалог. */}
+  finally{trustPollBusy=false;}
+ },6000);
 }
 
 
@@ -10280,7 +10308,9 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)window.closeNotificationsModal();});
  // Keep the header badge current without inserting demo counters.
  const poll=()=>{if(document.visibilityState==='visible'&&overlay.hidden){session().then(()=>api()).then(d=>{items=Array.isArray(d.notifications)?d.notifications:[];updateBadge(d.unread_count);drawDropdown();}).catch(()=>{});}};
- poll();document.addEventListener('visibilitychange',poll);setInterval(poll,60000);
+ let notificationPollBusy=false;
+ const poll=async()=>{if(notificationPollBusy||document.visibilityState!=='visible')return;notificationPollBusy=true;try{await session();const d=await api();items=Array.isArray(d.notifications)?d.notifications:[];updateBadge(d.unread_count);drawDropdown();if(!overlay.hidden)draw();}catch(e){}finally{notificationPollBusy=false;}};
+ poll();document.addEventListener('visibilitychange',poll);setInterval(poll,15000);
 })();
 </script>
 <script id="concept-header-controls">
