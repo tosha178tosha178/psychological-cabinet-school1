@@ -412,6 +412,27 @@ try {
         if (!in_array($role, ['admin', 'psychologist'], true) && (string)$existing['visibility'] !== 'private') {
             psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
         }
+        // Не позволяем удалить событие, на которое ссылается одобренная заявка
+        // на тестирование: иначе заявка останется одобренной, но потеряет запись календаря.
+        $linkedRequest = $pdo->prepare(
+            "SELECT id FROM testing_requests
+             WHERE calendar_event_id = :event_id AND status = 'approved'
+             LIMIT 1"
+        );
+        try {
+            $linkedRequest->execute(['event_id' => (int)$id]);
+            if ($linkedRequest->fetchColumn()) {
+                psyspace_json([
+                    'ok' => false,
+                    'error' => 'event_linked_to_approved_testing_request',
+                    'message' => 'Нельзя удалить событие: оно связано с одобренной заявкой на тестирование.'
+                ], 409);
+            }
+        } catch (PDOException $linkCheckError) {
+            // На старых установках таблица заявок может отсутствовать.
+            $sqlState = (string)($linkCheckError->errorInfo[0] ?? $linkCheckError->getCode());
+            if ($sqlState !== '42S02') throw $linkCheckError;
+        }
         $pdo->prepare('DELETE FROM calendar_event_classes WHERE event_id = :event_id')->execute(['event_id' => (int)$id]);
         $stmt = $pdo->prepare('DELETE FROM calendar_events WHERE id = :id');
         $stmt->execute(['id' => (int)$id]);
