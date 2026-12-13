@@ -20,3 +20,18 @@ CREATE TABLE IF NOT EXISTS psyspace_store_remember_tokens (
  KEY idx_store_remember_expiry(expires_at),
  CONSTRAINT fk_store_remember_user FOREIGN KEY(user_id) REFERENCES psyspace_store_users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Одноразовые ссылки из MAX для открытия личного кабинета в браузере
+CREATE TABLE IF NOT EXISTS psyspace_store_login_links (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    token_hash CHAR(64) NOT NULL,
+    max_user_id BIGINT UNSIGNED NOT NULL,
+    display_name VARCHAR(190) NOT NULL DEFAULT 'Пользователь MAX',
+    avatar_url VARCHAR(1000) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL,
+    consumed_at DATETIME NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_store_login_link_hash (token_hash),
+    KEY idx_store_login_link_expiry (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
