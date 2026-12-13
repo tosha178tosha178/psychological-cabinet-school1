@@ -13882,6 +13882,7 @@ async function orbitDiagnosticsOriginalShowTestingRequests(){
    });
   }catch(error){list.replaceChildren(odNode("p","Не удалось загрузить заявки: "+(error.message||"ошибка сервера"),"od-alert error"));count.textContent="Ошибка загрузки";}
  };
+ screen.querySelector("#refreshTestingRequestsInbox").onclick=load;
  await load();
 }
 window.openTestingRequestsInbox=orbitDiagnosticsOriginalShowTestingRequests;
@@ -13889,7 +13890,8 @@ function orbitDiagnosticsOriginalBind(){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
  p.querySelector("#openDiagnosticsCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowCatalog);
  p.querySelector("#openFrontTestCreate")?.addEventListener("click",orbitDiagnosticsOriginalShowFront);
- p.querySelector("#openTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowRequest);\n p.querySelector("#openTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowTestingRequests);\n p.querySelector("#backFromTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);\n p.querySelector("#refreshTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowTestingRequests);
+ p.querySelector("#openTestingRequest")?.addEventListener("click",orbitDiagnosticsOriginalShowRequest);
+ p.querySelector("#openTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowTestingRequests);\n p.querySelector("#backFromTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowLanding);\n p.querySelector("#refreshTestingRequestsInbox")?.addEventListener("click",orbitDiagnosticsOriginalShowTestingRequests);
  p.querySelector("#openDiagnosticsClassCatalog")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
  p.querySelector("#showAllDiagnosticsTests")?.addEventListener("click",orbitDiagnosticsOriginalShowAllTests);
  p.querySelector("#backFromAllDiagnosticsTests")?.addEventListener("click",orbitDiagnosticsOriginalShowClasses);
