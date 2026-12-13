@@ -25,7 +25,7 @@
 <div><span class="eyebrow">Практика психологической службы</span>
 <h1>Больше времени для работы с детьми. Меньше рутины.</h1>
 <p class="hero-copy">Проводите диагностику, организуйте тестирования, получайте результаты и анализируйте динамику. Выбирайте отдельные инструменты или подключайте полноценный кабинет для школы.</p>
-<div class="hero-actions"><a class="btn btn-free" id="freeTrialCta" href="#request">Попробовать бесплатно <span>→</span></a><a class="btn btn-primary" href="#prices">Выбрать инструмент <span>→</span></a><a class="btn btn-light" href="#school">Кабинет для школы</a></div>
+<div class="hero-actions"><a class="btn btn-free" id="freeTrialCta" href="/psyspace/store/">Попробовать бесплатно <span>→</span></a><a class="btn btn-primary" href="#prices">Выбрать инструмент <span>→</span></a><a class="btn btn-light" href="#school">Кабинет для школы</a></div>
 <div class="trustline"><span><b>✓</b> Excel-списки учащихся</span><span><b>✓</b> QR-подключение к тестированию</span><span><b>✓</b> Результаты и КОК</span></div>
 </div>
 <div class="hero-art" aria-label="Иллюстрация цифрового кабинета">
@@ -138,7 +138,7 @@ tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(t=>t.classList.
 const modal=document.getElementById('modal'),title=document.getElementById('modalTitle'),close=()=>modal.classList.remove('open');
 document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',()=>{title.textContent=btn.dataset.product;modal.classList.add('open')}));
 document.getElementById('modalClose').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close()});document.getElementById('modalRequest').addEventListener('click',close);
-const freeTrial=document.getElementById('freeTrialCta');freeTrial.addEventListener('click',()=>{const comment=document.getElementById('comment');if(comment&&!comment.value.trim())comment.value='Хочу попробовать цифровую психологическую службу бесплатно. Прошу связаться со мной и рассказать об условиях пробного доступа.';});const toast=document.getElementById('toast');let toastTimer;function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),4500)}
+const toast=document.getElementById('toast');let toastTimer;function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),4500)}
 document.getElementById('leadForm').addEventListener('submit',e=>{e.preventDefault();notify('Форма интерфейса готова. Для реального приёма заявок необходимо подключить серверный обработчик.');});
 })();
 </script>
