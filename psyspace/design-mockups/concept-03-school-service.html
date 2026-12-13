@@ -6578,22 +6578,23 @@ html,body{overscroll-behavior-y:auto!important}
 }
 #orbit-module-workspace .psy-calendar-day.is-past .psy-calendar-day-number,
 #orbit-module-workspace .psy-calendar-day.is-past .psy-calendar-day-count{color:#748078!important}
-/* Суббота, воскресенье и официальные праздничные даты РФ. */
+/* Выходные и праздники отмечаются красным числом, рамка остаётся нейтральной. */
 #orbit-module-workspace .psy-calendar-day.is-weekend,
-#orbit-module-workspace .psy-calendar-day.is-holiday{
- border:2px solid #d45a57!important;
-}
+#orbit-module-workspace .psy-calendar-day.is-holiday,
 #orbit-module-workspace .psy-calendar-day.is-weekend.is-past,
 #orbit-module-workspace .psy-calendar-day.is-holiday.is-past{
- border:2px solid #d45a57!important;
+ border-width:1px!important;
+ border-color:#dfe9e2!important;
 }
-#orbit-module-workspace .psy-calendar-day.is-weekend.is-selected,
-#orbit-module-workspace .psy-calendar-day.is-holiday.is-selected,
-#orbit-module-workspace .psy-calendar-day.is-weekend.is-today,
-#orbit-module-workspace .psy-calendar-day.is-holiday.is-today{
- border:2px solid #c83f3b!important;
+#orbit-module-workspace .psy-calendar-day.is-weekend .psy-calendar-day-number,
+#orbit-module-workspace .psy-calendar-day.is-holiday .psy-calendar-day-number,
+#orbit-module-workspace .psy-calendar-day.is-weekend.is-past .psy-calendar-day-number,
+#orbit-module-workspace .psy-calendar-day.is-holiday.is-past .psy-calendar-day-number{
+ color:#c74643!important;
 }
-.psy-calendar-legend-weekend{display:inline-block;width:13px;height:10px;border:2px solid #d45a57;border-radius:3px;background:#fff7f6}
+#orbit-module-workspace .psy-calendar-day.is-selected.is-weekend,
+#orbit-module-workspace .psy-calendar-day.is-selected.is-holiday{border-color:#287c47!important}
+.psy-calendar-legend-weekend{display:inline-block;width:7px;height:7px;border:0;border-radius:50%;background:#c74643}
 </style>
 </head>
 <body class="auth-pending">
@@ -15567,10 +15568,20 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       if(key<today)button.classList.add("is-past");
       const calendarDate=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth(),day);
       const weekday=calendarDate.getDay();
-      const fixedRussianHolidays=new Set(["01-01","01-02","01-03","01-04","01-05","01-06","01-07","01-08","02-23","03-08","05-01","05-09","06-12","11-04"]);
+      const year=String(psyspaceCalendarMonth.getFullYear());
       const monthDay=key.slice(5);
+      // Нерабочие праздничные дни по ст. 112 ТК РФ.
+      const fixedRussianHolidays=new Set(["01-01","01-02","01-03","01-04","01-05","01-06","01-07","01-08","02-23","03-08","05-01","05-09","06-12","11-04"]);
+      // Дополнительные дни отдыха, перенесённые Правительством РФ (официальный график 2026).
+      const transferredDaysOff={
+        "2026":new Set(["01-09","03-09","05-11","12-31"])
+      };
       if(weekday===0||weekday===6)button.classList.add("is-weekend");
-      if(fixedRussianHolidays.has(monthDay))button.classList.add("is-holiday");
+      if(fixedRussianHolidays.has(monthDay)||(transferredDaysOff[year]||new Set()).has(monthDay))button.classList.add("is-holiday");
+      if(button.classList.contains("is-weekend")||button.classList.contains("is-holiday")){
+        button.setAttribute("aria-label",String(day)+(button.classList.contains("is-holiday")?" — нерабочий праздничный/перенесённый день":" — выходной день"));
+        button.title=button.getAttribute("aria-label");
+      }
       if(dayEvents.length+dayConsultations.length>0)button.classList.add("has-events");if(key===today)button.classList.add("is-today");if(key===psyspaceCalendarSelectedDay)button.classList.add("is-selected");if(count>=2)button.classList.add("is-full");
       const dots=consultationElement("span","psy-calendar-day-dots");
       dayEvents.forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
