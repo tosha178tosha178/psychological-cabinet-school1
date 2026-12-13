@@ -10596,19 +10596,22 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  window.addEventListener("resize",positionProfilePanel,{passive:true});
  window.addEventListener("scroll",positionProfilePanel,true);
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeHeaderPanels();});
- const pageReady=document.readyState==="complete"?Promise.resolve():new Promise(resolve=>window.addEventListener("load",resolve,{once:true}));
  const minimumVisible=new Promise(resolve=>setTimeout(resolve,350));
- const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("startup_timeout")),15000));
- Promise.race([Promise.all([pageReady,loadProfile(),minimumVisible]),timeout]).then(()=>{
-  document.body.classList.remove("auth-pending");
- }).catch(()=>{
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("startup_timeout")),10000));
+ Promise.race([Promise.all([loadProfile(),minimumVisible]),timeout]).catch(()=>{
   const screen=document.querySelector(".auth-loading-screen");
   if(screen){
    const spinner=screen.querySelector(".auth-loading-spinner"),kicker=screen.querySelector(".auth-loading-kicker"),title=screen.querySelector(".auth-loading-title"),school=screen.querySelector(".auth-loading-school");
-   if(spinner)spinner.hidden=true;if(kicker)kicker.textContent="ВРЕМЕННАЯ ОШИБКА";if(title)title.textContent="Не удалось открыть кабинет";if(school)school.textContent="Проверьте соединение и попробуйте ещё раз.";
+   if(spinner)spinner.hidden=true;
+   if(kicker)kicker.textContent="НЕ УДАЛОСЬ ЗАГРУЗИТЬ ПРОФИЛЬ";
+   if(title)title.textContent="Кабинет открыт не полностью";
+   if(school)school.textContent="Проверьте соединение. Можно продолжить работу или обновить страницу.";
    let retry=document.getElementById("conceptStartupRetry");
    if(!retry){retry=document.createElement("button");retry.id="conceptStartupRetry";retry.type="button";retry.textContent="Повторить загрузку";retry.className="omw-action";retry.addEventListener("click",()=>location.reload());screen.append(retry);}
   }
+ }).finally(()=>{
+  // Даже если API профиля зависло или вернуло ошибку, не блокируем весь интерфейс заставкой.
+  document.body.classList.remove("auth-pending");
  });
 })();
 </script>
