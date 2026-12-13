@@ -14416,6 +14416,9 @@ function orbitRenderDiagnostics(tab,root){
  // Не показываем исходную разметку до получения роли и применения ограничений.
  // Иначе классный руководитель на мгновение видит полный интерфейс психолога/администратора.
  page.hidden=true;
+ // У страницы есть собственные CSS-правила display; атрибут hidden может ими перебиваться.
+ // Inline !important гарантирует, что исходные кнопки не мелькнут до проверки роли.
+ page.style.setProperty("display","none","important");
  root.append(page);
 
  const status=odNode("p","Подключаем оригинальные данные и обработчики диагностики…","od-alert");
@@ -14430,6 +14433,7 @@ function orbitRenderDiagnostics(tab,root){
   orbitDiagnosticsOriginalInitNavigation(page);
   // Все role-based hidden/permission состояния уже применены в Mount/Bind.
   page.hidden=false;
+  page.style.removeProperty("display");
   if(tab==="Фронтальное тестирование")orbitDiagnosticsOriginalShowFront();
   else if(tab==="Каталог методик")orbitDiagnosticsOriginalShowCatalog();
   else if(tab==="Запросить тестирование")orbitDiagnosticsOriginalShowRequest();
