@@ -63,7 +63,7 @@ body.modal-open{overflow:hidden}
 "use strict";
 const API="api/trust-box-public.php",token=location.hash.replace(/^#/,"");
 const messages=document.getElementById("messages"),topic=document.getElementById("topic"),form=document.getElementById("composer"),input=document.getElementById("message"),send=document.getElementById("send");
-let busy=false,loading=false,closed=false,chatUnlocked=false,chatSecret="";
+let busy=false,loading=false,closed=false,chatUnlocked=false,chatSecret="",lastRenderKey="";
 history.replaceState(null,"",location.pathname+location.search+"#"+token);
 const welcomeOverlay=document.getElementById("linkWelcome");
 const personalLink=document.getElementById("personalChatLink");
@@ -136,6 +136,11 @@ async function request(action,message,secretOverride){
  return data;
 }
 function render(data){
+ const items=Array.isArray(data.messages)?data.messages:[];
+ const last=items.length?items[items.length-1]:null;
+ const renderKey=[data.status||"",data.topic||"",items.length,last?last.id:"",last?last.created_at:""].join("|");
+ if(renderKey===lastRenderKey)return;
+ lastRenderKey=renderKey;
  topic.textContent=data.topic||"Анонимное обращение";messages.replaceChildren();
  if(!Array.isArray(data.messages)||!data.messages.length){const empty=document.createElement("div");empty.className="status";empty.textContent="Сообщений пока нет.";messages.append(empty);return;}
  data.messages.forEach(item=>{
@@ -170,7 +175,11 @@ form.addEventListener("submit",async event=>{
  catch(e){if(e.message==="chat_unavailable")showClosed("Психолог завершил обращение. Страница чата больше не действует.");else alert("Не удалось отправить сообщение. Попробуй ещё раз.");}
  finally{busy=false;send.disabled=false;}
 });
-window.setInterval(function(){if(!closed&&chatUnlocked)load();},10000);
+const pollTrustChat=()=>{if(!closed&&chatUnlocked&&document.visibilityState==="visible")load();};
+window.setInterval(pollTrustChat,3000);
+document.addEventListener("visibilitychange",pollTrustChat);
+window.addEventListener("focus",pollTrustChat);
+window.addEventListener("online",pollTrustChat);
 })();
 </script>
 </body>
