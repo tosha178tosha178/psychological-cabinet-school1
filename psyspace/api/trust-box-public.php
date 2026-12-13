@@ -95,6 +95,7 @@ try {
             );
             $messageStmt->execute(['chat_id' => $chatId, 'message_cipher' => trust_box_encrypt($message)]);
             $pdo->commit();
+            trust_box_notify_staff($pdo, $chatId, 'new_chat');
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             if ($e instanceof PDOException && (string)$e->getCode() === '23000') {
@@ -199,6 +200,7 @@ try {
                 $insert->execute(['chat_id' => $chatId, 'message_cipher' => trust_box_encrypt($message)]);
                 $pdo->prepare('UPDATE trust_box_chats SET updated_at = UTC_TIMESTAMP() WHERE id = :id')->execute(['id' => $chatId]);
                 $pdo->commit();
+                trust_box_notify_staff($pdo, $chatId, 'new_message');
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
                 throw $e;
