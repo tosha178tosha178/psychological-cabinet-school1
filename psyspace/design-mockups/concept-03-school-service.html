@@ -15574,10 +15574,13 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       const fixedRussianHolidays=new Set(["01-01","01-02","01-03","01-04","01-05","01-06","01-07","01-08","02-23","03-08","05-01","05-09","06-12","11-04"]);
       // Дополнительные дни отдыха, перенесённые Правительством РФ (официальный график 2026).
       const transferredDaysOff={
-        "2026":new Set(["01-09","03-09","05-11","12-31"])
+        "2026":new Set(["01-09","03-09","05-11","12-31"]),
+        "2027":new Set(["02-22","11-05","12-31"])
       };
+      // 1–8 января — федеральные нерабочие праздничные дни каждый год.
+      const isNewYearHoliday=Number(monthDay.slice(0,2))===1&&Number(monthDay.slice(3,5))>=1&&Number(monthDay.slice(3,5))<=8;
       if(weekday===0||weekday===6)button.classList.add("is-weekend");
-      if(fixedRussianHolidays.has(monthDay)||(transferredDaysOff[year]||new Set()).has(monthDay))button.classList.add("is-holiday");
+      if(isNewYearHoliday||fixedRussianHolidays.has(monthDay)||(transferredDaysOff[year]||new Set()).has(monthDay))button.classList.add("is-holiday");
       if(button.classList.contains("is-weekend")||button.classList.contains("is-holiday")){
         button.setAttribute("aria-label",String(day)+(button.classList.contains("is-holiday")?" — нерабочий праздничный/перенесённый день":" — выходной день"));
         button.title=button.getAttribute("aria-label");
@@ -15586,7 +15589,9 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       const dots=consultationElement("span","psy-calendar-day-dots");
       dayEvents.forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
       dayConsultations.forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
-      button.append(consultationElement("span","psy-calendar-day-number",String(day)),dots,consultationElement("span","psy-calendar-day-count",dayEvents.length+dayConsultations.length?String(dayEvents.length+dayConsultations.length)+" записей":(count>=2?"Запись закрыта":"")));
+      const dayNumber=consultationElement("span","psy-calendar-day-number",String(day));
+      if(button.classList.contains("is-weekend")||button.classList.contains("is-holiday"))dayNumber.style.setProperty("color","#c74643","important");
+      button.append(dayNumber,dots,consultationElement("span","psy-calendar-day-count",dayEvents.length+dayConsultations.length?String(dayEvents.length+dayConsultations.length)+" записей":(count>=2?"Запись закрыта":"")));
       button.addEventListener("click",()=>{psyspaceCalendarSelectedDay=key;renderPsyspaceCalendar();});grid.append(button);
     }
     renderPsyspaceCalendarDay();
