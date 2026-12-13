@@ -310,6 +310,10 @@ try {
         psyspace_audit($pdo, $user, 'diagnostics.testing_request_' . $decision, 'testing_request', (int)$requestId);
         psyspace_json(['ok' => true, 'request_id' => (int)$requestId, 'status' => $decision, 'decided_by' => $decisionName]);
     }
+    // Создавать заявки на тестирование вправе только классные руководители.
+    if (strtolower(trim($role)) !== 'class_teacher') {
+        psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+    }
     $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
     $methodKey = trim((string)($input['method_key'] ?? ''));
     $rawDateTime = trim((string)($input['start_at'] ?? ''));
