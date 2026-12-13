@@ -17255,7 +17255,7 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 function orbitRenderAnalytics(tab,root){
  const role=String(typeof oswRole==="function"?oswRole():"").toLowerCase();
  const isTeacher=role==="class_teacher";
- const state={students:null,diagnostics:null,consultations:null,support:null,events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
+ const state={students:null,diagnostics:null,sessions:null,consultations:null,support:null,events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
  root.replaceChildren();
  const shell=document.createElement("div");shell.className="oa-shell";root.append(shell);
  const header=document.createElement("div");header.className="oa-head";
@@ -17300,6 +17300,11 @@ function orbitRenderAnalytics(tab,root){
   const s=section("Психодиагностика");s.append(el("p","oa-muted","Сводка сессий из действующего API. Включает фронтальные комплексы, индивидуальные методики и социометрию."));
   const grid=el("div","oa-grid");grid.append(kpi("В работе",state.diagnostics?.summary?.active,"Открытые сессии"),kpi("Завершено",state.diagnostics?.summary?.completed,"Закрытые или истёкшие сессии"));s.append(grid);
   const b=el("button","oa-btn primary","Открыть результаты диагностики");b.type="button";b.onclick=()=>go("diagnostics");s.append(b);content.append(s);
+  const socio=section("Социометрические исследования");const rows=(state.sessions?.sessions||[]).filter(x=>x.kind==="socio"||x.kind==="method"&&x.item?.method_key==="sociometry");
+  if(state.loading&&!state.sessions)socio.append(empty("Загружаем историю исследований…"));
+  else if(rows.length){const list=el("div","oa-list");rows.slice(0,12).forEach(entry=>{const item=entry.item||{};const row=el("div","oa-row");const left=el("div");left.append(el("strong","",entry.class_name||"Класс не указан"),el("p","oa-muted",(item.title||entry.label||"Социометрия")+" · "+(item.created_at?new Date(String(item.created_at).replace(" ","T")).toLocaleDateString("ru-RU"):"дата не указана")));row.append(left,el("span","oa-pill",item.status==="open"?"В работе":"Завершено"));list.append(row);});socio.append(list);if(rows.length>12)socio.append(el("p","oa-muted","Показаны последние 12 исследований из "+rows.length+". Полный список доступен в модуле диагностики."));}
+  else socio.append(empty("В доступной истории пока нет социометрических сессий."));content.append(socio);
+  const climate=section("Психологический климат");climate.append(empty("В текущей версии кабинета не обнаружен отдельный агрегирующий источник данных по опросам психологического климата. Поэтому здесь пока не рассчитываются уровни благоприятности, сравнение классов и динамика. Для корректной аналитики потребуется связать конкретные методики/анкеты с классом, датой, числом ответивших и правилами интерпретации."));content.append(climate);
   const limitation=section("Методическая корректность");limitation.append(empty("Интерпретация строится по ключам и нормативам конкретной методики. Сводный общий балл психологического благополучия из несопоставимых тестов не рассчитывается. Сравнение периодов требует сопоставимых методик, состава участников и условий проведения."));content.append(limitation);
  };
  const renderService=()=>{
@@ -17336,6 +17341,7 @@ function orbitRenderAnalytics(tab,root){
   const jobs=[
    ["students",()=>api("api/students-stats.php")],
    ["diagnostics",()=>api("api/diagnostics-sessions.php?summary=1")],
+   ["sessions",()=>api("api/diagnostics-sessions.php")],
    ["consultations",()=>api("api/consultations.php?summary=1")],
    ["support",()=>api("api/student-support-count.php")],
    ["events",()=>api("api/calendar.php?upcoming=1")],
