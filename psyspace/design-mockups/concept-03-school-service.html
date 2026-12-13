@@ -10413,7 +10413,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
 <script id="orbit-role-menu-visibility">
 (()=>{
  const endpoint='/psyspace/api/my-access.php';
- const map={home:'home',students:'students',diagnostics:'diagnostics',prevention:'prevention',consult:'consultations',calendar:'calendar',trust:'trust-box',library:'library',analytics:'reports',events:'events',support:'students',week:'week',emergency:'emergency'};
+ const map={top:'home',home:'home',students:'students',diagnostics:'diagnostics',prevention:'prevention',consult:'consultations',calendar:'calendar',trust:'trust-box',library:'library',analytics:'reports',events:'events',support:'students',week:'week',emergency:'emergency'};
  const hide=(node,allowed)=>{if(!node)return;node.hidden=!allowed;if(allowed){node.style.removeProperty('display');}else{node.style.setProperty('display','none','important');}};
  async function apply(){
   try{
@@ -10421,7 +10421,8 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
    const data=await res.json();if(!res.ok||!data?.ok)return;
    if(['admin','administrator','school_admin'].includes(String(data.role||'')))return;
    const allowed=new Set(Array.isArray(data.menu_pages)?data.menu_pages:[]);window.orbitRoleMenuPages=allowed;
-   const visible=code=>allowed.has(code)||(!allowed.size&&code==='home');
+   // Главная — базовая точка входа для любой роли и не зависит от настроек меню.
+   const visible=code=>code==='home'||allowed.has(code);
    document.querySelectorAll('.nav button').forEach(btn=>{const m=(btn.getAttribute('onclick')||'').match(/jump\('([^']+)'/);if(m)hide(btn,visible(map[m[1]]||m[1]));});
    const headerTrust=document.querySelector('.header-messages-btn');hide(headerTrust,visible('trust-box'));
    document.querySelectorAll('.module-tile[data-module]').forEach(tile=>{const key=tile.dataset.module;hide(tile,visible(map[key]||key));});
