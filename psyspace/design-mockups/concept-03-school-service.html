@@ -6811,7 +6811,7 @@ const orbitModuleConfig={
  calendar:{title:"Календарь и планирование",description:"Полный календарь школьных событий, личных записей и консультаций.",tabs:["Календарь"],cards:[]},
  trust:{title:"Ящик доверия",description:"Анонимные обращения учеников, защищённые диалоги с психологической службой и печатная QR-точка входа.",tabs:["Входящие","Закрытые","QR-код"],cards:[]},
  library:{title:"Методическая библиотека",description:"Практические упражнения, диагностические методики, памятки и профессиональные источники.",tabs:[],cards:[]},
- analytics:{title:"Отчёты и аналитика",description:"Сводные результаты, социометрия и анализ психологического климата.",tabs:["Обзор","Социометрия","Психологический климат","Анализ"],cards:[["Сводные отчёты","Отчетность по работе психологической службы"],["Социометрия","Социальная структура класса"],["Психологический климат","Обобщенная оценка отношений в коллективе"],["Анализ результатов","Интерпретация диагностических данных"]]},
+ analytics:{title:"Отчёты и аналитика",description:"Единый аналитический центр психологической службы: охват, диагностика, сопровождение, консультации и отчётность.",tabs:["Обзор","Классы и учащиеся","Диагностика","Работа службы","Конструктор отчётов"],cards:[]},
  week:{title:"Неделя психологии",description:"План, участники, активности и итоговые материалы недели психологии.",tabs:["Обзор","Участники","Итоги"],endpoint:"api/autumn-week-report-data.php",cards:[["План недели","Планирование активностей"],["Участники и классы","Сводка участия"],["Итоги и анализ","Результаты и аналитика"]]},
  emergency:{title:"Экстренная помощь",description:"Экстренная психологическая помощь учащимся: карточки ситуаций и история зарегистрированных случаев.",tabs:["Обзор"],cards:[["Карточки ситуаций","Девять сценариев и алгоритмы первичной помощи"],["История случаев","Сохранённые случаи и последующее сопровождение"]]},
  events:{title:"Занятия и мероприятия",description:"Планирование занятий, создание мероприятий и просмотр списка.",tabs:["Обзор","План","Создать"],endpoint:"api/calendar.php?upcoming=1",cards:[["План мероприятий","Список запланированных событий"],["Создать занятие","Добавление нового мероприятия"],["Список мероприятий","Просмотр событий"]]},
@@ -7434,7 +7434,7 @@ function orbitRenderAutumnWeek(root){
   page.replaceChildren();const message=document.createElement("p");message.className="omw-status";message.textContent=error.message||"Не удалось открыть раздел Неделя психологии.";page.append(message);
  });
 }
-function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="week"){workspace?.classList.remove("orbit-calendar-mode");orbitRenderAutumnWeek(root);return;}if(key==="development"){orbitRenderCorrectionFolders(root);return;}if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(key==="trust"){orbitRenderTrustBox(tab,root);return;}if(key==="emergency"){window.__emergencyAssistStatus?.render(root);return;}if(key==="library"){orbitRenderLiveModule(key,tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
+function orbitRenderModuleTab(key,tab){const cfg=orbitModuleConfig[key],root=document.getElementById("omw-content"),workspace=root?.closest("#orbit-module-workspace");if(key==="week"){workspace?.classList.remove("orbit-calendar-mode");orbitRenderAutumnWeek(root);return;}if(key==="development"){orbitRenderCorrectionFolders(root);return;}if(key==="calendar"){workspace?.classList.add("orbit-calendar-mode");window.orbitInitOriginalCalendar?.(root);return;}workspace?.classList.remove("orbit-calendar-mode");if(key==="diagnostics"){orbitRenderDiagnostics(tab,root);return;}if(key==="consult"){window.orbitInitOriginalConsultations?.(root);return;}if(key==="trust"){orbitRenderTrustBox(tab,root);return;}if(key==="emergency"){window.__emergencyAssistStatus?.render(root);return;}if(key==="library"){orbitRenderLiveModule(key,tab,root);return;}if(key==="analytics"){orbitRenderAnalytics(tab,root);return;}root.innerHTML="";const heading=document.createElement("h2");heading.textContent=tab;root.append(heading);const cards=document.createElement("div");cards.className="omw-cards";cfg.cards.forEach(([title,desc],i)=>{const card=document.createElement("article");card.className="omw-card";card.tabIndex=0;card.setAttribute("role","button");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=desc;const action=document.createElement("button");action.type="button";action.className="omw-action";action.textContent="Открыть";action.onclick=()=>{const nav=document.getElementById("omw-nav");const navButtons=nav.querySelectorAll("button");const target=Math.min(i,navButtons.length-1);if(navButtons[target])navButtons[target].click();else orbitRenderModuleTab(key,cfg.tabs[0]);};card.append(strong,p,action);cards.append(card);});root.append(cards);if(cfg.endpoint){const refresh=document.createElement("button");refresh.className="omw-action";refresh.textContent="Обновить данные";refresh.onclick=()=>orbitLoadModuleData(key);root.append(refresh);const status=document.createElement("p");status.className="omw-status";status.id="omw-data-status";status.textContent="Данные раздела доступны через подключенный API. Нажмите «Обновить данные».";root.append(status);const list=document.createElement("div");list.className="omw-list";list.id="omw-data-list";root.append(list);}}
 function orbitRenderCorrectionFolders(root){
  const nav=document.getElementById("omw-unified-nav");
  if(nav){nav._orbitBackAction=()=>openPreventionWorkspace();nav._orbitHomeAction=()=>openPreventionWorkspace();}
@@ -17202,4 +17202,133 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
  #orbit-profile-settings{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 138px)!important;width:100%!important;border-radius:20px!important;padding:18px!important}
 }
 </style>
+
+<style id="orbit-analytics-workspace-style">
+#omw-content .oa-shell{display:grid;gap:18px;color:var(--ink,#24352d)}
+#omw-content .oa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#omw-content .oa-head h2{margin:0 0 5px;font-size:clamp(21px,2.4vw,28px)}
+#omw-content .oa-muted{color:var(--muted,#718078);font-size:13px;line-height:1.55;margin:0}
+#omw-content .oa-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+#omw-content .oa-tools select,#omw-content .oa-tools input,#omw-content .oa-field select,#omw-content .oa-field input{min-height:40px;padding:8px 11px;border:1px solid #dce7df;border-radius:11px;background:#fff;color:#294236;max-width:100%}
+#omw-content .oa-btn{border:1px solid #cfe0d4;background:#f5faf6;color:#285d3d;border-radius:11px;padding:10px 14px;font-weight:700;cursor:pointer}
+#omw-content .oa-btn.primary{background:#286b49;color:white;border-color:#286b49}
+#omw-content .oa-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#omw-content .oa-card{border:1px solid #e1ebe4;background:linear-gradient(145deg,#fff,#f8fbf8);border-radius:16px;padding:16px;min-width:0}
+#omw-content .oa-kpi-label{font-size:12px;color:#718078;margin-bottom:8px}
+#omw-content .oa-kpi-value{font-size:clamp(25px,3vw,34px);font-weight:800;letter-spacing:-.7px;color:#245b3c}
+#omw-content .oa-kpi-note{font-size:11px;color:#89968e;margin-top:5px;line-height:1.4}
+#omw-content .oa-section{border:1px solid #e2ebe5;background:#fff;border-radius:17px;padding:17px}
+#omw-content .oa-section h3{margin:0 0 12px;font-size:16px}
+#omw-content .oa-list{display:grid;gap:8px}
+#omw-content .oa-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;background:#f7faf7;border-radius:11px}
+#omw-content .oa-row strong{font-size:13px}
+#omw-content .oa-pill{font-size:11px;padding:5px 9px;border-radius:30px;background:#e8f3eb;color:#326848;white-space:nowrap}
+#omw-content .oa-empty{padding:18px;border:1px dashed #d5e2d9;border-radius:13px;color:#738078;font-size:13px;line-height:1.55}
+#omw-content .oa-class-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#omw-content .oa-class{border:1px solid #e0eae3;border-radius:13px;padding:13px;background:#fbfdfb}
+#omw-content .oa-class strong{display:block;font-size:14px}
+#omw-content .oa-class span{display:block;color:#738078;font-size:12px;margin-top:5px}
+#omw-content .oa-report-preview{white-space:pre-wrap;background:#f8faf8;border:1px solid #e1e9e3;border-radius:13px;padding:16px;font-size:13px;line-height:1.65;max-height:420px;overflow:auto}
+#omw-content .oa-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#omw-content .oa-field{display:grid;gap:6px;font-size:12px;color:#64736a}
+#omw-content .oa-status{font-size:12px;color:#718078}
+@media(max-width:850px){#omw-content .oa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#omw-content .oa-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#omw-content .oa-grid,#omw-content .oa-class-grid,#omw-content .oa-fields{grid-template-columns:1fr}#omw-content .oa-section{padding:13px}}
+@media print{body *{visibility:hidden!important}#orbit-module-workspace,#orbit-module-workspace *{visibility:visible!important}#orbit-module-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}#omw-nav,#omw-unified-nav,.oa-tools,.oa-btn{display:none!important}#omw-content .oa-report-preview{max-height:none;overflow:visible;border:0}}
+</style>
+<script id="orbit-analytics-workspace">
+function orbitRenderAnalytics(tab,root){
+ const role=String(typeof oswRole==="function"?oswRole():"").toLowerCase();
+ const isTeacher=role==="class_teacher";
+ const state={students:null,diagnostics:null,consultations:null,support:null,events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
+ root.replaceChildren();
+ const shell=document.createElement("div");shell.className="oa-shell";root.append(shell);
+ const header=document.createElement("div");header.className="oa-head";
+ const intro=document.createElement("div");intro.innerHTML='<h2>Аналитический центр</h2><p class="oa-muted">Показатели психологической службы на основании данных, которые уже сохранены в кабинете. Недоступные или не собираемые показатели не подменяются расчётными оценками.</p>';
+ const tools=document.createElement("div");tools.className="oa-tools";
+ const refresh=document.createElement("button");refresh.type="button";refresh.className="oa-btn";refresh.textContent="↻ Обновить данные";
+ tools.append(refresh);header.append(intro,tools);shell.append(header);
+ const content=document.createElement("div");shell.append(content);
+ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+ const api=async(path)=>{const res=await fetch("/psyspace/"+path,{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.error||("HTTP "+res.status));return data;};
+ const kpi=(label,value,note)=>{const c=el("div","oa-card");c.append(el("div","oa-kpi-label",label),el("div","oa-kpi-value",value==null?"—":Number(value).toLocaleString("ru-RU")),el("div","oa-kpi-note",note));return c;};
+ const section=(title)=>{const s=el("section","oa-section");s.append(el("h3","",title));return s;};
+ const empty=(msg)=>el("div","oa-empty",msg);
+ const go=(key)=>{if(typeof jump==="function")jump(key);};
+ const renderOverview=()=>{
+  const grid=el("div","oa-grid");
+  grid.append(kpi("Учащиеся",state.students?.total_students,"Активные учащиеся в доступных классах"));
+  grid.append(kpi("Классы",state.students?.total_classes,"Классы, доступные текущей роли"));
+  grid.append(kpi("На сопровождении",state.support?.total,"Учащиеся с активным сопровождением"));
+  grid.append(kpi("Завершённые тестирования",state.diagnostics?.summary?.completed,"Фронтальные, индивидуальные и социометрические сессии"));
+  grid.append(kpi("Завершённые консультации",state.consultations?.total,"Записи со статусом «завершена»"));
+  grid.append(kpi("Активные тестирования",state.diagnostics?.summary?.active,"Сессии, которые ещё находятся в работе"));
+  grid.append(kpi("Запланированные события",state.events?.events?.filter(x=>Number(x.is_completed)!==1).length,"Незавершённые записи календаря из доступного списка"));
+  grid.append(kpi("Завершённые экстренные случаи",state.emergency?.cases?.filter(x=>x.status==="completed").length,"Только если текущей роли доступен журнал"));
+  content.append(grid);
+  const s=section("Что можно анализировать уже сейчас");
+  const list=el("div","oa-list");
+  [["Диагностика","Сессии и результаты методик доступны в основном модуле диагностики.","Перейти",()=>go("diagnostics")],["Консультационная работа","Завершённые консультации и их целевые группы фиксируются в журнале.","Перейти",()=>go("consult")],["Сопровождение","Счётчик активного сопровождения доступен без раскрытия персональных данных.","Перейти",()=>go("development")],["Занятия и профилактика","Плановые и проведённые события хранятся в календаре.","Перейти",()=>go("events")]].forEach(([name,desc,action,fn])=>{const row=el("div","oa-row");const left=el("div");left.append(el("strong","",name),el("p","oa-muted",desc));const b=el("button","oa-btn",action);b.type="button";b.onclick=fn;row.append(left,b);list.append(row);});
+  s.append(list);content.append(s);
+  if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
+ };
+ const renderClasses=()=>{
+  const s=section("Классы и охват");s.append(el("p","oa-muted","Список классов и численность учащихся берутся из действующего реестра. Персональные результаты учащихся здесь не раскрываются."));
+  if(!state.classes.length)s.append(empty("Нет доступных классов или статистика не загрузилась."));
+  else{const grid=el("div","oa-class-grid");state.classes.forEach(c=>{const card=el("div","oa-class");card.append(el("strong","",c.name),el("span","",Number(c.students_count||0).toLocaleString("ru-RU")+" учащихся"));grid.append(card);});s.append(grid);}
+  content.append(s);
+  const note=section("Единая история учащегося");note.append(empty("Хронологическая карточка, объединяющая диагностику, консультации, наблюдения и сопровождение, пока не формируется единым аналитическим API. Данные остаются в профильных разделах; автоматическое объединение без проверки связей и прав доступа не выполняется."));content.append(note);
+ };
+ const renderDiagnostics=()=>{
+  const s=section("Психодиагностика");s.append(el("p","oa-muted","Сводка сессий из действующего API. Включает фронтальные комплексы, индивидуальные методики и социометрию."));
+  const grid=el("div","oa-grid");grid.append(kpi("В работе",state.diagnostics?.summary?.active,"Открытые сессии"),kpi("Завершено",state.diagnostics?.summary?.completed,"Закрытые или истёкшие сессии"));s.append(grid);
+  const b=el("button","oa-btn primary","Открыть результаты диагностики");b.type="button";b.onclick=()=>go("diagnostics");s.append(b);content.append(s);
+  const limitation=section("Методическая корректность");limitation.append(empty("Интерпретация строится по ключам и нормативам конкретной методики. Сводный общий балл психологического благополучия из несопоставимых тестов не рассчитывается. Сравнение периодов требует сопоставимых методик, состава участников и условий проведения."));content.append(limitation);
+ };
+ const renderService=()=>{
+  const grid=el("div","oa-grid");grid.append(kpi("Консультации",state.consultations?.total,"Завершённые записи"),kpi("Сопровождение",state.support?.total,"Активные учащиеся"),kpi("Мероприятия",state.events?.events?.length,"Записи доступного списка календаря"),kpi("Экстренная помощь",state.emergency?.cases?.length,"Случаи, доступные текущей роли"));content.append(grid);
+  [["Консультирование","consult","Журнал консультаций"],["Сопровождение","development","Работа с учащимися"],["Занятия и мероприятия","events","Планирование профилактической работы"],["Ящик доверия","trust","Обращения и закрытые диалоги"]].forEach(([title,key,desc])=>{const s=section(title);s.append(el("p","oa-muted",desc));const b=el("button","oa-btn","Открыть раздел");b.type="button";b.onclick=()=>go(key);s.append(b);content.append(s);});
+  const privacy=section("Конфиденциальность");privacy.append(empty("В аналитике обращений Ящика доверия нельзя выводить тексты сообщений, секретные слова или сведения, позволяющие определить автора. Здесь предусмотрены только агрегированные показатели; отдельная статистика обращений пока не подключена."));content.append(privacy);
+ };
+ const renderBuilder=()=>{
+  const s=section("Конструктор отчёта");s.append(el("p","oa-muted","Сформируйте печатную сводку из доступных агрегированных показателей. Выбор периода сохраняется в документе, но ограничение периода применяется только к тем источникам, которые возвращают датированные записи."));
+  const fields=el("div","oa-fields");
+  const period=el("label","oa-field","Период отчёта");const select=el("select");[["month","Текущий месяц"],["quarter","Текущий квартал"],["half","Полугодие"],["year","Учебный год"],["custom","Произвольный период"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o);});period.append(select);
+  const scope=el("label","oa-field","Масштаб");const scopeSelect=el("select");[["available","Доступные классы"],["school","Вся школа"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;scopeSelect.append(o);});if(isTeacher){scopeSelect.value="available";scopeSelect.disabled=true;}scope.append(scopeSelect);
+  fields.append(period,scope);s.append(fields);
+  const checks=el("div","oa-fields");const selected={students:true,diagnostics:true,consultations:true,support:true,events:true};const labels=[["students","Численность и охват"],["diagnostics","Диагностика"],["consultations","Консультационная работа"],["support","Сопровождение"],["events","Занятия и профилактика"]];
+  labels.forEach(([key,label])=>{const l=el("label","oa-field");const input=document.createElement("input");input.type="checkbox";input.checked=true;input.addEventListener("change",()=>selected[key]=input.checked);l.append(input,document.createTextNode(label));checks.append(l);});s.append(checks);
+  const preview=el("pre","oa-report-preview","Нажмите «Сформировать», чтобы подготовить сводку по доступным данным.");s.append(preview);
+  const actions=el("div","oa-tools");const build=el("button","oa-btn primary","Сформировать отчёт");build.type="button";const print=el("button","oa-btn","Печать / PDF");print.type="button";print.disabled=true;actions.append(build,print);s.append(actions);
+  build.onclick=()=>{
+   const lines=["ОТЧЁТ О РАБОТЕ ПСИХОЛОГИЧЕСКОЙ СЛУЖБЫ","Период: "+select.options[select.selectedIndex].text,"Масштаб: "+scopeSelect.options[scopeSelect.selectedIndex].text,"Сформировано: "+new Date().toLocaleString("ru-RU"),""];
+   if(selected.students)lines.push("ЧИСЛЕННОСТЬ И ОХВАТ", "Учащихся: "+(state.students?.total_students??"нет данных"),"Классов: "+(state.students?.total_classes??"нет данных"),"");
+   if(selected.diagnostics)lines.push("ПСИХОДИАГНОСТИКА","Активных сессий: "+(state.diagnostics?.summary?.active??"нет данных"),"Завершённых сессий: "+(state.diagnostics?.summary?.completed??"нет данных"),"");
+   if(selected.consultations)lines.push("КОНСУЛЬТАЦИОННАЯ РАБОТА","Завершённых консультаций: "+(state.consultations?.total??"нет данных"),"");
+   if(selected.support)lines.push("СОПРОВОЖДЕНИЕ","Учащихся на активном сопровождении: "+(state.support?.total??"нет данных"),"");
+   if(selected.events)lines.push("ЗАНЯТИЯ И ПРОФИЛАКТИКА","Записей календаря в доступном списке: "+(state.events?.events?.length??"нет данных"),"");
+   lines.push("МЕТОДИЧЕСКОЕ ПРИМЕЧАНИЕ","Показатели отражают доступные записи системы и не являются оценкой распространённости психологических трудностей. Для анализа динамики необходимы сопоставимые измерения, единый период и учёт охвата.");
+   if(state.errors.length)lines.push("Источники с ошибкой загрузки: "+state.errors.join(", "));
+   preview.textContent=lines.join("\n");print.disabled=false;
+  };
+  print.onclick=()=>window.print();content.append(s);
+ };
+ const render=()=>{content.replaceChildren();if(tab==="Классы и учащиеся")renderClasses();else if(tab==="Диагностика")renderDiagnostics();else if(tab==="Работа службы")renderService();else if(tab==="Конструктор отчётов")renderBuilder();else renderOverview();};
+ const load=async()=>{
+  if(state.loading)return;state.loading=true;refresh.disabled=true;refresh.textContent="Загружаем…";state.errors=[];
+  const jobs=[
+   ["students",()=>api("api/students-stats.php")],
+   ["diagnostics",()=>api("api/diagnostics-sessions.php?summary=1")],
+   ["consultations",()=>api("api/consultations.php?summary=1")],
+   ["support",()=>api("api/student-support-count.php")],
+   ["events",()=>api("api/calendar.php?upcoming=1")],
+   ["trust",()=>api("api/trust-box-admin.php")],
+   ["emergency",()=>api("api/emergency-assistance.php")]
+  ];
+  await Promise.all(jobs.map(async([key,fn])=>{try{state[key]=await fn();if(key==="students")state.classes=Array.isArray(state.students.classes)?state.students.classes:[];}catch(e){state[key]=null;state.errors.push(key);}}));
+  state.loading=false;refresh.disabled=false;refresh.textContent="↻ Обновить данные";render();
+ };
+ refresh.onclick=load;render();load();
+}
+</script>
 </body></html>
