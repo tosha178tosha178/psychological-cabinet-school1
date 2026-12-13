@@ -341,6 +341,14 @@ try {
         if ($sa !== '' && (!filter_var($sa, FILTER_VALIDATE_URL) || strtolower((string)parse_url($sa, PHP_URL_SCHEME)) !== 'https')) $sa = '';
         $q = $sp->prepare('UPDATE psyspace_store_auth_challenges SET max_user_id=:m,display_name=:n,avatar_url=:a,confirmed_at=NOW() WHERE token_hash=:h AND confirmed_at IS NULL AND consumed_at IS NULL AND expires_at>NOW()');
         $q->execute(['m'=>(int)$mid,'n'=>mb_substr($sn,0,190),'a'=>$sa !== '' ? $sa : null,'h'=>hash('sha256',$sm[1])]);
+        if ($q->rowCount() > 0) {
+            require_once __DIR__ . '/max-lib.php';
+            $ticket = bin2hex(random_bytes(32));
+            $ticketStmt = $sp->prepare('INSERT INTO psyspace_store_login_links(token_hash,max_user_id,display_name,avatar_url,expires_at) VALUES(:h,:m,:n,:a,DATE_ADD(NOW(),INTERVAL 15 MINUTE))');
+            $ticketStmt->execute(['h'=>hash('sha256',$ticket),'m'=>(int)$mid,'n'=>mb_substr($sn,0,190),'a'=>$sa !== '' ? $sa : null]);
+            $cabinetUrl = 'https://psysbor1.ru/psyspace/store/?ticket=' . $ticket;
+            psyspace_max_send_user_message((int)$mid, "✅ Вход подтверждён!\\n\\nЛичный кабинет уже готов. Перейдите по ссылке, чтобы открыть профиль, посмотреть баланс и свои покупки:\\n" . $cabinetUrl . "\\n\\nСсылка действует 15 минут и может быть использована один раз.");
+        }
         exit;
     }
     $maxUserId = filter_var($update['user']['user_id'] ?? null, FILTER_VALIDATE_INT);
