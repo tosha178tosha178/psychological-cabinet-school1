@@ -63,7 +63,7 @@ body.modal-open{overflow:hidden}
 "use strict";
 const API="api/trust-box-public.php",token=location.hash.replace(/^#/,"");
 const messages=document.getElementById("messages"),topic=document.getElementById("topic"),form=document.getElementById("composer"),input=document.getElementById("message"),send=document.getElementById("send");
-let busy=false,closed=false,chatUnlocked=false,chatSecret="";
+let busy=false,loading=false,closed=false,chatUnlocked=false,chatSecret="";
 history.replaceState(null,"",location.pathname+location.search+"#"+token);
 const welcomeOverlay=document.getElementById("linkWelcome");
 const personalLink=document.getElementById("personalChatLink");
@@ -147,9 +147,22 @@ function render(data){
  });
  messages.scrollTop=messages.scrollHeight;
 }
-async function load(){if(!token){showClosed("Ссылка на чат неполная. Открой сохранённую ссылку целиком.");return;}
- try{const data=await request("read");render(data);}
- catch(e){showClosed(e.message==="chat_unavailable"?"Психолог завершил обращение или ссылка больше не действует.":"Не удалось открыть чат. Проверь ссылку и попробуй позже.");}}
+async function load(){
+ if(!token||closed||loading)return;
+ loading=true;
+ try{
+  const data=await request("read");
+  if(data.status!=="open"){showClosed("Психологическая служба завершила обращение. Если тебе снова понадобится помощь, создай новое обращение через Ящик доверия.");return;}
+  render(data);
+ }catch(e){
+  if(e.message==="chat_unavailable"){showClosed("Психолог завершил обращение или ссылка больше не действует.");}
+  else{
+   let notice=messages.querySelector(".chat-refresh-warning");
+   if(!notice){notice=document.createElement("div");notice.className="status chat-refresh-warning";messages.prepend(notice);}
+   notice.textContent="Связь временно недоступна. Мы продолжим проверять новые сообщения автоматически.";
+  }
+ }finally{loading=false;}
+}
 form.addEventListener("submit",async event=>{
  event.preventDefault();const value=input.value.trim();if(!value||busy||closed||!chatUnlocked)return;
  busy=true;send.disabled=true;
