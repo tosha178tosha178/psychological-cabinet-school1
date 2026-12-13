@@ -6832,7 +6832,7 @@ async function orbitRenderTrustBox(tab,root){
    save.addEventListener("click",()=>closeChat(chat,true));
    discard.addEventListener("click",()=>closeChat(chat,false));
    closeActions.append(save,discard);list.append(closeActions);
-  }else if(Number(chat.saved)===1&&isAdmin){
+  }else if(chat.status==="closed"&&isAdmin){
    const del=orbitTrustNode("button","obx-btn obx-btn-danger","Удалить из истории");del.type="button";del.addEventListener("click",()=>deleteChat(chat));list.append(del);
   }
  }
