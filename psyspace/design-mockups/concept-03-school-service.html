@@ -6422,6 +6422,21 @@ html,body{overscroll-behavior-y:auto!important}
 @media(max-width:700px){#orbit-module-workspace .consultations-level-picker .consultations-level-grid,#orbit-module-workspace .consultations-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#orbit-module-workspace .consultations-level-picker .consultations-level-grid,#orbit-module-workspace .consultations-class-grid{grid-template-columns:1fr}}
 </style>
+<style id="consultations-quick-actions-style">
+#orbit-module-workspace .consultations-quick-actions{display:grid;gap:14px;margin:0 0 20px;padding:20px 22px;border:1px solid #d8e9dd;border-radius:18px;background:linear-gradient(125deg,#fff 0%,#f3faf5 100%);box-shadow:0 6px 20px rgba(32,70,44,.05)}
+#orbit-module-workspace .consultations-quick-actions h3{margin:0;color:#214c34;font-size:19px}
+#orbit-module-workspace .consultations-quick-actions>p{margin:0;color:#687b70;font-size:13px;line-height:1.5}
+#orbit-module-workspace .consultations-quick-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+#orbit-module-workspace .consultations-quick-fields .consultation-field{display:grid;gap:7px;min-width:0}
+#orbit-module-workspace .consultations-quick-fields .consultation-field[hidden]{display:none!important}
+#orbit-module-workspace .consultations-quick-fields select,#orbit-module-workspace .consultations-quick-fields input{width:100%;min-height:43px;padding:9px 11px;border:1px solid #d5e4d9;border-radius:10px;background:#fff;color:#294735;font:inherit;font-size:13px}
+#orbit-module-workspace .consultations-quick-fields .consultation-field>span{font-size:12px;font-weight:700;color:#466452}
+#orbit-module-workspace .consultations-quick-buttons{display:flex;gap:10px;flex-wrap:wrap}
+#orbit-module-workspace .consultations-quick-action{min-height:43px;padding:10px 15px;border-radius:11px;font-size:13px;font-weight:750}
+#orbit-module-workspace .consultations-quick-action.schedule{background:#e8f4eb;color:#24623d;border:1px solid #cfe5d4}
+#orbit-module-workspace .consultations-quick-action.register{background:#287b55;color:#fff;border:1px solid #287b55}
+@media(max-width:760px){#orbit-module-workspace .consultations-quick-fields{grid-template-columns:1fr}}
+</style>
 <style id="orbit-autumn-week-design-refresh">
 #orbit-module-workspace #omw-content:has(#page-autumn-week){padding:clamp(14px,2.2vw,28px);background:linear-gradient(180deg,#f7fbf8,#eef6f1);border:1px solid #dce9e1;border-radius:23px;box-shadow:0 12px 30px #204a4212,inset 0 1px 0 #fff}
 #orbit-module-workspace #page-autumn-week{color:#203d30}
@@ -16194,6 +16209,68 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   const shell=document.createElement("section");shell.className="consultations-orbit-shell";
   const landing=document.createElement("div");landing.className="consultations-orbit-landing";
   const cards=document.createElement("div");cards.className="classes-grid direction-entry-grid consultations-orbit-cards";
+  let quickClassSelect=null,quickSubjectSelect=null,quickStudentSelect=null,quickParentSelect=null,quickTeacherInput=null;
+  const quickActions=consultationElement("section","consultations-quick-actions");
+  if(oswAdmin()||consultationRole==="psychologist"){
+   const quickTitle=consultationElement("h3","","Быстрое оформление консультации");
+   const quickDescription=consultationElement("p","","Выберите класс и участника, затем откройте нужную форму. Все записи сохраняются в журнале выбранного класса.");
+   const quickFields=consultationElement("div","consultations-quick-fields");
+   quickClassSelect=consultationSelect("quick_class_id",[{value:"",label:"Сначала выберите класс"}]);
+   quickSubjectSelect=consultationSelect("quick_subject_type",[{value:"student",label:"Ученик"},{value:"parent",label:"Родитель ученика"},{value:"teacher",label:"Классный руководитель"}]);
+   quickStudentSelect=consultationSelect("quick_student_id",[{value:"",label:"Выберите ученика"}]);
+   quickParentSelect=consultationSelect("quick_parent_relation",[{value:"",label:"Кто придёт от семьи"},{value:"Мать",label:"Мать"},{value:"Отец",label:"Отец"},{value:"Бабушка",label:"Бабушка"},{value:"Дедушка",label:"Дедушка"},{value:"Опекун",label:"Опекун"},{value:"Другой родственник",label:"Другой родственник"}]);
+   quickTeacherInput=consultationInput("text","quick_teacher_name","ФИО классного руководителя");
+   const classField=consultationField("Класс",quickClassSelect);
+   const subjectField=consultationField("Кого консультируем",quickSubjectSelect);
+   const studentField=consultationField("Ученик (для консультации родителя — его ребёнок)",quickStudentSelect);
+   const parentField=consultationField("Кто придёт от семьи",quickParentSelect);
+   const teacherField=consultationField("ФИО классного руководителя",quickTeacherInput);
+   parentField.hidden=true;teacherField.hidden=true;
+   quickSubjectSelect.addEventListener("change",()=>{
+    const type=quickSubjectSelect.value;
+    studentField.hidden=type==="teacher";parentField.hidden=type!=="parent";teacherField.hidden=type!=="teacher";
+    quickStudentSelect.required=type!=="teacher";quickTeacherInput.required=type==="teacher";
+   });
+   quickFields.append(classField,subjectField,studentField,parentField,teacherField);
+   const quickButtons=consultationElement("div","consultations-quick-buttons");
+   const makeQuickAction=(label,kind,icon)=>{
+    const button=consultationButton(label,async()=>{
+     const cls=(shell._classes||[]).find(item=>String(item.id)===quickClassSelect.value);
+     if(!cls){window.alert("Сначала выберите класс.");return;}
+     const type=quickSubjectSelect.value;
+     if(type!=="teacher"&&!quickStudentSelect.value){window.alert("Выберите ученика.");return;}
+     if(type==="teacher"&&!quickTeacherInput.value.trim()){window.alert("Укажите ФИО классного руководителя.");return;}
+     const preset={type,studentId:quickStudentSelect.value,parentRelation:quickParentSelect.value,teacherName:quickTeacherInput.value.trim()};
+     navigate(async()=>{
+      folder.replaceChildren();
+      try{
+       await loadConsultationsWorkspace(Number(cls.id),cls.name,folder);
+       const details=[...folder.querySelectorAll("details.consultation-disclosure")].find(item=>(item.querySelector("summary")?.textContent||"").includes(kind==="schedule"?"Запланировать консультацию":"Регистрация консультации"));
+       if(!details){window.alert("Не удалось открыть форму. Проверьте права доступа и попробуйте ещё раз.");return;}
+       details.open=true;
+       const form=details.querySelector("form");
+       const typeControl=form?.querySelector('[name="subject_type"]');
+       if(typeControl){typeControl.value=preset.type;typeControl.dispatchEvent(new Event("change",{bubbles:true}));}
+       const studentControl=form?.querySelector('[name="student_id"]');
+       if(studentControl&&preset.studentId)studentControl.value=preset.studentId;
+       const nameControls=[...(form?.querySelectorAll('[name="subject_name"]')||[])];
+       if(preset.type==="parent"){
+        const relation=nameControls.find(control=>control.tagName==="SELECT"&&!control.disabled);
+        if(relation){relation.value=preset.parentRelation||"";relation.dispatchEvent(new Event("change",{bubbles:true}));}
+       }else if(preset.type==="teacher"){
+        const teacher=nameControls.find(control=>control.tagName==="INPUT"&&!control.disabled);
+        if(teacher)teacher.value=preset.teacherName;
+       }
+       details.scrollIntoView({behavior:"smooth",block:"start"});
+      }catch(error){folder.append(consultationElement("p","data-status","Не удалось открыть форму консультации: "+(error?.message||"ошибка загрузки")));}
+     });
+    },true);
+    button.classList.add("consultations-quick-action",kind);button.prepend(document.createTextNode(icon+" "));quickButtons.append(button);
+   };
+   makeQuickAction("Запланировать консультацию","schedule","📅");
+   makeQuickAction("Зарегистрировать проведённую консультацию","register","✚");
+   quickActions.append(quickTitle,quickDescription,quickFields,quickButtons);
+  }
   const folder=document.createElement("div");folder.className="consultations-orbit-folder";folder.hidden=true;
   const unified=document.querySelector("#orbit-module-workspace #omw-unified-nav");
   const backStack=[];
@@ -16416,10 +16493,29 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для администратора и психологов",renderRequests));
   }
   if(consultationRole!=="class_teacher")cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
-  landing.append(cards);shell.append(landing,folder);root.append(shell);
+  if(quickActions.childElementCount)landing.append(quickActions);landing.append(cards);shell.append(landing,folder);root.append(shell);
   try{
    const data=await oswApi("api/classes-list.php");
    shell._classes=Array.isArray(data.classes)?data.classes:[];
+   if(quickClassSelect){
+    quickClassSelect.replaceChildren(new Option("Выберите класс",""));
+    shell._classes.forEach(cls=>quickClassSelect.add(new Option(cls.name,String(cls.id))));
+    const loadQuickStudents=async()=>{
+     const classId=quickClassSelect.value;
+     quickStudentSelect.replaceChildren(new Option(classId?"Загружаем учащихся…":"Сначала выберите класс",""));
+     quickStudentSelect.disabled=true;if(!classId)return;
+     try{
+      const result=await oswApi("api/students-list.php?class_id="+encodeURIComponent(classId));
+      const students=Array.isArray(result.students)?result.students:[];
+      quickStudentSelect.replaceChildren(new Option("Выберите ученика",""));
+      students.forEach(student=>quickStudentSelect.add(new Option(student.display_name,String(student.id))));
+      quickStudentSelect.disabled=!students.length;
+      if(!students.length)quickStudentSelect.replaceChildren(new Option("В выбранном классе нет учащихся",""));
+     }catch(error){quickStudentSelect.replaceChildren(new Option("Не удалось загрузить учащихся",""));quickStudentSelect.disabled=true;}
+    };
+    quickClassSelect.addEventListener("change",loadQuickStudents);
+    quickSubjectSelect.dispatchEvent(new Event("change"));
+   }
    if(!shell._classes.length){const empty=document.createElement("p");empty.className="data-status";empty.textContent="Нет доступных классов для консультационной работы.";landing.append(empty);}
   }catch(error){
    shell._classes=[];
