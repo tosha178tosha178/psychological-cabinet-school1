@@ -16261,7 +16261,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       navigate(async()=>{
        folder.replaceChildren();folder.append(heading("Консультационная работа · "+item.name,"Планирование и регистрация консультаций, просмотр заявок и записей класса."));
        try{await loadConsultationsWorkspace(Number(item.id),item.name,folder);}
-       catch(error){folder.append(consultationElement("p","data-status","Не удалось открыть папку класса: "+(error?.message||"ошибка загрузки")));}
+       catch(error){folder.append(consultationElement("p","data-status","Не удалось загрузить содержимое класса: "+(error?.message||"ошибка загрузки")));}
       });
      }));
     });
