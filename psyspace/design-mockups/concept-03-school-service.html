@@ -16215,6 +16215,9 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
   };
   const showHome=()=>{
    backStack.length=0;currentView=showHome;folder.hidden=true;landing.hidden=false;folder.replaceChildren();
+   const moduleTitle=document.getElementById("omw-title"),moduleDescription=document.getElementById("omw-description");
+   if(moduleTitle)moduleTitle.textContent="Консультирование";
+   if(moduleDescription)moduleDescription.textContent="Планирование, обработка заявок и журнал индивидуальной и групповой консультационной работы.";
    if(unified)unified.hidden=true;
    if(unified){unified._orbitBackAction=null;unified._orbitHomeAction=showHome;const back=unified.querySelector("[data-unified-back]");if(back)back.disabled=true;}
   };
@@ -16230,10 +16233,14 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    const button=document.createElement("button");button.type="button";button.className="secondary-btn";button.textContent=label;button.addEventListener("click",action);return button;
   };
   const heading=(titleText,descriptionText)=>{
-   const intro=document.createElement("div");intro.className="page-intro";
-   const title=document.createElement("h2");title.textContent=titleText;
-   const description=document.createElement("p");description.textContent=descriptionText;
-   intro.append(title,description);return intro;
+   const moduleTitle=document.getElementById("omw-title");
+   const moduleDescription=document.getElementById("omw-description");
+   if(moduleTitle)moduleTitle.textContent=titleText||"Консультирование";
+   if(moduleDescription)moduleDescription.textContent=descriptionText||"";
+   // Заголовок каждого вложенного экрана показывается только в общей шапке модуля.
+   // Возвращаем пустой фрагмент, чтобы существующие вызовы append(heading(...))
+   // не создавали второй заголовок внутри рабочей области.
+   return document.createDocumentFragment();
   };
   const getLevel=item=>{
    const match=String(item.name||"").trim().match(/^(10|11|[1-9])/);
@@ -16247,7 +16254,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    {key:"other",title:"Другие классы",description:"Классы с нестандартным обозначением",icon:"📁"}
   ];
   const renderClassFlow=()=>{
-   folder.replaceChildren();folder.append(heading("Выберите класс","Выберите уровень обучения, затем класс для открытия папки консультационной работы."));
+   folder.replaceChildren();folder.append(heading("Выберите уровень обучения","Выберите уровень обучения, затем класс для открытия папки консультационной работы."));
    const content=document.createElement("div");content.className="consultations-level-content";folder.append(content);
    const renderLevels=()=>{
     content.replaceChildren();content.className="consultations-level-content consultations-level-picker";
@@ -16261,7 +16268,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    };
    const renderClasses=level=>{
     content.replaceChildren();content.className="consultations-level-content";
-    content.append(heading(level.title,level.description+" · выберите нужный класс."));
+    content.append(heading("Выберите класс",level.title+" · "+level.description+" · выберите нужный класс."));
     const grid=document.createElement("div");grid.className="classes-grid consultations-class-grid";
     (shell._classes||[]).filter(item=>getLevel(item)===level.key).slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),"ru",{numeric:true})).forEach(item=>{
      grid.append(makeCard("📁",item.name,"Материалы и результаты класса",async()=>{
