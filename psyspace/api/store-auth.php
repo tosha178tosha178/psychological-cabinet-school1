@@ -32,6 +32,15 @@ try{
   foreach($admins as $id)psyspace_max_send_user_message((int)$id,"🛍 Новая регистрация в магазине\nПользователь: ".$name."\nMAX ID: ".$max);}
   store_json(['ok'=>true,'status'=>'authorized','user'=>store_user($pdo,$uid)]);
  }
+ if($a==='redeem'&&$_SERVER['REQUEST_METHOD']==='POST'){
+  $ticket=preg_replace('/[^a-f0-9]/','',(string)($_POST['ticket']??''));if(strlen($ticket)!==64)store_json(['ok'=>false,'error'=>'invalid_ticket'],400);
+  $pdo->beginTransaction();$q=$pdo->prepare('SELECT * FROM psyspace_store_login_links WHERE token_hash=:h AND expires_at>NOW() AND consumed_at IS NULL LIMIT 1 FOR UPDATE');$q->execute(['h'=>hash('sha256',$ticket)]);$t=$q->fetch(PDO::FETCH_ASSOC);
+  if(!$t){$pdo->rollBack();store_json(['ok'=>false,'error'=>'ticket_expired'],401);}
+  $max=(int)$t['max_user_id'];$name=trim((string)$t['display_name']);$q=$pdo->prepare('INSERT INTO psyspace_store_users(max_user_id,display_name,avatar_url,last_login_at) VALUES(:m,:n,:a,NOW()) ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),avatar_url=COALESCE(VALUES(avatar_url),avatar_url),last_login_at=NOW()');$q->execute(['m'=>$max,'n'=>$name!==''?$name:'Пользователь MAX','a'=>$t['avatar_url']?:null]);
+  $q=$pdo->prepare('SELECT id FROM psyspace_store_users WHERE max_user_id=:m LIMIT 1');$q->execute(['m'=>$max]);$uid=(int)$q->fetchColumn();
+  $pdo->prepare('UPDATE psyspace_store_login_links SET consumed_at=NOW() WHERE id=:id')->execute(['id'=>(int)$t['id']]);$pdo->commit();
+  store_issue_token($pdo,$uid);store_json(['ok'=>true,'status'=>'authorized','user'=>store_user($pdo,$uid)]);
+ }
  if($a==='logout'&&$_SERVER['REQUEST_METHOD']==='POST'){
   $parts=explode(':',(string)($_COOKIE[STORE_COOKIE]??''),2);if(count($parts)===2)$pdo->prepare('DELETE FROM psyspace_store_remember_tokens WHERE selector=:s')->execute(['s'=>$parts[0]]);
   store_cookie('',time()-3600);store_json(['ok'=>true]);
