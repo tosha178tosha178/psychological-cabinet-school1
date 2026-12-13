@@ -12,7 +12,10 @@ if (!in_array($method, ['GET', 'POST'], true)) {
 if ($method === 'POST') psyspace_check_same_origin();
 
 function calendar_role(array $user): string {
-    return (string)($user['role'] ?? '');
+    $role = strtolower(trim((string)($user['role'] ?? '')));
+    // В остальных API кабинета используются оба исторических имени роли администратора.
+    if (in_array($role, ['administrator', 'school_admin'], true)) return 'admin';
+    return $role;
 }
 function calendar_parse_datetime($value, bool $required = true): ?string {
     if (!is_string($value) || trim($value) === '') {
