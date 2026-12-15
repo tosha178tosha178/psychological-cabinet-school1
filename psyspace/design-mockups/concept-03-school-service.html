@@ -17358,8 +17358,6 @@ function orbitRenderAnalytics(tab,root){
   const diagnostics=state.diagnostics?.summary||{};
   const completed=schoolWide?Number(diagnostics.completed||0):sessions.filter(row=>{const status=String((row.item||row).status||"");return status!=="open";}).length;
   const active=schoolWide?Number(diagnostics.active||0):sessions.filter(row=>String((row.item||row).status||"")==="open").length;
-  const diagnostics=state.diagnostics?.summary||{};
-  const completed=Number(diagnostics.completed||0),active=Number(diagnostics.active||0);
   const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
   const emergencyRows=Array.isArray(state.emergency?.cases)?state.emergency.cases:[];
   const completedEmergency=emergencyRows.filter(x=>x.status==="completed").length;
