@@ -17250,6 +17250,50 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 @media(max-width:850px){#omw-content .oa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#omw-content .oa-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#omw-content .oa-grid,#omw-content .oa-class-grid,#omw-content .oa-fields{grid-template-columns:1fr}#omw-content .oa-section{padding:13px}}
 @media print{body *{visibility:hidden!important}#orbit-module-workspace,#orbit-module-workspace *{visibility:visible!important}#orbit-module-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}#omw-nav,#omw-unified-nav,.oa-tools,.oa-btn{display:none!important}#omw-content .oa-report-preview{max-height:none;overflow:visible;border:0}}
+
+/* Analytics overview redesign: only the central Overview content is affected. */
+#omw-content .oa-overview-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#omw-content .oa-metric{display:flex;align-items:center;gap:13px;min-width:0;padding:16px;border:1px solid #e1ebe5;border-radius:19px;background:linear-gradient(145deg,#fff,#f7fbf8);box-shadow:0 5px 16px rgba(37,76,53,.055)}
+#omw-content .oa-metric-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:17px;font-size:26px;font-weight:800}
+#omw-content .oa-metric-copy{display:grid;gap:3px;min-width:0}
+#omw-content .oa-metric-label{font-size:12px;color:#718078}
+#omw-content .oa-metric-value{font-size:30px;line-height:1.05;font-weight:850;letter-spacing:-.7px;color:#245b3c}
+#omw-content .oa-metric-note{font-size:10px;line-height:1.35;color:#89968e}
+#omw-content .oa-tone-green .oa-metric-icon{background:#e2f5e9;color:#25864e}
+#omw-content .oa-tone-blue .oa-metric-icon{background:#e3f2fb;color:#2786c5}
+#omw-content .oa-tone-violet .oa-metric-icon{background:#eee9fb;color:#7650c4}
+#omw-content .oa-tone-yellow .oa-metric-icon{background:#fff5d9;color:#b78317}
+#omw-content .oa-tone-mint .oa-metric-icon{background:#e1f4ef;color:#258a70}
+#omw-content .oa-tone-rose .oa-metric-icon{background:#fde9e9;color:#c34a54}
+#omw-content .oa-overview-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px}
+#omw-content .oa-overview-main .oa-section,#omw-content .oa-overview-lower .oa-section{min-width:0;padding:19px}
+#omw-content .oa-overview-main .oa-section h3,#omw-content .oa-overview-lower .oa-section h3{font-size:17px}
+#omw-content .oa-chart-frame{width:100%;margin-top:12px}
+#omw-content .oa-chart-frame svg{display:block;width:100%;height:auto;overflow:visible}
+#omw-content .oa-chart-gridline{stroke:#e8efea;stroke-width:1}
+#omw-content .oa-chart-line{fill:none;stroke:#2796e5;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+#omw-content .oa-chart-point{fill:#fff;stroke:#2796e5;stroke-width:3}
+#omw-content .oa-chart-label{fill:#718078;font-size:12px}
+#omw-content .oa-chart-value{fill:#315f45;font-size:12px;font-weight:800}
+#omw-content .oa-donut-layout{display:flex;align-items:center;justify-content:center;gap:24px;min-height:210px}
+#omw-content .oa-donut{position:relative;display:grid;place-items:center;flex:0 0 178px;width:178px;height:178px;border-radius:50%}
+#omw-content .oa-donut:before{content:"";position:absolute;inset:26px;border-radius:50%;background:#fff}
+#omw-content .oa-donut-center{position:relative;z-index:1;display:grid;gap:2px;text-align:center}
+#omw-content .oa-donut-center strong{font-size:31px;line-height:1.05;color:#173c2b}
+#omw-content .oa-donut-center span{font-size:11px;color:#718078}
+#omw-content .oa-donut-small{flex-basis:154px;width:154px;height:154px}
+#omw-content .oa-donut-small:before{inset:23px}
+#omw-content .oa-legend{display:grid;gap:13px;min-width:0;flex:1}
+#omw-content .oa-legend-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:12px;color:#42594b}
+#omw-content .oa-legend-row i{width:10px;height:10px;border-radius:50%}
+#omw-content .oa-legend-row strong{font-size:12px;color:#284b37;white-space:nowrap}
+#omw-content .oa-overview-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}
+#omw-content .oa-insight-list{display:grid;gap:0}
+#omw-content .oa-insight-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #edf2ee;font-size:13px;color:#52675a}
+#omw-content .oa-insight-row strong{color:#286b49;font-size:16px}
+#omw-content .oa-insight-list+.oa-muted{margin-top:13px}
+@media(max-width:900px){#omw-content .oa-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#omw-content .oa-overview-main{grid-template-columns:1fr}}
+@media(max-width:620px){#omw-content .oa-overview-kpis{grid-template-columns:1fr 1fr;gap:8px}#omw-content .oa-metric{padding:12px;gap:9px}#omw-content .oa-metric-icon{flex-basis:40px;width:40px;height:40px;border-radius:13px;font-size:21px}#omw-content .oa-metric-value{font-size:24px}#omw-content .oa-metric-note{font-size:9px}#omw-content .oa-overview-lower{grid-template-columns:1fr}#omw-content .oa-donut-layout{gap:14px;min-height:170px}#omw-content .oa-donut{flex-basis:140px;width:140px;height:140px}#omw-content .oa-donut:before{inset:21px}#omw-content .oa-legend{gap:10px}#omw-content .oa-legend-row{font-size:11px}}
 </style>
 <script id="orbit-analytics-workspace">
 function orbitRenderAnalytics(tab,root){
@@ -17271,20 +17315,84 @@ function orbitRenderAnalytics(tab,root){
  const empty=(msg)=>el("div","oa-empty",msg);
  const go=(key)=>{if(typeof jump==="function")jump(key);};
  const renderOverview=()=>{
-  const grid=el("div","oa-grid");
-  grid.append(kpi("Учащиеся",state.students?.total_students,"Активные учащиеся в доступных классах"));
-  grid.append(kpi("Классы",state.students?.total_classes,"Классы, доступные текущей роли"));
-  grid.append(kpi("На сопровождении",state.support?.total,"Учащиеся с активным сопровождением"));
-  grid.append(kpi("Завершённые тестирования",state.diagnostics?.summary?.completed,"Фронтальные, индивидуальные и социометрические сессии"));
-  grid.append(kpi("Завершённые консультации",state.consultations?.total,"Записи со статусом «завершена»"));
-  grid.append(kpi("Активные тестирования",state.diagnostics?.summary?.active,"Сессии, которые ещё находятся в работе"));
-  grid.append(kpi("Запланированные события",state.events?.events?.filter(x=>Number(x.is_completed)!==1).length,"Незавершённые записи календаря из доступного списка"));
-  grid.append(kpi("Завершённые экстренные случаи",state.emergency?.cases?.filter(x=>x.status==="completed").length,"Только если текущей роли доступен журнал"));
-  content.append(grid);
-  const s=section("Что можно анализировать уже сейчас");
-  const list=el("div","oa-list");
-  [["Диагностика","Сессии и результаты методик доступны в основном модуле диагностики.","Перейти",()=>go("diagnostics")],["Консультационная работа","Завершённые консультации и их целевые группы фиксируются в журнале.","Перейти",()=>go("consult")],["Сопровождение","Счётчик активного сопровождения доступен без раскрытия персональных данных.","Перейти",()=>go("development")],["Занятия и профилактика","Плановые и проведённые события хранятся в календаре.","Перейти",()=>go("events")]].forEach(([name,desc,action,fn])=>{const row=el("div","oa-row");const left=el("div");left.append(el("strong","",name),el("p","oa-muted",desc));const b=el("button","oa-btn",action);b.type="button";b.onclick=fn;row.append(left,b);list.append(row);});
-  s.append(list);content.append(s);
+  const sessions=Array.isArray(state.sessions?.sessions)?state.sessions.sessions:[];
+  const diagnostics=state.diagnostics?.summary||{};
+  const completed=Number(diagnostics.completed||0),active=Number(diagnostics.active||0);
+  const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
+  const emergencyRows=Array.isArray(state.emergency?.cases)?state.emergency.cases:[];
+  const completedEmergency=emergencyRows.filter(x=>x.status==="completed").length;
+  const kpis=el("div","oa-overview-kpis");
+  const metric=(label,value,note,icon,tone)=>{
+   const card=el("article","oa-metric oa-tone-"+tone);
+   const symbol=el("span","oa-metric-icon",icon);
+   const copy=el("div","oa-metric-copy");
+   copy.append(el("span","oa-metric-label",label),el("strong","oa-metric-value",value==null?"—":Number(value).toLocaleString("ru-RU")),el("small","oa-metric-note",note));
+   card.append(symbol,copy);return card;
+  };
+  kpis.append(
+   metric("Учащиеся",state.students?.total_students,"Активный контингент","♧","green"),
+   metric("Классы",state.students?.total_classes,"Доступно текущей роли","▦","blue"),
+   metric("Тестирования",completed,"Завершённые сессии","▤","violet"),
+   metric("Консультации",state.consultations?.total,"Завершённые записи","◌","yellow"),
+   metric("На сопровождении",state.support?.total,"Активные случаи","♡","mint"),
+   metric("Экстренные случаи",state.emergency?completedEmergency:null,"Завершённые записи","!","rose")
+  );
+  content.append(kpis);
+  const charts=el("div","oa-overview-main");
+  const trend=section("Динамика диагностической работы");
+  trend.append(el("p","oa-muted","Количество диагностических сессий по месяцам на основании дат, сохранённых в журнале."));
+  const dated=sessions.map(row=>{const item=row.item||row;const raw=item.created_at||item.started_at||item.date||row.created_at||"";const d=raw?new Date(String(raw).replace(" ","T")):null;return d&&!Number.isNaN(d.getTime())?d:null;}).filter(Boolean);
+  if(dated.length){
+   const monthMap=new Map();
+   dated.forEach(d=>{const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");monthMap.set(key,(monthMap.get(key)||0)+1);});
+   const points=[...monthMap.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+   const max=Math.max(1,...points.map(x=>x[1]));
+   const width=640,height=220,pad=34;
+   const coords=points.map((p,i)=>({x:pad+(points.length===1?(width-pad*2)/2:i*(width-pad*2)/(points.length-1)),y:height-pad-(p[1]/max)*(height-pad*2),label:new Date(Number(p[0].slice(0,4)),Number(p[0].slice(5))-1,1).toLocaleDateString("ru-RU",{month:"short"}) ,value:p[1]}));
+   const svg=el("div","oa-chart-frame");
+   const ns="http://www.w3.org/2000/svg",chart=document.createElementNS(ns,"svg");chart.setAttribute("viewBox","0 0 640 220");chart.setAttribute("role","img");chart.setAttribute("aria-label","Динамика диагностических сессий по месяцам");
+   for(let i=0;i<4;i++){const y=pad+i*(height-pad*2)/3;const line=document.createElementNS(ns,"line");line.setAttribute("x1",pad);line.setAttribute("x2",width-pad);line.setAttribute("y1",y);line.setAttribute("y2",y);line.setAttribute("class","oa-chart-gridline");chart.append(line);}
+   const poly=document.createElementNS(ns,"polyline");poly.setAttribute("points",coords.map(p=>p.x+","+p.y).join(" "));poly.setAttribute("class","oa-chart-line");chart.append(poly);
+   coords.forEach(p=>{const c=document.createElementNS(ns,"circle");c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r","5");c.setAttribute("class","oa-chart-point");chart.append(c);const t=document.createElementNS(ns,"text");t.setAttribute("x",p.x);t.setAttribute("y",height-8);t.setAttribute("text-anchor","middle");t.setAttribute("class","oa-chart-label");t.textContent=p.label;chart.append(t);const v=document.createElementNS(ns,"text");v.setAttribute("x",p.x);v.setAttribute("y",Math.max(14,p.y-12));v.setAttribute("text-anchor","middle");v.setAttribute("class","oa-chart-value");v.textContent=String(p.value);chart.append(v);});
+   svg.append(chart);trend.append(svg);
+  }else trend.append(empty("Для построения динамики пока недостаточно датированных диагностических сессий. График появится автоматически, когда в журнале накопятся записи с датами."));
+  charts.append(trend);
+  const structure=section("Структура диагностических сессий");
+  structure.append(el("p","oa-muted","Распределение по типам сессий, которые возвращает журнал диагностики."));
+  const typeCounts={front:0,socio:0,method:0,other:0};
+  sessions.forEach(row=>{const item=row.item||row;const kind=String(row.kind||item.kind||"").toLowerCase();if(kind==="front"||kind.includes("front"))typeCounts.front++;else if(kind==="socio"||item.method_key==="sociometry")typeCounts.socio++;else if(kind==="method")typeCounts.method++;else typeCounts.other++;});
+  const typeItems=[["Фронтальные",typeCounts.front,"#3997dc"],["Социометрия",typeCounts.socio,"#39ad70"],["Индивидуальные методики",typeCounts.method,"#e8b83f"],["Другие",typeCounts.other,"#9b83d4"]].filter(x=>x[1]>0);
+  if(typeItems.length){
+   const total=typeItems.reduce((sum,x)=>sum+x[1],0),wrap=el("div","oa-donut-layout"),donut=el("div","oa-donut");
+   let cursor=0;const segments=typeItems.map(x=>{const from=cursor;cursor+=x[1]/total*100;return x[2]+" "+from+"% "+cursor+"%";});donut.style.background="conic-gradient("+segments.join(",")+")";
+   const center=el("div","oa-donut-center");center.append(el("strong","",String(total)),el("span","","сессий"));donut.append(center);wrap.append(donut);
+   const legend=el("div","oa-legend");typeItems.forEach(x=>{const row=el("div","oa-legend-row");const dot=el("i","");dot.style.background=x[2];row.append(dot,el("span","",x[0]),el("strong","",Math.round(x[1]/total*100)+"%"));legend.append(row);});wrap.append(legend);structure.append(wrap);
+  }else structure.append(empty("Пока нет сессий для распределения по типам."));
+  charts.append(structure);content.append(charts);
+  const lower=el("div","oa-overview-lower");
+  const coverage=section("Распределение учащихся по уровням обучения");
+  const totals={primary:0,middle:0,senior:0,other:0};
+  state.classes.forEach(c=>{const key=["primary","middle","senior"].includes(c.level)?c.level:"other";totals[key]+=Number(c.students_count||0);});
+  const levelItems=[["Начальная школа",totals.primary,"#42ad75"],["Основная школа",totals.middle,"#4398d6"],["Старшая школа",totals.senior,"#e4b23d"],["Другие",totals.other,"#9b83d4"]].filter(x=>x[1]>0);
+  if(levelItems.length){
+   const total=levelItems.reduce((sum,x)=>sum+x[1],0),wrap=el("div","oa-donut-layout"),donut=el("div","oa-donut oa-donut-small");let cursor=0;
+   donut.style.background="conic-gradient("+levelItems.map(x=>{const from=cursor;cursor+=x[1]/total*100;return x[2]+" "+from+"% "+cursor+"%";}).join(",")+")";
+   const center=el("div","oa-donut-center");center.append(el("strong","",total.toLocaleString("ru-RU")),el("span","","учащихся"));donut.append(center);wrap.append(donut);
+   const legend=el("div","oa-legend");levelItems.forEach(x=>{const row=el("div","oa-legend-row");const dot=el("i","");dot.style.background=x[2];row.append(dot,el("span","",x[0]),el("strong","",x[1].toLocaleString("ru-RU")));legend.append(row);});wrap.append(legend);coverage.append(wrap);
+  }else coverage.append(empty("Распределение станет доступно после загрузки реестра классов."));
+  lower.append(coverage);
+  const insights=section("Ключевые показатели периода");
+  const facts=[
+   ["Завершённые тестирования",completed],
+   ["Тестирования в работе",active],
+   ["Запланированные события",eventRows.filter(x=>Number(x.is_completed)!==1).length],
+   ["Завершённые экстренные случаи",state.emergency?completedEmergency:null]
+  ];
+  const factList=el("div","oa-insight-list");
+  facts.forEach(([label,value])=>{const row=el("div","oa-insight-row");row.append(el("span","",label),el("strong","",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));factList.append(row);});
+  insights.append(factList);
+  insights.append(el("p","oa-muted","Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты."));
+  lower.append(insights);content.append(lower);
   if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
  };
  const renderClasses=()=>{
