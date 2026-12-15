@@ -17359,6 +17359,12 @@ function orbitRenderAnalytics(tab,root){
   const completed=schoolWide?Number(diagnostics.completed||0):sessions.filter(row=>{const status=String((row.item||row).status||"");return status!=="open";}).length;
   const active=schoolWide?Number(diagnostics.active||0):sessions.filter(row=>String((row.item||row).status||"")==="open").length;
   const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
+  const eventCount=schoolWide
+   ? eventRows.filter(x=>Number(x.is_completed)!==1).length
+   : [...new Map(eventRows.filter(x=>{
+      const ids=Array.isArray(x.class_ids)?x.class_ids.map(String):[];
+      return x.visibility==="shared" || visibleClasses.some(c=>ids.includes(String(c.id)));
+     }).map(x=>[String(x.id),x])).values()].filter(x=>Number(x.is_completed)!==1).length;
   const completedEmergency=Number(state.emergency?.total||0);
   const kpis=el("div","oa-overview-kpis");
   const metric=(label,value,note,icon,tone)=>{
@@ -17424,7 +17430,7 @@ function orbitRenderAnalytics(tab,root){
   const facts=[
    ["Завершённые тестирования",completed],
    ["Тестирования в работе",active],
-   ["Запланированные события",schoolWide?eventRows.filter(x=>Number(x.is_completed)!==1).length:null],
+   ["Запланированные события",eventCount],
    ["Завершённые экстренные случаи",schoolWide?completedEmergency:visibleClasses.reduce((n,c)=>n+Number(state.emergencyByClass[String(c.id)]?.total||0),0)]
   ];
   const factList=el("div","oa-insight-list");
