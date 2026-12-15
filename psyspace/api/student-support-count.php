@@ -13,6 +13,9 @@ try {
     psyspace_require_permission($pdo, $user, 'classes.view');
     psyspace_require_permission($pdo, $user, 'students.view');
 
+    $classId = isset($_GET['class_id']) ? filter_var($_GET['class_id'], FILTER_VALIDATE_INT) : null;
+    if (isset($_GET['class_id']) && (!$classId || $classId < 1)) psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
+    if ($classId !== null) psyspace_require_class_access($pdo, $user, (int)$classId);
     $isSchoolWide = psyspace_is_admin($user) || ($user['role'] ?? '') === 'psychologist';
 
     $sql = "SELECT COUNT(DISTINCT ss.student_id)
@@ -23,6 +26,10 @@ try {
             WHERE ss.status IN ('new', 'in_progress')";
 
     $params = [];
+    if ($classId !== null) {
+        $sql .= ' AND h.class_id = :class_id';
+        $params['class_id'] = (int)$classId;
+    }
     if (!$isSchoolWide) {
         $sql .= ' AND EXISTS (
             SELECT 1
@@ -39,7 +46,7 @@ try {
     psyspace_json([
         'ok' => true,
         'total' => (int)$stmt->fetchColumn(),
-        'scope' => $isSchoolWide ? 'school' : 'accessible_classes'
+        'scope' => $classId !== null ? 'class' : ($isSchoolWide ? 'school' : 'accessible_classes')
     ]);
 } catch (Throwable $e) {
     error_log('[PsySpace] Student support count failure: ' . $e->getMessage());
