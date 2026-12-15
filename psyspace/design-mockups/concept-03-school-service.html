@@ -17251,6 +17251,13 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 @media(max-width:520px){#omw-content .oa-grid,#omw-content .oa-class-grid,#omw-content .oa-fields{grid-template-columns:1fr}#omw-content .oa-section{padding:13px}}
 @media print{body *{visibility:hidden!important}#orbit-module-workspace,#orbit-module-workspace *{visibility:visible!important}#orbit-module-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}#omw-nav,#omw-unified-nav,.oa-tools,.oa-btn{display:none!important}#omw-content .oa-report-preview{max-height:none;overflow:visible;border:0}}
 
+/* Overview school-stage and class filters */
+#omw-content .oa-scope-bar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid #e1ebe5;border-radius:16px;background:linear-gradient(110deg,#f8fcf9,#f2f8f4)}
+#omw-content .oa-scope-field{display:grid;gap:6px;min-width:190px;color:#627368;font-size:11px;font-weight:700}
+#omw-content .oa-scope-field select{width:100%;min-height:42px;padding:9px 34px 9px 12px;border:1px solid #d5e4d9;border-radius:11px;background:#fff;color:#294936;font:inherit;font-size:13px;outline:none}
+#omw-content .oa-scope-field select:focus{border-color:#5a9a72;box-shadow:0 0 0 3px rgba(67,145,91,.12)}
+#omw-content .oa-scope-note{margin-left:auto;padding:9px 12px;border-radius:10px;background:#e6f3e9;color:#34704a;font-size:11px;font-weight:700}
+@media(max-width:620px){#omw-content .oa-scope-bar{align-items:stretch;gap:9px}#omw-content .oa-scope-field{min-width:calc(50% - 5px);flex:1}#omw-content .oa-scope-note{width:100%;margin-left:0;text-align:center}}
 /* Keep every analytics overview group visually separated. */
 #omw-content .oa-shell>div:not(.oa-head){display:grid;gap:20px;min-width:0}
 #omw-content .oa-overview-main{gap:18px}
@@ -17321,8 +17328,36 @@ function orbitRenderAnalytics(tab,root){
  const section=(title)=>{const s=el("section","oa-section");s.append(el("h3","",title));return s;};
  const empty=(msg)=>el("div","oa-empty",msg);
  const go=(key)=>{if(typeof jump==="function")jump(key);};
+ let overviewLevel="all",overviewClassId="all";
  const renderOverview=()=>{
-  const sessions=Array.isArray(state.sessions?.sessions)?state.sessions.sessions:[];
+  content.replaceChildren();
+  const levelNames={all:"Вся школа",primary:"Начальная школа",middle:"Средняя школа",senior:"Старшая школа"};
+  const allClasses=Array.isArray(state.classes)?state.classes:[];
+  const stageClasses=overviewLevel==="all"?allClasses:allClasses.filter(c=>c.level===overviewLevel);
+  if(overviewClassId!=="all"&&!stageClasses.some(c=>String(c.id)===String(overviewClassId)))overviewClassId="all";
+  const filterBar=el("div","oa-scope-bar");
+  const levelWrap=el("label","oa-scope-field","Ступень обучения");
+  const levelSelect=el("select","");Object.entries(levelNames).forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;levelSelect.append(option);});levelSelect.value=overviewLevel;levelWrap.append(levelSelect);filterBar.append(levelWrap);
+  if(overviewLevel!=="all"){
+   const classWrap=el("label","oa-scope-field","Класс");
+   const classSelect=el("select","");
+   const allOption=document.createElement("option");allOption.value="all";allOption.textContent="Все классы ступени";classSelect.append(allOption);
+   stageClasses.forEach(c=>{const option=document.createElement("option");option.value=String(c.id);option.textContent=c.name;classSelect.append(option);});
+   classSelect.value=overviewClassId;classWrap.append(classSelect);filterBar.append(classWrap);
+   classSelect.addEventListener("change",()=>{overviewClassId=classSelect.value;renderOverview();});
+  }
+  const scopeNote=el("span","oa-scope-note",overviewLevel==="all"?"Показатели всей школы":overviewClassId==="all"?"Общие показатели выбранной ступени":"Показатели выбранного класса");
+  filterBar.append(scopeNote);content.append(filterBar);
+  levelSelect.addEventListener("change",()=>{overviewLevel=levelSelect.value;overviewClassId="all";renderOverview();});
+  const visibleClasses=overviewClassId==="all"?stageClasses:stageClasses.filter(c=>String(c.id)===String(overviewClassId));
+  const visibleIds=new Set(visibleClasses.map(c=>String(c.id)));
+  const allSessions=Array.isArray(state.sessions?.sessions)?state.sessions.sessions:[];
+  const sessions=overviewLevel==="all"?allSessions:allSessions.filter(row=>visibleIds.has(String(row.class_id??row.item?.class_id??"")));
+  const schoolWide=overviewLevel==="all";
+  const studentTotal=visibleClasses.reduce((sum,c)=>sum+Number(c.students_count||0),0);
+  const diagnostics=state.diagnostics?.summary||{};
+  const completed=schoolWide?Number(diagnostics.completed||0):sessions.filter(row=>{const status=String((row.item||row).status||"");return status!=="open";}).length;
+  const active=schoolWide?Number(diagnostics.active||0):sessions.filter(row=>String((row.item||row).status||"")==="open").length;
   const diagnostics=state.diagnostics?.summary||{};
   const completed=Number(diagnostics.completed||0),active=Number(diagnostics.active||0);
   const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
@@ -17337,12 +17372,12 @@ function orbitRenderAnalytics(tab,root){
    card.append(symbol,copy);return card;
   };
   kpis.append(
-   metric("Учащиеся",state.students?.total_students,"Активный контингент","♧","green"),
-   metric("Классы",state.students?.total_classes,"Доступно текущей роли","▦","blue"),
+   metric("Учащиеся",studentTotal,"Активный контингент","♧","green"),
+   metric("Классы",visibleClasses.length,"В выбранной категории","▦","blue"),
    metric("Тестирования",completed,"Завершённые сессии","▤","violet"),
-   metric("Консультации",state.consultations?.total,"Завершённые записи","◌","yellow"),
-   metric("На сопровождении",state.support?.total,"Активные случаи","♡","mint"),
-   metric("Экстренные случаи",state.emergency?completedEmergency:null,"Завершённые записи","!","rose")
+   metric("Консультации",schoolWide?state.consultations?.total:null,schoolWide?"Завершённые записи":"Нет разбивки по классам","◌","yellow"),
+   metric("На сопровождении",schoolWide?state.support?.total:null,schoolWide?"Активные случаи":"Нет разбивки по классам","♡","mint"),
+   metric("Экстренные случаи",schoolWide&&state.emergency?completedEmergency:null,schoolWide?"Завершённые записи":"Нет разбивки по классам","!","rose")
   );
   content.append(kpis);
   const charts=el("div","oa-overview-main");
@@ -17379,7 +17414,7 @@ function orbitRenderAnalytics(tab,root){
   const lower=el("div","oa-overview-lower");
   const coverage=section("Распределение учащихся по уровням обучения");
   const totals={primary:0,middle:0,senior:0,other:0};
-  state.classes.forEach(c=>{const key=["primary","middle","senior"].includes(c.level)?c.level:"other";totals[key]+=Number(c.students_count||0);});
+  visibleClasses.forEach(c=>{const key=["primary","middle","senior"].includes(c.level)?c.level:"other";totals[key]+=Number(c.students_count||0);});
   const levelItems=[["Начальная школа",totals.primary,"#42ad75"],["Основная школа",totals.middle,"#4398d6"],["Старшая школа",totals.senior,"#e4b23d"],["Другие",totals.other,"#9b83d4"]].filter(x=>x[1]>0);
   if(levelItems.length){
    const total=levelItems.reduce((sum,x)=>sum+x[1],0),wrap=el("div","oa-donut-layout"),donut=el("div","oa-donut oa-donut-small");let cursor=0;
@@ -17392,13 +17427,13 @@ function orbitRenderAnalytics(tab,root){
   const facts=[
    ["Завершённые тестирования",completed],
    ["Тестирования в работе",active],
-   ["Запланированные события",eventRows.filter(x=>Number(x.is_completed)!==1).length],
-   ["Завершённые экстренные случаи",state.emergency?completedEmergency:null]
+   ["Запланированные события",schoolWide?eventRows.filter(x=>Number(x.is_completed)!==1).length:null],
+   ["Завершённые экстренные случаи",schoolWide&&state.emergency?completedEmergency:null]
   ];
   const factList=el("div","oa-insight-list");
   facts.forEach(([label,value])=>{const row=el("div","oa-insight-row");row.append(el("span","",label),el("strong","",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));factList.append(row);});
   insights.append(factList);
-  insights.append(el("p","oa-muted","Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты."));
+  insights.append(el("p","oa-muted",schoolWide?"Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты.":"Для выбранной ступени/класса показаны численность и диагностические сессии с привязкой к классам. Консультации, сопровождение, календарь и экстренные случаи пока доступны только в общешкольной сводке — они не подменяются общими числами."));
   lower.append(insights);content.append(lower);
   if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
  };
