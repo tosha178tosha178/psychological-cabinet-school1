@@ -14442,21 +14442,6 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   const nestedBack=page.querySelector("#page-diagnostics .od-socio-content .od-native-close:not([disabled]),#page-diagnostics .od-restored-method-results ~ .od-method-result-back:not([disabled]),#page-diagnostics .od-method-result-back:not([disabled])");
   if(nestedBack){nestedBack.click();return;}
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){document.dispatchEvent(new Event("orbit:close-native-diagnostic-detail"));return;}
-  // При просмотре активных/завершённых тестирований возвращаемся прямо
-  // к выбору статуса в папке того же класса. Не полагаемся на MutationObserver
-  // и на то, успел ли он записать этот вложенный переход в history.
-  const classFolder=page.querySelector("#diagnosticsClassFolder");
-  if(classFolder&&!classFolder.hidden&&!classFolder.closest("[hidden]")&&classFolder.dataset.diagnosticsHistoryStatus){
-   if(history[history.length-1]==="diagnosticsClassFolder")history.pop();
-   restoring=true;
-   classFolder.removeAttribute("data-diagnostics-history-status");
-   const head=classFolder.querySelector(":scope > .panel-head");if(head)head.hidden=false;
-   const cards=classFolder.querySelector(":scope > .classes-grid");if(cards)cards.hidden=false;
-   const className=odClasses.find(item=>String(item.id)===String(odSelectedClass))?.name||"выбранный класс";
-   const folderTitle=classFolder.querySelector("#diagnosticsClassFolderTitle");if(folderTitle)folderTitle.textContent="Результаты тестирований · "+className;
-   classFolder.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
-   current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
-  }
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
   if(target==="diagnosticsClassHistory"){
@@ -14475,6 +14460,17 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    current=target;restoring=false;update();
    orbitDiagnosticsOriginalOpenAllHistory(status);
    page.scrollIntoView({block:"start",behavior:"smooth"});return;
+  }
+  if(target==="diagnosticsClassFolder"){
+   const folder=page.querySelector("#diagnosticsClassFolder");
+   const status=folder?.dataset.diagnosticsHistoryStatus;
+   if(status){
+    const head=folder.querySelector(":scope > .panel-head");if(head)head.hidden=true;
+    const cards=folder.querySelector(":scope > .classes-grid");if(cards)cards.hidden=true;
+    folder.hidden=false;current="diagnosticsClassFolder";restoring=true;
+    orbitDiagnosticsOriginalOpenClassHistory(status);
+    restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
+   }
   }
   if(target==="diagnosticsAllTestsHome"){orbitDiagnosticsOriginalShowAllTests();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   if(target==="diagnosticsClassesDropdown"){orbitDiagnosticsOriginalShowClasses();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
