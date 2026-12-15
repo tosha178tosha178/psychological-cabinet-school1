@@ -8898,7 +8898,8 @@ async function openMethod(row,m){
  const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));
  body.replaceChildren();
  const back=node("button","← К комплексу","od-native-close");back.type="button";back.onclick=()=>openDetail(row);
- if(m.method_key==="sociometry"){body.append(back);
+ if(m.method_key==="sociometry"){
+  body.append(back);
   renderSociometryWorkspace(data,row,m);
   show(m.title||"Социометрия","Аналитические разделы, социограмма и индивидуальные ответы");
   return;
@@ -10870,6 +10871,16 @@ body.osw-active .osw-roster-gender{margin-left:auto!important;white-space:nowrap
 .od-socio-ranking-row b{margin-left:auto;min-width:34px;text-align:center;padding:6px 9px;border-radius:9px;background:#edf5ef;color:#286b46;font-size:15px}
 @media(max-width:600px){.od-socio-participant-row,.od-socio-ranking-row{align-items:flex-start;flex-wrap:wrap}.od-socio-participant-status{margin-left:auto}}
 </style><style id="od-method-result-back-style">.od-method-result-back{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:0!important;min-height:38px!important;height:auto!important;margin:0 0 14px!important;padding:9px 14px!important;border:0!important;border-radius:10px!important;background:#edf5ef!important;color:#245b3b!important;font-size:12px!important;font-weight:750!important;cursor:pointer!important;align-self:flex-start!important}</style>
+<style id="orbit-diagnostics-unified-navigation-style">
+/* Вложенные панели возврата заменены единой навигацией рабочего пространства. */
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics .diagnostics-navigation-toolbar,
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics .folder-backbar,
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics .od-native-close,
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics .od-method-result-back,
+#orbit-module-workspace.orbit-diagnostics-original-active #page-diagnostics .orbit-diagnostics-back{
+ display:none!important;
+}
+</style>
 <style id="orbit-diagnostics-original-transfer-style">
 #orbit-module-workspace.orbit-diagnostics-original-active #omw-nav{display:none!important}
 #orbit-module-workspace.orbit-diagnostics-original-active .omw-grid{grid-template-columns:minmax(0,1fr)!important;width:100%;min-width:0}
@@ -14301,15 +14312,17 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  const screenIds=["testingRequestsInboxScreen","sociometryInsightScreen","sociometrySessionDetail","sociometryFolder","methodTestResultsScreen","methodTestResultDetail","methodTestFolder","frontTestDetail","frontTestFolder","diagnosticsAggregateFolder","diagnosticsAllTestsHome","diagnosticsClassFolder","methodDetailScreen","methodCategoryScreen","diagnosticsMethodScreen","diagnosticsMethodsDropdown","frontTestCreateScreen","diagnosticsClassesDropdown","testingRequestPanel","diagnosticsLanding"];
  const parents={sociometryInsightScreen:["diagnosticsClassFolder","sociometryFolder"],sociometrySessionDetail:["diagnosticsClassFolder","sociometryFolder"],sociometryFolder:["diagnosticsClassFolder"],frontTestDetail:["diagnosticsClassFolder","frontTestFolder"],frontTestFolder:["diagnosticsClassFolder"],methodTestResultsScreen:["diagnosticsClassFolder","methodTestFolder"],methodTestResultDetail:["diagnosticsClassFolder","methodTestFolder"],methodTestFolder:["diagnosticsClassFolder"],diagnosticsAggregateFolder:["diagnosticsClassesDropdown"],diagnosticsClassFolder:["diagnosticsClassesDropdown"],diagnosticsClassHistory:["diagnosticsClassFolder","diagnosticsClassesDropdown"],diagnosticsAllTestsHome:["diagnosticsClassesDropdown"],methodDetailScreen:["diagnosticsMethodScreen"],methodCategoryScreen:["diagnosticsMethodScreen"]};
  const intro=page.querySelector("#diagnosticsPageIntro");
- if(!intro||page.querySelector(".diagnostics-navigation-toolbar"))return;
- const toolbar=document.createElement("nav");
- toolbar.className="diagnostics-navigation-toolbar";
- toolbar.setAttribute("aria-label","Навигация по психодиагностике");
- const back=document.createElement("button");
- back.type="button";back.textContent="← Шаг назад";back.disabled=true;
- const home=document.createElement("button");
- home.type="button";home.textContent="↶ К началу диагностики";
- toolbar.append(back,home);intro.insertAdjacentElement("afterend",toolbar);
+ if(!intro)return;
+ /* Используем общую навигацию рабочего пространства — отдельную панель
+    внутри карточек диагностики больше не создаём. */
+ const toolbar=document.getElementById("omw-unified-nav");
+ if(!toolbar)return;
+ toolbar.hidden=true;
+ const back=toolbar.querySelector("[data-unified-back]");
+ const home=toolbar.querySelector("[data-unified-home]");
+ if(!back||!home)return;
+ back.textContent="← Шаг назад";
+ home.textContent="↶ К началу диагностики";
  let current=screenIds.find(id=>{const el=page.querySelector("#"+id);return el&&!el.hidden;})||"diagnosticsLanding";
  const history=[];
  let restoring=false;
@@ -14433,7 +14446,16 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    classFolder.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
    current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
   }
-  const target=history.pop();if(!target)return;
+  const target=history.pop();
+  if(!target){
+   /* Некоторые вложенные экраны методик меняются внутри одной карточки,
+      не переключая корневой экран. В этом случае единая кнопка вызывает
+      самое глубокое штатное действие возврата, не показывая его отдельно. */
+   const candidates=[...page.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,[hidden]")&&/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К комплексу\\b|К результатам\\b|К каталогу\\b|К списку\\b)/i.test((button.textContent||"").replace(/\\s+/g," ").trim()));
+   candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
+   if(candidates[0])candidates[0].click();
+   return;
+  }
   restoring=true;orbitDiagnosticsOriginalHideScreens();
   if(target==="diagnosticsClassHistory"){
    const folder=page.querySelector("#diagnosticsClassFolder");
