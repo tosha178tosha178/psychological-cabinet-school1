@@ -14089,6 +14089,7 @@ async function orbitDiagnosticsOriginalShowAllTests(){
  orbitDiagnosticsOriginalHideScreens();
  const screen=p.querySelector("#diagnosticsClassesDropdown");if(screen){screen.hidden=false;screen.open=true;}
  const allHome=p.querySelector("#diagnosticsAllTestsHome");if(allHome)allHome.hidden=false;
+ p.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsAllTestsHome"}}));
  const classGrid=p.querySelector("#diagnosticsClassFolders");if(classGrid)classGrid.hidden=true;
  const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
  const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=true;
@@ -14107,6 +14108,7 @@ async function orbitDiagnosticsOriginalOpenAllHistory(status){
  const grid=p.querySelector("#diagnosticsClassFolders");if(grid)grid.hidden=true;
  const classFolder=p.querySelector("#diagnosticsClassFolder");if(classFolder)classFolder.hidden=true;
  const aggregate=p.querySelector("#diagnosticsAggregateFolder");if(aggregate)aggregate.hidden=false;
+ p.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"diagnosticsAggregateFolder"}}));
  const title=aggregate?.querySelector("#diagnosticsAggregateTitle");if(title)title.textContent=normalized==="active"?"Активные тестирования всех классов":"Завершённые тестирования всех классов";
  const context=aggregate?.querySelector("#diagnosticsAggregateContext");if(context)context.textContent="Все доступные классы";
  const description=aggregate?.querySelector("#diagnosticsAggregateDescription");if(description)description.textContent="Единая история фронтальных комплексов, социометрии и самостоятельных методик.";
@@ -14464,6 +14466,14 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    folder?.querySelector("#orbit-diagnostics-original-class-history-host")?.replaceChildren();
    current="diagnosticsClassFolder";restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;
   }
+  if(target==="diagnosticsAggregateFolder"){
+   const title=page.querySelector("#diagnosticsAggregateTitle")?.textContent||"";
+   const status=title.includes("Завершён")?"completed":"active";
+   current=target;restoring=false;update();
+   orbitDiagnosticsOriginalOpenAllHistory(status);
+   page.scrollIntoView({block:"start",behavior:"smooth"});return;
+  }
+  if(target==="diagnosticsAllTestsHome"){orbitDiagnosticsOriginalShowAllTests();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   if(target==="diagnosticsClassesDropdown"){orbitDiagnosticsOriginalShowClasses();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   if(target==="diagnosticsLanding"){orbitDiagnosticsOriginalShowLanding();current=target;restoring=false;update();page.scrollIntoView({block:"start",behavior:"smooth"});return;}
   (parents[target]||[]).forEach(id=>{const parent=page.querySelector("#"+id);if(parent)parent.hidden=false;});
