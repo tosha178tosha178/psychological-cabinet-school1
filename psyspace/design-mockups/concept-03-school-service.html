@@ -17315,7 +17315,7 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 function orbitRenderAnalytics(tab,root){
  const role=String(typeof oswRole==="function"?oswRole():"").toLowerCase();
  const isTeacher=role==="class_teacher";
- const state={students:null,diagnostics:null,sessions:null,consultations:null,support:null,consultationsByClass:{},supportByClass:{},events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
+ const state={students:null,diagnostics:null,sessions:null,consultations:null,support:null,consultationsByClass:{},supportByClass:{},events:null,trust:null,emergency:null,emergencyByClass:{},classes:[],loading:false,errors:[]};
  root.replaceChildren();
  const shell=document.createElement("div");shell.className="oa-shell";root.append(shell);
  const header=document.createElement("div");header.className="oa-head";
@@ -17359,8 +17359,7 @@ function orbitRenderAnalytics(tab,root){
   const completed=schoolWide?Number(diagnostics.completed||0):sessions.filter(row=>{const status=String((row.item||row).status||"");return status!=="open";}).length;
   const active=schoolWide?Number(diagnostics.active||0):sessions.filter(row=>String((row.item||row).status||"")==="open").length;
   const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
-  const emergencyRows=Array.isArray(state.emergency?.cases)?state.emergency.cases:[];
-  const completedEmergency=emergencyRows.filter(x=>x.status==="completed").length;
+  const completedEmergency=Number(state.emergency?.total||0);
   const kpis=el("div","oa-overview-kpis");
   const metric=(label,value,note,icon,tone)=>{
    const card=el("article","oa-metric oa-tone-"+tone);
@@ -17375,7 +17374,7 @@ function orbitRenderAnalytics(tab,root){
    metric("Тестирования",completed,"Завершённые сессии","▤","violet"),
    metric("Консультации",schoolWide?state.consultations?.total:visibleClasses.reduce((n,c)=>n+Number(state.consultationsByClass[String(c.id)]?.total||0),0),"Завершённые записи","◌","yellow"),
    metric("На сопровождении",schoolWide?state.support?.total:visibleClasses.reduce((n,c)=>n+Number(state.supportByClass[String(c.id)]?.total||0),0),"Активные случаи","♡","mint"),
-   metric("Экстренные случаи",schoolWide&&state.emergency?completedEmergency:null,schoolWide?"Завершённые записи":"Нет разбивки по классам","!","rose")
+   metric("Экстренные случаи",schoolWide?completedEmergency:visibleClasses.reduce((n,c)=>n+Number(state.emergencyByClass[String(c.id)]?.total||0),0),"Завершённые записи","!","rose")
   );
   content.append(kpis);
   const charts=el("div","oa-overview-main");
@@ -17426,7 +17425,7 @@ function orbitRenderAnalytics(tab,root){
    ["Завершённые тестирования",completed],
    ["Тестирования в работе",active],
    ["Запланированные события",schoolWide?eventRows.filter(x=>Number(x.is_completed)!==1).length:null],
-   ["Завершённые экстренные случаи",schoolWide&&state.emergency?completedEmergency:null]
+   ["Завершённые экстренные случаи",schoolWide?completedEmergency:visibleClasses.reduce((n,c)=>n+Number(state.emergencyByClass[String(c.id)]?.total||0),0)]
   ];
   const factList=el("div","oa-insight-list");
   facts.forEach(([label,value])=>{const row=el("div","oa-insight-row");row.append(el("span","",label),el("strong","",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));factList.append(row);});
@@ -17501,6 +17500,7 @@ function orbitRenderAnalytics(tab,root){
    const id=encodeURIComponent(String(c.id));
    try{state.consultationsByClass[String(c.id)]=await api("api/consultations.php?summary=1&class_id="+id);}catch(e){state.consultationsByClass[String(c.id)]=null;}
    try{state.supportByClass[String(c.id)]=await api("api/student-support-count.php?class_id="+id);}catch(e){state.supportByClass[String(c.id)]=null;}
+   try{state.emergencyByClass[String(c.id)]=await api("api/emergency-assistance-count.php?class_id="+id);}catch(e){state.emergencyByClass[String(c.id)]=null;}
   });
   await Promise.all(classJobs);
   state.loading=false;render();
