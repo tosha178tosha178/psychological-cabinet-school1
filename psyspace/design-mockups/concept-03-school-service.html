@@ -14103,6 +14103,9 @@ async function orbitDiagnosticsOriginalShowAllTests(){
 }
 async function orbitDiagnosticsOriginalOpenAllHistory(status){
  const p=orbitDiagnosticsOriginalPage;if(!p)return;
+ // The aggregate archive is nested inside diagnosticsClassesDropdown. Back navigation
+ // first hides every diagnostics screen, so restore the parent before revealing the child.
+ const parent=p.querySelector("#diagnosticsClassesDropdown");if(parent){parent.hidden=false;parent.open=true;}
  const normalized=status==="completed"?"completed":"active";
  const allHome=p.querySelector("#diagnosticsAllTestsHome");if(allHome)allHome.hidden=true;
  const grid=p.querySelector("#diagnosticsClassFolders");if(grid)grid.hidden=true;
