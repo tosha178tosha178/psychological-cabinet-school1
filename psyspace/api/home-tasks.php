@@ -124,6 +124,52 @@ function home_tasks_testing_items(PDO $pdo, array $user, string $date): array
     return $items;
 }
 
+function home_tasks_consultation_items(PDO $pdo, array $user, string $date): array
+{
+    $role = home_tasks_role($user);
+    if (!in_array($role, ['admin', 'administrator', 'school_admin', 'psychologist', 'class_teacher'], true)) return [];
+    $userId = (int)$user['id'];
+    $sql = "SELECT c.id,c.class_id,c.subject_type,c.subject_name,c.status,
+                   c.desired_datetime,c.consultation_date,c.provider_id,c.requester_id,
+                   c.consultation_mode,c.student_id,
+                   cl.name AS class_name,s.display_name AS student_name
+            FROM consultations c
+            LEFT JOIN classes cl ON cl.id=c.class_id
+            LEFT JOIN students s ON s.id=c.student_id
+            WHERE c.status IN ('pending','scheduled')
+              AND DATE(COALESCE(c.consultation_date,c.desired_datetime))=:task_date";
+    $params = ['task_date' => $date];
+    if ($role === 'class_teacher') {
+        $sql .= " AND EXISTS (
+                    SELECT 1 FROM user_class_access uca
+                    WHERE uca.class_id=c.class_id AND uca.user_id=:user_id
+                  )";
+        $params['user_id'] = $userId;
+    }
+    $sql .= ' ORDER BY COALESCE(c.consultation_date,c.desired_datetime),c.id';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $done = home_tasks_completion_map($pdo, $userId, 'calendar_consultation', array_column($rows, 'id'));
+    $items = [];
+    foreach ($rows as $row) {
+        $dateTime = (string)($row['consultation_date'] ?: $row['desired_datetime']);
+        $participant = trim((string)($row['student_name'] ?: $row['subject_name']));
+        $title = 'Консультация: ' . ($participant !== '' ? $participant : 'Участник');
+        if (!empty($row['class_name'])) $title .= ' · ' . (string)$row['class_name'];
+        $time = strtotime($dateTime);
+        if ($time !== false) $title .= ' · ' . date('H:i', $time);
+        $items[] = [
+            'id' => 'calendar_consultation:' . (int)$row['id'],
+            'date' => $date,
+            'title' => $title,
+            'done' => $done[(int)$row['id']] ?? false,
+            'source' => 'calendar-consultation'
+        ];
+    }
+    return $items;
+}
+
 try {
     $pdo = psyspace_db();
     $user = psyspace_require_auth($pdo);
@@ -198,7 +244,11 @@ try {
             $task['source'] = 'personal';
         }
         unset($task);
-        $tasks = array_merge($tasks, home_tasks_testing_items($pdo, $user, $date));
+        $tasks = array_merge(
+            $tasks,
+            home_tasks_testing_items($pdo, $user, $date),
+            home_tasks_consultation_items($pdo, $user, $date)
+        );
         psyspace_json(['ok' => true, 'tasks' => $tasks, 'date' => $date]);
     }
 
@@ -218,7 +268,7 @@ try {
     }
 
     $taskIdRaw = (string)($input['id'] ?? '');
-    if (preg_match('/^(testing_request|calendar_testing):(\\d+)$/', $taskIdRaw, $match)) {
+    if (preg_match('/^(testing_request|calendar_testing|calendar_consultation):(\\d+)$/', $taskIdRaw, $match)) {
         if ($action !== 'toggle') psyspace_json(['ok' => false, 'error' => 'source_task_read_only'], 403);
         $sourceType = $match[1];
         $sourceId = (int)$match[2];
@@ -226,7 +276,10 @@ try {
         $date = (string)($input['date'] ?? '');
         if (!home_tasks_valid_date($date)) psyspace_json(['ok' => false, 'error' => 'invalid_date'], 400);
         $visible = false;
-        foreach (home_tasks_testing_items($pdo, $user, $date) as $item) {
+        $visibleItems = $sourceType === 'calendar_consultation'
+            ? home_tasks_consultation_items($pdo, $user, $date)
+            : home_tasks_testing_items($pdo, $user, $date);
+        foreach ($visibleItems as $item) {
             if ($item['id'] === $taskIdRaw) { $visible = true; break; }
         }
         if (!$visible) psyspace_json(['ok' => false, 'error' => 'task_not_found'], 404);
