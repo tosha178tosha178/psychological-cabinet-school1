@@ -14414,7 +14414,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
    const p=folderTitle?.closest(".panel-head")?.querySelector("p");
    description=p?.textContent.trim()||"";
   }
-  if(current==="diagnosticsAggregateFolder"){
+  if(current==="diagnosticsAggregateFolder"||current==="diagnosticsAggregateFolderActive"||current==="diagnosticsAggregateFolderCompleted"){
    description=page.querySelector("#diagnosticsAggregateDescription")?.textContent.trim()||"";
   }
   if(titleNode)titleNode.textContent=title;
