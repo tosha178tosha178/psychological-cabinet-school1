@@ -112,6 +112,12 @@ try {
             $to = $from->modify('+1 month')->format('Y-m-d H:i:s');
         }
 
+        // Для аналитики учитываем все незавершённые события начиная с сегодняшнего дня:
+        // без искусственного ограничения в 365 дней и с учётом мероприятий,
+        // которые уже начались, но заканчиваются в будущем.
+        $eventDateFilter = $analyticsRange
+            ? 'COALESCE(e.end_at, e.start_at) >= :start_at'
+            : 'e.start_at >= :start_at AND e.start_at < :end_at';
         $eventStmt = $pdo->prepare(
             "SELECT e.id, e.owner_id, e.visibility, e.title, e.details, e.start_at, e.end_at, e.all_day,
                     e.completed_at, e.completed_by,
@@ -124,7 +130,7 @@ try {
              INNER JOIN users u ON u.id = e.owner_id
              LEFT JOIN calendar_event_classes ec ON ec.event_id = e.id
              LEFT JOIN classes cl ON cl.id = ec.class_id AND cl.is_active = 1
-             WHERE e.start_at >= :start_at AND e.start_at < :end_at
+             WHERE $eventDateFilter
                AND (
                     e.owner_id = :owner_id
                     OR :is_staff_all = 1
@@ -143,11 +149,14 @@ try {
              ORDER BY e.start_at, e.id"
         );
         $isStaff = in_array($role, ['admin', 'psychologist'], true) ? 1 : 0;
-        $eventStmt->execute([
-            'start_at' => $start, 'end_at' => $to, 'owner_id' => (int)$user['id'],
+        $eventParams = [
+            'start_at' => $start,
+            'owner_id' => (int)$user['id'],
             'is_staff' => $isStaff, 'is_staff_classes' => $isStaff,
             'is_staff_all' => $isStaff, 'class_user_id' => (int)$user['id']
-        ]);
+        ];
+        if (!$analyticsRange) $eventParams['end_at'] = $to;
+        $eventStmt->execute($eventParams);
         $events = $eventStmt->fetchAll();
         foreach ($events as &$event) {
             $event['can_complete'] = in_array($role, ['admin', 'psychologist'], true)
