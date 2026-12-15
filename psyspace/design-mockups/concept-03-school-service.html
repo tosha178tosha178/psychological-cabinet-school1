@@ -17251,6 +17251,15 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 @media(max-width:520px){#omw-content .oa-grid,#omw-content .oa-class-grid,#omw-content .oa-fields{grid-template-columns:1fr}#omw-content .oa-section{padding:13px}}
 @media print{body *{visibility:hidden!important}#orbit-module-workspace,#orbit-module-workspace *{visibility:visible!important}#orbit-module-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}#omw-nav,#omw-unified-nav,.oa-tools,.oa-btn{display:none!important}#omw-content .oa-report-preview{max-height:none;overflow:visible;border:0}}
 
+/* Keep every analytics overview group visually separated. */
+#omw-content .oa-shell>div:not(.oa-head){display:grid;gap:20px;min-width:0}
+#omw-content .oa-overview-main{gap:18px}
+#omw-content .oa-overview-lower{gap:18px}
+#omw-content .oa-overview-kpis{gap:14px}
+@media(max-width:620px){
+ #omw-content .oa-shell>div:not(.oa-head){gap:14px}
+ #omw-content .oa-overview-main,#omw-content .oa-overview-lower{gap:14px}
+}
 /* Analytics overview redesign: only the central Overview content is affected. */
 #omw-content .oa-overview-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #omw-content .oa-metric{display:flex;align-items:center;gap:13px;min-width:0;padding:16px;border:1px solid #e1ebe5;border-radius:19px;background:linear-gradient(145deg,#fff,#f7fbf8);box-shadow:0 5px 16px rgba(37,76,53,.055)}
