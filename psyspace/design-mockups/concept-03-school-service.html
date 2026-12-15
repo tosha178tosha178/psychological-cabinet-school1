@@ -17313,9 +17313,7 @@ function orbitRenderAnalytics(tab,root){
  const shell=document.createElement("div");shell.className="oa-shell";root.append(shell);
  const header=document.createElement("div");header.className="oa-head";
  const intro=document.createElement("div");intro.innerHTML='<h2>Аналитический центр</h2><p class="oa-muted">Показатели психологической службы на основании данных, которые уже сохранены в кабинете. Недоступные или не собираемые показатели не подменяются расчётными оценками.</p>';
- const tools=document.createElement("div");tools.className="oa-tools";
- const refresh=document.createElement("button");refresh.type="button";refresh.className="oa-btn";refresh.textContent="↻ Обновить данные";
- tools.append(refresh);header.append(intro,tools);shell.append(header);
+ header.append(intro);shell.append(header);
  const content=document.createElement("div");shell.append(content);
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
  const api=async(path)=>{const res=await fetch("/psyspace/"+path,{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.error||("HTTP "+res.status));return data;};
@@ -17454,7 +17452,7 @@ function orbitRenderAnalytics(tab,root){
  };
  const render=()=>{content.replaceChildren();intro.querySelector("h2").textContent=tab==="Обзор"?"Аналитический центр":tab;if(tab==="Классы и учащиеся")renderClasses();else if(tab==="Диагностика")renderDiagnostics();else if(tab==="Работа службы")renderService();else if(tab==="Конструктор отчётов")renderBuilder();else renderOverview();};
  const load=async()=>{
-  if(state.loading)return;state.loading=true;refresh.disabled=true;refresh.textContent="Загружаем…";state.errors=[];
+  if(state.loading)return;state.loading=true;state.errors=[];
   const jobs=[
    ["students",()=>api("api/students-stats.php")],
    ["diagnostics",()=>api("api/diagnostics-sessions.php?summary=1")],
@@ -17466,9 +17464,9 @@ function orbitRenderAnalytics(tab,root){
    ["emergency",()=>api("api/emergency-assistance.php")]
   ];
   await Promise.all(jobs.map(async([key,fn])=>{try{state[key]=await fn();if(key==="students")state.classes=Array.isArray(state.students.classes)?state.students.classes:[];}catch(e){state[key]=null;state.errors.push(key);}}));
-  state.loading=false;refresh.disabled=false;refresh.textContent="↻ Обновить данные";render();
+  state.loading=false;render();
  };
- refresh.onclick=load;render();load();
+ render();load();
 }
 </script>
 </body></html>
