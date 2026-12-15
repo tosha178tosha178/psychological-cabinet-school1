@@ -6597,6 +6597,16 @@ html,body{overscroll-behavior-y:auto!important}
 #orbit-module-workspace .psy-calendar-day.is-selected.is-holiday{border-color:#287c47!important}
 .psy-calendar-legend-weekend{display:inline-block;width:7px;height:7px;border:0;border-radius:50%;background:#c74643}
 </style>
+
+<style id="orbit-diagnostics-hide-duplicate-inner-navigation">
+/* Внутри карточек и вложенных экранов диагностики не показываем локальные
+   кнопки возврата: для всего раздела уже работает общая панель навигации. */
+#page-diagnostics .folder-backbar,
+#page-diagnostics .od-native-close,
+#page-diagnostics .od-method-result-back{
+  display:none!important;
+}
+</style>
 </head>
 <body class="auth-pending">
 <div class="auth-loading-screen" role="status" aria-live="polite" aria-label="Открываем психологический кабинет МБОУ «СОШ № 1»">
