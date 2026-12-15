@@ -17493,7 +17493,7 @@ function orbitRenderAnalytics(tab,root){
    ["support",()=>api("api/student-support-count.php")],
    ["events",()=>api("api/calendar.php?upcoming=1")],
    ["trust",()=>api("api/trust-box-admin.php")],
-   ["emergency",()=>api("api/emergency-assistance.php")]
+   ["emergency",()=>api("api/emergency-assistance-count.php")]
   ];
   await Promise.all(jobs.map(async([key,fn])=>{try{state[key]=await fn();if(key==="students")state.classes=Array.isArray(state.students.classes)?state.students.classes:[];}catch(e){state[key]=null;state.errors.push(key);}}));
   const classJobs=state.classes.map(async c=>{
