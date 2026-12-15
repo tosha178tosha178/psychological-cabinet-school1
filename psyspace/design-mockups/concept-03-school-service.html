@@ -14450,7 +14450,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
      Самостоятельные кнопки скрыты стилями, но их штатные обработчики
      вызываются единой кнопкой панели рабочего пространства. */
   const candidates=[...page.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,[hidden]")&&/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К комплексу\\b|К результатам\\b|К каталогу\\b|К списку\\b)/i.test((button.textContent||"").replace(/\\s+/g," ").trim()));
-  candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return depth(b)-depth(a);};
+  candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
   if(candidates[0]){candidates[0].click();return;}
   const target=history.pop();if(!target)return;
   restoring=true;orbitDiagnosticsOriginalHideScreens();
