@@ -17358,19 +17358,26 @@ function orbitRenderAnalytics(tab,root){
   const diagnostics=state.diagnostics?.summary||{};
   const completed=schoolWide?Number(diagnostics.completed||0):sessions.filter(row=>{const status=String((row.item||row).status||"");return status!=="open";}).length;
   const active=schoolWide?Number(diagnostics.active||0):sessions.filter(row=>String((row.item||row).status||"")==="open").length;
+  // Календарь содержит два типа записей: обычные события и запланированные
+  // консультации. Для аналитики считаем оба источника, не включая завершённые консультации.
   const eventRows=Array.isArray(state.events?.events)?state.events.events:[];
-  const eventCount=schoolWide
-   ? eventRows.filter(x=>Number(x.is_completed)!==1).length
-   : [...new Map(eventRows.filter(x=>{
-      const ids=Array.isArray(x.class_ids)?x.class_ids.map(String):[];
-      const names=Array.isArray(x.class_names)?x.class_names.map(v=>String(v).trim().toLowerCase()):[];
-      const directId=x.class_id==null?"":String(x.class_id);
-      return x.visibility==="shared" || visibleClasses.some(c=>
-       ids.includes(String(c.id)) ||
-       directId===String(c.id) ||
-       names.includes(String(c.name||"").trim().toLowerCase())
-      );
-     }).map(x=>[String(x.id),x])).values()].filter(x=>Number(x.is_completed)!==1).length;
+  const calendarConsultations=Array.isArray(state.events?.consultations)?state.events.consultations:[];
+  const plannedEvents=eventRows.filter(x=>Number(x.is_completed)!==1);
+  const plannedConsultations=calendarConsultations.filter(x=>["pending","scheduled"].includes(String(x.status||"").toLowerCase()));
+  const classEvents=schoolWide?plannedEvents:plannedEvents.filter(x=>{
+   const ids=Array.isArray(x.class_ids)?x.class_ids.map(String):[];
+   const names=Array.isArray(x.class_names)?x.class_names.map(v=>String(v).trim().toLowerCase()):[];
+   const directId=x.class_id==null?"":String(x.class_id);
+   return x.visibility==="shared" || visibleClasses.some(c=>
+    ids.includes(String(c.id)) ||
+    directId===String(c.id) ||
+    names.includes(String(c.name||"").trim().toLowerCase())
+   );
+  });
+  const classConsultations=schoolWide?plannedConsultations:plannedConsultations.filter(x=>
+   visibleClasses.some(c=>String(c.id)===String(x.class_id??""))
+  );
+  const eventCount=classEvents.length+classConsultations.length;
   const completedEmergency=Number(state.emergency?.total||0);
   const kpis=el("div","oa-overview-kpis");
   const metric=(label,value,note,icon,tone)=>{
@@ -17442,7 +17449,7 @@ function orbitRenderAnalytics(tab,root){
   const factList=el("div","oa-insight-list");
   facts.forEach(([label,value])=>{const row=el("div","oa-insight-row");row.append(el("span","",label),el("strong","",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));factList.append(row);});
   insights.append(factList);
-  insights.append(el("p","oa-muted",schoolWide?"Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты.":"Численность, диагностика, консультации и активное сопровождение рассчитаны по выбранным классам. Календарь и экстренные случаи пока отображаются только в общешкольной сводке."));
+  insights.append(el("p","oa-muted",schoolWide?"Запланированные события включают будущие записи календаря и консультации со статусом «ожидает» или «запланирована». Завершённые и отменённые записи не учитываются.":"Запланированные события рассчитаны по записям календаря и консультациям, привязанным к выбранному классу. Завершённые и отменённые записи не учитываются."));
   lower.append(insights);content.append(lower);
   if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
  };
