@@ -8425,7 +8425,7 @@ function hide(){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;if
 document.addEventListener("orbit:close-native-diagnostic-detail",hide);
 function endpoint(kind){return kind==="front"?"api/front-test-admin.php":kind==="socio"?"api/sociometry-admin.php":"api/method-test-admin.php"}
 function renderRows(rows){const t=node("table"),h=node("thead"),hr=node("tr");["Учащийся","Результат","Дата","Ответы"].forEach(x=>hr.append(node("th",x)));h.append(hr);t.append(h);const b=node("tbody");(rows||[]).forEach(r=>{const tr=node("tr");tr.append(node("td",r.display_name||r.student_name||("ID "+r.student_id)),node("td",r.score==null?"—":String(r.score)),node("td",r.submitted_at||"—"));const td=node("td"),d=node("details"),sm=node("summary","Показать ответы"),pre=node("pre",JSON.stringify(r.answers||{},null,2));d.append(sm,pre);td.append(d);tr.append(td);b.append(tr)});t.append(b);return t}
-function renderRestoredMethodResults(data,row,method,target,backButton){
+function renderRestoredMethodResults(data,row,method,target,backButton,returnToParent){
  let psyspaceExtraMethodResultsOpenFolder="";
  let psyspaceExtraMethodResultsHistory=[];
  target.replaceChildren();
@@ -8916,7 +8916,7 @@ async function openMethod(row,m){
  const resultRoot=node("div",null,"od-restored-method-results");
  const resultBack=node("button","← Карточка тестирования","od-method-result-back");resultBack.type="button";resultBack.onclick=returnToParent;
  body.append(resultRoot);
- renderRestoredMethodResults(data,row,m,resultRoot,resultBack);
+ renderRestoredMethodResults(data,row,m,resultRoot,resultBack,returnToParent);
  body.insertBefore(resultBack,resultRoot);
  show(m.title||m.method_key,"Полный набор результатов и аналитических экранов методики");
 }
