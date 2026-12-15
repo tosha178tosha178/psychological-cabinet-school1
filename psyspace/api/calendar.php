@@ -94,12 +94,13 @@ try {
 
     if ($method === 'GET') {
         $upcomingOnly = (string)($_GET['upcoming'] ?? '') === '1';
-        if ($upcomingOnly) {
-            // Главная показывает ближайшие 90 дней. Список формируется той же серверной
-            // выборкой прав, что и календарь, поэтому скрытые записи не попадают в счётчик.
+        $analyticsRange = (string)($_GET['analytics'] ?? '') === '1';
+        if ($upcomingOnly || $analyticsRange) {
+            // Главная использует горизонт 90 дней; аналитика — 365 дней,
+            // чтобы не терять заранее запланированные школьные мероприятия.
             $from = new DateTimeImmutable('today');
             $start = $from->format('Y-m-d H:i:s');
-            $to = $from->modify('+90 days')->format('Y-m-d H:i:s');
+            $to = $from->modify($analyticsRange ? '+365 days' : '+90 days')->format('Y-m-d H:i:s');
             $month = $from->format('Y-m');
         } else {
             $month = (string)($_GET['month'] ?? date('Y-m'));
@@ -274,7 +275,7 @@ try {
             'ok' => true, 'month' => $month, 'events' => $events,
             'consultations' => $consultations, 'availability' => $availability,
             'classes' => $classes, 'role' => $role,
-            'scope' => $upcomingOnly ? 'upcoming_90_days' : 'month'
+            'scope' => $analyticsRange ? 'analytics_365_days' : ($upcomingOnly ? 'upcoming_90_days' : 'month')
         ]);
     }
 
