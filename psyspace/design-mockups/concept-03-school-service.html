@@ -8460,7 +8460,7 @@ function renderRestoredMethodResults(data,row,method,target,backButton){
   if(backButton){
    const previous=psyspaceExtraMethodResultsHistory[psyspaceExtraMethodResultsHistory.length-1];
    backButton.textContent="← "+(previous.folder||"Результаты тестирования");
-   backButton.onclick=()=>{const prior=psyspaceExtraMethodResultsHistory.pop();if(!prior){openDetail(row);return;}target.replaceChildren(prior.content);psyspaceExtraMethodResultsOpenFolder=prior.folder||"";backButton.textContent=psyspaceExtraMethodResultsOpenFolder?"← "+psyspaceExtraMethodResultsOpenFolder:"← Карточка тестирования";};
+   backButton.onclick=()=>{const prior=psyspaceExtraMethodResultsHistory.pop();if(!prior){returnToParent();return;}target.replaceChildren(prior.content);psyspaceExtraMethodResultsOpenFolder=prior.folder||"";backButton.textContent=psyspaceExtraMethodResultsOpenFolder?"← "+psyspaceExtraMethodResultsOpenFolder:"← Карточка тестирования";};
   }
   target.replaceChildren();
   const page=document.createElement("section");page.className="sociometry-result-section-screen";
@@ -8903,6 +8903,7 @@ function renderRestoredMethodResults(data,row,method,target,backButton){
  }
 }
 async function openMethod(row,m){
+ const returnToParent=()=>row.kind==="front"?openDetail(row):hide();
  ensurePanel();
  const methodKind=m.method_key==="sociometry"?"socio":"method";
  const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));
@@ -8913,7 +8914,7 @@ async function openMethod(row,m){
   return;
  }
  const resultRoot=node("div",null,"od-restored-method-results");
- const resultBack=node("button","← Карточка тестирования","od-method-result-back");resultBack.type="button";resultBack.onclick=()=>openDetail(row);
+ const resultBack=node("button","← Карточка тестирования","od-method-result-back");resultBack.type="button";resultBack.onclick=returnToParent;
  body.append(resultRoot);
  renderRestoredMethodResults(data,row,m,resultRoot,resultBack);
  body.insertBefore(resultBack,resultRoot);
@@ -10160,7 +10161,7 @@ function renderSociometryWorkspace(data,row,method){
  };
  const landing=()=>{
   content.replaceChildren();
-  const rootBack=backButton("← Карточка тестирования",()=>openDetail(row));
+  const rootBack=backButton("← Карточка тестирования",returnToParent);
   rootBack.classList.add("od-method-result-back");
   content.append(rootBack);
   const grid=node("div",null,"sociometry-results-folder-grid");
