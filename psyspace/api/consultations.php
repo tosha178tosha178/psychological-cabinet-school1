@@ -149,25 +149,28 @@ try {
         // Сводный счётчик главной страницы: сотрудникам службы доступен
         // общий итог, классному руководителю — только по доступным классам.
         if ((string)($_GET['summary'] ?? '') === '1') {
+            $classId = isset($_GET['class_id']) ? filter_var($_GET['class_id'], FILTER_VALIDATE_INT) : null;
+            if (isset($_GET['class_id']) && (!$classId || $classId < 1)) psyspace_json(['ok'=>false,'error'=>'invalid_class'],400);
+            if ($classId !== null) {
+                if (!$staff) consultation_require_teacher($user);
+                psyspace_require_class_access($pdo, $user, (int)$classId);
+                $countStmt = $pdo->prepare("SELECT COUNT(*) FROM consultations c WHERE c.class_id = :class_id AND c.status = 'completed' AND (:is_staff = 1 OR c.subject_type <> 'teacher' OR c.requester_id = :requester_id)");
+                $countStmt->execute(['class_id'=>(int)$classId,'is_staff'=>$staff?1:0,'requester_id'=>(int)$user['id']]);
+                psyspace_json(['ok'=>true,'total'=>(int)$countStmt->fetchColumn(),'scope'=>'class','class_id'=>(int)$classId]);
+            }
             if ($staff) {
                 $countStmt = $pdo->query("SELECT COUNT(*) FROM consultations WHERE status = 'completed'");
-                $total = (int)$countStmt->fetchColumn();
-                psyspace_json(['ok' => true, 'total' => $total, 'scope' => 'school']);
+                psyspace_json(['ok' => true, 'total' => (int)$countStmt->fetchColumn(), 'scope' => 'school']);
             }
             consultation_require_teacher($user);
             $countStmt = $pdo->prepare(
-                "SELECT COUNT(*)
-                 FROM consultations c
+                "SELECT COUNT(*) FROM consultations c
                  INNER JOIN user_class_access uca ON uca.class_id = c.class_id
-                 WHERE uca.user_id = :user_id
-                   AND c.status = 'completed'
+                 WHERE uca.user_id = :user_id AND c.status = 'completed'
                    AND (c.subject_type <> 'teacher' OR c.requester_id = :requester_id)"
             );
-            $countStmt->execute([
-                'user_id' => (int)$user['id'],
-                'requester_id' => (int)$user['id']
-            ]);
-            psyspace_json(['ok' => true, 'total' => (int)$countStmt->fetchColumn(), 'scope' => 'classes']);
+            $countStmt->execute(['user_id'=>(int)$user['id'],'requester_id'=>(int)$user['id']]);
+            psyspace_json(['ok'=>true,'total'=>(int)$countStmt->fetchColumn(),'scope'=>'classes']);
         }
 
         // Общая папка входящих заявок для психологов и администратора.
