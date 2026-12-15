@@ -17315,7 +17315,7 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
 function orbitRenderAnalytics(tab,root){
  const role=String(typeof oswRole==="function"?oswRole():"").toLowerCase();
  const isTeacher=role==="class_teacher";
- const state={students:null,diagnostics:null,sessions:null,consultations:null,support:null,events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
+ const state={students:null,diagnostics:null,sessions:null,consultations:null,support:null,consultationsByClass:{},supportByClass:{},events:null,trust:null,emergency:null,classes:[],loading:false,errors:[]};
  root.replaceChildren();
  const shell=document.createElement("div");shell.className="oa-shell";root.append(shell);
  const header=document.createElement("div");header.className="oa-head";
@@ -17373,8 +17373,8 @@ function orbitRenderAnalytics(tab,root){
    metric("Учащиеся",studentTotal,"Активный контингент","♧","green"),
    metric("Классы",visibleClasses.length,"В выбранной категории","▦","blue"),
    metric("Тестирования",completed,"Завершённые сессии","▤","violet"),
-   metric("Консультации",schoolWide?state.consultations?.total:null,schoolWide?"Завершённые записи":"Нет разбивки по классам","◌","yellow"),
-   metric("На сопровождении",schoolWide?state.support?.total:null,schoolWide?"Активные случаи":"Нет разбивки по классам","♡","mint"),
+   metric("Консультации",schoolWide?state.consultations?.total:visibleClasses.reduce((n,c)=>n+Number(state.consultationsByClass[String(c.id)]?.total||0),0),"Завершённые записи","◌","yellow"),
+   metric("На сопровождении",schoolWide?state.support?.total:visibleClasses.reduce((n,c)=>n+Number(state.supportByClass[String(c.id)]?.total||0),0),"Активные случаи","♡","mint"),
    metric("Экстренные случаи",schoolWide&&state.emergency?completedEmergency:null,schoolWide?"Завершённые записи":"Нет разбивки по классам","!","rose")
   );
   content.append(kpis);
@@ -17431,7 +17431,7 @@ function orbitRenderAnalytics(tab,root){
   const factList=el("div","oa-insight-list");
   facts.forEach(([label,value])=>{const row=el("div","oa-insight-row");row.append(el("span","",label),el("strong","",value==null?"Нет данных":Number(value).toLocaleString("ru-RU")));factList.append(row);});
   insights.append(factList);
-  insights.append(el("p","oa-muted",schoolWide?"Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты.":"Для выбранной ступени/класса показаны численность и диагностические сессии с привязкой к классам. Консультации, сопровождение, календарь и экстренные случаи пока доступны только в общешкольной сводке — они не подменяются общими числами."));
+  insights.append(el("p","oa-muted",schoolWide?"Показатели отражают данные доступных журналов. Динамика и сравнение периодов показываются только там, где источник содержит фактические даты.":"Численность, диагностика, консультации и активное сопровождение рассчитаны по выбранным классам. Календарь и экстренные случаи пока отображаются только в общешкольной сводке."));
   lower.append(insights);content.append(lower);
   if(state.errors.length){const warn=section("Недоступные источники");warn.append(empty("Не удалось получить часть данных: "+state.errors.join(", ")+". Показатели этих источников оставлены пустыми, а не заменены нулями."));content.append(warn);}
  };
@@ -17497,6 +17497,12 @@ function orbitRenderAnalytics(tab,root){
    ["emergency",()=>api("api/emergency-assistance.php")]
   ];
   await Promise.all(jobs.map(async([key,fn])=>{try{state[key]=await fn();if(key==="students")state.classes=Array.isArray(state.students.classes)?state.students.classes:[];}catch(e){state[key]=null;state.errors.push(key);}}));
+  const classJobs=state.classes.map(async c=>{
+   const id=encodeURIComponent(String(c.id));
+   try{state.consultationsByClass[String(c.id)]=await api("api/consultations.php?summary=1&class_id="+id);}catch(e){state.consultationsByClass[String(c.id)]=null;}
+   try{state.supportByClass[String(c.id)]=await api("api/student-support-count.php?class_id="+id);}catch(e){state.supportByClass[String(c.id)]=null;}
+  });
+  await Promise.all(classJobs);
   state.loading=false;render();
  };
  render();load();
