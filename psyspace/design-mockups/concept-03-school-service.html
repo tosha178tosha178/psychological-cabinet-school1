@@ -10150,15 +10150,19 @@ function renderSociometryWorkspace(data,row,method){
  const roster=Array.isArray(data.class_students)?data.class_students:[],responses=Array.isArray(data.responses)?data.responses:[],labels={seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
  const content=node("div",null,"od-socio-content");body.append(content);
  const backButton=(label,fn)=>{const b=node("button",label,"od-native-close");b.type="button";b.onclick=fn;return b;};
- const openPage=(title,description,render)=>{
+ const viewHistory=[];
+ const openPage=(title,description,render,previousView=landing)=>{
   content.replaceChildren();
-  const back=backButton("← Результаты тестирования",landing);
+  const back=backButton("← Назад",()=>{const previous=viewHistory.pop()||landing;previous();});
   const head=node("div",null,"sociometry-results-heading");head.append(node("h3",title),node("p",description));
   content.append(back,head);render();
+  viewHistory.push(previousView);
  };
  const landing=()=>{
   content.replaceChildren();
-  const head=node("div",null,"sociometry-results-heading");head.append(node("h3","Результаты · Социометрия"),node("p","Выберите раздел, чтобы открыть соответствующий блок результатов тестирования."));
+  const rootBack=backButton("← Карточка тестирования",()=>openDetail(row));
+  rootBack.classList.add("od-method-result-back");
+  content.append(rootBack);
   const grid=node("div",null,"sociometry-results-folder-grid");
   const folders=[
    ["📋","Участие класса","Список учащихся и отметки о прохождении",roster.filter(x=>x.responded===1||x.responded==="1").length+" из "+(Number(data.students_total)||roster.length),()=>participation()],
@@ -10167,7 +10171,7 @@ function renderSociometryWorkspace(data,row,method){
    ["📈","Социометрический анализ","Аналитическая справка, взаимность выборов и структура отношений в классе","Полный анализ",()=>analysis()]
   ];
   folders.forEach(([icon,title,desc,count,action])=>{const card=node("button",null,"sociometry-results-folder-card");card.type="button";const top=node("span",null,"sociometry-results-folder-top");top.append(node("span",icon,"sociometry-results-folder-icon"),node("span","↗","sociometry-results-folder-arrow"));card.append(top,node("strong",title),node("span",desc,"sociometry-results-folder-description"),node("span",count,"sociometry-results-folder-count"));card.onclick=action;grid.append(card)});
-  content.append(head,grid);
+  content.append(grid);
  };
  const participation=()=>{
   openPage("Участие класса","Кто уже отправил ответы, а кто ещё не прошёл тестирование.",()=>{
@@ -10191,7 +10195,7 @@ function renderSociometryWorkspace(data,row,method){
    const ranked=roster.map(st=>({student:st,count:counts.get(Number(st.id))||0})).sort((a,b)=>b.count-a.count||String(a.student.display_name||"").localeCompare(String(b.student.display_name||""),"ru"));
    ranked.forEach((entry,i)=>{const item=node("div",null,"od-socio-ranking-row");item.append(node("span",String(i+1),"od-socio-ranking-number"),node("strong",entry.student.display_name||"Учащийся"),node("b",String(entry.count)));list.append(item)});
    if(!ranked.length)list.append(node("p","Нет данных для построения рейтинга.","od-alert"));content.append(list);
-  });
+  },summaryLanding);
  };
  const individual=()=>{
   openPage("Индивидуальные ответы","Персональные ответы учащихся в рамках выбранного тестирования. Нажмите на участника, чтобы раскрыть ответы.",()=>{
@@ -14426,6 +14430,11 @@ function orbitDiagnosticsOriginalInitNavigation(page){
  /* Track only visibility transitions. Avoid rescanning the large original DOM for every rendered child/text node. */
  observer.observe(page,{subtree:true,attributes:true,attributeFilter:["hidden","data-diagnostics-history-status"]});
  back.addEventListener("click",()=>{
+  /* Сначала обрабатываем вложенный экран открытой карточки тестирования.
+     Скрытые локальные кнопки оставлены только как штатные обработчики:
+     общая панель вызывает их, поэтому каждый клик поднимает ровно на один уровень. */
+  const nestedBack=page.querySelector("#page-diagnostics .od-socio-content .od-native-close:not([disabled]),#page-diagnostics .od-restored-method-results ~ .od-method-result-back:not([disabled]),#page-diagnostics .od-method-result-back:not([disabled])");
+  if(nestedBack){nestedBack.click();return;}
   const detail=page.querySelector(".od-native-inline:not([hidden])");if(detail){document.dispatchEvent(new Event("orbit:close-native-diagnostic-detail"));return;}
   // При просмотре активных/завершённых тестирований возвращаемся прямо
   // к выбору статуса в папке того же класса. Не полагаемся на MutationObserver
