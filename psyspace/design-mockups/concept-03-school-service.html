@@ -8909,7 +8909,7 @@ async function openMethod(row,m){
  const data=await api(endpoint(methodKind)+"?class_id="+encodeURIComponent(row.class_id)+"&session_id="+encodeURIComponent(m.method_session_id));
  body.replaceChildren();
  if(m.method_key==="sociometry"){
-  renderSociometryWorkspace(data,row,m);
+  renderSociometryWorkspace(data,row,m,returnToParent);
   show(m.title||"Социометрия","Аналитические разделы, социограмма и индивидуальные ответы");
   return;
  }
@@ -10147,7 +10147,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       target.append(message);
     }
   }
-function renderSociometryWorkspace(data,row,method){
+function renderSociometryWorkspace(data,row,method,returnToParent){
  const roster=Array.isArray(data.class_students)?data.class_students:[],responses=Array.isArray(data.responses)?data.responses:[],labels={seat_positive:"Хотел бы сидеть за одной партой",seat_negative:"Не хотел бы сидеть за одной партой",birthday_positive:"Позвал бы на день рождения",birthday_negative:"Не позвал бы на день рождения"};
  const content=node("div",null,"od-socio-content");body.append(content);
  const backButton=(label,fn)=>{const b=node("button",label,"od-native-close");b.type="button";b.onclick=fn;return b;};
