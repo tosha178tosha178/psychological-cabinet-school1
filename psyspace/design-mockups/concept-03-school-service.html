@@ -8328,7 +8328,7 @@ function orbitDiagnosticsOriginalBindCatalog(){
 <script>
 // ORBIT isolated profile editor; uses existing auth/profile API only.
 (()=>{const overlay=document.getElementById('orbit-profile-settings-overlay');if(!overlay)return;const name=document.getElementById('ops-profile-name'),bio=document.getElementById('ops-profile-bio'),file=document.getElementById('ops-avatar-file'),preview=document.getElementById('ops-avatar-preview'),status=document.getElementById('ops-profile-status'),save=document.getElementById('ops-profile-save');let csrf='',avatarData=null,clearAvatar=false,avatarUrl=null;
-const adminBtn=document.getElementById('ops-admin-open');adminBtn.onclick=()=>window.orbitOpenAdminSettings?.();const initials=()=>{const v=name.value.trim().split(/\\s+/).filter(Boolean);return (v[0]?.[0]||'П')+(v[1]?.[0]||'');};const renderAvatar=(src)=>{preview.replaceChildren();if(src){const img=document.createElement('img');img.src=src;img.alt='Фото профиля';img.onerror=()=>preview.textContent=initials();preview.append(img);}else preview.textContent=initials();};
+const adminBtn=document.getElementById('ops-admin-open');adminBtn.onclick=()=>window.orbitOpenAdminSettings?.();const initials=()=>{const v=name.value.trim().split(/\s+/).filter(Boolean);return (v[0]?.[0]||'П')+(v[1]?.[0]||'');};const renderAvatar=(src)=>{preview.replaceChildren();if(src){const img=document.createElement('img');img.src=src;img.alt='Фото профиля';img.onerror=()=>preview.textContent=initials();preview.append(img);}else preview.textContent=initials();};
 const setStatus=(text,err=false)=>{status.textContent=text;status.classList.toggle('error',err);};const close=()=>{overlay.hidden=true;document.body.style.overflow='';};
 const maxDescription=document.getElementById('ops-max-description'),maxConnect=document.getElementById('ops-max-connect'),maxRefresh=document.getElementById('ops-max-refresh'),maxUnlink=document.getElementById('ops-max-unlink'),maxStartLink=document.getElementById('ops-max-start-link');
 const maxSubscribe=document.getElementById('ops-max-subscribe'),maxWebhookCheck=document.getElementById('ops-max-webhook-check'),maxWebhookResult=document.getElementById('ops-max-webhook-result');
@@ -9197,7 +9197,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       const mutualVisual=document.createElement("div");mutualVisual.className="socio-mutual-visual";
       const mutualByQuestion=questions.map(q=>({question:q,relations:mutualRelations.filter(rel=>rel.key===q.key)})).filter(group=>group.relations.length);
       const personLabel=id=>{
-        const parts=String(byId.get(id)?.name||"Ученик").trim().split(/\\s+/).filter(Boolean);
+        const parts=String(byId.get(id)?.name||"Ученик").trim().split(/\s+/).filter(Boolean);
         return parts.length>1?parts[0]+"\\n"+parts[1]:(parts[0]||"Ученик");
       };
       mutualByQuestion.forEach(group=>{
@@ -10471,7 +10471,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  };
  const loggedMenu=$("profileMenuProfile"),settingsMenu=$("profileMenuSettings"),connect=$("conceptConnectPsychologist"),disconnect=$("conceptDisconnectPsychologist"),logout=$("profileLogoutButton"),login=$("profileLoginButton");
  let profileUser=null,profileCsrf="";
- const initials=name=>String(name||"Профиль").trim().split(/\\s+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]||"").join("")||"П";
+ const initials=name=>String(name||"Профиль").trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]||"").join("")||"П";
  const paintAvatar=(url,name)=>{
   if(!avatar)return;avatar.replaceChildren();
   if(url){const img=document.createElement("img");img.alt="Фото профиля";img.draggable=false;img.onerror=()=>{avatar.textContent=initials(name);};img.src=url;avatar.append(img);}
@@ -14449,7 +14449,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   /* Сначала возвращаемся на один вложенный уровень внутри карточки.
      Самостоятельные кнопки скрыты стилями, но их штатные обработчики
      вызываются единой кнопкой панели рабочего пространства. */
-  const candidates=[...page.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,[hidden]")&&/^(←|↶|Назад\\b|К классу\\b|К карточке\\b|К комплексу\\b|К результатам\\b|К каталогу\\b|К списку\\b)/i.test((button.textContent||"").replace(/\\s+/g," ").trim()));
+  const candidates=[...page.querySelectorAll("button")].filter(button=>!button.disabled&&!button.closest(".orbit-unified-nav,[hidden]")&&/^(←|↶|Назад\b|К классу\b|К карточке\b|К комплексу\b|К результатам\b|К каталогу\b|К списку\b)/i.test((button.textContent||"").replace(/\s+/g," ").trim()));
   candidates.sort((a,b)=>{const depth=e=>{let n=0;for(let p=e;p;p=p.parentElement)n++;return n;};return depth(b)-depth(a);});
   if(candidates[0]){candidates[0].click();return;}
   const target=history.pop();if(!target)return;
