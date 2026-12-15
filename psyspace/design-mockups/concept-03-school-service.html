@@ -17363,7 +17363,13 @@ function orbitRenderAnalytics(tab,root){
    ? eventRows.filter(x=>Number(x.is_completed)!==1).length
    : [...new Map(eventRows.filter(x=>{
       const ids=Array.isArray(x.class_ids)?x.class_ids.map(String):[];
-      return x.visibility==="shared" || visibleClasses.some(c=>ids.includes(String(c.id)));
+      const names=Array.isArray(x.class_names)?x.class_names.map(v=>String(v).trim().toLowerCase()):[];
+      const directId=x.class_id==null?"":String(x.class_id);
+      return x.visibility==="shared" || visibleClasses.some(c=>
+       ids.includes(String(c.id)) ||
+       directId===String(c.id) ||
+       names.includes(String(c.name||"").trim().toLowerCase())
+      );
      }).map(x=>[String(x.id),x])).values()].filter(x=>Number(x.is_completed)!==1).length;
   const completedEmergency=Number(state.emergency?.total||0);
   const kpis=el("div","oa-overview-kpis");
