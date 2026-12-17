@@ -6247,12 +6247,12 @@ html,body{overscroll-behavior-y:auto!important}
  .then(async response=>{
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok||!data.user){
-   location.replace(loginUrl);
+   if(!window.conceptLogoutInProgress)location.replace(loginUrl);
    return;
   }
   document.documentElement.dataset.conceptAuthenticated="true";
  })
- .catch(()=>location.replace(loginUrl+"?reason=connection"));
+ .catch(()=>{if(!window.conceptLogoutInProgress)location.replace(loginUrl+"?reason=connection");});
 })();
 </script>
 
@@ -10595,14 +10595,15 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
  login?.addEventListener("click",()=>{location.href="/psyspace/design-mockups/login.html";});
  logout?.addEventListener("click",async()=>{
   logout.disabled=true;
+  window.conceptLogoutInProgress=true;
   try{
    if(!profileCsrf)await loadProfile();
    if(!profileCsrf)throw new Error("session_missing");
    const r=await fetch("/psyspace/api/auth/logout.php",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({csrf_token:profileCsrf})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw Error(d.error||"logout_failed");
-   closeHeaderPanels();location.replace("/psyspace/present-one.html");
-  }catch(e){alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");logout.disabled=false;}
+   location.replace("/psyspace/present-one.html");
+  }catch(e){window.conceptLogoutInProgress=false;alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");logout.disabled=false;}
  });
  $("headerNotificationsButton")?.setAttribute("aria-haspopup","dialog");
  trigger?.setAttribute("aria-haspopup","true");
