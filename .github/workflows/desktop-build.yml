@@ -1,0 +1,36 @@
+name: Windows desktop installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['desktop/**', '.github/workflows/desktop-build.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Generate application icon
+        shell: powershell
+        working-directory: desktop
+        run: .\icon.ps1
+      - name: Publish application
+        working-directory: desktop
+        run: dotnet publish PsychologicalService.csproj -c Release -r win-x64 --self-contained true -o publish
+      - name: Build installer
+        shell: powershell
+        working-directory: desktop
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          & $iscc setup.iss
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsychologicalService-Windows-x64
+          path: desktop/installer/PsychologicalService-Setup.exe
+          if-no-files-found: error
