@@ -10601,7 +10601,7 @@ window.orbitNativeDiagnosticsOpenQr=openQr;
    const r=await fetch("/psyspace/api/auth/logout.php",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({csrf_token:profileCsrf})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw Error(d.error||"logout_failed");
-   closeHeaderPanels();location.replace("/psyspace/design-mockups/login.html");
+   closeHeaderPanels();location.replace("/psyspace/present-one.html");
   }catch(e){alert("Не удалось завершить сеанс. Обновите страницу и повторите попытку.");logout.disabled=false;}
  });
  $("headerNotificationsButton")?.setAttribute("aria-haspopup","dialog");
