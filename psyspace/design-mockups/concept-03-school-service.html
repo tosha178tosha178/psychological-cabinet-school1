@@ -9594,7 +9594,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         });
         groupInfoNote.textContent="Позиция рассчитывается сравнительно — по совокупности показателей: среднее число положительных выборов (28%), внешние положительные выборы (20%), доля участников с высоким статусом (18%), внутренняя сплочённость (14%), взаимные связи на участника (12%), численность (8%); среднее число отрицательных выборов учитывается как понижающий фактор (до 12%). Это характеристика результатов данной социометрии, а не постоянная характеристика детей или доказательство причин их поведения.";
         groupInfoDialog.scrollTop=0;
-        document.body.append(groupInfoOverlay);groupInfoOverlay.hidden=false;
+        sociogramModal.append(groupInfoOverlay);groupInfoOverlay.hidden=false;
         requestAnimationFrame(updateGroupInfoScrollHint);
         groupInfoClose.focus();
       };
@@ -9604,7 +9604,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         halo.addEventListener("click",()=>showGroupInfo(index));
         halo.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showGroupInfo(index);}});
       };
-      groupInfoOverlay.addEventListener("keydown",event=>{if(event.key==="Escape")closeGroupInfo();});
+      groupInfoOverlay.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeGroupInfo();}});
 
       // Все микрогруппы, кроме лидирующей и самой слабой, получают синий ореол.
       groupData.forEach((group,index)=>{
@@ -9871,6 +9871,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
 
       let previousBodyOverflow="",refitOnViewportChange=null;
       const closeSociogram=()=>{
+        closeGroupInfo();
         if(sociogramModal.open)sociogramModal.close();
         sociogramModal.hidden=true;
         sociogramModal.remove();
@@ -9888,7 +9889,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         sociogramOpenButton.focus();
       };
       const sociogramEscapeHandler=event=>{
-        if(event.key==="Escape"&&!sociogramModal.hidden)closeSociogram();
+        if(event.key==="Escape"&&!sociogramModal.hidden&&!event.defaultPrevented){event.preventDefault();if(!groupInfoOverlay.hidden)closeGroupInfo();else closeSociogram();}
       };
       const syncSociogramOrientation=()=>{
         const isOpen=!sociogramModal.hidden;
@@ -9953,7 +9954,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       sociogramOpenButton.addEventListener("click",openSociogram);
       sociogramClose.addEventListener("click",closeSociogram);
       warningClose.addEventListener("click",closeSociogram);
-      sociogramModal.addEventListener("cancel",event=>{event.preventDefault();closeSociogram();});
+      sociogramModal.addEventListener("cancel",event=>{event.preventDefault();if(!groupInfoOverlay.hidden)closeGroupInfo();else closeSociogram();});
       sociogramModal.addEventListener("click",event=>{
         if(event.target===sociogramModal)closeSociogram();
       });
