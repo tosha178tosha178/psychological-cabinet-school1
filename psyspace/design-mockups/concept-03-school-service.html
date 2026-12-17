@@ -13462,6 +13462,19 @@ body .consultation-booking-overlay{
  -webkit-backdrop-filter:blur(7px)!important;backdrop-filter:blur(7px)!important;
  overflow-y:auto!important;
 }
+body .consultation-booking-calendar-overlay{position:fixed!important;inset:0!important;z-index:10065!important;display:grid!important;place-items:center!important;padding:16px!important;background:rgba(17,35,27,.48)!important;backdrop-filter:blur(5px);overflow:auto!important}
+body .consultation-booking-calendar-dialog{box-sizing:border-box;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:linear-gradient(145deg,#fff,#f2faf5);border:1px solid #d5e8dc;border-radius:22px;padding:22px;box-shadow:0 24px 80px #102d2455;color:#294536}
+body .consultation-booking-calendar-title,body .consultation-booking-month-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+body .consultation-booking-calendar-title h3{margin:4px 0;font-size:23px}
+body .consultation-booking-calendar-title small{color:#39845a;font-weight:800;letter-spacing:.1em}
+body .consultation-booking-weekdays,body .consultation-booking-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+body .consultation-booking-weekdays{font-size:12px;color:#718078;margin-bottom:8px}
+body .consultation-booking-day{min-height:38px;border:1px solid #dcebe0;border-radius:10px;background:white;color:#294536;cursor:pointer}
+body .consultation-booking-day.is-selected{background:#246b49;color:white;border-color:#246b49}
+body .consultation-booking-day.is-full:not(.is-selected){background:#fce8e5;color:#a34b42}
+body .consultation-booking-day:disabled{opacity:.4;cursor:default}
+body .consultation-booking-slots{margin-top:16px;border-top:1px solid #dcebe0;padding-top:12px}
+body .consultation-booking-slot-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 body .consultation-booking-dialog{
  position:relative!important;width:min(920px,100%)!important;
  max-height:min(92vh,900px)!important;overflow-y:auto!important;
