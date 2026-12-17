@@ -13491,6 +13491,7 @@ body .consultation-booking-close{flex:0 0 38px!important;width:38px!important;he
 body .consultation-booking-intro{margin:0 0 20px!important;color:#718078!important;font-size:13px!important;line-height:1.6!important}
 body .consultation-booking-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px 18px!important}
 body .consultation-booking-form .consultation-field{display:flex!important;flex-direction:column!important;gap:7px!important;min-width:0!important;color:#496452!important;font-size:12px!important;font-weight:750!important}
+body .consultation-booking-form .consultation-field[hidden]{display:none!important}
 body .consultation-booking-form .consultation-booking-date-trigger{width:100%!important;min-height:44px!important;border:1px solid #d8e7dc!important;border-radius:11px!important;background:#fff!important;color:#294536!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important}
 body .consultation-booking-form .consultation-booking-date-hint{display:block!important;margin-top:5px!important;color:#718078!important;font-size:11px!important;font-weight:500!important}
 body .consultation-booking-form textarea{min-height:86px!important;resize:vertical!important}
@@ -16277,6 +16278,10 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       studentField.hidden=!(type==="student"||type==="parent");
       relationField.hidden=type!=="parent";
       studentSelect.required=type==="student"||type==="parent";
+      studentSelect.disabled=type==="teacher";
+      relationSelect.disabled=type!=="parent";
+      if(type==="teacher")studentSelect.value="";
+      if(type!=="parent")relationSelect.value="";
     };
     subjectType.addEventListener("change",updateParticipantFields);updateParticipantFields();
     const resetDate=()=>{
