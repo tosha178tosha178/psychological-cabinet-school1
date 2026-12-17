@@ -9516,7 +9516,8 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       svg.append(svgEl("rect",{x:10,y:10,width:"calc(100% - 20px)",height:"calc(100% - 20px)",rx:28,fill:"none",stroke:"#91b59a","stroke-width":2,opacity:".45"}));
 
       // Небольшое доступное окно с объяснением позиции выбранной микрогруппы.
-      const groupInfoOverlay=document.createElement("div");
+      const groupInfoOverlay=document.createElement("dialog");
+      groupInfoOverlay.style.cssText="position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;box-sizing:border-box;";
       groupInfoOverlay.className="socio-group-info-overlay";
       groupInfoOverlay.hidden=true;
       groupInfoOverlay.setAttribute("role","presentation");
@@ -9551,7 +9552,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       };
       groupInfoDialog.addEventListener("scroll",updateGroupInfoScrollHint,{passive:true});
       groupInfoOverlay.append(groupInfoDialog);
-      const closeGroupInfo=()=>{groupInfoOverlay.hidden=true;groupInfoOverlay.remove();};
+      const closeGroupInfo=()=>{if(groupInfoOverlay.open)groupInfoOverlay.close();groupInfoOverlay.hidden=true;groupInfoOverlay.remove();};
       groupInfoClose.addEventListener("click",closeGroupInfo);
       groupInfoOverlay.addEventListener("click",event=>{if(event.target===groupInfoOverlay)closeGroupInfo();});
       const groupMetricNumber=value=>Number(value||0).toLocaleString("ru-RU",{maximumFractionDigits:1});
@@ -9594,7 +9595,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         });
         groupInfoNote.textContent="Позиция рассчитывается сравнительно — по совокупности показателей: среднее число положительных выборов (28%), внешние положительные выборы (20%), доля участников с высоким статусом (18%), внутренняя сплочённость (14%), взаимные связи на участника (12%), численность (8%); среднее число отрицательных выборов учитывается как понижающий фактор (до 12%). Это характеристика результатов данной социометрии, а не постоянная характеристика детей или доказательство причин их поведения.";
         groupInfoDialog.scrollTop=0;
-        sociogramModal.append(groupInfoOverlay);groupInfoOverlay.hidden=false;
+        sociogramModal.append(groupInfoOverlay);groupInfoOverlay.hidden=false;if(!groupInfoOverlay.open)groupInfoOverlay.showModal();
         requestAnimationFrame(updateGroupInfoScrollHint);
         groupInfoClose.focus();
       };
@@ -9604,6 +9605,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         halo.addEventListener("click",()=>showGroupInfo(index));
         halo.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showGroupInfo(index);}});
       };
+      groupInfoOverlay.addEventListener("cancel",event=>{event.preventDefault();event.stopPropagation();closeGroupInfo();});
       groupInfoOverlay.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeGroupInfo();}});
 
       // Все микрогруппы, кроме лидирующей и самой слабой, получают синий ореол.
