@@ -9811,11 +9811,11 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         });
       };
       sociogramScroll.addEventListener("wheel",event=>{
-        /* Ordinary wheel movement must scroll the page. Zoom the sociogram only
-           when the user explicitly holds Ctrl, as in common desktop zoom gestures. */
-        if(!event.ctrlKey)return;
+        // Fullscreen sociogram: ordinary wheel zooms around the pointer.
+        if(!sociogramModal.open)return;
         event.preventDefault();
-        zoomAt(sociogramZoom*Math.exp(-event.deltaY*.002),event.clientX,event.clientY);
+        const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?sociogramScroll.clientHeight:1);
+        zoomAt(sociogramZoom*Math.exp(-delta*.002),event.clientX,event.clientY);
       },{passive:false});
       let touchStartDistance=0,touchStartZoom=1,touchStartX=0,touchStartY=0,lastTouchX=0,lastTouchY=0;
       const touchDistance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
