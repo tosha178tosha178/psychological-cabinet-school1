@@ -9717,7 +9717,8 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       sociogramOpenButton.textContent="Открыть интерактивную социограмму";
       sociogramOpenButton.setAttribute("aria-haspopup","dialog");
 
-      const sociogramModal=document.createElement("div");
+      const sociogramModal=document.createElement("dialog");
+      sociogramModal.style.cssText="position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;box-sizing:border-box;";
       sociogramModal.className="socio-sociogram-overlay";
       sociogramModal.hidden=true;
       const sociogramWarning=document.createElement("section");
@@ -9870,6 +9871,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
 
       let previousBodyOverflow="",refitOnViewportChange=null;
       const closeSociogram=()=>{
+        if(sociogramModal.open)sociogramModal.close();
         sociogramModal.hidden=true;
         sociogramModal.remove();
         document.body.style.overflow=previousBodyOverflow;
@@ -9904,6 +9906,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
         previousBodyOverflow=document.body.style.overflow;
         document.body.append(sociogramModal);
         sociogramModal.hidden=false;
+        sociogramModal.showModal();
         document.body.style.overflow="hidden";
         setDescriptionOpen(false);
         // Максимально увеличиваем схему настолько, насколько позволяет экран,
@@ -9950,6 +9953,7 @@ async function loadOriginalSociometryAnalysis(classId, sessionId, restoreFolderT
       sociogramOpenButton.addEventListener("click",openSociogram);
       sociogramClose.addEventListener("click",closeSociogram);
       warningClose.addEventListener("click",closeSociogram);
+      sociogramModal.addEventListener("cancel",event=>{event.preventDefault();closeSociogram();});
       sociogramModal.addEventListener("click",event=>{
         if(event.target===sociogramModal)closeSociogram();
       });
