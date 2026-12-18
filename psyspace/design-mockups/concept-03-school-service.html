@@ -2742,12 +2742,34 @@ body.opw-active .home-dashboard-right{display:none!important}
   @container home-directions (max-width:750px){
     .home-dashboard-layout .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   }
-  /* A soft, color-matched outer frame. The ring sits outside the image so
-     the complete artwork and its responsive sizing remain unchanged. */
+  /* Opaque, color-matched frame over the baked-in white edge. Scale its
+     thickness with the card, without changing the responsive image bounds. */
   .home-dashboard-layout .tile.module-tile{
     --direction-frame:#b9d1c2;
     --direction-frame-active:#83ac95;
-    box-shadow:0 0 0 1.5px var(--direction-frame),0 4px 10px rgba(34,74,57,.09)!important;
+    container-type:inline-size;
+    border-radius:7.5% / 22%!important;
+    box-shadow:0 4px 10px rgba(34,74,57,.09)!important;
+  }
+  .home-dashboard-layout .tile.module-tile::before{
+    content:""!important;
+    display:block!important;
+    position:absolute!important;
+    inset:0!important;
+    width:auto!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    border-style:solid!important;
+    border-width:clamp(5px,3cqw,12px) clamp(4px,2.4cqw,10px)!important;
+    border-color:var(--direction-frame)!important;
+    border-radius:inherit!important;
+    background:none!important;
+    filter:none!important;
+    opacity:1!important;
+    z-index:5!important;
+    pointer-events:none!important;
+    box-shadow:none!important;
+    transition:border-color .18s ease;
   }
   .home-dashboard-layout .tile.module-tile[data-module="students"]{--direction-frame:#b0ceba;--direction-frame-active:#80af91}
   .home-dashboard-layout .tile.module-tile[data-module="diagnostics"]{--direction-frame:#a9d2ce;--direction-frame-active:#72b3ad}
@@ -2759,7 +2781,10 @@ body.opw-active .home-dashboard-right{display:none!important}
   .home-dashboard-layout .tile.module-tile[data-module="week"]{--direction-frame:#e1cfa6;--direction-frame-active:#c6a567}
   .home-dashboard-layout .tile.module-tile[data-module="emergency"]{--direction-frame:#e3bdb9;--direction-frame-active:#cb8983}
   .home-dashboard-layout .tile.module-tile:hover{
-    box-shadow:0 0 0 1.5px var(--direction-frame-active),0 7px 16px rgba(34,74,57,.13)!important;
+    box-shadow:0 7px 16px rgba(34,74,57,.13)!important;
+  }
+  .home-dashboard-layout .tile.module-tile:hover::before{
+    border-color:var(--direction-frame-active)!important;
   }
   .home-dashboard-layout .tile.module-tile:focus-visible{
     outline:2px solid var(--direction-frame-active)!important;
