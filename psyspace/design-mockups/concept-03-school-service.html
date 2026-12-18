@@ -2689,8 +2689,8 @@ body.opw-active .home-dashboard-right{display:none!important}
 }
 
 
-/* Module cards use complete, precomposed artwork images. Render each image
-   edge-to-edge as the card surface; do not shrink it into a thumbnail. */
+/* Module artwork contains the complete card (icon, text and illustration).
+   Size the card from its width and the source ratio (~2.95:1), never crop art. */
 .home-dashboard-layout .tiles{
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
   gap:12px!important;
@@ -2698,14 +2698,18 @@ body.opw-active .home-dashboard-right{display:none!important}
 .home-dashboard-layout .tile.module-tile{
   position:relative!important;
   display:block!important;
+  box-sizing:border-box!important;
   width:100%!important;
-  min-height:118px!important;
-  height:118px!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:295/100!important;
   padding:0!important;
   overflow:hidden!important;
   border:0!important;
-  border-radius:19px!important;
+  border-radius:5.2% / 15%!important;
   background:#edf5f1!important;
+  box-shadow:0 5px 14px rgba(34,74,57,.08)!important;
   isolation:isolate!important;
 }
 .home-dashboard-layout .tile.module-tile .tile-illustration{
@@ -2716,7 +2720,7 @@ body.opw-active .home-dashboard-right{display:none!important}
   height:100%!important;
   max-width:none!important;
   max-height:none!important;
-  object-fit:cover!important;
+  object-fit:contain!important;
   object-position:center!important;
   transform:none!important;
   clip-path:none!important;
@@ -2731,34 +2735,20 @@ body.opw-active .home-dashboard-right{display:none!important}
 .home-dashboard-layout .tile.module-tile>div{
   display:none!important;
 }
+/* Use two columns when the directions panel itself becomes too narrow to
+   keep three image-based labels legible, regardless of the window chrome. */
+@media(min-width:761px){
+  .home-dashboard-layout .mainpanel{container:home-directions / inline-size}
+  @container home-directions (max-width:750px){
+    .home-dashboard-layout .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  }
+}
 @media(max-width:760px){
   .home-dashboard-layout .tile.module-tile{
+    aspect-ratio:auto!important;
     min-height:112px!important;
     height:112px!important;
   }
-}
-
-/* Full-card artwork keeps its original scale; the tile border masks the pale edges. */
-.home-dashboard-layout .tile.module-tile{
-  box-sizing:border-box!important;
-  border:9px solid #dceee5!important;
-  border-width:9px 0!important;
-  border-radius:19px!important;
-  box-shadow:0 5px 14px rgba(34,74,57,.08)!important;
-}
-.home-dashboard-layout .tile.module-tile .tile-illustration{
-  position:absolute!important;
-  inset:-9px!important;
-  width:calc(100% + 18px)!important;
-  height:calc(100% + 18px)!important;
-  max-width:none!important;
-  max-height:none!important;
-  object-fit:cover!important;
-  object-position:center!important;
-  clip-path:inset(9px round 11px)!important;
-  border:0!important;
-  border-radius:19px!important;
-  z-index:0!important;
 }
 .home-dashboard-layout .tile.module-tile::after{
   content:none!important;
