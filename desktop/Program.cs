@@ -7,6 +7,8 @@ using Microsoft.Web.WebView2.Wpf;
 using Microsoft.Web.WebView2.Core;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 class Program {
  [STAThread] static void Main(){var app=new Application();app.Run(new MainWindow());}
 }
@@ -18,6 +20,7 @@ class MainWindow:Window {
  public MainWindow(){
  Title="Психологическая служба";Width=1280;Height=850;MinWidth=720;MinHeight=480;WindowStartupLocation=WindowStartupLocation.CenterScreen;WindowStyle=WindowStyle.None;Background=B("#073B34");
  WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0)});
+ SourceInitialized+=(_,_)=>((HwndSource)PresentationSource.FromVisual(this)!).AddHook(WindowMessage);
  var border=new Border{BorderBrush=B("#C6A66B"),BorderThickness=new Thickness(1),Background=B("#073B34")};Content=border;
  var root=new DockPanel();border.Child=root;
  var bar=new DockPanel{Height=48,Background=new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#123F37"),(Color)ColorConverter.ConvertFromString("#052B29"),0)};
@@ -39,6 +42,25 @@ class MainWindow:Window {
  web.CoreWebView2.NewWindowRequested+=(_,e)=>{e.Handled=true;if(Trusted(e.Uri))web.CoreWebView2.Navigate(e.Uri);else External(e.Uri);};
  web.CoreWebView2.Navigate(Home);
  }catch(Exception ex){status.Text="Ошибка запуска";MessageBox.Show("Не удалось запустить WebView2. Проверьте наличие Microsoft Edge WebView2 Runtime.\n"+ex.Message,Title);}};
+ }
+ [StructLayout(LayoutKind.Sequential)] struct POINT { public int X,Y; }
+ [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left,Top,Right,Bottom; }
+ [StructLayout(LayoutKind.Sequential)] struct MINMAXINFO { public POINT Reserved,MaxSize,MaxPosition,MinTrackSize,MaxTrackSize; }
+ [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int Size; public RECT Monitor,Work; public int Flags; }
+ [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd,uint flags);
+ [DllImport("user32.dll",CharSet=CharSet.Auto)] [return:MarshalAs(UnmanagedType.Bool)] static extern bool GetMonitorInfo(IntPtr monitor,ref MONITORINFO info);
+ IntPtr WindowMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled){
+ if(msg==0x0024){
+ var mi=new MONITORINFO{Size=Marshal.SizeOf<MONITORINFO>()};
+ if(GetMonitorInfo(MonitorFromWindow(hwnd,2),ref mi)){
+ var m=Marshal.PtrToStructure<MINMAXINFO>(lp);
+ m.MaxPosition.X=mi.Work.Left-mi.Monitor.Left;
+ m.MaxPosition.Y=mi.Work.Top-mi.Monitor.Top;
+ m.MaxSize.X=mi.Work.Right-mi.Work.Left;
+ m.MaxSize.Y=mi.Work.Bottom-mi.Work.Top;
+ Marshal.StructureToPtr(m,lp,false);handled=true;
+ }}
+ return IntPtr.Zero;
  }
  static bool Trusted(string url)=>Uri.TryCreate(url,UriKind.Absolute,out var u)&&u.Scheme=="https"&&u.Host=="psysbor1.ru";
  static void External(string url){if(Uri.TryCreate(url,UriKind.Absolute,out var u)&&(u.Scheme=="https"||u.Scheme=="http"))try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}catch{}}
