@@ -2742,6 +2742,29 @@ body.opw-active .home-dashboard-right{display:none!important}
   @container home-directions (max-width:750px){
     .home-dashboard-layout .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   }
+  /* A soft, color-matched outer frame. The ring sits outside the image so
+     the complete artwork and its responsive sizing remain unchanged. */
+  .home-dashboard-layout .tile.module-tile{
+    --direction-frame:#b9d1c2;
+    --direction-frame-active:#83ac95;
+    box-shadow:0 0 0 1.5px var(--direction-frame),0 4px 10px rgba(34,74,57,.09)!important;
+  }
+  .home-dashboard-layout .tile.module-tile[data-module="students"]{--direction-frame:#b0ceba;--direction-frame-active:#80af91}
+  .home-dashboard-layout .tile.module-tile[data-module="diagnostics"]{--direction-frame:#a9d2ce;--direction-frame-active:#72b3ad}
+  .home-dashboard-layout .tile.module-tile[data-module="calendar"]{--direction-frame:#b8d3ad;--direction-frame-active:#88ae76}
+  .home-dashboard-layout .tile.module-tile[data-module="trust"]{--direction-frame:#d7d1b3;--direction-frame-active:#b9a875}
+  .home-dashboard-layout .tile.module-tile[data-module="prevention"]{--direction-frame:#bad2ac;--direction-frame-active:#88ad75}
+  .home-dashboard-layout .tile.module-tile[data-module="library"]{--direction-frame:#b4cfb3;--direction-frame-active:#83a983}
+  .home-dashboard-layout .tile.module-tile[data-module="analytics"]{--direction-frame:#a9d1ce;--direction-frame-active:#73b1aa}
+  .home-dashboard-layout .tile.module-tile[data-module="week"]{--direction-frame:#e1cfa6;--direction-frame-active:#c6a567}
+  .home-dashboard-layout .tile.module-tile[data-module="emergency"]{--direction-frame:#e3bdb9;--direction-frame-active:#cb8983}
+  .home-dashboard-layout .tile.module-tile:hover{
+    box-shadow:0 0 0 1.5px var(--direction-frame-active),0 7px 16px rgba(34,74,57,.13)!important;
+  }
+  .home-dashboard-layout .tile.module-tile:focus-visible{
+    outline:2px solid var(--direction-frame-active)!important;
+    outline-offset:3px!important;
+  }
 }
 @media(max-width:760px){
   .home-dashboard-layout .tile.module-tile{
