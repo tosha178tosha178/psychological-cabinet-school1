@@ -17,6 +17,7 @@ try {
     if ($action === 'connect') {
         // Подключение разрешено из собственной активной сессии администратора или классного руководителя.
         if (!in_array(($currentUser['role'] ?? ''), ['admin', 'class_teacher'], true)
+            || !empty($_SESSION['psyspace_profile_grants'])
             || !empty($_SESSION['psyspace_original_user_id'])
             || !empty($_SESSION['psyspace_acting_as_user_id'])
         ) {

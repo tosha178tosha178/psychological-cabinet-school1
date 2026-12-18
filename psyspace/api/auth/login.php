@@ -32,7 +32,8 @@ try {
     psyspace_start_session();
     session_regenerate_id(true);
 
-    unset($_SESSION['psyspace_original_user_id'], $_SESSION['psyspace_acting_as_user_id']);
+    unset($_SESSION['psyspace_original_user_id'], $_SESSION['psyspace_acting_as_user_id'],
+        $_SESSION['psyspace_profile_grants'], $_SESSION['psyspace_profile_pending']);
     $_SESSION['psyspace_user_id'] = (int)$user['id'];
     $_SESSION['psyspace_last_activity'] = time();
     $_SESSION['psyspace_csrf'] = bin2hex(random_bytes(32));
