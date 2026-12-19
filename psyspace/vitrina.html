@@ -263,7 +263,8 @@ const planButtons=[...document.querySelectorAll('.choose[data-plan]')];
 const pricingNote=document.querySelector('#prices .pricing-note');
 const originalNote=pricingNote?.textContent;
 const originalLabels=new Map(planButtons.map(btn=>[btn,btn.textContent]));
-let onlinePayment=false, availabilityVersion=0, availabilityRequest;
+let onlinePayment=false, availabilityVersion=0, availabilityRequest, checkoutPending=false;
+window.addEventListener('pageshow',()=>{checkoutPending=false;for(const btn of planButtons)btn.disabled=false;});
 function clearPaymentAvailability(){
  onlinePayment=false;
  for(const btn of planButtons)btn.textContent=originalLabels.get(btn);
@@ -296,7 +297,19 @@ document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',a
  if(btn.dataset.plan){
    await refreshPaymentAvailability();
    if(onlinePayment){
-     location.assign('/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan));
+     if(checkoutPending)return;
+     checkoutPending=true;btn.disabled=true;
+     const original=btn.textContent;btn.textContent='Создаём заказ…';
+     try{
+       const response=await fetch('/psyspace/api/robokassa.php?action=create',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-PsySpace-Checkout':'1'},body:new URLSearchParams({plan:btn.dataset.plan}),signal:AbortSignal.timeout(30000)});
+       if(response.status===401){location.assign('/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan));return;}
+       const data=await response.json();
+       if(!response.ok||!data.ok||!data.fields?.InvId||!data.fields?.SignatureValue)throw Error('checkout');
+       const form=document.createElement('form');form.method='post';form.action='https://auth.robokassa.ru/Merchant/Index.aspx';
+       for(const [name,value] of Object.entries(data.fields)){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input);}
+       try{sessionStorage.setItem('rkOrder',data.fields.InvId)}catch{}
+       document.body.append(form);btn.textContent='Переходим к оплате…';form.submit();
+     }catch{checkoutPending=false;btn.disabled=false;btn.textContent=original;notify('Не удалось создать заказ. Попробуйте ещё раз.');}
      return;
    }
  }
