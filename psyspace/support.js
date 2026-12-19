@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const supportBase = new URL(".", document.currentScript.src);
   const $ = (id) => document.getElementById(id);
   const chat = $("supportChat"),
     staff = !!$("workspace");
@@ -68,7 +69,7 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     });
   }
   async function request(path, data) {
-    const r = await fetch("api/" + path + ".php", {
+    const r = await fetch(new URL("api/" + path + ".php", supportBase), {
       credentials: "same-origin",
       cache: "no-store",
       method: data ? "POST" : "GET",
@@ -419,13 +420,15 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     window.addEventListener("resize", schedulePlacement);
     window.addEventListener("pageshow", schedulePlacement);
     placeLauncher();
-    floating.onclick = $("supportLaunch").onclick = () => {
+    const openChat = () => {
       if (!chat.open) {
         reset();
         chat.showModal();
         read();
       }
     };
+    floating.onclick = openChat;
+    if ($("supportLaunch")) $("supportLaunch").onclick = openChat;
     $("chatClose").onclick = () => chat.close();
     chat.onclose = () => {
       for (const field of $("contactFields").querySelectorAll("input"))
