@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Обращения • PsySpace</title>
+    <link rel="stylesheet" href="support.css?v=1" />
+    <script defer src="support.js?v=1"></script>
+  </head>
+  <body class="desk">
+    <header class="deskbar">
+      <strong><i>Ψ</i> PsySpace</strong><span>Служба поддержки</span
+      ><a href="vitrina.html">На витрину ↗</a
+      ><button type="button" id="logout" hidden>Выйти</button>
+    </header>
+    <main id="authView">
+      <form id="signin">
+        <small>PSYSPACE &nbsp; / &nbsp; ПОДДЕРЖКА</small>
+        <h1>Вход в поддержку</h1>
+        <p>
+          Используйте учётную запись администратора психологического кабинета.
+        </p>
+        <label
+          >Логин<input
+            name="login"
+            autocomplete="username"
+            required
+            maxlength="190"
+        /></label>
+        <label
+          >Пароль<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="4096"
+        /></label>
+        <button class="solid" disabled>Войти →</button>
+        <div role="alert" id="loginError"></div>
+      </form>
+    </main>
+    <main id="workspace" hidden>
+      <aside>
+        <div class="deskTitle">
+          <h1>Обращения</h1>
+          <span id="total"></span>
+        </div>
+        <input
+          type="search"
+          id="searchBox"
+          placeholder="Поиск по тексту или номеру"
+          aria-label="Поиск по тексту или номеру"
+          maxlength="100"
+        />
+        <div id="filters" aria-label="Статус обращения">
+          <button data-filter="all" aria-pressed="true">Все</button>
+          <button data-filter="waiting">
+            Ждут ответа <b id="pending"></b>
+          </button>
+          <button data-filter="answered">С ответом</button>
+          <button data-filter="closed">Закрытые</button>
+        </div>
+        <div id="listError" role="alert"></div>
+        <div id="tickets"></div>
+        <div id="pages" hidden>
+          <button id="prev">← Назад</button><span id="pageNo"></span
+          ><button id="next">Далее →</button>
+        </div>
+      </aside>
+      <div id="deskEmpty">
+        <i>Ψ</i>
+        <h2>Выберите обращение</h2>
+        <p>Здесь появится переписка с посетителем</p>
+      </div>
+      <div id="supportChat" hidden></div>
+    </main>
+  </body>
+</html>
