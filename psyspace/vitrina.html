@@ -108,7 +108,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
 <h1>Больше времени для работы с детьми. Меньше рутины.</h1></div>
 <div class="tour-panel"><video class="tour-film" muted loop playsinline aria-hidden="true" preload="none" data-src="tour-v1.php"></video>
 <div class="tour-actions">
-<button type="button" id="tour-toggle" aria-label="Запустить видео" hidden>▶</button>
+
 <button type="button" id="tour-open" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Развернуть видео</button>
 </div></div>
 <div class="hero-details">
@@ -125,26 +125,21 @@ html:has(#tour-dialog[open]){overflow:hidden}
 <script>
 (()=>{
  const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
- player=dialog.querySelector('video'), toggle=document.getElementById('tour-toggle');
+ player=dialog.querySelector('video');
  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=!('IntersectionObserver' in window), ready=false;
  function attach(video){
+   video.defaultPlaybackRate=2;
    if(!video.hasAttribute('src')){
      if(!video.poster)video.poster='assets/video/tour.webp';
      video.src=video.dataset.src;
    }
+   video.playbackRate=2;
  }
  function refresh(){
    if(!ready||paused||!visible||document.hidden||dialog.open)bg.pause();
-   else {attach(bg);bg.play().catch(label);}
+   else {attach(bg);bg.play().catch(()=>{});}
  }
- function label(){
-   toggle.textContent=bg.paused?'▶':'Ⅱ';
-   toggle.setAttribute('aria-label',bg.paused?'Запустить видео':'Приостановить видео');
- }
- bg.onplay=bg.onpause=label;
- bg.onerror=()=>{toggle.hidden=true;bg.style.visibility='hidden'};
-
- toggle.onclick=()=>{paused=!bg.paused;refresh()};
+ bg.onerror=()=>{bg.style.visibility='hidden'};
  document.getElementById('tour-open').onclick=()=>{
    dialog.showModal();bg.pause();attach(player);player.currentTime=0;player.muted=false;player.play().catch(()=>{});
  };
@@ -156,12 +151,8 @@ html:has(#tour-dialog[open]){overflow:hidden}
    visible=entry.isIntersecting;refresh();
  }).observe(bg);
  bg.muted=true;
- window.addEventListener('load',()=>setTimeout(()=>{
-   ready=true;
-   toggle.hidden=false;
-   bg.poster='assets/video/tour.webp';
-   refresh();
- },0),{once:true});
+ function start(){ready=true;bg.poster='assets/video/tour.webp';refresh();}
+ if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
 })();
 </script>
 <section class="workflow" id="workflow"><div class="wrap"><div class="section-head center"><span class="section-kicker">Понятный рабочий процесс</span><h2>От списка учащихся до готовых результатов</h2><p>Инструменты помогают организовать тестирование по единому сценарию — без ручного переноса каждого шага.</p></div>
