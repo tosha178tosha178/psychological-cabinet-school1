@@ -46,12 +46,8 @@ try{
   if($action==='close'){
    $u=sd_user($pdo);$token=sd_token($in['token']??'');$q=$pdo->prepare("UPDATE psyspace_store_demo_tests SET connections_open=0 WHERE user_id=:u AND token_hash=:h AND status='open'");$q->execute(['u'=>$u['id'],'h'=>hash('sha256',$token)]);if(!$q->rowCount())sd_json(['ok'=>false,'error'=>'Не удалось закрыть подключение.'],404);sd_json(['ok'=>true]);
   }
-  if($action==='create'){
-   $u=sd_user($pdo);$class=trim((string)($in['class_name']??''));$student=trim((string)($in['student_name']??''));$title=trim((string)($in['test_title']??''));
-   if($class===''||mb_strlen($class)>80||$student===''||mb_strlen($student)>160||$title===''||mb_strlen($title)>150)sd_json(['ok'=>false,'error'=>'Заполните все поля корректно.'],400);
-   $token=bin2hex(random_bytes(32));$q=$pdo->prepare("INSERT INTO psyspace_store_demo_tests(user_id,token_hash,class_name,student_name,test_title,method_key,status,expires_at,connections_open) VALUES(:u,:h,:c,:n,:t,'class_climate','open',DATE_ADD(NOW(),INTERVAL 2 HOUR),1)");$q->execute(['u'=>$u['id'],'h'=>hash('sha256',$token),'c'=>$class,'n'=>$student,'t'=>$title]);sd_json(['ok'=>true,'token'=>$token,'url'=>'/psyspace/store/demo-test.php?token='.$token,'manage_url'=>'/psyspace/store/demo-test.php?manage=1&token='.$token],201);
-  }
-  sd_json(['ok'=>false,'error'=>'invalid_action'],400);
+  if($action==='create')sd_json(['ok'=>false,'error'=>'В демодоступе недоступно'],410);
+ sd_json(['ok'=>false,'error'=>'invalid_action'],400);
  }
  if($method==='GET'&&$action==='owner_status'){
   $u=sd_user($pdo);$token=sd_token($_GET['token']??'');$q=$pdo->prepare("SELECT class_name,student_name,test_title,status,connections_open,connected_at,completed_at,UNIX_TIMESTAMP(expires_at) expires_at FROM psyspace_store_demo_tests WHERE user_id=:u AND token_hash=:h LIMIT 1");$q->execute(['u'=>$u['id'],'h'=>hash('sha256',$token)]);$t=$q->fetch(PDO::FETCH_ASSOC);if(!$t)sd_json(['ok'=>false,'error'=>'test_unavailable'],404);sd_json(['ok'=>true,'connected'=>!empty($t['connected_at'])?1:0,'connections_open'=>(bool)$t['connections_open'],'status'=>$t['status'],'completed'=>!empty($t['completed_at']),'expires_at'=>(int)$t['expires_at'],'test'=>['class_name'=>$t['class_name'],'student_name'=>$t['student_name'],'test_title'=>$t['test_title']]]);
