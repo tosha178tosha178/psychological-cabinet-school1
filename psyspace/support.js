@@ -538,6 +538,13 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
       }
       $("authView").hidden = true;
       $("workspace").hidden = false;
+      const link = new URL(location.href);
+      const thread = link.searchParams.get("thread");
+      if (thread && /^[1-9]\d{0,14}$/.test(thread)) {
+        select(Number(thread));
+        link.searchParams.delete("thread");
+        window.history.replaceState(null, "", link);
+      }
       refresh();
     } catch (e) {
       $("loginError").textContent =
