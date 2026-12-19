@@ -92,6 +92,8 @@ html:has(#tour-dialog[open]){overflow:hidden}
 .profile-entry.has-avatar:hover .profile-entry-icon{box-shadow:0 0 0 2px #75ad8b}
 @media(max-width:760px){.profile-entry-icon{--size:46px}}
 </style>
+<link rel="stylesheet" href="support.css?v=1">
+<script defer src="support.js?v=1"></script>
 </head>
 <body>
 <div class="topbar"><div class="wrap"><span>Цифровая психологическая служба</span><span>Инструменты для специалистов образования</span></div></div>
@@ -224,22 +226,10 @@ html:has(#tour-dialog[open]){overflow:hidden}
 <details class="faq-item"><summary>Есть ли автоматическая оплата и активация?</summary><p>Оплату через Robokassa подтверждает платёжный сервис. Доступ открывается вручную. Автоматических списаний нет.</p></details>
 <details class="faq-item"><summary>Как обрабатываются данные учащихся?</summary><p>Демонстрации проводятся на искусственных данных. До подключения организации согласовываются роли сторон, правовые основания обработки, права доступа, сроки хранения и необходимые меры защиты персональных данных.</p></details>
 </div></div></section>
-<section class="lead" id="request"><div class="wrap lead-grid"><div><span class="section-kicker">Связаться с командой проекта</span><h2>Обсудим подключение или партнёрство</h2><p>Позвоните или напишите на электронную почту. Мы сможем обсудить индивидуальный доступ, годовое подключение организации, демонстрацию или сотрудничество.</p><div class="contact-points"><span>Индивидуальные тарифы от 145 ₽</span><span>Годовое подключение организации — 20 000 ₽</span><span>Партнёрское вознаграждение — 15% в течение 12 месяцев</span></div></div>
-<div class="form" style="overflow-wrap:anywhere;line-height:1.75;color:#16483e"><h3>Техническая поддержка</h3><p><a href="tel:+79995217976">+7 999 521-79-76</a><br><a href="mailto:anthon.kwachyov@mail.ru">anthon.kwachyov@mail.ru</a></p><p>Для отказа от услуги или возврата напишите на эту почту. Укажите номер заказа или дату и сумму платежа.</p><p><a href="oferta.html" style="text-decoration:underline">Публичная оферта</a> · <a href="oferta.html#s4" style="text-decoration:underline">Оплата и возврат</a></p><a class="btn btn-primary" href="mailto:anthon.kwachyov@mail.ru">Написать письмо →</a></div><template id="leadFormTemplate"><form class="form" id="leadForm">
-<div class="form-grid">
-<div class="field full"><label for="requestType">Что вас интересует? *</label><select id="requestType" name="request_type" required><option value="">Выберите тему обращения</option><option>Индивидуальный доступ</option><option>Годовое подключение школы или колледжа</option><option>Партнёрская программа</option><option>Демонстрация платформы</option></select></div><div class="field full"><label for="org">Организация или проект</label><input id="org" name="organization" placeholder="Название школы, учреждения или проекта (если есть)"></div>
-<div class="field"><label for="person">ФИО контактного лица *</label><input id="person" name="name" required placeholder="Фамилия, имя, отчество"></div>
-<div class="field"><label for="role">Должность</label><input id="role" name="role" placeholder="Например, педагог-психолог"></div>
-<div class="field"><label for="city">Город и регион</label><input id="city" name="location" placeholder="Город, регион"></div>
-<div class="field"><label for="phone">Телефон *</label><input id="phone" name="phone" type="tel" required placeholder="+7 ___ ___-__-__"></div>
-<div class="field"><label for="email">Электронная почта</label><input id="email" name="email" type="email" placeholder="name@example.ru"></div>
-<div class="field"><label for="students">Количество учащихся</label><select id="students" name="students"><option value="">Выберите диапазон</option><option>До 300</option><option>301–600</option><option>601–1000</option><option>Более 1000</option></select></div>
-<div class="field full"><label for="comment">Что вас интересует?</label><textarea id="comment" name="comment" placeholder="Подключение полного кабинета, отдельные модули, демонстрация..."></textarea></div>
-</div>
-<label class="consent"><input type="checkbox" required><span>Согласен(на) на обработку указанных контактных данных для ответа на обращение. До запуска реального приёма заявок должны быть опубликованы политика обработки персональных данных и текст согласия.</span></label>
-<button class="btn btn-primary" type="submit">Отправить заявку →</button>
-<p class="form-hint">Форма интерфейса. До подключения серверного обработчика отправка заявок не выполняется и данные не сохраняются.</p>
-</form></template>
+<section class="lead" id="request"><div class="wrap lead-grid"><div><span class="section-kicker">Связаться с командой проекта</span><h2>Обсудим подключение или партнёрство</h2><p>Напишите нам в чате. Мы сможем обсудить индивидуальный доступ, годовое подключение организации, демонстрацию или сотрудничество.</p><div class="contact-points"><span>Индивидуальные тарифы от 145 ₽</span><span>Годовое подключение организации — 20 000 ₽</span><span>Партнёрское вознаграждение — 15% в течение 12 месяцев</span></div></div>
+<button id="supportLaunch" type="button" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>
+<span>Связаться с поддержкой</span><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></span></button>
 </div></section>
 </main>
 <footer class="footer"><div class="wrap foot"><div><strong>Цифровая психологическая служба</strong><small>Цифровые инструменты для специалистов образования</small></div><div class="foot-links"><a href="oferta.html">Публичная оферта</a><a href="#prices">Пакеты</a><a href="#catalog">Методики</a><a href="#modules">Модули</a><a href="#partners">Партнёрам</a><a href="#request">Связаться</a></div></div></footer>
@@ -336,5 +326,7 @@ const toast=document.getElementById('toast');let toastTimer;function notify(mess
  });
 })();
 </script>
+<dialog id="supportChat" aria-labelledby="supportTitle"></dialog>
 </body>
 </html>
+
