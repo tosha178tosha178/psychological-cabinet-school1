@@ -18,7 +18,7 @@ function chatQuery(PDO $db,string $sql,array $args=[]): PDOStatement {
 }
 function chatSchema(PDO $db): void {
     try {
-        $db->query('SELECT t.id FROM store_support_threads t JOIN store_support_messages m ON m.thread_id=t.id LIMIT 0');
+        $db->query('SELECT t.id FROM store_support_threads t JOIN store_support_messages m ON m.thread_id=t.id LEFT JOIN store_support_contacts c ON c.thread_id=t.id LIMIT 0');
     } catch (PDOException $e) {
         if ($e->getCode()!=='42S02') throw $e;
         $db->exec("CREATE TABLE IF NOT EXISTS store_support_threads (
@@ -38,7 +38,26 @@ function chatSchema(PDO $db): void {
             UNIQUE(thread_id,nonce), INDEX(thread_id,id), INDEX(bucket,sent),
             FOREIGN KEY(thread_id) REFERENCES store_support_threads(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $db->exec("CREATE TABLE IF NOT EXISTS store_support_contacts (
+            thread_id BIGINT UNSIGNED PRIMARY KEY,
+            guest_name VARCHAR(80) NOT NULL,
+            phone VARCHAR(32) NOT NULL,
+            email VARCHAR(254) NOT NULL,
+            FOREIGN KEY(thread_id) REFERENCES store_support_threads(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
+}
+function chatContact($input): ?array {
+    if (!is_array($input)) return null;
+    $name=is_string($input['name']??null)?trim($input['name']):'';
+    $phone=is_string($input['phone']??null)?trim($input['phone']):'';
+    $email=is_string($input['email']??null)?trim($input['email']):'';
+    if (!preg_match('/\p{L}/u',$name) || preg_match('/[\p{C}<>]/u',$name) ||
+        psyspace_text_length($name)>80 || ($phone==='' && $email==='')) return null;
+    if ($phone!=='' && (strlen($phone)>32 || !preg_match('/^\+?[0-9 ()-]+$/D',$phone) ||
+        !preg_match('/^[0-9]{7,15}$/D',preg_replace('/[^0-9]/','',$phone)))) return null;
+    if ($email!=='' && (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL))) return null;
+    return [$name,$phone,$email];
 }
 function guestKey(): string {
     $key=$_COOKIE['__Host-psyChat'] ?? '';
@@ -75,12 +94,12 @@ try {
         }
         $search=trim((string)($data['search'] ?? ''));
         if ($search!=='') {
-            $where.=' AND (t.id=? OR EXISTS (SELECT 1 FROM store_support_messages s WHERE s.thread_id=t.id AND LOCATE(?,s.body)>0))';
-            array_push($args,(int)ltrim($search,'№# '),$search);
+            $where.=' AND (t.id=? OR LOCATE(?,c.guest_name)>0 OR LOCATE(?,c.phone)>0 OR LOCATE(?,c.email)>0 OR EXISTS (SELECT 1 FROM store_support_messages s WHERE s.thread_id=t.id AND LOCATE(?,s.body)>0))';
+            array_push($args,(int)ltrim($search,'№# '),$search,$search,$search,$search);
         }
         $offset=min(10000000,max(0,(int)($data['page'] ?? 0)))*30;
-        $rows=chatQuery($db,"SELECT t.id,t.state,t.last_id,LEFT(m.body,150) preview,UNIX_TIMESTAMP(m.sent) stamp
-            FROM store_support_threads t JOIN store_support_messages m ON m.id=t.last_id
+        $rows=chatQuery($db,"SELECT t.id,t.state,t.last_id,c.guest_name,LEFT(m.body,150) preview,UNIX_TIMESTAMP(m.sent) stamp
+            FROM store_support_threads t JOIN store_support_messages m ON m.id=t.last_id LEFT JOIN store_support_contacts c ON c.thread_id=t.id
             WHERE $where ORDER BY t.last_id DESC LIMIT 31 OFFSET $offset",$args)->fetchAll();
         $totals=$db->query('SELECT state, COUNT(*) FROM store_support_threads GROUP BY state')->fetchAll(PDO::FETCH_KEY_PAIR);
         psyspace_json(['ok'=>true,'rows'=>array_slice($rows,0,30),'more'=>count($rows)>30,'counts'=>$totals]);
@@ -115,6 +134,20 @@ try {
         psyspace_json(['ok'=>true,'thread'=>null,'messages'=>[]]);
     }
     $id=(int)$thread['id'];
+    $contactCols=$staff?'guest_name,phone,email':'thread_id';
+    $contact=chatQuery($db,"SELECT $contactCols FROM store_support_contacts WHERE thread_id=?",[$id])->fetch();
+    if (!$staff && $action==='send' && !$contact) {
+        $fields=chatContact($data['contact']??null);
+        if (!$fields) {
+            $db->rollBack();
+            psyspace_json(['ok'=>false,'error'=>'contact_required'],422);
+        }
+        chatQuery($db,'INSERT INTO store_support_contacts(thread_id,guest_name,phone,email) VALUES(?,?,?,?)',
+            array_merge([$id],$fields));
+        $contact=true;
+    }
+    if ($staff) $thread['contact']=$contact?:null;
+    else $thread['has_contact']=(bool)$contact;
     if ($write) {
         if ($action==='send') {
             $duplicate=chatQuery($db,'SELECT id FROM store_support_messages WHERE thread_id=? AND nonce=?',[$id,$nonce])->fetchColumn();
