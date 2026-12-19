@@ -106,7 +106,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-title"><span class="eyebrow">Практика психологической службы</span>
 <h1>Больше времени для работы с детьми. Меньше рутины.</h1></div>
-<div class="tour-panel"><div class="tour-preview" style="aspect-ratio:16/9;background:#042e2b url(assets/video/tour.webp) center/contain no-repeat"><video class="tour-film" muted loop playsinline webkit-playsinline aria-hidden="true" preload="none" data-src="tour-v1.php"></video></div>
+<div class="tour-panel"><div class="tour-preview" style="aspect-ratio:16/9;background:#042e2b url(assets/video/tour.webp) center/contain no-repeat"><video class="tour-film" muted playsinline webkit-playsinline aria-hidden="true" preload="none" data-src="tour-v1.php"></video></div>
 <div class="tour-actions">
 
 <button type="button" id="tour-open" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Развернуть видео</button>
@@ -127,6 +127,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
  const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
  player=dialog.querySelector('video');
  let started=false, pending=false, attempts=0;
+ const previewStart=3;
  function attach(video){
    video.defaultPlaybackRate=1.5;
    if(!video.hasAttribute('src'))video.src=video.dataset.src;
@@ -139,9 +140,11 @@ html:has(#tour-dialog[open]){overflow:hidden}
    pending=true;
    Promise.resolve(bg.play()).catch(()=>{}).finally(()=>{pending=false});
  }
- bg.addEventListener('loadedmetadata',()=>{bg.playbackRate=1.5;refresh()});
+ bg.addEventListener('loadedmetadata',()=>{bg.currentTime=previewStart;bg.playbackRate=1.5;refresh()});
+ bg.addEventListener('ended',()=>{bg.currentTime=previewStart;refresh()});
  bg.addEventListener('canplay',refresh);
- bg.addEventListener('playing',()=>{bg.parentElement.classList.add('is-playing');bg.playbackRate=1.5});
+ bg.addEventListener('playing',()=>{if(bg.currentTime>=previewStart-0.1)bg.parentElement.classList.add('is-playing');bg.playbackRate=1.5});
+ bg.addEventListener('timeupdate',()=>{if(!bg.paused&&bg.currentTime>=previewStart-0.1)bg.parentElement.classList.add('is-playing')});
  bg.addEventListener('pause',()=>{if(!dialog.open&&!document.hidden)bg.parentElement.classList.remove('is-playing')});
  document.getElementById('tour-open').onclick=()=>{
    dialog.showModal();bg.pause();attach(player);player.currentTime=0;player.muted=false;player.playbackRate=1.5;player.play().catch(()=>{});
