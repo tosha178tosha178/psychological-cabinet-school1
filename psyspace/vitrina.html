@@ -128,12 +128,12 @@ html:has(#tour-dialog[open]){overflow:hidden}
  player=dialog.querySelector('video');
  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=!('IntersectionObserver' in window), ready=false;
  function attach(video){
-   video.defaultPlaybackRate=2;
+   video.defaultPlaybackRate=1.5;
    if(!video.hasAttribute('src')){
      if(!video.poster)video.poster='assets/video/tour.webp';
      video.src=video.dataset.src;
    }
-   video.playbackRate=2;
+   video.playbackRate=1.5;
  }
  function refresh(){
    if(!ready||paused||!visible||document.hidden||dialog.open)bg.pause();
