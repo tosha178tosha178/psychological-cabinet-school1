@@ -84,8 +84,13 @@ html:has(#tour-dialog[open]){overflow:hidden}
  .hero-actions .btn-free{grid-column:1/-1;font-size:16px}
  .hero-actions .btn-primary span{display:none}
 }
-.profile-entry-icon img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:50%}
-.profile-entry-icon{grid-template:100% / 100%}
+.profile-entry{flex:none}
+.profile-entry.has-avatar,.profile-entry.has-avatar:hover{padding:0;border:0;background:transparent;box-shadow:none;border-radius:24px}
+.profile-entry-icon{--size:42px;position:relative;flex:none;overflow:hidden}
+.has-avatar .profile-entry-icon{width:var(--size);height:var(--size);background:transparent}
+.profile-entry-icon img{position:absolute;top:0;left:0;display:block;width:var(--size);height:var(--size);max-width:none;object-fit:cover;object-position:center;border-radius:50%}
+.profile-entry.has-avatar:hover .profile-entry-icon{box-shadow:0 0 0 2px #75ad8b}
+@media(max-width:760px){.profile-entry-icon{--size:46px}}
 </style>
 </head>
 <body>
@@ -277,6 +282,7 @@ document.getElementById('leadForm').addEventListener('submit',e=>{e.preventDefau
  let version=0;
  function reset(){
    version++;
+   icon.parentElement.classList.remove('has-avatar');
    icon.textContent=fallback;
  }
  async function refreshAvatar(){
@@ -293,11 +299,16 @@ document.getElementById('leadForm').addEventListener('submit',e=>{e.preventDefau
      const url=new URL(src,location.origin);
      if(url.protocol!=='https:')return reset();
      if(icon.firstElementChild?.src===url.href)return;
+     icon.parentElement.classList.remove('has-avatar');
      icon.textContent=fallback;
      const photo=new Image();
      photo.alt='';
      photo.referrerPolicy='no-referrer';
-     photo.onload=()=>{if(request===version)icon.replaceChildren(photo)};
+     photo.onload=()=>{
+       if(request!==version)return;
+       icon.replaceChildren(photo);
+       icon.parentElement.classList.add('has-avatar');
+     };
      photo.src=url.href;
    }catch{
      if(request===version)reset();
