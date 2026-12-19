@@ -1,5 +1,30 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Личный кабинет</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f8f6;color:#1d3441;font:15px/1.5 system-ui}.wrap{max-width:900px;margin:auto;padding:28px 20px}.top{display:flex;justify-content:space-between}.card{max-width:680px;margin:48px auto;background:#fff;border:1px solid #dce8e5;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 60px #193b3010}button,.btn{border:0;border-radius:13px;padding:14px 20px;background:#287d54;color:#fff;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex}.light{background:#edf5f1;color:#102b3b}.muted{color:#637983}.hidden{display:none!important}.status{margin-top:16px;min-height:24px;color:#637983}.row{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}.profile{display:flex;gap:16px;align-items:center}.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#e7f3ed}.balance{font-size:30px;font-weight:850;color:#287d54} .section{border-top:1px solid #dce8e5;margin-top:26px;padding-top:22px}.demo-card{border:1px solid #dce8e7;border-radius:16px;background:linear-gradient(145deg,#f8fcf9,#edf6f1);padding:17px;margin-top:14px}.demo-form{display:grid;gap:12px;margin-top:16px}.demo-form label{display:grid;gap:6px;color:#526b76;font-size:13px;font-weight:650}.demo-form input{width:100%;padding:13px;border:1px solid #d5e3dc;border-radius:11px;font:inherit;color:#1d3441;background:white}.demo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.demo-result{border-top:1px solid #dce8e5;margin-top:14px;padding-top:14px}.demo-result p{margin:6px 0;color:#526b76;font-size:13px}.demo-answer{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e8efeb;font-size:13px}.demo-answer span:last-child{font-weight:750;color:#287d54}.demo-timer{font-size:12px;color:#a06a14;font-weight:700;margin-top:8px}.demo-list{display:grid;gap:12px;margin-top:14px}.demo-card h3{margin:0 0 7px;font-size:16px}.demo-card .muted{font-size:13px}.demo-card button:disabled{opacity:.45;cursor:not-allowed}.pay-row{align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e1ece7;margin:0}#orders{overflow-wrap:anywhere}#plans{margin-top:16px}</style></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain"><div class="profile"><img class="avatar" id="avatar" alt=""><div><h1 id="name">Пользователь</h1><span class="muted">Аккаунт MAX подтверждён</span></div></div><div class="section"><div class="muted">Баланс</div><div class="balance" id="balance">0 ₽</div></div><div class="section"><h2>Мой кабинет</h2><p class="muted" id="paymentStatus" role="status">Загружаем данные…</p><div id="orders"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p><div id="plans"></div></div><div class="section"><h2>Демонстрация методики</h2><p class="muted">Попробуйте авторскую методику «Социально-психологический климат» на одном участнике.</p><button id="startDemoBtn" type="button">Запустить тест</button></div><div class="row"><button class="light" id="logoutBtn">Выйти из аккаунта</button></div><div class="section"><h2>Мои демо-тестирования</h2><div class="muted">Завершённые тестирования доступны здесь в течение 15 минут после завершения.</div><div id="demoList" class="demo-list"></div></div></div><section id="demoCreate" class="hidden"><h1>Создание тестирования</h1><p class="muted">Методика уже выбрана: Социально-психологический климат.</p><form id="demoForm" class="demo-form"><label>Класс<input id="demoClass" maxlength="80" placeholder="Например, 7А" required></label><label>ФИО ученика<input id="demoStudent" maxlength="160" placeholder="Фамилия Имя Отчество" required></label><label>Название тестирования<input id="demoTitle" maxlength="150" value="Демо-тестирование: социально-психологический климат" required></label><div class="demo-actions"><button id="launchDemoBtn" type="submit" disabled>Запустить тестирование</button><button id="cancelDemoBtn" type="button" class="light">Назад в профиль</button></div><div class="status" id="demoFormStatus" role="status"></div></form></section></div></section></main><script>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f6;color:#1d3441;font:15px/1.5 system-ui}.wrap{max-width:900px;margin:auto;padding:28px 20px}.top{display:flex;justify-content:space-between}.card{max-width:680px;margin:48px auto;background:#fff;border:1px solid #dce8e5;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 60px #193b3010}button,.btn{border:0;border-radius:13px;padding:14px 20px;background:#287d54;color:#fff;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex}.light{background:#edf5f1;color:#102b3b}.muted{color:#637983}.hidden{display:none!important}.status{margin-top:16px;min-height:24px;color:#637983}.row{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}.profile{display:flex;gap:16px;align-items:center}.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#e7f3ed}.balance{font-size:30px;font-weight:850;color:#287d54} .section{border-top:1px solid #dce8e5;margin-top:26px;padding-top:22px}.demo-card{border:1px solid #dce8e7;border-radius:16px;background:linear-gradient(145deg,#f8fcf9,#edf6f1);padding:17px;margin-top:14px}.demo-form{display:grid;gap:12px;margin-top:16px}.demo-form label{display:grid;gap:6px;color:#526b76;font-size:13px;font-weight:650}.demo-form input{width:100%;padding:13px;border:1px solid #d5e3dc;border-radius:11px;font:inherit;color:#1d3441;background:white}.demo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.demo-result{border-top:1px solid #dce8e5;margin-top:14px;padding-top:14px}.demo-result p{margin:6px 0;color:#526b76;font-size:13px}.demo-answer{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e8efeb;font-size:13px}.demo-answer span:last-child{font-weight:750;color:#287d54}.demo-timer{font-size:12px;color:#a06a14;font-weight:700;margin-top:8px}.demo-list{display:grid;gap:12px;margin-top:14px}.demo-card h3{margin:0 0 7px;font-size:16px}.demo-card .muted{font-size:13px}.demo-card button:disabled{opacity:.45;cursor:not-allowed}.pay-row{align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e1ece7;margin:0}#orders{overflow-wrap:anywhere}#plans{margin-top:16px}
+#checkoutProgress{width:min(390px,calc(100% - 36px));max-width:none;max-height:calc(100% - 36px);overflow:auto;border:1px solid #d5e8dd;border-radius:26px;padding:36px 25px 32px;background:linear-gradient(155deg,#fff,#f2f9f5);color:#1d3441;text-align:center;box-shadow:0 28px 90px #0b302d45}
+#checkoutProgress::backdrop{background:#163b3a65;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#checkoutProgress[open]{animation:checkoutAppear .24s cubic-bezier(.2,.8,.2,1) both}
+.checkout-spinner{position:relative;width:76px;height:76px;margin:0 auto 22px;display:grid;place-items:center;border-radius:50%;background:#e8f5ed;color:#287d54}
+.checkout-spinner::before{content:"";position:absolute;inset:0;border:4px solid #cce5d7;border-top-color:#287d54;border-right-color:#6ab58e;border-radius:50%;animation:checkoutSpin .9s linear infinite}
+.checkout-spinner svg{width:32px;height:32px}
+#checkoutProgress h2{margin:0 0 8px;font-size:23px;line-height:1.3;letter-spacing:-.4px}
+#checkoutProgress p{margin:0 auto;max-width:290px;color:#637983;font-size:14px;line-height:1.55}
+.checkout-pulse{display:flex;justify-content:center;gap:6px;margin-top:22px}
+.checkout-pulse span{width:6px;height:6px;border-radius:50%;background:#3d9b70;animation:checkoutPulse 1.4s infinite ease-in-out}
+.checkout-pulse span:nth-child(2){animation-delay:.15s}.checkout-pulse span:nth-child(3){animation-delay:.3s}
+@keyframes checkoutSpin{to{transform:rotate(360deg)}}
+@keyframes checkoutAppear{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes checkoutPulse{0%,80%,100%{opacity:.35;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#checkoutProgress[open],.checkout-pulse span{animation:none}.checkout-spinner::before{animation-duration:2s}}
+</style></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain"><div class="profile"><img class="avatar" id="avatar" alt=""><div><h1 id="name">Пользователь</h1><span class="muted">Аккаунт MAX подтверждён</span></div></div><div class="section"><div class="muted">Баланс</div><div class="balance" id="balance">0 ₽</div></div><div class="section"><h2>Мой кабинет</h2><p class="muted" id="paymentStatus" role="status">Загружаем данные…</p><div id="orders"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p><div id="plans"></div></div><div class="section"><h2>Демонстрация методики</h2><p class="muted">Попробуйте авторскую методику «Социально-психологический климат» на одном участнике.</p><button id="startDemoBtn" type="button">Запустить тест</button></div><div class="row"><button class="light" id="logoutBtn">Выйти из аккаунта</button></div><div class="section"><h2>Мои демо-тестирования</h2><div class="muted">Завершённые тестирования доступны здесь в течение 15 минут после завершения.</div><div id="demoList" class="demo-list"></div></div></div><section id="demoCreate" class="hidden"><h1>Создание тестирования</h1><p class="muted">Методика уже выбрана: Социально-психологический климат.</p><form id="demoForm" class="demo-form"><label>Класс<input id="demoClass" maxlength="80" placeholder="Например, 7А" required></label><label>ФИО ученика<input id="demoStudent" maxlength="160" placeholder="Фамилия Имя Отчество" required></label><label>Название тестирования<input id="demoTitle" maxlength="150" value="Демо-тестирование: социально-психологический климат" required></label><div class="demo-actions"><button id="launchDemoBtn" type="submit" disabled>Запустить тестирование</button><button id="cancelDemoBtn" type="button" class="light">Назад в профиль</button></div><div class="status" id="demoFormStatus" role="status"></div></form></section></div></section></main>
+<dialog id="checkoutProgress" aria-labelledby="checkoutTitle" aria-describedby="checkoutDetail">
+ <div class="checkout-spinner" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></div>
+ <div role="status" aria-live="polite" aria-atomic="true">
+  <h2 id="checkoutTitle">Создаём заказ</h2>
+  <p id="checkoutDetail">Подготавливаем платёж. Пожалуйста, не закрывайте страницу.</p>
+ </div>
+ <div class="checkout-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
+</dialog>
+<script>
 const api='../api/store-auth.php',E=id=>document.getElementById(id);
 async function req(url,opt={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opt});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ошибка запроса');return d}
 function show(u){E('restoring').classList.add('hidden');E('login').classList.add('hidden');E('account').classList.remove('hidden');E('accountMain').classList.remove('hidden');E('demoCreate').classList.add('hidden');E('name').textContent=u.display_name||'Пользователь MAX';E('balance').textContent=Number(u.balance||0).toLocaleString('ru-RU')+' ₽';if(u.avatar_url)E('avatar').src=u.avatar_url;else E('avatar').removeAttribute('src');loadPurchases();loadDemoTests()}
@@ -43,15 +68,45 @@ E('logoutBtn').onclick=async()=>{try{await req(api+'?action=logout',{method:'POS
 const rkApi='../api/robokassa.php?action=';
 const paymentParams=new URLSearchParams(location.search);
 const selectedPlan=paymentParams.get('plan');
-let checkoutBusy=false;
+let checkoutBusy=false, checkoutController=null, checkoutForm=null, checkoutButton=null;
+const checkoutProgress=E('checkoutProgress');
+let previousOverflow='';
+checkoutProgress.addEventListener('cancel',e=>e.preventDefault());
+function openCheckoutProgress(){
+ E('checkoutTitle').textContent='Создаём заказ';
+ E('checkoutDetail').textContent='Подготавливаем платёж. Пожалуйста, не закрывайте страницу.';
+ previousOverflow=document.body.style.overflow;
+ checkoutProgress.showModal();
+ document.body.style.overflow='hidden';
+}
+function resetCheckout(){
+ if(checkoutController)checkoutController.abort();
+ checkoutController=null;
+ checkoutBusy=false;
+ if(checkoutProgress.open){
+  checkoutProgress.close();
+  document.body.style.overflow=previousOverflow;
+ }
+ if(checkoutButton)checkoutButton.disabled=false;
+ checkoutButton=null;
+ if(checkoutForm)checkoutForm.remove();
+ checkoutForm=null;
+}
 async function checkout(plan,button){
  if(checkoutBusy)return;
  checkoutBusy=true;
+ checkoutButton=button;
  button.disabled=true;
- E('paymentStatus').textContent='Создаём заказ…';
+ const controller=new AbortController();
+ checkoutController=controller;
+ const timeout=setTimeout(()=>controller.abort(),30000);
  try{
-  const {fields}=await req(rkApi+'create',{method:'POST',headers:{'X-PsySpace-Checkout':'1'},body:new URLSearchParams({plan})});
+  openCheckoutProgress();
+  const {fields}=await req(rkApi+'create',{method:'POST',headers:{'X-PsySpace-Checkout':'1'},body:new URLSearchParams({plan}),signal:controller.signal});
+  if(checkoutController!==controller)return;
+  if(!fields?.InvId||!fields?.SignatureValue)throw Error('Некорректный ответ');
   const form=document.createElement('form');
+  checkoutForm=form;
   form.method='post';
   form.action='https://auth.robokassa.ru/Merchant/Index.aspx';
   for(const [name,value] of Object.entries(fields)){
@@ -59,12 +114,16 @@ async function checkout(plan,button){
    input.type='hidden';input.name=name;input.value=value;form.append(input);
   }
   try{sessionStorage.setItem('rkOrder',fields.InvId)}catch{}
+  E('checkoutTitle').textContent='Заказ создан';
+  E('checkoutDetail').textContent='Переходим на защищённую страницу Robokassa…';
   document.body.append(form);
   form.submit();
  }catch{
-  checkoutBusy=false;
-  button.disabled=false;
+  if(checkoutController!==controller)return;
+  resetCheckout();
   E('paymentStatus').textContent='Не удалось создать заказ. Обновите страницу и проверьте вход в профиль.';
+ }finally{
+  clearTimeout(timeout);
  }
 }
 async function loadPurchases(attempt=0){
@@ -111,8 +170,9 @@ async function loadPurchases(attempt=0){
   }
  }catch{choices.replaceChildren();list.replaceChildren();status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
 }
+window.addEventListener('pagehide',resetCheckout);
 window.addEventListener('pageshow',e=>{
- if(e.persisted){checkoutBusy=false; E('account').classList.add('hidden');E('login').classList.add('hidden');restore()}
+ if(e.persisted){resetCheckout(); E('account').classList.add('hidden');E('login').classList.add('hidden');restore()}
 });
 
 restore();
