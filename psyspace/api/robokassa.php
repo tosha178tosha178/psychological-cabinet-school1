@@ -194,7 +194,9 @@ try {
     // Include hidden paid packages: hiding a card must not bypass the purchase restriction.
     $q = $db->prepare("SELECT o.id,o.plan,UNIX_TIMESTAMP(o.paid_at) AS paid_epoch,COALESCE(r.root_order_id,o.id) AS root_id
         FROM psyspace_rk_orders o LEFT JOIN psyspace_rk_package_renewals r ON r.order_id=o.id
-        WHERE o.user_id=? AND o.mode=? AND o.plan=? AND o.paid_at IS NOT NULL ORDER BY o.paid_at,o.id");
+        LEFT JOIN psyspace_rk_package_hidden h ON h.order_id=COALESCE(r.root_order_id,o.id)
+        WHERE o.user_id=? AND o.mode=? AND o.plan=? AND o.paid_at IS NOT NULL
+          AND (o.mode='live' OR h.order_id IS NULL) ORDER BY o.paid_at,o.id");
     $q->execute([$uid,$mode,$plan]);
     $ends=[];
     foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $paid) {
