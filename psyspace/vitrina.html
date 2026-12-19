@@ -126,40 +126,38 @@ html:has(#tour-dialog[open]){overflow:hidden}
 (()=>{
  const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
  player=dialog.querySelector('video');
- let visible=true, pageReady=document.readyState==='complete';
+ let started=false, pending=false, attempts=0;
  function attach(video){
    video.defaultPlaybackRate=1.5;
-   if(!video.hasAttribute('src')){
-     if(!video.poster)video.poster='assets/video/tour.webp';
-     video.src=video.dataset.src;
-   }
-   video.playbackRate=1.5;
+   if(!video.hasAttribute('src'))video.src=video.dataset.src;
  }
- bg.defaultMuted=true;bg.muted=true;bg.controls=false;bg.removeAttribute('controls');bg.autoplay=true;
+ bg.defaultMuted=true;bg.muted=true;bg.controls=false;bg.autoplay=true;
  function refresh(){
-   if(!pageReady||!visible||document.hidden||dialog.open){bg.pause();return;}
+   if(!started||document.hidden||dialog.open)return;
+   if(pending||!bg.paused)return;
    bg.muted=true;attach(bg);
-   if(bg.paused)bg.play().catch(()=>{bg.parentElement.classList.remove('is-playing');});
+   pending=true;
+   Promise.resolve(bg.play()).catch(()=>{}).finally(()=>{pending=false});
  }
  bg.addEventListener('loadedmetadata',()=>{bg.playbackRate=1.5;refresh()});
  bg.addEventListener('canplay',refresh);
  bg.addEventListener('playing',()=>{bg.parentElement.classList.add('is-playing');bg.playbackRate=1.5});
+ bg.addEventListener('pause',()=>{if(!dialog.open&&!document.hidden)bg.parentElement.classList.remove('is-playing')});
  document.getElementById('tour-open').onclick=()=>{
-   dialog.showModal();bg.pause();attach(player);player.currentTime=0;player.muted=false;player.play().catch(()=>{});
+   dialog.showModal();bg.pause();attach(player);player.currentTime=0;player.muted=false;player.playbackRate=1.5;player.play().catch(()=>{});
  };
  document.getElementById('tour-close').onclick=()=>dialog.close();
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
  dialog.onclose=()=>{player.pause();refresh()};
- document.addEventListener('visibilitychange',refresh);
- window.addEventListener('load',()=>{pageReady=true;setTimeout(refresh,0);},{once:true});
- window.addEventListener('pageshow',()=>{pageReady=document.readyState==='complete';refresh();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)bg.pause();else refresh()});
+ window.addEventListener('pageshow',refresh);
  document.addEventListener('pointerdown',refresh,{passive:true});
  document.addEventListener('touchend',refresh,{passive:true});
- document.addEventListener('keydown',refresh);
- if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
-   visible=entry.isIntersecting;refresh();
- }).observe(bg.parentElement);
- refresh();
+ function start(){
+   if(started)return;started=true;bg.preload='auto';refresh();
+   const retry=setInterval(()=>{if(++attempts>=15||!bg.paused){clearInterval(retry);return;}refresh()},1000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,0),{once:true});else setTimeout(start,0);
 })();
 </script>
 <section class="workflow" id="workflow"><div class="wrap"><div class="section-head center"><span class="section-kicker">Понятный рабочий процесс</span><h2>От списка учащихся до готовых результатов</h2><p>Инструменты помогают организовать тестирование по единому сценарию — без ручного переноса каждого шага.</p></div>
