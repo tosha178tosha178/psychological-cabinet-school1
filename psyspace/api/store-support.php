@@ -59,6 +59,30 @@ function chatContact($input): ?array {
     if ($email!=='' && (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL))) return null;
     return [$name,$phone,$email];
 }
+// Dispatch only committed changes. MAX failures must not affect the chat response.
+function chatNotifyAdmins(PDO $db, int $id, bool $first): void {
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try {
+        require_once __DIR__.'/max-lib.php';
+        $ids=$db->query("SELECT DISTINCT m.max_user_id FROM psyspace_max_links m
+            JOIN users u ON u.id=m.user_id
+            WHERE u.is_active=1 AND u.role IN ('admin','administrator','school_admin')
+            AND m.max_user_id>0")->fetchAll(PDO::FETCH_COLUMN);
+        $title=$first?'Новое обращение':'Новый ответ посетителя';
+        $message="💬 Поддержка витрины PsySpace\n$title · №$id\n\nОткрыть диалог\n"
+            ."https://psysbor1.ru/psyspace/support-admin.html?thread=$id";
+        foreach ($ids as $recipient) {
+            try {
+                if (psyspace_max_send_user_message((int)$recipient,$message)) continue;
+            } catch (Throwable $e) {
+                // A failed recipient should not prevent delivery to other administrators.
+            }
+            error_log("[PsySpace support] MAX delivery failed for thread $id");
+        }
+    } catch (Throwable $e) {
+        error_log("[PsySpace support] MAX unavailable for thread $id");
+    }
+}
 function guestKey(): string {
     $key=$_COOKIE['__Host-psyChat'] ?? '';
     if (!is_string($key) || !preg_match('/^[a-f0-9]{64}$/D',$key)) {
@@ -148,6 +172,7 @@ try {
     }
     if ($staff) $thread['contact']=$contact?:null;
     else $thread['has_contact']=(bool)$contact;
+    $notify=false;
     if ($write) {
         if ($action==='send') {
             $duplicate=chatQuery($db,'SELECT id FROM store_support_messages WHERE thread_id=? AND nonce=?',[$id,$nonce])->fetchColumn();
@@ -162,6 +187,9 @@ try {
                 }
                 chatQuery($db,'INSERT INTO store_support_messages(thread_id,author_id,body,sent,nonce,bucket) VALUES(?,?,?,NOW(),?,?)',
                     [$id,$owner,$body,$nonce,$bucket]);
+                // The thread row is locked: group consecutive visitor messages until a reply.
+                $first=(int)$thread['last_id']===0;
+                $notify=!$staff && ($first || $thread['state']!=='waiting');
                 $thread['last_id']=(int)$db->lastInsertId();
                 $thread['state']=$staff?'answered':'waiting';
             }
@@ -174,6 +202,7 @@ try {
         }
         chatQuery($db,'UPDATE store_support_threads SET state=?,last_id=? WHERE id=?',[$thread['state'],$thread['last_id'],$id]);
         $db->commit();
+        if ($notify) register_shutdown_function('chatNotifyAdmins',$db,$id,$first);
     }
     $before=max(0,(int)($data['before']??0));
     $after=max(0,(int)($data['after']??0));
