@@ -310,6 +310,18 @@ document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',a
      }
    }catch{notify('Не удалось проверить вход. Попробуйте ещё раз.');return;}
    finally{checkoutPending=false;btn.disabled=false;}
+   if(checkoutPending)return;
+   checkoutPending=true;btn.disabled=true;
+   try{
+     const response=await fetch('/psyspace/api/robokassa.php?action=packages',{credentials:'same-origin',cache:'no-store'});
+     if(!response.ok)throw Error('packages');
+     const data=await response.json();
+     if(!data.ok||!Array.isArray(data.packages))throw Error('packages');
+     if(data.packages.some(p=>p.plan===btn.dataset.plan&&p.status==='active')){
+       document.getElementById('activePackage').showModal();return;
+     }
+   }catch{notify('Не удалось проверить действующие пакеты. Попробуйте ещё раз.');return;}
+   finally{checkoutPending=false;btn.disabled=false;}
    await refreshPaymentAvailability();
    if(onlinePayment){
      if(checkoutPending)return;
