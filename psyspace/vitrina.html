@@ -42,6 +42,36 @@
 @media(max-width:600px){.orbit-art{right:12px;top:8px;width:105px;height:105px}.orbit-art:after{font-size:46px}.hero-art{background:radial-gradient(circle at 80% 10%,#f7dca7 0 9%,transparent 9.5%),linear-gradient(145deg,#d9eee4,#edf4ff 58%,#f9e9ee)}.module-icon{width:54px;height:54px}.method-icon svg,.module-icon svg{width:40px;height:40px}}
 
 </style>
+<style>
+.hero{position:relative;isolation:isolate;background:#073730;padding-bottom:94px}
+.hero .hero-grid{position:relative;display:block}
+.hero-grid>div:first-child{max-width:605px}
+.hero h1{color:white}
+.hero .hero-copy,.hero .trustline{color:#e5f4ed}
+.hero .eyebrow,.hero .trustline b{color:#a1eccb}
+.hero .btn-primary{border:1px solid #ffffff70}
+.tour-film,.hero:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-2}
+.hero:before{content:"";z-index:-1;background:linear-gradient(90deg,#042e2b 0%,rgba(4,46,43,.98) 37%,rgba(4,46,43,.91) 48%,rgba(4,46,43,.16) 69%),linear-gradient(0deg,#032c2b80,transparent 25%)}
+.tour-actions{position:absolute;right:max(24px,calc((100% - 1180px)/2));bottom:28px;display:flex;gap:10px}
+.tour-actions button,#tour-close{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:white;background:#062f2ee6;border:1px solid #ffffff80;border-radius:99px;height:48px;min-width:48px;font-family:inherit;box-shadow:0 4px 20px #0002}
+.tour-actions button:hover,#tour-close:hover{background:#12624e}
+#tour-open{padding:0 20px;font-size:15px;font-weight:650}
+#tour-toggle[hidden],.tour-actions[hidden]{display:none}
+#tour-dialog{background:transparent;color:white;border:0;padding:0;width:min(96vw,155vh,1600px);max-width:96vw;max-height:98dvh;overflow:visible;margin:auto}
+#tour-dialog::backdrop{background:rgba(0,14,14,.94)}
+#tour-dialog video{display:block;width:100%;max-height:calc(96dvh - 60px);aspect-ratio:16/9;background:black;border-radius:12px}
+#tour-close{margin:0 0 8px auto;font-size:26px}
+html:has(#tour-dialog[open]){overflow:hidden}
+@media(max-width:1180px){.hero-grid>div:first-child{max-width:53%}.hero:before{background:linear-gradient(90deg,#042e2b 5%,#042e2bf5 48%,#042e2bdd 55%,#042e2b40 78%)}}
+@media(max-width:850px){
+.hero-grid>div:first-child{max-width:none}
+.hero{padding-bottom:calc(56.25vw + 26px)}
+.tour-film{inset:auto 0 0;height:56.25vw}
+.hero:before{background:linear-gradient(0deg,#042e2ba6 0%,transparent 18vw,transparent 45vw,#073730 56.25vw)}
+.tour-actions{bottom:12px;right:14px}
+.tour-actions button{height:44px;min-width:44px}
+}
+</style>
 </head>
 <body>
 <div class="topbar"><div class="wrap"><span>Цифровая психологическая служба</span><span>Инструменты для специалистов образования</span></div></div>
@@ -51,23 +81,52 @@
 <a class="profile-entry" href="/psyspace/store/" aria-label="Личный кабинет" title="Личный кабинет"><span class="profile-entry-icon" aria-hidden="true">♙</span><span class="profile-entry-label">Профиль</span></a>
 </div></header>
 <main id="top">
-<section class="hero"><div class="wrap hero-grid">
+<section class="hero"><video class="tour-film" muted loop playsinline aria-hidden="true" preload="none" poster="assets/video/tour.webp" src="tour-v1.php"></video><div class="wrap hero-grid">
 <div><span class="eyebrow">Практика психологической службы</span>
 <h1>Больше времени для работы с детьми. Меньше рутины.</h1>
 <p class="hero-copy">Проводите диагностику, организуйте тестирования, получайте результаты и анализируйте динамику. Выбирайте отдельные инструменты или подключайте полноценный кабинет для школы.</p>
 <div class="hero-actions"><a class="btn btn-free" id="freeTrialCta" href="/psyspace/store/">Попробовать бесплатно <span>→</span></a><a class="btn btn-primary" href="#prices">Выбрать инструмент <span>→</span></a><a class="btn btn-light" href="#school">Кабинет для школы</a></div>
 <div class="trustline"><span><b>✓</b> Excel-списки учащихся</span><span><b>✓</b> QR-подключение к тестированию</span><span><b>✓</b> Результаты и КОК</span></div>
 </div>
-<div class="hero-art" aria-label="Иллюстрация цифрового кабинета"><div class="orbit-art" aria-hidden="true"><span class="orbit-dot"></span><span class="orbit-ring"></span></div>
-<div class="floating two">● Диагностика организована</div>
-<div class="dashboard"><div class="dash-top"><span class="dash-title">Рабочее пространство психолога</span><span class="dash-status">Тестирование готово</span></div>
-<div class="dash-stats"><div class="stat"><b>35</b><small>участников</small></div><div class="stat"><b>QR</b><small>доступ к форме</small></div><div class="stat"><b>КОК</b><small>итоговый файл</small></div></div>
-<div class="dash-row"><span class="dash-icon">▤</span><span><strong>Список учащихся</strong><small>Загрузка из Excel по столбцу ФИО</small></span><span class="dash-status">Загружен</span></div>
-<div class="dash-row"><span class="dash-icon">◉</span><span><strong>Выбор методики</strong><small>Авторская или стандартизированная</small></span></div>
-<div class="dash-row"><span class="dash-icon">▦</span><span><strong>Форма тестирования</strong><small>Участники подключаются по QR-коду</small></span><span class="qr" aria-hidden="true"></span></div>
-</div><div class="floating one">✓ Результаты и аналитика</div>
 </div>
+<div class="tour-actions">
+<button type="button" id="tour-toggle" aria-label="Запустить фон" hidden>▶</button>
+<button type="button" id="tour-open" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Смотреть видео</button>
 </div></section>
+<dialog id="tour-dialog" aria-label="Психологический кабинет — полный обзор">
+<button type="button" id="tour-close" aria-label="Закрыть видео" autofocus>×</button>
+<video controls playsinline preload="none" poster="assets/video/tour.webp" src="tour-v1.php"></video>
+</dialog>
+<script>
+(()=>{
+ const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
+ player=dialog.querySelector('video'), toggle=document.getElementById('tour-toggle');
+ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true;
+ function refresh(){
+   if(paused||!visible||document.hidden||dialog.open)bg.pause();
+   else bg.play().catch(()=>{});
+ }
+ function label(){
+   toggle.textContent=bg.paused?'▶':'Ⅱ';
+   toggle.setAttribute('aria-label',bg.paused?'Запустить фон':'Приостановить фон');
+ }
+ bg.onplay=bg.onpause=label;
+ bg.onerror=()=>{toggle.parentElement.hidden=true;bg.style.visibility='hidden'};
+ toggle.hidden=false;
+ toggle.onclick=()=>{paused=!bg.paused;refresh()};
+ document.getElementById('tour-open').onclick=()=>{
+   dialog.showModal();bg.pause();player.currentTime=0;player.muted=false;player.play().catch(()=>{});
+ };
+ document.getElementById('tour-close').onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.onclose=()=>{player.pause();refresh()};
+ document.addEventListener('visibilitychange',refresh);
+ if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
+   visible=entry.isIntersecting;refresh();
+ }).observe(bg);
+ bg.muted=true;refresh();
+})();
+</script>
 <section class="workflow" id="workflow"><div class="wrap"><div class="section-head center"><span class="section-kicker">Понятный рабочий процесс</span><h2>От списка учащихся до готовых результатов</h2><p>Инструменты помогают организовать тестирование по единому сценарию — без ручного переноса каждого шага.</p></div>
 <div class="steps">
 <div class="step"><div class="step-num">01</div><h3>Выберите методику</h3><p>Авторская или стандартизированная методика из соответствующего каталога.</p></div>
