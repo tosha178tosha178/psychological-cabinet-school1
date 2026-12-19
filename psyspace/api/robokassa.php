@@ -191,6 +191,19 @@ try {
         }
         if (!$allowed) rk_stop(409);
     }
+    // Include hidden paid packages: hiding a card must not bypass the purchase restriction.
+    $q = $db->prepare("SELECT o.id,o.plan,UNIX_TIMESTAMP(o.paid_at) AS paid_epoch,COALESCE(r.root_order_id,o.id) AS root_id
+        FROM psyspace_rk_orders o LEFT JOIN psyspace_rk_package_renewals r ON r.order_id=o.id
+        WHERE o.user_id=? AND o.mode=? AND o.plan=? AND o.paid_at IS NOT NULL ORDER BY o.paid_at,o.id");
+    $q->execute([$uid,$mode,$plan]);
+    $ends=[];
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $paid) {
+        $root=(string)$paid['root_id'];
+        $ends[$root]=max((int)$paid['paid_epoch'],$ends[$root]??0)+RK_DURATION[$plan];
+    }
+    foreach ($ends as $expires) {
+        if ($expires>time()) rk_reply(['ok'=>false,'code'=>'package_active','expires_at'=>$expires],409);
+    }
     [$name,$amount,$term] = RK_PLANS[$plan];
     $id = (string)random_int(100000000000,999999999999);
     $db->beginTransaction();
