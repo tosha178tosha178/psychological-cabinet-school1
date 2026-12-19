@@ -28,8 +28,21 @@
 <div class="chatHead"><i aria-hidden="true">Ψ</i><div><strong id="supportTitle">Поддержка</strong><small id="chatStatus" aria-live="polite"></small></div>
 <button id="changeState" hidden></button>
 <button type="button" id="chatClose" aria-label="${staff ? "К списку" : "Закрыть чат"}">${staff ? "←" : "×"}</button></div>
+<div id="staffContact" hidden></div>
 <div id="history"><button type="button" id="older" hidden>Ранее</button>
-<div id="bubbles" role="log" aria-label="Переписка"></div></div>
+<div id="bubbles" role="log" aria-label="Переписка"></div>
+${
+  staff
+    ? ""
+    : `<fieldset id="contactFields" hidden disabled>
+<legend>Как с вами связаться?</legend>
+<label>Имя<input form="composer" autocomplete="given-name" id="guestName" maxlength="80" placeholder="Ваше имя" required></label>
+<p>Укажите телефон или электронную почту для ответа. Достаточно одного контакта.</p>
+<label>Телефон<input form="composer" id="guestPhone" type="tel" autocomplete="tel" maxlength="32" placeholder="+7 (___) ___-__-__"></label>
+<label>Электронная почта<input form="composer" id="guestEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.ru"></label>
+</fieldset>`
+}
+</div>
 <div id="chatError" role="alert"></div>
 <form id="composer"><div class="compose">
 <textarea rows="1" id="chatText" placeholder="${staff ? "Ваш ответ…" : "Ваш вопрос…"}" aria-label="Текст сообщения" maxlength="2000" required></textarea>
@@ -94,7 +107,59 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
       ...params,
     });
   }
+  function guestContact() {
+    const name = $("guestName").value.trim(),
+      phone = $("guestPhone").value.trim(),
+      email = $("guestEmail").value.trim();
+    const problem = (id, message) => {
+      error.dataset.type = "contact";
+      error.textContent = message;
+      $(id).focus();
+      return null;
+    };
+    if (!/\p{L}/u.test(name) || /[<>\p{C}]/u.test(name))
+      return problem("guestName", "Введите имя.");
+    if (!phone && !email)
+      return problem("guestPhone", "Укажите телефон или электронную почту.");
+    if (
+      phone &&
+      (!/^\+?[0-9 ()-]+$/.test(phone) ||
+        !/^\d{7,15}$/.test(phone.replace(/\D/g, "")))
+    )
+      return problem("guestPhone", "Проверьте номер телефона.");
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      return problem("guestEmail", "Проверьте адрес электронной почты.");
+    return { name, phone, email };
+  }
+  function contactView(thread) {
+    if (!staff) {
+      const fields = $("contactFields");
+      const hide = !!thread?.has_contact;
+      if (hide && !fields.hidden) {
+        for (const field of fields.querySelectorAll("input")) field.value = "";
+      }
+      fields.hidden = hide;
+      fields.disabled = hide || busy;
+      return;
+    }
+    const card = $("staffContact"),
+      c = thread?.contact;
+    card.hidden = !c;
+    if (!c || card.dataset.thread === String(thread.id)) return;
+    card.dataset.thread = String(thread.id);
+    card.replaceChildren(node("strong", c.guest_name));
+    for (const [text, href] of [
+      [c.phone, "tel:" + c.phone.replace(/[^+0-9]/g, "")],
+      [c.email, "mailto:" + c.email],
+    ]) {
+      if (!text) continue;
+      const link = node("a", text);
+      link.href = href;
+      card.append(link);
+    }
+  }
   function controls() {
+    if (!staff) $("contactFields").disabled = $("contactFields").hidden || busy;
     $("sendChat").disabled = busy || !ready || !input.value.trim();
     $("changeState").disabled = busy || !ready;
     input.readOnly = busy;
@@ -120,6 +185,13 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     first = last = 0;
     status = "";
     messages.replaceChildren();
+    $("staffContact").hidden = true;
+    $("staffContact").replaceChildren();
+    delete $("staffContact").dataset.thread;
+    if (!staff) {
+      $("contactFields").hidden = true;
+      $("detach").hidden = true;
+    }
     $("older").hidden = $("changeState").hidden = true;
     $("chatStatus").textContent = "Подключение…";
     error.textContent = "";
@@ -134,6 +206,7 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     const thread = data.thread;
     if (!older) {
       ready = true;
+      contactView(thread);
       if (!staff) {
         guestId = Number(thread?.id || 0);
         $("detach").hidden = !guestId;
@@ -219,6 +292,10 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     let params = { last, after: last };
     if (action === "send") {
       if (!input.value.trim()) return;
+      if (!staff && !$("contactFields").hidden) {
+        params.contact = guestContact();
+        if (!params.contact) return;
+      }
       let draft = drafts.get(selected);
       if (draft?.text !== input.value)
         draft = { text: input.value, nonce: crypto.randomUUID() };
@@ -247,7 +324,10 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
           409: "Есть новое сообщение. Проверьте переписку.",
           429: "Слишком много сообщений. Повторите через минуту.",
           428: "Разрешите cookie для работы чата.",
-          422: "Проверьте текст сообщения.",
+          422:
+            e.message === "contact_required"
+              ? "Проверьте имя и контактные данные."
+              : "Проверьте текст сообщения.",
         }[e.cause] ||
         "Действие не подтверждено. Проверьте соединение и повторите.";
     } finally {
@@ -293,7 +373,48 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
         controls();
       }
     };
-    $("supportLaunch").onclick = () => {
+    $("contactFields").oninput = () => {
+      if (error.dataset.type === "contact") error.textContent = "";
+    };
+    const floating = $("supportFloat");
+    // Keep the launcher clear of storefront actions when the page settles.
+    const actions = [
+      ...document.querySelectorAll(
+        "main .btn, #supportLaunch, #tour-open, .footer a",
+      ),
+    ];
+    let settle;
+    function placeLauncher() {
+      if (chat.open) return;
+      const rect = floating.getBoundingClientRect();
+      const bottom =
+        window.innerHeight - parseFloat(getComputedStyle(floating).bottom);
+      const obstacles = actions
+        .map((el) => el.getBoundingClientRect())
+        .filter(
+          (box) =>
+            box.right > rect.left - 6 &&
+            box.left < rect.right + 6 &&
+            box.bottom > bottom - 240,
+        )
+        .sort((a, b) => b.top - a.top);
+      let edge = bottom;
+      for (const box of obstacles) {
+        if (box.top < edge + 6 && box.bottom > edge - rect.height - 6)
+          edge = box.top - 9;
+      }
+      floating.style.transform =
+        "translateY(" + Math.max(-180, edge - bottom) + "px)";
+    }
+    function schedulePlacement() {
+      clearTimeout(settle);
+      settle = setTimeout(placeLauncher, 100);
+    }
+    window.addEventListener("scroll", schedulePlacement, { passive: true });
+    window.addEventListener("resize", schedulePlacement);
+    window.addEventListener("pageshow", schedulePlacement);
+    placeLauncher();
+    floating.onclick = $("supportLaunch").onclick = () => {
       if (!chat.open) {
         reset();
         chat.showModal();
@@ -302,6 +423,8 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
     };
     $("chatClose").onclick = () => chat.close();
     chat.onclose = () => {
+      for (const field of $("contactFields").querySelectorAll("input"))
+        field.value = "";
       saveDraft();
       epoch++;
     };
@@ -455,7 +578,10 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
         const b = node("button", "");
         b.dataset.id = r.id;
         b.setAttribute("aria-current", String(+r.id === selected));
-        const title = node("strong", "Обращение №" + r.id);
+        const title = node(
+          "strong",
+          r.guest_name ? r.guest_name + " · №" + r.id : "Обращение №" + r.id,
+        );
         title.append(node("time", time(r.stamp)));
         b.append(
           title,
