@@ -23,11 +23,11 @@
 .package-remaining::before{content:"";width:7px;height:7px;border-radius:50%;background:#359665;flex:none}
 
 .wrap{max-width:1240px;padding:24px clamp(16px,4vw,48px) 100px}.top{align-items:center;gap:16px}.top b{font-size:clamp(14px,2vw,19px);color:#164d40}.top .btn{flex:none;padding:10px 16px}.card:has(#account:not(.hidden)){max-width:none;margin:28px 0 0;padding:0;background:transparent;border:0;box-shadow:none}.account-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(20px,4vw,36px);border-radius:26px;background:linear-gradient(120deg,#103e36,#237c59);color:white}.account-hero h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:6px 0 9px;overflow-wrap:anywhere}.profile{min-width:0}.avatar{flex:none;width:76px;height:76px;border:3px solid #ffffff80}.avatar:not([src]){visibility:hidden;width:0;border:0}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:#287d54}.account-hero .eyebrow,.verified{color:#d4f1e0}.verified{font-size:13px}.wallet{flex:none;min-width:175px;border:1px solid #ffffff35;background:#ffffff14;border-radius:18px;padding:16px 22px;display:grid;gap:3px}.wallet span{font-size:13px;color:#d4f1e0}.wallet .balance{color:white;line-height:1.2}.account-nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.account-nav a{color:#215b49;background:white;border:1px solid #dce8e5;border-radius:12px;padding:10px 16px;text-decoration:none;font-weight:650;font-size:14px}.account-nav a:hover{background:#e5f3eb}.account-nav a:focus-visible,#accountMain button:focus-visible{outline:2px solid #287d54;outline-offset:3px}#accountMain .section{min-width:0;margin:0 0 18px;padding:clamp(18px,3vw,28px);border:1px solid #dce8e5;border-radius:22px;background:white;box-shadow:0 8px 26px #193b3008;scroll-margin-top:16px}#accountMain h2{margin:5px 0 12px;font-size:22px;letter-spacing:-.4px}#accountMain p{margin:8px 0 14px}.account-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.packages-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-bottom:0}.package-card{min-width:0;align-content:start}.package-foot{align-items:center}.package-actions{justify-content:flex-start}.pay-row{gap:10px}.pay-row strong{flex:1;min-width:120px}.pay-row button{font-size:13px;padding:10px 14px;justify-content:center}.demo-card{margin-top:10px;padding:14px;overflow-wrap:anywhere}.demo-card h3{color:#195c48}.demo-card b{font-family:ui-monospace,monospace;font-size:13px}.account-footer{display:flex;justify-content:flex-end;padding:6px 0}.account-footer button{font-size:13px}.account-columns .row .btn{justify-content:center;text-align:center;flex:1 1 160px;padding:12px}.account-columns .muted{font-size:13px}#packagesStatus:only-child{margin-bottom:0}@media(max-width:780px){.account-columns{grid-template-columns:1fr;gap:0}.account-hero{align-items:stretch;flex-direction:column;gap:16px}.wallet{min-width:0;display:flex;align-items:center;justify-content:space-between}.avatar{width:58px;height:58px}.account-nav a{flex:1 1 40%;text-align:center}.package-foot{align-items:flex-start}.top .btn{font-size:12px}.wrap{padding-top:16px}.card:has(#account:not(.hidden)){margin-top:18px}}@media(max-width:420px){.pay-row button{width:100%}.package-actions{width:100%}.package-actions button{flex:1;justify-content:center}.wallet .balance{font-size:24px}}
-</style><link rel="stylesheet" href="../support.css?v=3"><script defer src="../support.js?v=4"></script></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain">
+ .account-columns.demo-only{grid-template-columns:1fr}.package-empty{padding:24px;border:1px dashed #c9ded2;border-radius:16px;background:#f5faf7;text-align:center}.package-empty .btn{margin-top:8px;justify-content:center} </style><link rel="stylesheet" href="../support.css?v=3"><script defer src="../support.js?v=4"></script></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain">
 <header class="account-hero"><div class="profile"><img class="avatar" id="avatar" alt=""><div><div class="eyebrow">Личный кабинет</div><h1 id="name">Пользователь</h1><span class="verified">✓ Аккаунт MAX подтверждён</span></div></div><div class="wallet"><span>Ваш баланс</span><strong class="balance" id="balance">0 ₽</strong></div></header>
-<nav class="account-nav" aria-label="Разделы кабинета"><a href="#packagesPanel">Мои пакеты</a><a href="#tariffsPanel">Тарифы</a><a href="#demoAccess">Демодоступ</a><a href="#paymentsPanel">История оплат</a></nav>
+<nav class="account-nav" aria-label="Разделы кабинета"><a href="#packagesPanel">Мои пакеты</a><a href="#demoAccess">Демодоступ</a><a href="#paymentsPanel">История оплат</a></nav>
 <section class="section" id="packagesPanel" aria-labelledby="myPackagesTitle"><div class="eyebrow">Ваши услуги</div><h2 id="myPackagesTitle">Мои пакеты</h2><p class="muted" id="packagesStatus" role="status">Загружаем приобретённые пакеты…</p><div id="myPackages" class="packages-grid"></div></section>
-<div class="account-columns"><section class="section" id="tariffsPanel"><div class="eyebrow">Подключение услуг</div><h2>Доступные тарифы</h2><div id="plans"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p></section><section class="section" id="demoAccess"><h2>Демодоступ</h2><p class="muted">Откройте кабинет школы «Маяк» на 15 минут. Все данные вымышлены. Для смены роли выйдите из демоверсии и войдите под другим логином.</p>
+<div class="account-columns demo-only"><section class="section" id="demoAccess"><h2>Демодоступ</h2><p class="muted">Откройте кабинет школы «Маяк» на 15 минут. Все данные вымышлены. Для смены роли выйдите из демоверсии и войдите под другим логином.</p>
 <div class="demo-card"><h3>Педагог-психолог</h3>Логин <b>psycholog</b> · Пароль <b>DemoP15</b></div>
 <div class="demo-card"><h3>Классный руководитель</h3>Логин <b>teacher</b> · Пароль <b>DemoT15</b></div>
 <div class="row"><a class="btn" target="_blank" rel="noopener" href="../preview/index.html">Открыть в браузере</a><a class="btn light" href="../preview/SchoolDemo.zip" download>Скачать для Windows x64</a></div>
@@ -52,7 +52,7 @@
 <script>
 const api='../api/store-auth.php',E=id=>document.getElementById(id);
 async function req(url,opt={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opt});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ошибка запроса');return d}
-function show(u){E('restoring').classList.add('hidden');E('login').classList.add('hidden');E('account').classList.remove('hidden');E('accountMain').classList.remove('hidden');E('name').textContent=u.display_name||'Пользователь MAX';E('balance').textContent=Number(u.balance||0).toLocaleString('ru-RU')+' ₽';if(u.avatar_url)E('avatar').src=u.avatar_url;else E('avatar').removeAttribute('src');loadPurchases();loadMyPackages();if(location.hash==='#demoAccess')E('demoAccess').scrollIntoView()}
+function show(u){E('restoring').classList.add('hidden');E('login').classList.add('hidden');E('account').classList.remove('hidden');E('accountMain').classList.remove('hidden');E('name').textContent=u.display_name||'Пользователь MAX';E('balance').textContent=Number(u.balance||0).toLocaleString('ru-RU')+' ₽';if(u.avatar_url)E('avatar').src=u.avatar_url;else E('avatar').removeAttribute('src');loadPurchases();loadMyPackages();if(location.hash==='#demoAccess')E('demoAccess').scrollIntoView();else if(location.hash==='#packagesPanel'||new URLSearchParams(location.search).has('payment'))E('packagesPanel').scrollIntoView()}
 async function restore(){
  const notice=E('restoring');
  notice.classList.remove('hidden');
@@ -86,6 +86,7 @@ E('logoutBtn').onclick=async()=>{try{await req(api+'?action=logout',{method:'POS
 const rkApi='../api/robokassa.php?action=';
 const paymentParams=new URLSearchParams(location.search);
 const selectedPlan=paymentParams.get('plan');
+let purchaseStarted=false;
 let packagesVersion=0, packageToDelete=null, deletingPackage=false, packageExpiryTimer=null, packageCountdownTimer=null;
 function packageTimeUnit(n,forms){
  const tail=n%10, lastTwo=n%100;
@@ -112,7 +113,8 @@ async function loadMyPackages(){
   const d=await req(rkApi+'packages');
   if(version!==packagesVersion)return;
   root.replaceChildren();
-  status.textContent=d.packages.length?'Приобретённые пакеты и сведения об оплате.':'У вас пока нет приобретённых пакетов.';
+  status.textContent=d.packages.length?'Приобретённые пакеты и сведения об оплате.':'';
+  if(!d.packages.length){const empty=document.createElement('div');empty.className='package-empty';const p=document.createElement('p');p.textContent='У вас пока нет ни одного пакета. Приобретите подходящий пакет на витрине.';const link=document.createElement('a');link.className='btn';link.href='../vitrina.html#prices';link.textContent='Выбрать пакет';empty.append(p,link);root.append(empty);}
   let nextExpiry=Infinity;
   const countdowns=[];
   const serverStart=Number(d.server_now)*1000, clockStart=performance.now();
@@ -261,11 +263,11 @@ async function checkout(plan,button,renewalId=''){
  }
 }
 async function loadPurchases(attempt=0){
- const status=E('paymentStatus'), list=E('orders'), choices=E('plans');
+ const status=E('paymentStatus'), list=E('orders');
  try{
   const d=await req(rkApi+'info');
   if(!d.enabled){
-   choices.replaceChildren();list.replaceChildren();
+   list.replaceChildren();
    status.textContent='Оформление новых заказов сейчас недоступно.';
    return;
   }
@@ -293,7 +295,7 @@ async function loadPurchases(attempt=0){
     list.append(row);
    }
   }
-  choices.replaceChildren();
+  
   if(checkingReturn&&!confirmed){
    if(attempt<6){
     setTimeout(()=>loadPurchases(attempt+1),3000);
@@ -303,17 +305,12 @@ async function loadPurchases(attempt=0){
    if(!returning&&!selectedPlan)try{sessionStorage.removeItem('rkOrder')}catch{}
    return;
   }
-  const entries=Object.entries(d.plans);
-  for(const [plan,[name,price,term]] of entries){
-   if(entries.some(([k])=>k===selectedPlan)&&selectedPlan!==plan)continue;
-   const row=document.createElement('div');row.className='row pay-row';
-   const label=document.createElement('strong');label.textContent=name+' · '+term;
-   const b=document.createElement('button');b.type='button';
-   b.textContent=(d.test?'Тестовая оплата — ':'Оплатить ')+price+' ₽';
-   b.onclick=()=>checkout(plan,b);
-   row.append(label,b);choices.append(row);
+  if(selectedPlan && !returning && Object.hasOwn(d.plans,selectedPlan) && !checkoutBusy && !purchaseStarted){
+   purchaseStarted=true;
+   const url=new URL(location.href);url.searchParams.delete('plan');history.replaceState(null,'',url);
+   const button=document.createElement('button');await checkout(selectedPlan,button);
   }
- }catch{choices.replaceChildren();list.replaceChildren();status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
+ }catch{list.replaceChildren();status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
 }
 window.addEventListener('pagehide',()=>{resetCheckout();clearTimeout(packageExpiryTimer);clearInterval(packageCountdownTimer);packagesVersion++});
 document.addEventListener('visibilitychange',()=>{
