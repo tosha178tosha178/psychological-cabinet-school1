@@ -50,7 +50,8 @@
 .hero .hero-copy,.hero .trustline{color:#e5f4ed}
 .hero .eyebrow,.hero .trustline b{color:#a1eccb}
 .hero .btn-primary{border:1px solid #ffffff70}
-.tour-film,.hero:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-2}
+.tour-film,.hero:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+.tour-film{object-fit:contain;object-position:right center}
 .hero:before{content:"";z-index:-1;background:linear-gradient(90deg,#042e2b 0%,rgba(4,46,43,.98) 37%,rgba(4,46,43,.91) 48%,rgba(4,46,43,.16) 69%),linear-gradient(0deg,#032c2b80,transparent 25%)}
 .tour-actions{position:absolute;right:max(24px,calc((100% - 1180px)/2));bottom:28px;display:flex;gap:10px}
 .tour-actions button,#tour-close{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:white;background:#062f2ee6;border:1px solid #ffffff80;border-radius:99px;height:48px;min-width:48px;font-family:inherit;box-shadow:0 4px 20px #0002}
@@ -66,7 +67,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
 @media(max-width:850px){
 .hero-grid>div:first-child{max-width:none}
 .hero{padding-bottom:82px}
-.tour-film{object-position:72% center;filter:blur(2px);transform:scale(1.015)}
+.tour-film{object-position:center;filter:blur(1px);-webkit-mask-image:linear-gradient(transparent calc(50% - 28.125vw),black calc(50% - 20vw),black calc(50% + 20vw),transparent calc(50% + 28.125vw));mask-image:linear-gradient(transparent calc(50% - 28.125vw),black calc(50% - 20vw),black calc(50% + 20vw),transparent calc(50% + 28.125vw))}
 .hero:before{background:linear-gradient(115deg,rgba(3,43,39,.86),rgba(4,51,46,.71) 68%,rgba(4,46,43,.62))}
 .hero .hero-copy,.hero .trustline,.hero .eyebrow{color:#fff;text-shadow:0 1px 3px #002822}
 .tour-actions{bottom:12px;right:14px}
