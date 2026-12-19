@@ -296,6 +296,20 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',async ()=>{
  if(btn.dataset.plan){
+   if(checkoutPending)return;
+   checkoutPending=true;btn.disabled=true;
+   try{
+     const response=await fetch('/psyspace/api/store-auth.php?action=me',{credentials:'same-origin',cache:'no-store'});
+     if(!response.ok)throw Error('auth check');
+     const user=await response.json();
+     if(!user.ok)throw Error('auth check');
+     if(!user.authenticated){
+       const dialog=document.getElementById('purchaseLogin');
+       document.getElementById('purchaseLoginLink').href='/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan);
+       dialog.showModal();return;
+     }
+   }catch{notify('Не удалось проверить вход. Попробуйте ещё раз.');return;}
+   finally{checkoutPending=false;btn.disabled=false;}
    await refreshPaymentAvailability();
    if(onlinePayment){
      if(checkoutPending)return;
@@ -303,7 +317,7 @@ document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',a
      const original=btn.textContent;btn.textContent='Создаём заказ…';
      try{
        const response=await fetch('/psyspace/api/robokassa.php?action=create',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-PsySpace-Checkout':'1'},body:new URLSearchParams({plan:btn.dataset.plan}),signal:AbortSignal.timeout(30000)});
-       if(response.status===401){location.assign('/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan));return;}
+       if(response.status===401){checkoutPending=false;btn.disabled=false;btn.textContent=original;document.getElementById('purchaseLoginLink').href='/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan);document.getElementById('purchaseLogin').showModal();return;}
        const data=await response.json();
        if(!response.ok||!data.ok||!data.fields?.InvId||!data.fields?.SignatureValue)throw Error('checkout');
        const form=document.createElement('form');form.method='post';form.action='https://auth.robokassa.ru/Merchant/Index.aspx';
@@ -372,5 +386,5 @@ const toast=document.getElementById('toast');let toastTimer;function notify(mess
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>
 </button>
 <dialog id="supportChat"  aria-labelledby="supportTitle"></dialog>
-</body>
+<dialog id="purchaseLogin" aria-labelledby="purchaseLoginTitle" style="border:1px solid #dce8e5;border-radius:24px;padding:28px;width:min(420px,calc(100% - 32px));box-sizing:border-box;color:#193b35;text-align:center;box-shadow:0 20px 70px #12382c40"><form method="dialog" style="text-align:right"><button aria-label="Закрыть" style="border:0;background:transparent;font-size:24px;cursor:pointer">×</button></form><h2 id="purchaseLoginTitle" style="margin:8px 0 14px">Войдите в личный кабинет</h2><p style="line-height:1.6;margin:0 0 22px">Для приобретения пакета необходимо авторизоваться через MAX. Выбранный тариф будет сохранён.</p><a id="purchaseLoginLink" class="btn btn-primary" style="display:flex;justify-content:center" href="/psyspace/store/">Войти через MAX</a><form method="dialog"><button style="border:0;background:transparent;color:#527267;padding:16px;cursor:pointer">Продолжить покупки позже</button></form></dialog><style>#purchaseLogin::backdrop{background:#102e2866;backdrop-filter:blur(4px)}</style></body>
 </html>
