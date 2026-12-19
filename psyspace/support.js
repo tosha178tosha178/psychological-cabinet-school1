@@ -406,7 +406,12 @@ ${staff ? "" : '<p class="chatHint">Ответ появится здесь. Ис
       floating.style.transform =
         "translateY(" + Math.max(-180, edge - bottom) + "px)";
     }
+    function updateScrollState() {
+      floating.classList.toggle("page-scrolled", window.scrollY > 0);
+    }
+    updateScrollState();
     function schedulePlacement() {
+      updateScrollState();
       clearTimeout(settle);
       settle = setTimeout(placeLauncher, 100);
     }
