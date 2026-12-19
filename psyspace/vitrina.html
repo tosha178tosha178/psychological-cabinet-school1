@@ -56,7 +56,7 @@
 .hero .eyebrow,.hero .trustline b{color:#a1eccb}
 .hero .btn-primary{border:1px solid #ffffff70}
 .tour-panel{grid-area:media;min-width:0;background:#042e2b;border-radius:20px;overflow:hidden;box-shadow:0 18px 48px #001c193d,0 0 0 1px #b4f7d54d}
-.tour-film{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+.tour-film::-webkit-media-controls,.tour-film::-webkit-media-controls-start-playback-button,.tour-film::-webkit-media-controls-overlay-play-button,.tour-film::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none!important}.tour-film{pointer-events:none;display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
 .tour-actions{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid #ffffff24;gap:8px}
 .tour-actions button,#tour-close{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:white;background:#062f2ee6;border:1px solid #ffffff80;border-radius:99px;height:48px;min-width:48px;font-family:inherit;box-shadow:0 4px 20px #0002}
 .tour-actions button:hover,#tour-close:hover{background:#12624e}
@@ -126,7 +126,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
 (()=>{
  const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
  player=dialog.querySelector('video');
- let visible=true;
+ let visible=true, pageReady=document.readyState==='complete';
  function attach(video){
    video.defaultPlaybackRate=1.5;
    if(!video.hasAttribute('src')){
@@ -135,11 +135,11 @@ html:has(#tour-dialog[open]){overflow:hidden}
    }
    video.playbackRate=1.5;
  }
- bg.defaultMuted=true;bg.muted=true;bg.autoplay=true;
+ bg.defaultMuted=true;bg.muted=true;bg.controls=false;bg.removeAttribute('controls');bg.autoplay=true;
  function refresh(){
-   if(!visible||document.hidden||dialog.open){bg.pause();return;}
+   if(!pageReady||!visible||document.hidden||dialog.open){bg.pause();return;}
    bg.muted=true;attach(bg);
-   if(bg.paused)bg.play().catch(()=>{});
+   if(bg.paused)bg.play().catch(()=>{bg.style.visibility='hidden';bg.parentElement.style.backgroundImage='url(assets/video/tour.webp)';bg.parentElement.style.backgroundSize='100% auto';bg.parentElement.style.backgroundRepeat='no-repeat';});
  }
  bg.addEventListener('loadedmetadata',()=>{bg.playbackRate=1.5;refresh()});
  bg.addEventListener('canplay',refresh);
@@ -151,7 +151,8 @@ html:has(#tour-dialog[open]){overflow:hidden}
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
  dialog.onclose=()=>{player.pause();refresh()};
  document.addEventListener('visibilitychange',refresh);
- window.addEventListener('pageshow',refresh);
+ window.addEventListener('load',()=>{pageReady=true;refresh();},{once:true});
+ window.addEventListener('pageshow',()=>{pageReady=true;refresh();});
  document.addEventListener('pointerdown',refresh,{passive:true});
  document.addEventListener('touchend',refresh,{passive:true});
  document.addEventListener('keydown',refresh);
