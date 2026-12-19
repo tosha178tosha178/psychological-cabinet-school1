@@ -619,6 +619,13 @@ body:has(#supportFloat) .footer {
   }
 }
 
-@media (max-width: 600px) {
+@media (pointer: coarse), (hover: none) and (pointer: none) {
+  #supportFloat:not(.page-scrolled) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 600px) and (pointer: fine) {
   body:has(#supportFloat) .hero-copy { padding-right: 56px; }
 }
