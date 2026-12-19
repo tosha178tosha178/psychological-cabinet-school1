@@ -92,8 +92,8 @@ html:has(#tour-dialog[open]){overflow:hidden}
 .profile-entry.has-avatar:hover .profile-entry-icon{box-shadow:0 0 0 2px #75ad8b}
 @media(max-width:760px){.profile-entry-icon{--size:46px}}
 </style>
-<link rel="stylesheet" href="support.css?v=1">
-<script defer src="support.js?v=1"></script>
+<link rel="stylesheet" href="support.css?v=2">
+<script defer src="support.js?v=2"></script>
 </head>
 <body>
 <div class="topbar"><div class="wrap"><span>Цифровая психологическая служба</span><span>Инструменты для специалистов образования</span></div></div>
@@ -326,7 +326,9 @@ const toast=document.getElementById('toast');let toastTimer;function notify(mess
  });
 })();
 </script>
-<dialog id="supportChat" aria-labelledby="supportTitle"></dialog>
+<button type="button" id="supportFloat" aria-label="Связаться с поддержкой" title="Связаться с поддержкой" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>
+</button>
+<dialog id="supportChat"  aria-labelledby="supportTitle"></dialog>
 </body>
 </html>
-
