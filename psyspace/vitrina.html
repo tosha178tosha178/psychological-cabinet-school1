@@ -240,10 +240,11 @@ html:has(#tour-dialog[open]){overflow:hidden}
 // Отключаем восстановление прежней позиции прокрутки и убираем сохранённый якорь.
 (function(){
 try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch(e) {}
-if (location.hash) {
+if (location.hash && location.hash !== '#prices') {
   try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
 }
 function resetPagePosition() {
+  if(location.hash === '#prices'){document.getElementById('prices')?.scrollIntoView();return;}
   window.scrollTo(0, 0);
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
