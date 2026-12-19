@@ -42,15 +42,39 @@ try{
   store_issue_token($pdo,$uid);store_json(['ok'=>true,'status'=>'authorized','user'=>store_user($pdo,$uid)]);
  }
  if($a==='logout'&&$_SERVER['REQUEST_METHOD']==='POST'){
-  $parts=explode(':',(string)($_COOKIE[STORE_COOKIE]??''),2);if(count($parts)===2)$pdo->prepare('DELETE FROM psyspace_store_remember_tokens WHERE selector=:s')->execute(['s'=>$parts[0]]);
-  store_cookie('',time()-3600);store_json(['ok'=>true]);
+  if (($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin' ||
+      (isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN']!=='https://'.($_SERVER['HTTP_HOST']??''))) {
+      store_json(['ok'=>false,'error'=>'origin_not_allowed'],403);
+  }
+  $parts=explode(':',(string)($_COOKIE[STORE_COOKIE]??''),2);
+  if(count($parts)===2){
+      $pdo->prepare('DELETE FROM psyspace_store_remember_tokens WHERE selector=? AND validator_hash=?')
+          ->execute([$parts[0],hash('sha256',$parts[1])]);
+  }
+  store_cookie('',time()-3600);
+  store_json(['ok'=>true]);
  }
  if($a==='me'&&$_SERVER['REQUEST_METHOD']==='GET'){
-  $parts=explode(':',(string)($_COOKIE[STORE_COOKIE]??''),2);if(count($parts)!==2||!preg_match('/^[a-f0-9]{24}$/',$parts[0])||!preg_match('/^[a-f0-9]{64}$/',$parts[1]))store_json(['ok'=>true,'authenticated'=>false]);
-  $q=$pdo->prepare('SELECT id,user_id,validator_hash,UNIX_TIMESTAMP(expires_at) expires FROM psyspace_store_remember_tokens WHERE selector=:s LIMIT 1');$q->execute(['s'=>$parts[0]]);$r=$q->fetch(PDO::FETCH_ASSOC);
-  if(!$r||(int)$r['expires']<time()||!hash_equals((string)$r['validator_hash'],hash('sha256',$parts[1]))){if($r)$pdo->prepare('DELETE FROM psyspace_store_remember_tokens WHERE id=:id')->execute(['id'=>(int)$r['id']]);store_cookie('',time()-3600);store_json(['ok'=>true,'authenticated'=>false]);}
-  $pdo->beginTransaction();$pdo->prepare('DELETE FROM psyspace_store_remember_tokens WHERE id=:id')->execute(['id'=>(int)$r['id']]);store_issue_token($pdo,(int)$r['user_id']);$pdo->commit();
-  store_json(['ok'=>true,'authenticated'=>true,'user'=>store_user($pdo,(int)$r['user_id'])]);
+  $cookie=(string)($_COOKIE[STORE_COOKIE]??'');
+  if(!preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/D',$cookie,$parts))
+      store_json(['ok'=>true,'authenticated'=>false]);
+  $q=$pdo->prepare('SELECT id,user_id,validator_hash,UNIX_TIMESTAMP(expires_at) expires
+      FROM psyspace_store_remember_tokens WHERE selector=? AND expires_at>NOW() LIMIT 1');
+  $q->execute([$parts[1]]);
+  $r=$q->fetch(PDO::FETCH_ASSOC);
+  // A stale request must never delete or clear another tab's current token.
+  if(!$r || !hash_equals((string)$r['validator_hash'],hash('sha256',$parts[2])))
+      store_json(['ok'=>true,'authenticated'=>false]);
+  $user=store_user($pdo,(int)$r['user_id']);
+  // Renew at most once per day, keeping the browser credential stable.
+  $until=time()+STORE_AUTH_TTL;
+  if((int)$r['expires'] <= $until-86400){
+      $renew=$pdo->prepare('UPDATE psyspace_store_remember_tokens SET expires_at=FROM_UNIXTIME(?)
+          WHERE id=? AND validator_hash=? AND expires_at>NOW() AND expires_at<FROM_UNIXTIME(?)');
+      $renew->execute([$until,$r['id'],$r['validator_hash'],$until]);
+      if($renew->rowCount()) store_cookie($cookie,$until);
+  }
+  store_json(['ok'=>true,'authenticated'=>true,'user'=>$user]);
  }
  header('Allow: GET, POST');store_json(['ok'=>false,'error'=>'method_not_allowed'],405);
 }catch(Throwable $e){if(isset($pdo)&&$pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();error_log('[Store auth] '.$e->getMessage());store_json(['ok'=>false,'error'=>'server_error'],500);}
