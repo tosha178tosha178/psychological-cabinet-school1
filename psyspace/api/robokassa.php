@@ -77,6 +77,44 @@ try {
     $p2 = $cfg[$mode]['password2'] ?? '';
     $ready = in_array($mode, ['test','live'], true) && $login !== '' && $p1 !== '' && $p2 !== '' && $p1 !== $p2;
     if ($mode === 'live' && array_intersect([$p1,$p2], array_values($cfg['test'] ?? []))) $ready=false;
+    // Purchases remain visible when checkout is disabled or its mode changes.
+    if ($action === 'packages' || $action === 'hide-package') {
+        require_once __DIR__.'/db.php';
+        $db = psyspace_db();
+        $uid = rk_user($db);
+        $testAllowed = rk_test_user_allowed($uid, $cfg) ? 1 : 0;
+        if ($action === 'packages') {
+            if ($_SERVER['REQUEST_METHOD'] !== 'GET') rk_stop(405);
+            $q = $db->prepare("SELECT o.id,o.plan,o.amount,o.mode,o.paid_at
+                FROM psyspace_rk_orders o
+                LEFT JOIN psyspace_rk_package_hidden h ON h.order_id=o.id
+                WHERE o.user_id=? AND o.paid_at IS NOT NULL AND h.order_id IS NULL
+                  AND (o.mode='live' OR (o.mode='test' AND ?=1))
+                ORDER BY o.paid_at DESC,o.id DESC");
+            $q->execute([$uid,$testAllowed]);
+            $packages = $q->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($packages as &$package) {
+                $package['id'] = (string)$package['id'];
+                $package['name'] = RK_PLANS[$package['plan']][0] ?? $package['plan'];
+                $package['term'] = RK_PLANS[$package['plan']][2] ?? '';
+            }
+            unset($package);
+            rk_reply(['ok'=>true,'packages'=>$packages]);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') rk_stop(405);
+        if (($_SERVER['HTTP_X_PSYSPACE_CHECKOUT'] ?? '') !== '1' ||
+            ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://psysbor1.ru') rk_stop(403);
+        $id = $_POST['id'] ?? '';
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,17}$/D', $id)) rk_stop(400);
+        // Keep the paid order intact for reconciliation and restoration by support.
+        $q = $db->prepare("INSERT INTO psyspace_rk_package_hidden (order_id)
+            SELECT id FROM psyspace_rk_orders
+            WHERE id=? AND user_id=? AND paid_at IS NOT NULL
+              AND (mode='live' OR (mode='test' AND ?=1))
+            ON DUPLICATE KEY UPDATE hidden_at=psyspace_rk_package_hidden.hidden_at");
+        $q->execute([$id,$uid,$testAllowed]);
+        rk_reply(['ok'=>true]);
+    }
     if ($action === 'available' && (!$ready || $mode === 'live')) {
         rk_reply(['ok'=>true,'enabled'=>$ready,'test'=>false,'plans'=>$ready ? RK_PLANS : []]);
     }

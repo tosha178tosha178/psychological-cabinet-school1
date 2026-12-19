@@ -15,7 +15,10 @@
 @keyframes checkoutAppear{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes checkoutPulse{0%,80%,100%{opacity:.35;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#checkoutProgress[open],.checkout-pulse span{animation:none}.checkout-spinner::before{animation-duration:2s}}
-</style></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain"><div class="profile"><img class="avatar" id="avatar" alt=""><div><h1 id="name">Пользователь</h1><span class="muted">Аккаунт MAX подтверждён</span></div></div><div class="section"><div class="muted">Баланс</div><div class="balance" id="balance">0 ₽</div></div><div class="section"><h2>Мой кабинет</h2><p class="muted" id="paymentStatus" role="status">Загружаем данные…</p><div id="orders"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p><div id="plans"></div></div><div class="section"><h2>Демонстрация методики</h2><p class="muted">Попробуйте авторскую методику «Социально-психологический климат» на одном участнике.</p><button id="startDemoBtn" type="button">Запустить тест</button></div><div class="row"><button class="light" id="logoutBtn">Выйти из аккаунта</button></div><div class="section"><h2>Мои демо-тестирования</h2><div class="muted">Завершённые тестирования доступны здесь в течение 15 минут после завершения.</div><div id="demoList" class="demo-list"></div></div></div><section id="demoCreate" class="hidden"><h1>Создание тестирования</h1><p class="muted">Методика уже выбрана: Социально-психологический климат.</p><form id="demoForm" class="demo-form"><label>Класс<input id="demoClass" maxlength="80" placeholder="Например, 7А" required></label><label>ФИО ученика<input id="demoStudent" maxlength="160" placeholder="Фамилия Имя Отчество" required></label><label>Название тестирования<input id="demoTitle" maxlength="150" value="Демо-тестирование: социально-психологический климат" required></label><div class="demo-actions"><button id="launchDemoBtn" type="submit" disabled>Запустить тестирование</button><button id="cancelDemoBtn" type="button" class="light">Назад в профиль</button></div><div class="status" id="demoFormStatus" role="status"></div></form></section></div></section></main>
+.packages-grid{display:grid;gap:12px;margin:16px 0}.package-card{padding:18px;border:1px solid #d5e8dd;border-radius:18px;background:linear-gradient(145deg,#fff,#f2f9f5);display:grid;gap:12px}
+.package-head,.package-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.package-name{margin:0;font-size:17px;color:#1d3441}.package-price{font-size:20px;font-weight:800;color:#287d54;white-space:nowrap}.package-meta{font-size:13px;color:#637983;overflow-wrap:anywhere}.package-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:750;color:#246548;background:#e0f1e7;border-radius:20px;padding:5px 10px}.package-badge.test{background:#fff1d9;color:#895a14}.package-remove{padding:8px 12px;border:1px solid #ead3d1;background:white;color:#a43f3b;font-size:13px}.package-remove:hover{background:#fff1ef}.package-remove:disabled{opacity:.5}
+#packageDeleteDialog{width:min(440px,calc(100% - 32px));border:1px solid #e6e9e6;border-radius:24px;padding:26px;background:#fff;color:#1d3441;box-shadow:0 24px 80px #173a3740}#packageDeleteDialog::backdrop{background:#163b3a65;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}#packageDeleteDialog h2{margin:0 0 10px;font-size:22px}#packageDeleteDialog p{color:#637983;font-size:14px}#packageDeleteDialog .row{justify-content:flex-end;gap:8px}#packageDeleteConfirm{background:#ae4141}#packageDeleteConfirm:disabled,#packageDeleteCancel:disabled{opacity:.6}
+</style></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain"><div class="profile"><img class="avatar" id="avatar" alt=""><div><h1 id="name">Пользователь</h1><span class="muted">Аккаунт MAX подтверждён</span></div></div><div class="section"><div class="muted">Баланс</div><div class="balance" id="balance">0 ₽</div></div><div class="section"><h2>Мой кабинет</h2><p class="muted" id="paymentStatus" role="status">Загружаем данные…</p><div id="orders"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p><div id="plans"></div></div><section class="section" aria-labelledby="myPackagesTitle"><h2 id="myPackagesTitle">Мои пакеты</h2><p class="muted" id="packagesStatus" role="status">Загружаем приобретённые пакеты…</p><div id="myPackages" class="packages-grid"></div></section><div class="section"><h2>Демонстрация методики</h2><p class="muted">Попробуйте авторскую методику «Социально-психологический климат» на одном участнике.</p><button id="startDemoBtn" type="button">Запустить тест</button></div><div class="row"><button class="light" id="logoutBtn">Выйти из аккаунта</button></div><div class="section"><h2>Мои демо-тестирования</h2><div class="muted">Завершённые тестирования доступны здесь в течение 15 минут после завершения.</div><div id="demoList" class="demo-list"></div></div></div><section id="demoCreate" class="hidden"><h1>Создание тестирования</h1><p class="muted">Методика уже выбрана: Социально-психологический климат.</p><form id="demoForm" class="demo-form"><label>Класс<input id="demoClass" maxlength="80" placeholder="Например, 7А" required></label><label>ФИО ученика<input id="demoStudent" maxlength="160" placeholder="Фамилия Имя Отчество" required></label><label>Название тестирования<input id="demoTitle" maxlength="150" value="Демо-тестирование: социально-психологический климат" required></label><div class="demo-actions"><button id="launchDemoBtn" type="submit" disabled>Запустить тестирование</button><button id="cancelDemoBtn" type="button" class="light">Назад в профиль</button></div><div class="status" id="demoFormStatus" role="status"></div></form></section></div></section></main>
 <dialog id="checkoutProgress" aria-labelledby="checkoutTitle" aria-describedby="checkoutDetail">
  <div class="checkout-spinner" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></div>
  <div role="status" aria-live="polite" aria-atomic="true">
@@ -24,10 +27,17 @@
  </div>
  <div class="checkout-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
 </dialog>
+<dialog id="packageDeleteDialog" aria-labelledby="packageDeleteTitle" aria-describedby="packageDeleteWarning">
+ <h2 id="packageDeleteTitle">Удалить пакет?</h2>
+ <p id="packageDeleteName"></p>
+ <p id="packageDeleteWarning">Вы точно уверены, что хотите удалить пакет из профиля? Если пакет был удалён по ошибке, обратитесь в службу поддержки. Информация об оплате сохранится. Удаление не оформляет возврат средств.</p>
+ <p id="packageDeleteError" role="status"></p>
+ <div class="row"><button id="packageDeleteCancel" type="button" class="light" autofocus>Отмена</button><button id="packageDeleteConfirm" type="button">Удалить пакет</button></div>
+</dialog>
 <script>
 const api='../api/store-auth.php',E=id=>document.getElementById(id);
 async function req(url,opt={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opt});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ошибка запроса');return d}
-function show(u){E('restoring').classList.add('hidden');E('login').classList.add('hidden');E('account').classList.remove('hidden');E('accountMain').classList.remove('hidden');E('demoCreate').classList.add('hidden');E('name').textContent=u.display_name||'Пользователь MAX';E('balance').textContent=Number(u.balance||0).toLocaleString('ru-RU')+' ₽';if(u.avatar_url)E('avatar').src=u.avatar_url;else E('avatar').removeAttribute('src');loadPurchases();loadDemoTests()}
+function show(u){E('restoring').classList.add('hidden');E('login').classList.add('hidden');E('account').classList.remove('hidden');E('accountMain').classList.remove('hidden');E('demoCreate').classList.add('hidden');E('name').textContent=u.display_name||'Пользователь MAX';E('balance').textContent=Number(u.balance||0).toLocaleString('ru-RU')+' ₽';if(u.avatar_url)E('avatar').src=u.avatar_url;else E('avatar').removeAttribute('src');loadPurchases();loadMyPackages();loadDemoTests()}
 async function restore(){
  const notice=E('restoring');
  notice.classList.remove('hidden');
@@ -68,6 +78,66 @@ E('logoutBtn').onclick=async()=>{try{await req(api+'?action=logout',{method:'POS
 const rkApi='../api/robokassa.php?action=';
 const paymentParams=new URLSearchParams(location.search);
 const selectedPlan=paymentParams.get('plan');
+let packagesVersion=0, packageToDelete=null, deletingPackage=false;
+const packageDialog=E('packageDeleteDialog');
+async function loadMyPackages(){
+ const version=++packagesVersion, root=E('myPackages'), status=E('packagesStatus');
+ try{
+  const d=await req(rkApi+'packages');
+  if(version!==packagesVersion)return;
+  root.replaceChildren();
+  status.textContent=d.packages.length?'Приобретённые пакеты и сведения об оплате.':'У вас пока нет приобретённых пакетов.';
+  for(const item of d.packages){
+   const card=document.createElement('article');card.className='package-card';
+   const head=document.createElement('div');head.className='package-head';
+   const name=document.createElement('h3');name.className='package-name';name.textContent=item.name;
+   const price=document.createElement('strong');price.className='package-price';price.textContent=Number(item.amount).toLocaleString('ru-RU')+' ₽';
+   head.append(name,price);
+   const meta=document.createElement('div');meta.className='package-meta';
+   meta.textContent=(item.term?item.term+' · ':'')+'Заказ №'+item.id+' · '+item.paid_at;
+   const foot=document.createElement('div');foot.className='package-foot';
+   const badge=document.createElement('span');badge.className='package-badge'+(item.mode==='test'?' test':'');
+   badge.textContent=item.mode==='test'?'Тестовая оплата — без активации':'Оплата подтверждена';
+   const remove=document.createElement('button');remove.type='button';remove.className='package-remove';remove.textContent='Удалить пакет';
+   remove.onclick=()=>openPackageDelete(item,remove);
+   foot.append(badge,remove);card.append(head,meta,foot);root.append(card);
+  }
+ }catch{
+  if(version!==packagesVersion)return;
+  root.replaceChildren();
+  status.textContent='Не удалось загрузить пакеты. Обновите страницу позже.';
+ }
+}
+function openPackageDelete(item,button){
+ if(deletingPackage||packageDialog.open)return;
+ packageToDelete={id:item.id,button};
+ E('packageDeleteName').textContent=item.name+' · '+item.amount+' ₽';
+ E('packageDeleteError').textContent='';
+ packageDialog.showModal();
+}
+packageDialog.addEventListener('cancel',e=>{if(deletingPackage)e.preventDefault()});
+packageDialog.addEventListener('close',()=>{if(!deletingPackage&&!packageDialog.open)packageToDelete=null});
+E('packageDeleteCancel').onclick=()=>{if(!deletingPackage)packageDialog.close()};
+E('packageDeleteConfirm').onclick=async()=>{
+ if(!packageToDelete||deletingPackage)return;
+ const item=packageToDelete;
+ deletingPackage=true;
+ E('packageDeleteConfirm').disabled=true;
+ E('packageDeleteCancel').disabled=true;
+ E('packageDeleteError').textContent='';
+ try{
+  await req(rkApi+'hide-package',{method:'POST',headers:{'X-PsySpace-Checkout':'1'},body:new URLSearchParams({id:item.id})});
+  packageDialog.close();
+  packageToDelete=null;
+  await loadMyPackages();
+ }catch{
+  E('packageDeleteError').textContent='Не удалось удалить пакет. Попробуйте ещё раз.';
+ }finally{
+  deletingPackage=false;
+  E('packageDeleteConfirm').disabled=false;
+  E('packageDeleteCancel').disabled=false;
+ }
+};
 let checkoutBusy=false, checkoutController=null, checkoutForm=null, checkoutButton=null;
 const checkoutProgress=E('checkoutProgress');
 let previousOverflow='';
@@ -132,7 +202,7 @@ async function loadPurchases(attempt=0){
   const d=await req(rkApi+'info');
   if(!d.enabled){
    choices.replaceChildren();list.replaceChildren();
-   status.textContent='Здесь будут отображаться приобретённые и подключённые пакеты.';
+   status.textContent='Оформление новых заказов сейчас недоступно.';
    return;
   }
   const returning=paymentParams.get('payment');
@@ -140,9 +210,15 @@ async function loadPurchases(attempt=0){
   let expected=id;
   if(!expected)try{expected=sessionStorage.getItem('rkOrder')}catch{}
   const confirmed=d.orders.some(o=>o.id===expected);
-  status.textContent=returning && confirmed ? (d.test?'Тестовый платёж подтверждён.':'Оплата подтверждена. Доступ подключит администратор.')
+  // SuccessURL may omit the custom payment parameter. Never treat a redirect as proof of payment.
+  const checkingReturn=returning==='success'||(!returning&&!selectedPlan&&!!expected);
+  if(confirmed){
+   try{sessionStorage.removeItem('rkOrder')}catch{}
+   loadMyPackages();
+  }
+  status.textContent=confirmed ? (d.test?'Тестовый платёж подтверждён.':'Оплата подтверждена. Доступ подключит администратор.')
    :returning==='fail'?'Оплата не подтверждена. Проверьте историю перед повторной попыткой.'
-   :returning==='success'?'Ожидаем подтверждения от Robokassa. Если платёж уже прошёл, не оплачивайте повторно. Обновите страницу позже.'
+   :checkingReturn?'Ожидаем подтверждения от Robokassa. Если платёж уже прошёл, не оплачивайте повторно. Обновите страницу позже.'
    :d.test?'Тестовый режим. Деньги не списываются, доступ не активируется.':'После оплаты доступ подключит администратор. Срок действия начнётся с момента активации.';
   list.replaceChildren();
   if(d.orders.length){
@@ -154,8 +230,13 @@ async function loadPurchases(attempt=0){
    }
   }
   choices.replaceChildren();
-  if(returning==='success'&&!confirmed){
-   if(attempt<6)setTimeout(()=>loadPurchases(attempt+1),3000);
+  if(checkingReturn&&!confirmed){
+   if(attempt<6){
+    setTimeout(()=>loadPurchases(attempt+1),3000);
+    return;
+   }
+   status.textContent='Оплата ещё не подтверждена. Проверьте раздел «Мои пакеты» позже. Если платёж прошёл, обратитесь в поддержку перед повторной оплатой.';
+   if(!returning&&!selectedPlan)try{sessionStorage.removeItem('rkOrder')}catch{}
    return;
   }
   const entries=Object.entries(d.plans);
