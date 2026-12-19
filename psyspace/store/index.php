@@ -19,6 +19,8 @@
 .package-head,.package-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.package-name{margin:0;font-size:17px;color:#1d3441}.package-price{font-size:20px;font-weight:800;color:#287d54;white-space:nowrap}.package-meta{font-size:13px;color:#637983;overflow-wrap:anywhere}.package-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:750;color:#246548;background:#e0f1e7;border-radius:20px;padding:5px 10px}.package-badge.test{background:#fff1d9;color:#895a14}.package-remove{padding:8px 12px;border:1px solid #ead3d1;background:white;color:#a43f3b;font-size:13px}.package-remove:hover{background:#fff1ef}.package-remove:disabled{opacity:.5}
 #packageDeleteDialog{width:min(440px,calc(100% - 32px));border:1px solid #e6e9e6;border-radius:24px;padding:26px;background:#fff;color:#1d3441;box-shadow:0 24px 80px #173a3740}#packageDeleteDialog::backdrop{background:#163b3a65;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}#packageDeleteDialog h2{margin:0 0 10px;font-size:22px}#packageDeleteDialog p{color:#637983;font-size:14px}#packageDeleteDialog .row{justify-content:flex-end;gap:8px}#packageDeleteConfirm{background:#ae4141}#packageDeleteConfirm:disabled,#packageDeleteCancel:disabled{opacity:.6}
 .package-badge.expired{background:#fff1d9;color:#895a14}.package-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.package-renew{padding:9px 13px;font-size:13px}.package-expiry{font-size:13px;font-weight:650;color:#385d4c}.package-expiry.expired{color:#895a14}
+.package-remaining{display:inline-flex;align-items:center;gap:7px;align-self:start;justify-self:start;padding:7px 11px;border:1px solid #cfe7d7;border-radius:10px;background:#e8f5ed;color:#246548;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.package-remaining::before{content:"";width:7px;height:7px;border-radius:50%;background:#359665;flex:none}
 </style></head><body><main class="wrap"><div class="top"><b>Цифровая психологическая служба</b><a class="btn light" href="../vitrina.html">На витрину</a></div><section class="card"><div id="restoring" role="status">Открываем профиль…</div><div id="login" class="hidden"><h1>Личный кабинет</h1><p class="muted">Войдите через MAX. На этом устройстве вход будет автоматически сохраняться между посещениями сайта.</p><button id="loginBtn">Войти через MAX</button><div class="status" id="status" role="status"></div><div class="row hidden" id="confirm"><a class="btn" id="maxLink" target="_blank" rel="noopener">Открыть MAX и подтвердить вход</a></div></div><div id="account" class="hidden"><div id="accountMain"><div class="profile"><img class="avatar" id="avatar" alt=""><div><h1 id="name">Пользователь</h1><span class="muted">Аккаунт MAX подтверждён</span></div></div><div class="section"><div class="muted">Баланс</div><div class="balance" id="balance">0 ₽</div></div><div class="section"><h2>Мой кабинет</h2><p class="muted" id="paymentStatus" role="status">Загружаем данные…</p><div id="orders"></div><p class="muted">Оплачивая индивидуальный тариф, вы принимаете условия <a href="../oferta.html" target="_blank" rel="noopener">публичной оферты</a>. Активация вручную в течение одного рабочего дня после подтверждения оплаты. <a href="../oferta.html#s4" target="_blank" rel="noopener">Отказ и возврат</a></p><div id="plans"></div></div><section class="section" aria-labelledby="myPackagesTitle"><h2 id="myPackagesTitle">Мои пакеты</h2><p class="muted" id="packagesStatus" role="status">Загружаем приобретённые пакеты…</p><div id="myPackages" class="packages-grid"></div></section><div class="section"><h2>Демонстрация методики</h2><p class="muted">Попробуйте авторскую методику «Социально-психологический климат» на одном участнике.</p><button id="startDemoBtn" type="button">Запустить тест</button></div><div class="row"><button class="light" id="logoutBtn">Выйти из аккаунта</button></div><div class="section"><h2>Мои демо-тестирования</h2><div class="muted">Завершённые тестирования доступны здесь в течение 15 минут после завершения.</div><div id="demoList" class="demo-list"></div></div></div><section id="demoCreate" class="hidden"><h1>Создание тестирования</h1><p class="muted">Методика уже выбрана: Социально-психологический климат.</p><form id="demoForm" class="demo-form"><label>Класс<input id="demoClass" maxlength="80" placeholder="Например, 7А" required></label><label>ФИО ученика<input id="demoStudent" maxlength="160" placeholder="Фамилия Имя Отчество" required></label><label>Название тестирования<input id="demoTitle" maxlength="150" value="Демо-тестирование: социально-психологический климат" required></label><div class="demo-actions"><button id="launchDemoBtn" type="submit" disabled>Запустить тестирование</button><button id="cancelDemoBtn" type="button" class="light">Назад в профиль</button></div><div class="status" id="demoFormStatus" role="status"></div></form></section></div></section></main>
 <dialog id="checkoutProgress" aria-labelledby="checkoutTitle" aria-describedby="checkoutDetail">
  <div class="checkout-spinner" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></div>
@@ -79,10 +81,27 @@ E('logoutBtn').onclick=async()=>{try{await req(api+'?action=logout',{method:'POS
 const rkApi='../api/robokassa.php?action=';
 const paymentParams=new URLSearchParams(location.search);
 const selectedPlan=paymentParams.get('plan');
-let packagesVersion=0, packageToDelete=null, deletingPackage=false, packageExpiryTimer=null;
+let packagesVersion=0, packageToDelete=null, deletingPackage=false, packageExpiryTimer=null, packageCountdownTimer=null;
+function packageTimeUnit(n,forms){
+ const tail=n%10, lastTwo=n%100;
+ return n+' '+(lastTwo>=11&&lastTwo<=14?forms[2]:tail===1?forms[0]:tail>=2&&tail<=4?forms[1]:forms[2]);
+}
+function packageRemaining(seconds){
+ if(seconds<=0)return 'Срок истёк';
+ if(seconds<60)return 'Осталось меньше минуты';
+ const minutes=Math.floor(seconds/60), hours=Math.floor(minutes/60), days=Math.floor(hours/24);
+ if(days>0){
+  const remainder=hours%24;
+  return 'Осталось '+packageTimeUnit(days,['день','дня','дней'])+(remainder?' '+packageTimeUnit(remainder,['час','часа','часов']):'');
+ }
+ const remainder=minutes%60;
+ if(hours>0)return 'Осталось '+packageTimeUnit(hours,['час','часа','часов'])+(remainder?' '+packageTimeUnit(remainder,['минута','минуты','минут']):'');
+ return 'Осталось '+packageTimeUnit(minutes,['минута','минуты','минут']);
+}
 const packageDialog=E('packageDeleteDialog');
 async function loadMyPackages(){
  clearTimeout(packageExpiryTimer);
+ clearInterval(packageCountdownTimer);
  const version=++packagesVersion, root=E('myPackages'), status=E('packagesStatus');
  try{
   const d=await req(rkApi+'packages');
@@ -90,6 +109,15 @@ async function loadMyPackages(){
   root.replaceChildren();
   status.textContent=d.packages.length?'Приобретённые пакеты и сведения об оплате.':'У вас пока нет приобретённых пакетов.';
   let nextExpiry=Infinity;
+  const countdowns=[];
+  const serverStart=Number(d.server_now)*1000, clockStart=performance.now();
+  function updateCountdowns(){
+   const now=serverStart+(performance.now()-clockStart);
+   for(const {node,expiresAt} of countdowns){
+    const value=packageRemaining((expiresAt*1000-now)/1000);
+    if(node.textContent!==value)node.textContent=value;
+   }
+  }
   for(const item of d.packages){
    const card=document.createElement('article');card.className='package-card';
    const head=document.createElement('div');head.className='package-head';
@@ -102,7 +130,12 @@ async function loadMyPackages(){
    const expiry=document.createElement('div');expiry.className='package-expiry'+(active?'':' expired');
    const expiryDate=new Date(item.expires_at*1000).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
    expiry.textContent=(active?'Действует до ':'Срок истёк ')+expiryDate;
-   if(active)nextExpiry=Math.min(nextExpiry,item.expires_at);
+   let remaining=null;
+   if(active){
+    nextExpiry=Math.min(nextExpiry,item.expires_at);
+    remaining=document.createElement('div');remaining.className='package-remaining';
+    countdowns.push({node:remaining,expiresAt:item.expires_at});
+   }
    const foot=document.createElement('div');foot.className='package-foot';
    const badges=document.createElement('div');badges.className='package-actions';
    const badge=document.createElement('span');badge.className='package-badge'+(active?'':' expired');
@@ -119,7 +152,11 @@ async function loadMyPackages(){
    }
    const remove=document.createElement('button');remove.type='button';remove.className='package-remove';remove.textContent='Удалить пакет';
    remove.onclick=()=>openPackageDelete(item,remove);
-   actions.append(remove);foot.append(badges,actions);card.append(head,meta,expiry,foot);root.append(card);
+   actions.append(remove);foot.append(badges,actions);card.append(head,meta,expiry);if(remaining)card.append(remaining);card.append(foot);root.append(card);
+  }
+  if(countdowns.length){
+   updateCountdowns();
+   packageCountdownTimer=setInterval(updateCountdowns,1000);
   }
   if(Number.isFinite(nextExpiry))packageExpiryTimer=setTimeout(loadMyPackages,Math.max(1000,Math.min(2147483000,(nextExpiry-d.server_now)*1000+100)));
  }catch{
@@ -273,7 +310,7 @@ async function loadPurchases(attempt=0){
   }
  }catch{choices.replaceChildren();list.replaceChildren();status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
 }
-window.addEventListener('pagehide',()=>{resetCheckout();clearTimeout(packageExpiryTimer);packagesVersion++});
+window.addEventListener('pagehide',()=>{resetCheckout();clearTimeout(packageExpiryTimer);clearInterval(packageCountdownTimer);packagesVersion++});
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&!E('account').classList.contains('hidden'))loadMyPackages();
 });
