@@ -84,6 +84,8 @@ html:has(#tour-dialog[open]){overflow:hidden}
  .hero-actions .btn-free{grid-column:1/-1;font-size:16px}
  .hero-actions .btn-primary span{display:none}
 }
+.profile-entry-icon img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:50%}
+.profile-entry-icon{grid-template:100% / 100%}
 </style>
 </head>
 <body>
@@ -266,6 +268,47 @@ document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',(
 document.getElementById('modalClose').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close()});document.getElementById('modalRequest').addEventListener('click',close);
 const toast=document.getElementById('toast');let toastTimer;function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),4500)}
 document.getElementById('leadForm').addEventListener('submit',e=>{e.preventDefault();notify('Форма интерфейса готова. Для реального приёма заявок необходимо подключить серверный обработчик.');});
+})();
+</script>
+<script>
+(()=>{
+ const icon=document.querySelector('.profile-entry-icon');
+ const fallback=icon.textContent;
+ let version=0;
+ function reset(){
+   version++;
+   icon.textContent=fallback;
+ }
+ async function refreshAvatar(){
+   if(document.hidden)return;
+   const request=++version;
+   try{
+     const response=await fetch('/psyspace/api/store-auth.php?action=me',{
+       credentials:'same-origin',cache:'no-store'
+     });
+     const data=response.ok ? await response.json() : null;
+     if(request!==version)return;
+     const src=data?.ok && data.authenticated && data.user?.avatar_url;
+     if(!src)return reset();
+     const url=new URL(src,location.origin);
+     if(url.protocol!=='https:')return reset();
+     if(icon.firstElementChild?.src===url.href)return;
+     icon.textContent=fallback;
+     const photo=new Image();
+     photo.alt='';
+     photo.referrerPolicy='no-referrer';
+     photo.onload=()=>{if(request===version)icon.replaceChildren(photo)};
+     photo.src=url.href;
+   }catch{
+     if(request===version)reset();
+   }
+ }
+ window.addEventListener('pageshow',refreshAvatar);
+ window.addEventListener('pagehide',reset);
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)reset();
+   else refreshAvatar();
+ });
 })();
 </script>
 </body>
