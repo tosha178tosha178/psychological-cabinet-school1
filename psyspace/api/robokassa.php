@@ -19,16 +19,24 @@ function rk_reply(array $data, int $status=200): never {
 function rk_stop(int $status): never {
     rk_reply(['ok'=>false], $status);
 }
-function rk_user(PDO $db): int {
+function rk_user_id(PDO $db): ?int {
     $cookie = $_COOKIE['STORE_REMEMBER'] ?? '';
-    if (!is_string($cookie) || !preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/D', $cookie, $m)) rk_stop(401);
+    if (!is_string($cookie) || !preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/D', $cookie, $m)) return null;
     $q = $db->prepare('SELECT t.user_id, t.validator_hash FROM psyspace_store_remember_tokens t
         JOIN psyspace_store_users u ON u.id=t.user_id
         WHERE t.selector=? AND t.expires_at>CURRENT_TIMESTAMP AND u.is_active=1');
     $q->execute([$m[1]]);
     $u = $q->fetch(PDO::FETCH_ASSOC);
-    if (!$u || !hash_equals($u['validator_hash'], hash('sha256', $m[2]))) rk_stop(401);
+    if (!$u || !hash_equals($u['validator_hash'], hash('sha256', $m[2]))) return null;
     return (int)$u['user_id'];
+}
+function rk_user(PDO $db): int {
+    $uid = rk_user_id($db);
+    if ($uid === null) rk_stop(401);
+    return $uid;
+}
+function rk_test_user_allowed(?int $uid, array $cfg): bool {
+    return $uid !== null && $uid > 0 && $uid === (int)($cfg['test_user_id'] ?? 0);
 }
 function rk_result(PDO $db, string $mode, string $password): never {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') rk_stop(405);
@@ -69,16 +77,22 @@ try {
     $p2 = $cfg[$mode]['password2'] ?? '';
     $ready = in_array($mode, ['test','live'], true) && $login !== '' && $p1 !== '' && $p2 !== '' && $p1 !== $p2;
     if ($mode === 'live' && array_intersect([$p1,$p2], array_values($cfg['test'] ?? []))) $ready=false;
-    if ($action === "available") rk_reply(["ok"=>true,"enabled"=>$ready && $mode==="live"]);
+    if ($action === 'available' && (!$ready || $mode === 'live')) {
+        rk_reply(['ok'=>true,'enabled'=>$ready,'test'=>false,'plans'=>$ready ? RK_PLANS : []]);
+    }
     if (!$ready) {
         if ($action === 'info') rk_reply(['ok'=>true,'enabled'=>false]);
         rk_stop(503);
     }
     require_once __DIR__.'/db.php';
     $db = psyspace_db();
+    if ($action === 'available') {
+        $allowed = rk_test_user_allowed(rk_user_id($db), $cfg);
+        rk_reply(['ok'=>true,'enabled'=>$allowed,'test'=>$allowed,'plans'=>$allowed ? RK_PLANS : []]);
+    }
     if ($action === 'result') rk_result($db, $mode, $p2);
     $uid = rk_user($db);
-    if ($mode === 'test' && $uid !== (int)($cfg['test_user_id'] ?? 0)) {
+    if ($mode === 'test' && !rk_test_user_allowed($uid, $cfg)) {
         if ($action === 'info') rk_reply(['ok'=>true,'enabled'=>false]);
         rk_stop(403);
     }

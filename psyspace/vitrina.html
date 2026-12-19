@@ -259,18 +259,46 @@ window.addEventListener('load', function(){
 const tabs=[...document.querySelectorAll('.tab')], methods=[...document.querySelectorAll('.method')];
 tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===tab));const filter=tab.dataset.filter;methods.forEach(card=>card.hidden=filter!=='all'&&card.dataset.kind!==filter&&card.dataset.kind!=='all')}));
 const modal=document.getElementById('modal'),title=document.getElementById('modalTitle'),close=()=>modal.classList.remove('open');
-let onlinePayment=false;
-fetch('/psyspace/api/robokassa.php?action=available',{cache:'no-store',credentials:'omit'})
+const planButtons=[...document.querySelectorAll('.choose[data-plan]')];
+const pricingNote=document.querySelector('#prices .pricing-note');
+const originalNote=pricingNote?.textContent;
+const originalLabels=new Map(planButtons.map(btn=>[btn,btn.textContent]));
+let onlinePayment=false, availabilityVersion=0, availabilityRequest;
+function clearPaymentAvailability(){
+ onlinePayment=false;
+ for(const btn of planButtons)btn.textContent=originalLabels.get(btn);
+ if(pricingNote)pricingNote.textContent=originalNote;
+}
+function refreshPaymentAvailability(){
+ const version=++availabilityVersion;
+ availabilityRequest=fetch('/psyspace/api/robokassa.php?action=available',{cache:'no-store',credentials:'same-origin'})
  .then(r=>r.ok?r.json():null).then(d=>{
-   if(!d?.enabled)return;
+   if(version!==availabilityVersion)return;
+   clearPaymentAvailability();
+   if(!d?.ok||!d.enabled)return;
    onlinePayment=true;
-   const note=document.querySelector('#prices .pricing-note');
-   if(note)note.textContent='Оплату подтверждает Robokassa. Срок доступа отсчитывается с момента ручной активации администратором. Продление оплачивается отдельно. Условия для организаций определяются договором.';
- }).catch(()=>{});
-document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',()=>{
- if(onlinePayment && btn.dataset.plan){
-   location.assign('/psyspace/store/?plan='+btn.dataset.plan);
-   return;
+   for(const btn of planButtons){
+     const plan=d.plans?.[btn.dataset.plan];
+     if(plan)btn.textContent=(d.test?'Тестовая оплата — ':'Оплатить ')+plan[1]+' ₽';
+   }
+   if(pricingNote)pricingNote.textContent=d.test?'Тестовая оплата доступна вашему профилю. Деньги не списываются, доступ не активируется.':'Оплату подтверждает Robokassa. Срок доступа отсчитывается с момента ручной активации администратором. Продление оплачивается отдельно. Условия для организаций определяются договором.';
+ }).catch(()=>{if(version===availabilityVersion)clearPaymentAvailability()});
+ return availabilityRequest;
+}
+refreshPaymentAvailability();
+window.addEventListener('pagehide',()=>{availabilityVersion++;clearPaymentAvailability()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshPaymentAvailability()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){availabilityVersion++;clearPaymentAvailability()}
+ else refreshPaymentAvailability();
+});
+document.querySelectorAll('.choose').forEach(btn=>btn.addEventListener('click',async ()=>{
+ if(btn.dataset.plan){
+   await refreshPaymentAvailability();
+   if(onlinePayment){
+     location.assign('/psyspace/store/?plan='+encodeURIComponent(btn.dataset.plan));
+     return;
+   }
  }
  title.textContent=btn.dataset.product;modal.classList.add('open')
 }));

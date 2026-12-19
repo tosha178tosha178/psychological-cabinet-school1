@@ -72,6 +72,7 @@ async function loadPurchases(attempt=0){
  try{
   const d=await req(rkApi+'info');
   if(!d.enabled){
+   choices.replaceChildren();list.replaceChildren();
    status.textContent='Здесь будут отображаться приобретённые и подключённые пакеты.';
    return;
   }
@@ -104,11 +105,11 @@ async function loadPurchases(attempt=0){
    const row=document.createElement('div');row.className='row pay-row';
    const label=document.createElement('strong');label.textContent=name+' · '+term;
    const b=document.createElement('button');b.type='button';
-   b.textContent=(d.test?'Тест · ':'Оплатить ')+price+' ₽';
+   b.textContent=(d.test?'Тестовая оплата — ':'Оплатить ')+price+' ₽';
    b.onclick=()=>checkout(plan,b);
    row.append(label,b);choices.append(row);
   }
- }catch{status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
+ }catch{choices.replaceChildren();list.replaceChildren();status.textContent='История оплат временно недоступна. Обновите страницу позже.'}
 }
 window.addEventListener('pageshow',e=>{
  if(e.persisted){checkoutBusy=false; E('account').classList.add('hidden');E('login').classList.add('hidden');restore()}
