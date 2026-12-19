@@ -83,7 +83,7 @@ html:has(#tour-dialog[open]){overflow:hidden}
 <a class="profile-entry" href="/psyspace/store/" aria-label="Личный кабинет" title="Личный кабинет"><span class="profile-entry-icon" aria-hidden="true">♙</span><span class="profile-entry-label">Профиль</span></a>
 </div></header>
 <main id="top">
-<section class="hero"><video class="tour-film" muted loop playsinline aria-hidden="true" preload="none" poster="assets/video/tour.webp" src="tour-v1.php"></video><div class="wrap hero-grid">
+<section class="hero"><video class="tour-film" muted loop playsinline aria-hidden="true" preload="none" data-src="tour-v1.php"></video><div class="wrap hero-grid">
 <div><span class="eyebrow">Практика психологической службы</span>
 <h1>Больше времени для работы с детьми. Меньше рутины.</h1>
 <p class="hero-copy">Проводите диагностику, организуйте тестирования, получайте результаты и анализируйте динамику. Выбирайте отдельные инструменты или подключайте полноценный кабинет для школы.</p>
@@ -97,27 +97,33 @@ html:has(#tour-dialog[open]){overflow:hidden}
 </div></section>
 <dialog id="tour-dialog" aria-label="Психологический кабинет — полный обзор">
 <button type="button" id="tour-close" aria-label="Закрыть видео" autofocus>×</button>
-<video controls playsinline preload="none" poster="assets/video/tour.webp" src="tour-v1.php"></video>
+<video controls playsinline preload="none" data-src="tour-v1.php"></video>
 </dialog>
 <script>
 (()=>{
  const bg=document.querySelector('.tour-film'), dialog=document.getElementById('tour-dialog'),
  player=dialog.querySelector('video'), toggle=document.getElementById('tour-toggle');
- let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true;
+ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=!('IntersectionObserver' in window), ready=false;
+ function attach(video){
+   if(!video.hasAttribute('src')){
+     if(!video.poster)video.poster='assets/video/tour.webp';
+     video.src=video.dataset.src;
+   }
+ }
  function refresh(){
-   if(paused||!visible||document.hidden||dialog.open)bg.pause();
-   else bg.play().catch(()=>{});
+   if(!ready||paused||!visible||document.hidden||dialog.open)bg.pause();
+   else {attach(bg);bg.play().catch(label);}
  }
  function label(){
    toggle.textContent=bg.paused?'▶':'Ⅱ';
    toggle.setAttribute('aria-label',bg.paused?'Запустить фон':'Приостановить фон');
  }
  bg.onplay=bg.onpause=label;
- bg.onerror=()=>{toggle.parentElement.hidden=true;bg.style.visibility='hidden'};
- toggle.hidden=false;
+ bg.onerror=()=>{toggle.hidden=true;bg.style.visibility='hidden'};
+
  toggle.onclick=()=>{paused=!bg.paused;refresh()};
  document.getElementById('tour-open').onclick=()=>{
-   dialog.showModal();bg.pause();player.currentTime=0;player.muted=false;player.play().catch(()=>{});
+   dialog.showModal();bg.pause();attach(player);player.currentTime=0;player.muted=false;player.play().catch(()=>{});
  };
  document.getElementById('tour-close').onclick=()=>dialog.close();
  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
@@ -126,7 +132,13 @@ html:has(#tour-dialog[open]){overflow:hidden}
  if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
    visible=entry.isIntersecting;refresh();
  }).observe(bg);
- bg.muted=true;refresh();
+ bg.muted=true;
+ window.addEventListener('load',()=>setTimeout(()=>{
+   ready=true;
+   toggle.hidden=false;
+   bg.poster='assets/video/tour.webp';
+   refresh();
+ },0),{once:true});
 })();
 </script>
 <section class="workflow" id="workflow"><div class="wrap"><div class="section-head center"><span class="section-kicker">Понятный рабочий процесс</span><h2>От списка учащихся до готовых результатов</h2><p>Инструменты помогают организовать тестирование по единому сценарию — без ручного переноса каждого шага.</p></div>
