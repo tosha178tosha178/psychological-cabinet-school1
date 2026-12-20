@@ -3,7 +3,9 @@ const host=document.getElementById('live'),caption=document.getElementById('live
 try{
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,9/16,.1,100);
-function mesh(parent,geo,color,x,y,z){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m}
+const textures=new Map();
+function surface(kind){if(textures.has(kind))return textures.get(kind);const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};ctx.fillStyle='#dedede';ctx.fillRect(0,0,256,256);if(kind==='wood'){for(let i=0;i<180;i++){ctx.strokeStyle='rgba(65,40,22,'+(.025+rand()*.10)+')';ctx.beginPath();const y=rand()*256;ctx.moveTo(0,y);ctx.bezierCurveTo(85,y+rand()*12,170,y-rand()*12,256,y);ctx.stroke()}}else{for(let i=0;i<18000;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(0,0,0,.09)';ctx.fillRect(rand()*256,rand()*256,1,1)}}const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());textures.set(kind,tex);return tex}
+function mesh(parent,geo,color,x,y,z){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.72,metalness:0}));m.position.set(x,y,z);parent.add(m);return m}
 const box=(p,w,h,d,c,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),sphere=(p,r,c,x,y,z)=>mesh(p,new T.SphereGeometry(r,32,24),c,x,y,z);
 const wood=0x775039,cream=0xd9cbb5,brass=0xc4a36a;
 box(scene,8,.12,8,0xb5a18a,0,-.06,0);for(let x=-3.8;x<4;x+=.32)box(scene,.012,.005,8,0x927c65,x,.004,0);
@@ -50,6 +52,11 @@ mesh(scene,new T.CylinderGeometry(.075,.055,.12,24),cream,1.65,.575,1.02);
 box(scene,.24,.035,.16,0x355d50,1.88,.535,1.12);
 for(const x of [-1.9,-.65,.6])box(scene,.35,.025,.08,wood,x,2.19,-3.25);
 // Expand the floor plan without scaling furniture.
+// Warm shelf lighting and more varied book spines.
+for(const o of shelf.children){if(!o.isMesh)continue;const p=o.geometry.parameters;if(p.width===.105){o.scale.y=.85+((Math.round(o.position.x*100)+100)%7)*.045;for(const dy of [-.045,.055])box(o,.075,.009,.006,0xd4b68b,0,dy,.135)}}
+for(let y=.22;y<2.1;y+=.48){const strip=box(shelf,1.25,.025,.025,0xffd49a,0,y+.43,.29);strip.material.emissive.setHex(0xffbd66);strip.material.emissiveIntensity=2;const glow=new T.PointLight(0xffbb72,.65,1.5);glow.position.set(0,y+.32,.42);shelf.add(glow)}
+// Window fill and layered upholstery.
+const windowLight=new T.PointLight(0xffe6c6,24,9);windowLight.position.set(-3.55,2.7,-.5);scene.add(windowLight);
 const roomScale=1.35;
 for(const o of scene.children){
   o.position.x*=roomScale;o.position.z*=roomScale;
@@ -65,7 +72,7 @@ for(const o of scene.children){if(!o.isMesh)continue;const p=o.geometry.paramete
 for(const x of [-.94,.94])box(scene,.29,2.5,.16,0xe2d8c6,x,1.25,3.92*roomScale);
 const person=new T.Group();scene.add(person);person.visible=false;box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
 const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
-scene.add(new T.AmbientLight(0xffffff,.9));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+scene.add(new T.HemisphereLight(0xfff0d9,0x596c60,1.25));const light=new T.DirectionalLight(0xffffff,2);light.position.set(2,3.45,3);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0003;light.shadow.normalBias=.035;light.shadow.radius=4;light.shadow.camera.left=-7;light.shadow.camera.right=7;light.shadow.camera.top=7;light.shadow.camera.bottom=-7;scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material,c=m.color.getHex();if([wood,0xb58a61,0xb5a18a,0x49392f].includes(c)){m.map=surface('wood');m.roughness=.58}else if([cream,0x92a69a,0x789183,0x526e60,0xc7b8a2].includes(c)){m.map=surface('fabric');m.roughness=.94}else if(c===brass){m.metalness=.65;m.roughness=.35}if(o.geometry.type==='BoxGeometry'&&o.geometry.parameters.width>=7)o.castShadow=false;}});
 const lines=['Иногда кажется, что я работаю не психологом, а принтером…','Кстати, я Антон Смысло́в.','И я знаю, как вернуть психологам время на психологию!','Цифровая психологическая служба'];let t=0,running=false,last=performance.now();
 let free=false,yaw=0,pitch=0,px=0,pz=3.5,drag=null;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;const stops=[
