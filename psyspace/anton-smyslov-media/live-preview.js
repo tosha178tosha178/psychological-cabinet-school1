@@ -22,11 +22,37 @@ const shelf=new T.Group();shelf.position.set(2.55,0,-2.95);scene.add(shelf);box(
 function plant(x,z){mesh(scene,new T.CylinderGeometry(.21,.15,.35,32),0xb78362,x,.175,z);for(let i=0;i<9;i++){const a=i*2.4;const leaf=sphere(scene,.19,i%2?0x477b49:0x72965b,x+Math.cos(a)*.23,.48+(i%3)*.17,z+Math.sin(a)*.23);leaf.scale.set(.55,1.8,.35);leaf.rotation.z=Math.sin(a)*.65}}
 plant(-3.1,-2.7);plant(3.2,-1.7);box(scene,.06,1.8,2.4,0xf6e6c6,-3.89,2.15,-.5);for(const z of [-1.7,-.5,.7])box(scene,.09,1.9,.055,wood,-3.82,2.15,z);for(const y of [1.22,2.15,3.08])box(scene,.09,.055,2.45,wood,-3.82,y,-.5);
 for(const x of [-1.9,-.65,.6]){box(scene,.8,.65,.055,brass,x,2.4,-3.36);box(scene,.72,.57,.06,0xe4d9c2,x,2.4,-3.32);box(scene,.32,.32,.065,0x729080,x,2.4,-3.28)}
+// Complete enclosed room, with entrance and lounge.
+box(scene,.16,3.8,8,0x254d40,4,1.9,0);
+box(scene,3.2,3.8,.16,0xe2d8c6,-2.4,1.9,3.92);
+box(scene,3.2,3.8,.16,0xe2d8c6,2.4,1.9,3.92);
+box(scene,1.6,1.35,.16,0xe2d8c6,0,3.125,3.92);
+box(scene,1.48,2.43,.10,wood,0,1.215,3.88);
+for(const x of [-.78,.78])box(scene,.09,2.5,.15,wood,x,1.25,3.82);
+box(scene,1.65,.09,.15,wood,0,2.48,3.82);sphere(scene,.045,brass,.55,1.03,3.79);
+box(scene,8,.12,8,0xf2eee3,0,3.8,0);
+for(const z of [-2,1.7]){box(scene,2.2,.06,.65,0xe8dfce,0,3.69,z);const l=new T.PointLight(0xffefd7,12,8);l.position.set(0,3.45,z);scene.add(l)}
+const sofa=new T.Group();sofa.position.set(-3.05,0,1.8);sofa.rotation.y=Math.PI/2;scene.add(sofa);
+box(sofa,2.05,.26,.78,0x526e60,0,.32,0);for(const x of [-.48,.48]){cushion(sofa,.98,.28,.76,0x789183,x,.52,0);cushion(sofa,.98,.68,.26,0x789183,x,.84,-.32)}for(const x of [-1.02,1.02])cushion(sofa,.25,.5,.8,0x526e60,x,.65,0);
+mesh(scene,new T.CylinderGeometry(.19,.19,.04,32),brass,-3.15,.04,3);mesh(scene,new T.CylinderGeometry(.025,.025,1.65,16),brass,-3.15,.85,3);mesh(scene,new T.ConeGeometry(.28,.35,32),cream,-3.15,1.7,3);
+box(scene,.48,1.25,1.4,wood,3.65,.625,2.5);for(let z=2;z<3.2;z+=.4)box(scene,.025,.06,.13,brass,3.39,.9,z);
+plant(3.1,3.1);
+const clockFace=mesh(scene,new T.CylinderGeometry(.24,.24,.055,48),cream,1.45,2.65,3.79);clockFace.rotation.x=Math.PI/2;box(scene,.025,.15,.02,wood,1.45,2.71,3.75);box(scene,.13,.025,.02,wood,1.50,2.65,3.74);
+for(const z of [-.7,.3,1.3]){box(scene,.055,.65,.52,brass,3.87,2.35,z);box(scene,.06,.57,.44,cream,3.83,2.35,z)}
 const person=new T.Group();scene.add(person);person.visible=false;box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
 const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
 scene.add(new T.AmbientLight(0xffffff,.9));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
 const lines=['Иногда кажется, что я работаю не психологом, а принтером…','Кстати, я Антон Смысло́в.','И я знаю, как вернуть психологам время на психологию!','Цифровая психологическая служба'];let t=0,running=false,last=performance.now();
-function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;camera.position.set(2.8*Math.cos(t*.11),2.3,7.8);camera.fov=52;camera.updateProjectionMatrix();camera.lookAt(0,1.35,-1.1);person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;renderer.render(scene,camera);caption.textContent='Кабинет Антона Смысло́ва · обзор';caption.classList.remove('brand');seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 15 с';}
-function tick(now){if(running){t=Math.min(15,t+Math.min(.1,(now-last)/1000));if(t>=15){running=false;play.textContent='Воспроизвести снова'}draw()}last=now;requestAnimationFrame(tick)}
-play.onclick=()=>{if(t>=15)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{t=Number(seek.value);draw()};new ResizeObserver(draw).observe(host);draw();requestAnimationFrame(tick);document.getElementById('live-status').textContent='Обзор кабинета · черновая 3D-декорация';
+function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;const stops=[
+[0,0,1.65,3.25,-1.25,1.05,-.75,'Вход · рабочая зона'],
+[4,-.15,1.65,1.65,-1.25,1.05,-.75,'Рабочий стол'],
+[8,.1,1.65,.2,2.55,1.4,-2.95,'Библиотека'],
+[12,-.1,1.65,-.65,1.7,.9,.45,'Зона консультаций'],
+[16,.1,1.65,-.5,-3.05,.95,1.8,'Зона отдыха'],
+[20,.2,1.65,.8,-3.89,2.15,-.5,'Окно и освещение'],
+[24,0,1.65,.4,0,1.3,3.88,'Входная зона'],
+[28,0,1.65,2.5,0,1.25,-1,'Общий вид']];
+let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const a=stops[k],b=stops[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),q=u*u*(3-2*u),lerp=j=>a[j]+(b[j]-a[j])*q;camera.position.set(lerp(1),lerp(2)+.012*Math.sin(t*7),lerp(3));camera.fov=65;camera.updateProjectionMatrix();camera.lookAt(lerp(4),lerp(5),lerp(6));person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;renderer.render(scene,camera);caption.textContent=u<.5?a[7]:b[7];caption.classList.remove('brand');seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 28 с';}
+function tick(now){if(running){t=Math.min(28,t+Math.min(.1,(now-last)/1000));if(t>=28){running=false;play.textContent='Воспроизвести снова'}draw()}last=now;requestAnimationFrame(tick)}
+play.onclick=()=>{if(t>=28)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{t=Number(seek.value);draw()};new ResizeObserver(draw).observe(host);draw();requestAnimationFrame(tick);document.getElementById('live-status').textContent='Обзор кабинета · черновая 3D-декорация';
 }catch(e){document.getElementById('live-status').textContent='Не удалось запустить 3D: '+e.message;}
