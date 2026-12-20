@@ -8,14 +8,18 @@ function surface(kind){if(textures.has(kind))return textures.get(kind);const c=d
 function mesh(parent,geo,color,x,y,z){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.72,metalness:0}));m.position.set(x,y,z);parent.add(m);return m}
 const box=(p,w,h,d,c,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),sphere=(p,r,c,x,y,z)=>mesh(p,new T.SphereGeometry(r,32,24),c,x,y,z);
 const wood=0x775039,cream=0xd9cbb5,brass=0xc4a36a;
-box(scene,8,.12,8,0xb5a18a,0,-.06,0);for(let x=-3.8;x<4;x+=.32)box(scene,.012,.005,8,0x927c65,x,.004,0);
+const floor=box(scene,8,.12,8,0xcba77d,0,-.06,0);
+const fc=document.createElement('canvas');fc.width=fc.height=1024;const fx=fc.getContext('2d');let fs=912;const fr=()=>{fs=(fs*1664525+1013904223)>>>0;return fs/4294967296};
+for(let row=0;row<32;row++){const y=row*32;for(let x=-((row%3)*137);x<1024;x+=410){const v=Math.floor(fr()*19);fx.fillStyle='rgb('+(199+v)+','+(163+v)+','+(119+v)+')';fx.fillRect(x,y,409,31);fx.save();fx.beginPath();fx.rect(x,y,409,31);fx.clip();for(let j=0;j<35;j++){const yy=y+fr()*31;fx.strokeStyle='rgba(104,65,35,'+(.025+fr()*.10)+')';fx.beginPath();fx.moveTo(x,yy);fx.bezierCurveTo(x+140,yy+fr()*4,x+270,yy-fr()*4,x+410,yy);fx.stroke()}fx.restore();fx.fillStyle='rgba(91,63,38,.22)';fx.fillRect(x,y,1,32);fx.fillRect(x,y+31,410,1)}}
+const ft=new T.CanvasTexture(fc);ft.colorSpace=T.SRGBColorSpace;ft.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());floor.material.color.setHex(0xffffff);floor.material.map=ft;floor.material.roughness=.66;
+
 box(scene,8,3.8,.16,0x254d40,0,1.9,-3.5);box(scene,.16,3.8,8,0xe2d8c6,-4,1.9,0);
 for(let x=-3.8;x<4;x+=.16)box(scene,.045,1.15,.06,wood,x,.58,-3.38);box(scene,8,.07,.12,brass,0,1.18,-3.36);
 const desk=new T.Group();desk.position.set(-1.25,0,-.75);scene.add(desk);box(desk,2.1,.12,.95,wood,0,.79,0);for(const x of [-.85,.85])box(desk,.12,.75,.75,0x49392f,x,.38,0);
 box(desk,.58,.035,.4,0x333333,.25,.88,0);box(desk,.58,.38,.035,0x263e35,.25,1.07,-.19);box(desk,.48,.28,.008,0x7db6a0,.25,1.07,-.164);for(let i=0;i<3;i++)box(desk,.12,.045,.009,0xe5eee6,.12+i*.14,1.09,-.157);
 for(let i=0;i<4;i++)box(desk,.29,.025,.22,0xf3e9d8,-.55,.88+i*.025,.1);
 mesh(desk,new T.CylinderGeometry(.13,.13,.025,32),brass,.75,.87,-.25);mesh(desk,new T.CylinderGeometry(.018,.018,.43,16),brass,.75,1.08,-.25);mesh(desk,new T.ConeGeometry(.16,.18,32),0xeee0c2,.75,1.34,-.25);
-function cushion(p,w,h,d,c,x,y,z){const m=sphere(p,1,c,x,y,z);m.scale.set(w/2,h/2,d/2);return m}
+function cushion(p,w,h,d,c,x,y,z){const g=new T.SphereGeometry(1,40,28),a=g.attributes.position;const shape=v=>Math.sign(v)*Math.pow(Math.abs(v),.64);for(let i=0;i<a.count;i++)a.setXYZ(i,shape(a.getX(i))*w/2,shape(a.getY(i))*h/2,shape(a.getZ(i))*d/2);g.computeVertexNormals();return mesh(p,g,c,x,y,z)}
 function chair(x,z,rot,c){const p=new T.Group();p.position.set(x,0,z);p.rotation.y=rot;scene.add(p);cushion(p,.85,.3,.85,c,0,.43,0);cushion(p,.85,.85,.28,c,0,.82,-.32);for(const a of [-1,1]){cushion(p,.22,.35,.75,c,a*.39,.64,0);for(const b of [-1,1])box(p,.055,.32,.055,wood,a*.28,.16,b*.25)}}
 chair(-1.25,-1.65,0,0x39463d);chair(.8,.15,Math.PI/2,cream);chair(2.65,.15,-Math.PI/2,0x92a69a);
 const rug=mesh(scene,new T.CylinderGeometry(1.45,1.45,.025,64),0xc7b8a2,1.65,.025,.45);rug.scale.z=.75;
@@ -45,7 +49,7 @@ for(const z of [-.7,.3,1.3]){box(scene,.055,.65,.52,brass,3.87,2.35,z);box(scene
 for(const x of [-3.88,3.88])box(scene,.09,.13,7.3,wood,x,.065,.15);
 for(const z of [-3.38,3.8])for(const x of [-2.4,2.4])box(scene,3.1,.13,.09,wood,x,.065,z);
 box(scene,.36,.07,2.65,cream,-3.72,1.18,-.5);
-for(const z of [-1.83,.83])for(let i=0;i<7;i++)box(scene,.11,2.1,.085,0xc8b69b,-3.69+Math.sin(i)*.035,2.05,z+i*.045);
+for(const z of [-1.83,.83]){const g=new T.PlaneGeometry(.48,2.1,36,16);const a=g.attributes.position;for(let i=0;i<a.count;i++){const u=a.getX(i),v=a.getY(i);a.setZ(i,.065*Math.cos(u*65)*(1+.12*Math.cos(v*3)))}g.computeVertexNormals();const curtain=mesh(scene,g,0xc8b69b,-3.69,2.05,z);curtain.rotation.y=Math.PI/2;curtain.material.side=T.DoubleSide;curtain.material.map=surface('fabric');curtain.material.roughness=.95;}
 for(const z of [2.05,2.55,3.05])box(scene,.025,.02,.4,0x49392f,3.38,.55,z);
 for(const x of [-.7,.7])box(sofa,.34,.34,.17,cream,x,.79,-.12);
 mesh(scene,new T.CylinderGeometry(.075,.055,.12,24),cream,1.65,.575,1.02);
