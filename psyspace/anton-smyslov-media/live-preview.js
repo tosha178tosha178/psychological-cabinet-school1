@@ -91,7 +91,7 @@ for(const [x,z,w,d] of [[-1.25,-.75,2.7,1.5],[.8,.15,1.3,1.3],[2.65,.15,1.3,1.3]
 const cupHandle=mesh(scene,new T.TorusGeometry(.046,.012,10,24),cream,1.73*roomScale,.58,1.02*roomScale);cupHandle.rotation.y=Math.PI/2;
 mesh(scene,new T.CylinderGeometry(.11,.11,.015,40),cream,1.65*roomScale,.52,1.02*roomScale);
 box(scene,.22,.022,.145,0xe8ddc6,1.88*roomScale,.535,1.12*roomScale);
-scene.add(new T.HemisphereLight(0xfff0d9,0x596c60,1.25));const light=new T.DirectionalLight(0xffffff,2);light.position.set(2,3.45,3);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0003;light.shadow.normalBias=.035;light.shadow.radius=4;light.shadow.camera.near=.1;light.shadow.camera.far=22;light.shadow.camera.left=-7;light.shadow.camera.right=7;light.shadow.camera.top=7;light.shadow.camera.bottom=-7;scene.add(light);const warm=new T.PointLight(0xffe1b4,10);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){if(o.material.isMeshBasicMaterial)return;o.castShadow=true;o.receiveShadow=true;const m=o.material,c=m.color.getHex();if([wood,0xb58a61,0xb5a18a,0x49392f].includes(c)){m.map=surface('wood');m.roughness=.58}else if([cream,0x92a69a,0x789183,0x526e60,0xc7b8a2].includes(c)){m.map=surface('fabric');m.roughness=.94}else if([0x254d40,0xe2d8c6].includes(c)){m.map=surface('fabric');m.roughness=.98}else if(c===brass){m.metalness=.65;m.roughness=.35}if(o.geometry.type==='BoxGeometry'&&o.geometry.parameters.width>=7)o.castShadow=false;}});
+scene.add(new T.HemisphereLight(0xfff0d9,0x596c60,1.25));const light=new T.DirectionalLight(0xffffff,2);light.position.set(2,3.45,3);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0003;light.shadow.normalBias=.018;light.shadow.radius=4;light.shadow.camera.near=.1;light.shadow.camera.far=22;light.shadow.camera.left=-7;light.shadow.camera.right=7;light.shadow.camera.top=7;light.shadow.camera.bottom=-7;scene.add(light);const warm=new T.PointLight(0xffe1b4,10);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){if(o.material.isMeshBasicMaterial)return;o.castShadow=true;o.receiveShadow=true;const m=o.material,c=m.color.getHex();if([wood,0xb58a61,0xb5a18a,0x49392f].includes(c)){m.map=surface('wood');m.roughness=.58}else if([cream,0x92a69a,0x789183,0x526e60,0xc7b8a2].includes(c)){m.map=surface('fabric');m.roughness=.94}else if([0x254d40,0xe2d8c6].includes(c)){m.map=surface('fabric');m.roughness=.98}else if(c===brass){m.metalness=.65;m.roughness=.35}if(o.geometry.type==='BoxGeometry'&&o.geometry.parameters.width>=7)o.castShadow=false;}});
 
 // The character has its own orbit. The room tour and the walking camera
 // retain their positions when the user switches out of the portrait.
@@ -286,24 +286,30 @@ async function loadAnton(){
     actor.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=true;
+      o.receiveShadow=false; // Baked portrait shading must not be doubled by self-shadow.
       const m=o.material;
+      if(m.map){
+        m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+        m.roughness=Math.max(.78,m.roughness);
+        m.metalness=0;
+      }
       // Preserve the approved colour of the baked portraits under the
       // room's warm lamps while retaining a portion of the moving light.
       if(m.map&&!m.userData.balanced){
         m.userData.balanced=true;
         m.emissiveMap=m.map;
-        m.emissive.setRGB(.62,.62,.62);
-        m.color.setRGB(.31,.33,.36);
+        m.emissive.setRGB(.60,.60,.60);
+        m.color.setRGB(.33,.34,.35);
         m.toneMapped=false;
       }
     });
     scene.add(actor);
     for(const x of [-.114,.114]){
-      const shadow=new T.Mesh(new T.PlaneGeometry(.31,.55),new T.MeshBasicMaterial({
+      const shadow=new T.Mesh(new T.PlaneGeometry(.28,.43),new T.MeshBasicMaterial({
         map:contactTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
       }));
       shadow.rotation.x=-Math.PI/2;
-      shadow.position.set(origin.x+x,.004,origin.z+.04);
+      shadow.position.set(origin.x+x,.004,origin.z+.055);
       scene.add(shadow);
     }
     const calm=T.AnimationClip.findByName(model.animations,'Calm');
