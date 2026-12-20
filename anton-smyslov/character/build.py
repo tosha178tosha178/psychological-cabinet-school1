@@ -126,7 +126,7 @@ def head_shape(u,v,paint):
               +1.4*bell(ax,0,13)*bell(y,163,6))
     # Nose bridge, tip, wings, columella and sculpted lips.
     ridge,width=lookup(y,[(88,0,8),(98,1.8,6),(104,3.9,5),(113,6.8,5.6),
-        (120,10,6),(125,12.5,6.8),(128,12.6,6.5),(130,11.3,5.5),(132,5,4.6),
+        (120,8.8,6.5),(125,10.2,7.2),(128,10.4,7.1),(130,9.1,6.0),(132,5,4.6),
         (134,1.5,2.4),(137,0,2)])
     z+=f*(ridge*bell(x,0,width)+5*bell(ax,7,3.7)*bell(y,129,3.3)
           -.95*bell(ax,5.3,2)*bell(y,131.7,1.3)+.7*bell(ax,3,1.8)*bell(y,137,3))
@@ -137,7 +137,7 @@ def head_shape(u,v,paint):
     quiff=smooth(y,22,32)*smooth(y,70,53)
     swirl=.28*x+.27*(y-43)+.0045*(y-43)**2-.00105*(z-944)**2
     fine=.97*x+.78*(y-43)-.0027*(z-944)**2
-    relief=quiff*(1.15*sin(swirl)+.55*sin(swirl*2.08+.7)+.21*sin(fine))
+    relief=quiff*(1.15*sin(swirl)+.55*sin(swirl*2.08+.7)+.30*sin(fine)+.10*sin(fine*2.1))
     # Natural asymmetry of the swept fringe, stronger on the character's right.
     lift=1.5*bell(x,-22,23)*bell(y,37,17)*smooth(c,.1,.8)
     z+=relief*c+.45*lift*c
@@ -170,8 +170,8 @@ for side in [-1,1]:
         k=(y-118)/19
         t=w*s
         # The helix curls out from the skull, the lobe turns inward.
-        cup=(1.9*bell(s,.65,.23)-2.5*bell(s,.15,.4))*bell(k,-.1,.61)*smooth(c,0,.4)
-        x=side*(44.0+t*.76-k*2.1+(c*w*.54+cup)*.64)
+        cup=(2.2*bell(s,.70,.19)-3.4*bell(s,.12,.34)+.85*bell(s,-.36,.16))*bell(k,-.1,.61)*smooth(c,0,.4)
+        x=side*(42.8+t*.70-k*2.1+(c*w*.48+cup)*.64)
         z=921.5-t*.87+(c*w*.63+cup)*.81+4*k
         if not paint: return x,y,z
         profile=sample(920.5-w*s*.91+3.7*k,clip(y,101,135))
@@ -182,7 +182,7 @@ for side in [-1,1]:
         # Match the hidden root of the pinna with the adjacent temple.
         root=skin(sample(np.full_like(y,942),clip(y,103,135)))
         return mix(col,root,.55*smooth(c,.1,-.8))
-    patch('Ears','Head',32,26,ear,(110,80),'Portrait',flip=side<0)
+    patch('Ears','Head',48,40,ear,(160,112),'Portrait',flip=side<0)
 
 def neck(u,v,paint):
     a,s,c=ring(u)
@@ -307,7 +307,7 @@ def collar(u,v,paint):
     if not paint:return x,y,z
     col=cloth(sample(1278-32*s,169+14*v))
     return fill(col,[39,72,151],.42+.33*smooth(c,-.3,1))*(1-.17*bell(v,.98,.12))[...,None]
-patch('Collar','Chest',54,8,collar,(320,40),cap=False)
+patch('Collar','Chest',80,16,collar,(480,80),cap=False)
 
 for side in [-1,1]:
     def wing(u,v,paint):
@@ -320,7 +320,7 @@ for side in [-1,1]:
         z=np.maximum(z0,z1)+.7+1.65*sin(pi*u)+.7*sin(pi*v)-1.4*smooth(v,.9,1)-1.4*smooth(v,.15,0)
         if not paint: return x,y,z
         return fill(cloth(sample(245+x,y)),[32,61,140],.18)*(1-.18*bell(v,.97,.05))[...,None]
-    patch('Collar','Chest',15,9,wing,(84,66),flip=side<0,wrap=False,cap=False)
+    patch('Collar','Chest',30,20,wing,(126,96),flip=side<0,wrap=False,cap=False)
 
 def sleeve(u,v,paint):
     a,s,c=ring(u)
@@ -634,7 +634,7 @@ def material(name,rgh,metal=0,color=None):
         img.image=atlas
         ma.node_tree.links.new(img.outputs['Color'],ps.inputs['Base Color'])
     materials[name]=ma
-material('Portrait',.69)
+material('Portrait',.57)
 material('Chestnut',.61)
 material('Tailoring',.87)
 material('Leather',.48)
