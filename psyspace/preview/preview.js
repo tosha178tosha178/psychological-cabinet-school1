@@ -53,7 +53,7 @@ const ids=()=>teacher?[2]:classes.map((_,i)=>i);
 const consultations=c=>[0,1,2].map((n)=>({title:['Адаптация в коллективе','Учебная мотивация','Взаимодействие в классе'][n],person:n===2?'Классный руководитель':names[c][n+1],day:date(-n*3-c-1)}));
 const schedule=c=>[ [0,'09:30','Классный час'],[0,'13:00','Консультация'],[2,'11:00','Групповое занятие'],[5,'12:30','Психодиагностика'] ].map(([d,time,title],i)=>({d:d+(c===2?0:c+1),time,title,c,i}));
 const appointments=()=>ids().flatMap(schedule);
-const teacherSections=['settings','tasks','top','students','class','student','diagnostics','consult','journal','requests','visit','calendar','event','library','resources','resource','week','activity','emergency','request','planDay'];
+const teacherSections=['settings','tasks','top','students','level','class','studentRoster','diagnostics','consult','journal','requests','visit','calendar','event','library','resources','resource','week','activity','emergency','request','planDay'];
 const actions={students:'Учащиеся',diagnostics:'Психодиагностика',consult:'Консультации',prevention:'Сопровождение',calendar:'Календарь',trust:'Ящик доверия',library:'Методическая библиотека',analytics:'Отчёты и аналитика',week:'Неделя психологии',emergency:'Экстренная помощь'};
 const score=(c,i,m)=>m===0?4+(i*3+c)%5:m===1?((i+c)%4)+1:23+(i*7+c)%26;
 const testLink=(c,m)=>tile('result:'+c+':'+m,methods[m],classes[c]+' · '+date(-2-m-c)+' · 20 участников');
@@ -81,15 +81,25 @@ function agenda(n){
  const events=appointments().filter(e=>e.d===n);
  return '<h3>'+date(n)+'</h3>'+(events.map(e=>line(e.time+' · '+classes[e.c],button('event:'+e.c+':'+e.i,e.title))).join('')||'<p>На этот день событий нет.</p>');
 }
+const studentLevels=[['Начальная школа','1–4 классы','🌱'],['Средняя школа','5–9 классы','📚'],['Старшая школа','10–11 классы','🎓']];
+const studentLevel=j=>j===0?0:j===4?2:1;
+function studentFolder(key,title,desc,icon,search=''){return '<button type="button" class="osw-class-card" data-go="'+key+'" data-student-search="'+title+' '+search+'"><span class="osw-folder-icon">'+icon+'</span><span><strong>'+title+'</strong><small>'+desc+'</small></span></button>'}
+function studentRows(c,support){return names[c].map((v,n)=>{if(support&&n>=2)return '';const tag=teacher?'div':'button';return '<'+tag+' class="osw-roster-row '+(n%2?'is-boy':'is-girl')+'" data-student-search="'+v+'" '+(teacher?'':'data-go="'+(support?'case':'student')+':'+c+':'+n+'"')+'><span class="osw-roster-number">'+(n+1)+'</span><span class="osw-gender-icon">'+(n%2?'♂':'♀')+'</span><span class="osw-roster-name">'+v+'</span><span class="osw-roster-gender">'+(n%2?'Мужской':'Женский')+'</span></'+tag+'>'}).join('')}
+function studentShell(title,content,rows=false,extra=''){const key=historyD[historyD.length-1]||'students',parts=key.split(':'),scope=parts[0]==='level'?ids().filter(j=>studentLevel(j)===Number(parts[1])):parts.length>1?[Number(parts[1])]:ids();return '<div class="osw-statbar">'+[[scope.length*20,'учащихся','♧'],[scope.length,'классов','▦'],[scope.length*2,'учащихся на сопровождении','🤝']].map(([n,t,icon])=>'<div class="osw-stat"><span class="osw-stat-icon">'+icon+'</span><div><strong>'+n+'</strong><small>'+t+'</small></div></div>').join('')+'</div><div class="osw-main"><div class="osw-toolbar"><div class="osw-buttons">'+button('students','Списки учащихся')+(teacher?'':button('studentSupportHome','Сопровождение'))+'</div><div class="osw-search-wrap"><input id="demo-student-search" type="search" placeholder="'+(rows?'Поиск по ФИО…':'Поиск по классам…')+'"></div></div><h3>'+title+'</h3>'+extra+'<div class="'+(rows?'osw-roster':'osw-class-grid')+'">'+content+'</div></div>'}
 function page(key){
  const [k,x,y,z]=key.split(':'),c=Number(x),i=Number(y),m=Number(z);
- if(teacher&&(!teacherSections.includes(k)||(['class','student','visit','event'].includes(k)&&c!==2)))return '';
+ if(teacher&&(!teacherSections.includes(k)||(['class','studentRoster','student','visit','event'].includes(k)&&c!==2)))return '';
  switch(k){
  case 'settings':return h('Настройки')+line('Профиль',pill(teacher?'Классный руководитель':'Педагог-психолог'))+blocked('Изменить профиль')+blocked('Настроить уведомления');
  case 'analytics':return report();
- case 'students':return h(teacher?'Мой класс':'Мои классы')+'<div class="osw-class-grid">'+ids().map(j=>'<button class="osw-class-card" data-go="class:'+j+'"><span class="osw-folder-icon">📁</span><span><strong>'+classes[j]+'</strong><small>20 учащихся · Состав класса</small></span></button>').join('')+'</div>'+blocked('Добавить учащегося');
- case 'class':return h(classes[c])+names[c].map((v,n)=>line((n+1)+'. '+v,button('student:'+c+':'+n,'Карточка'))).join('');
- case 'student':return h(names[c][i])+pill(classes[c])+(teacher?blocked('Запросить консультацию'):grid(...methods.map((v,n)=>tile('detail:'+c+':'+i+':'+n,v,'Результат · '+score(c,i,n))))+ (i<2?button('case:'+c+':'+i,'Перейти к сопровождению'):'')+blocked('Изменить карточку'));
+ case 'students':return h('Учащиеся и сопровождение')+studentShell('Списки учащихся по классам',studentLevels.map((l,n)=>studentFolder('level:'+n,l[0],ids().filter(j=>studentLevel(j)===n).length+' классов · '+l[1],l[2],classes.filter((_,j)=>ids().includes(j)&&studentLevel(j)===n).join(' '))).filter((_,n)=>ids().some(j=>studentLevel(j)===n)).join(''));
+ case 'level':return h(studentLevels[c][0])+studentShell(studentLevels[c][1]+' · выберите класс',ids().filter(j=>studentLevel(j)===c).map(j=>studentFolder('class:'+j,classes[j],'Состав учащихся и сопровождение класса','📁')).join(''));
+ case 'class':return h('Класс '+classes[c])+studentShell('Рабочее пространство класса',studentFolder('studentRoster:'+c,'Списки учеников','Активный состав класса и индивидуальные карточки','📋')+(teacher?'':studentFolder('studentSupport:'+c,'Индивидуальное сопровождение','Учащиеся класса на сопровождении','🤝')+studentFolder('studentArchive:'+c,'Архив учащихся','Архивные записи класса','▣')));
+ case 'studentRoster':return h('Класс '+classes[c]+' · список учащихся')+studentShell('Активный состав выбранного класса',studentRows(c,false),true,teacher?'':blocked('Добавить учащегося')+blocked('Excel / CSV'));
+ case 'studentSupportHome':return h('Индивидуальное сопровождение')+studentShell('Действующие записи сопровождения, сгруппированные по классам',ids().map(j=>studentFolder('studentSupport:'+j,classes[j],'2 учащихся на сопровождении','🤝')).join(''));
+ case 'studentSupport':return h('Индивидуальное сопровождение · '+classes[c])+studentShell('Учащиеся на сопровождении',studentRows(c,true),true,blocked('Добавить ученика'));
+ case 'studentArchive':return h('Архив учащихся · '+classes[c])+studentShell('Архивные записи класса','<p>В демонстрационном классе нет архивных записей.</p>',true);
+ case 'student':return h('Карточка учащегося')+studentShell(names[c][i],'<div class="osw-form-grid"><label>ФИО<input disabled value="'+names[c][i]+'"></label><label>Класс<input disabled value="'+classes[c]+'"></label><label>Пол<input disabled value="'+(i%2?'Мужской':'Женский')+'"></label><label>Примечания<textarea disabled>Демонстрационная карточка</textarea></label></div>'+ (i<2?button('case:'+c+':'+i,'Перейти к сопровождению'):'')+blocked('Сохранить')+blocked('Архивировать'),true);
  case 'diagnostics':return h(actions[k])+'<div id="page-diagnostics">'+diagnosticViews[+teacher]+'</div>'+(teacher?'':line('Текущие запуски',button('current','Активные тестирования')));
  case 'tasks':return h('Сегодня в работе')+'<div class="tasklist">'+$('htw-widget-list').innerHTML+'</div>'+blocked('Добавить задачу');
  case 'create':case 'front':case 'request':return h(k==='request'?'Запросить тестирование':k==='front'?'Фронтальное тестирование':'Создать тестирование')+grid(...methods.map((v,n)=>tile('resource:'+(n+3),v,'Описание методики')))+blocked(k==='request'?'Отправить заявку':'Создать тестирование и QR-код');
@@ -140,7 +150,9 @@ function render(){
  $('dash').hidden=k!=='top';$('work').hidden=k==='top';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.go===(historyD[0]||'top').split(':')[0]));
  const view=$('view'),section=(historyD[0]||'top').split(':')[0];
+ document.body.classList.toggle('osw-active',section==='students');
  view.innerHTML=k==='top'?'':page(k);
+ const search=$('demo-student-search');if(search)search.oninput=()=>view.querySelectorAll('[data-student-search]').forEach(el=>{el.hidden=!el.dataset.studentSearch.toLowerCase().includes(search.value.trim().toLowerCase());el.style.display=el.hidden?'none':''});
  const heading=view.querySelector('h2');
  $('omw-title').textContent=heading?.textContent||actions[section]||'Задачи';
  heading?.remove();
@@ -192,7 +204,7 @@ $('cabinet').addEventListener('click',e=>{
  if(['earlier','later'].includes(e.target.id)){month+=e.target.id==='later'?1:-1;render();return}
  const b=e.target.closest('[data-go]');if(!b||b.hidden)return;
  e.preventDefault();if(b.closest('nav')||b.closest('#dash')){historyD=[];month=0;}
- if(b.dataset.go!=='top')historyD.push(b.dataset.go);render();
+ if(b.dataset.go==='students')historyD=['students'];else if(b.dataset.go==='studentSupportHome')historyD=['students','studentSupportHome'];else if(b.dataset.go!=='top')historyD.push(b.dataset.go);render();
 });
 $('view').onchange=e=>{if(e.target.id==='scope'){filter=e.target.value;render()}};
 document.addEventListener('keydown',e=>{if(e.target.matches('.tile')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
