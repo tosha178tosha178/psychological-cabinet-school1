@@ -2603,7 +2603,605 @@ transition:none
 
  #orbit-module-workspace #page-diagnostics .front-test-create-form,#orbit-module-workspace #page-diagnostics .front-test-source-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-mode-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-source-grid{grid-template-columns:1fr}
 
- #orbit-module-workspace #page-diagnostics .front-test-source-field{grid-column:1}</style></head><body>
+ #orbit-module-workspace #page-diagnostics .front-test-source-field{grid-column:1}</style><style id="original-diagnostics-session-css">
+
+/* Diagnostics results: active sessions first, completed archive second */
+.od-history-list{display:grid;gap:18px;margin-top:16px;min-width:0}
+
+.od-diagnostics-create-host .od-alert{margin:0}
+.od-alert{padding:10px 12px;border-radius:10px;background:#f2f7f3;color:#4c6a55;margin:10px 0}
+.od-alert.error{background:#fff1f0;color:#9a413b}
+
+
+
+.sociometry-session-group{display:flex;flex-direction:column;gap:11px;margin:18px 0}
+
+.sociometry-session-group-title{margin:0;color:#344b3a;font-size:15px;font-weight:800}
+
+.sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
+
+.sociometry-session-card{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+
+.sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
+
+.sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);box-shadow:0 4px 14px rgba(35,95,52,.08)}
+
+.sociometry-session-card-top,.sociometry-session-card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+.sociometry-method-label{color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em}
+
+.sociometry-session-state{font-size:10px;font-weight:850;letter-spacing:.06em;color:#6e7c71}
+
+.is-active .sociometry-session-state{color:#287647}
+
+.sociometry-session-name{font-size:16px;line-height:1.4;color:#2d4935}
+
+.sociometry-session-date,.sociometry-session-progress{font-size:12px;line-height:1.5;color:#718077}
+
+.sociometry-session-progress-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;background:#edf5ef;color:#39714d;font-size:11px;font-weight:800}
+
+
+.od-native-actions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+
+
+    .sociometry-session-group{display:flex;flex-direction:column;gap:11px}
+
+
+    .sociometry-session-group-title{margin:0;color:#344b3a;font-size:14px;font-weight:800}
+
+
+    .sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
+
+
+    .sociometry-session-card-wrap{display:flex;align-items:stretch;gap:8px;width:100%}
+
+
+    .sociometry-session-card{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+
+
+    .sociometry-session-delete{flex:0 0 auto;align-self:center;min-height:44px;padding:9px 12px;border:1px solid #efd5d2;border-radius:12px;background:#fff8f7;color:#a0443b;font-size:11px;font-weight:800;cursor:pointer}
+
+
+    .sociometry-session-delete:hover{background:#fff0ee;border-color:#dfaaa4}
+
+.sociometry-session-delete{padding:8px;font-size:10px}
+
+    .sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
+
+
+
+    .sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite}
+
+    .sociometry-session-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+
+    .sociometry-method-label{color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em}
+
+
+    .sociometry-session-state{font-size:9px;font-weight:850;letter-spacing:.06em;color:#6e7c71}
+
+
+    .is-active .sociometry-session-state{color:#287647}
+
+
+    .sociometry-session-name{font-size:15px;line-height:1.4;color:#2d4935}
+
+
+    .sociometry-session-date,.sociometry-session-progress{font-size:11px;line-height:1.5;color:#718077}
+
+
+    .sociometry-session-card-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+
+
+    .sociometry-session-date{min-width:0}
+
+
+    .sociometry-session-progress-badge{--progress:0%;width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;padding:3px;border-radius:50%;background:conic-gradient(#4b9b69 var(--progress),#e5eee7 var(--progress));box-shadow:0 2px 7px rgba(35,95,52,.10)}
+
+
+    .sociometry-session-progress-badge-inner{width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2d704d;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+
+
+    .sociometry-session-card.is-active .sociometry-session-progress-badge-inner{background:#f8fcf9}
+
+
+    .sociometry-session-card.is-completed .sociometry-session-progress-badge{background:conic-gradient(#91a99a var(--progress),#edf0ed var(--progress))}
+
+
+    .sociometry-session-card.is-completed .sociometry-session-progress-badge-inner{color:#68776d}
+
+.sociometry-session-progress-badge-inner{font-size:12px}
+
+    .sociometry-session-arrow{align-self:flex-end;margin-top:2px;color:#43825a;font-size:11px;font-weight:700}
+
+
+    .sociometry-session-detail{margin-top:8px;padding-top:4px}
+
+
+    .sociometry-session-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+
+
+    .sociometry-session-dates{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+
+
+    .sociometry-session-completed-date{color:#43815a;font-size:10px;line-height:1.45;font-weight:750}
+
+    /* Единая компактная сводка тестирования вместо трёх разрозненных карточек. */
+    .sociometry-session-overview{
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,1.05fr);
+      align-items:center;gap:0;margin:12px 0 18px;padding:12px 16px;
+      border:1px solid #dce9df;border-radius:14px;
+      background:linear-gradient(112deg,#fff 0%,#f7fbf8 58%,#eff7f1 100%);
+      box-shadow:0 4px 14px rgba(35,75,45,.045);
+    }
+
+
+    .sociometry-session-overview>.sociometry-overview-card{
+      min-width:0;padding:4px 16px;border:0;border-radius:0;background:transparent;
+      box-shadow:none;border-top:0;border-right:1px solid #e0ebe3;
+    }
+
+
+    .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:4px}
+
+
+    .sociometry-session-overview>.sociometry-overview-card:last-child{padding-right:4px;border-right:0}
+
+
+    .sociometry-session-overview .sociometry-overview-label{margin-bottom:5px;font-size:9px;letter-spacing:.055em}
+
+
+    .sociometry-session-overview .sociometry-overview-value{font-size:14px;line-height:1.35}
+
+
+    .sociometry-session-overview .sociometry-overview-note{margin-top:3px;font-size:9px;line-height:1.35}
+
+
+    .sociometry-session-overview>.sociometry-overview-card.is-progress .sociometry-overview-value{font-size:21px}
+
+
+    .sociometry-session-overview .sociometry-overview-track{height:6px;margin-top:8px}
+
+
+      .sociometry-session-overview>.sociometry-overview-card{padding:9px 10px;border-right:0}
+
+
+      .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:10px}
+
+
+      .sociometry-session-overview>.sociometry-overview-card:nth-child(2){border-left:1px solid #e0ebe3}
+
+
+      .sociometry-session-overview>.sociometry-overview-card:last-child{grid-column:1/-1;padding:10px;border-top:1px solid #e0ebe3}
+
+    .sociometry-session-detail>.panel-head{margin:8px 0 12px}
+
+
+    #sociometrySessionActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+
+
+    #methodTestResultActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+
+
+.sociometry-session-dates{display:grid;gap:4px;min-width:0;margin:7px 0}
+.sociometry-session-date,.sociometry-session-completed-date,.sociometry-session-class{display:block;color:#718078;font-size:11px;line-height:1.45}
+.sociometry-session-completed-date{color:#34764b}
+.sociometry-session-card{width:100%;text-align:left;cursor:pointer}
+.sociometry-session-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sociometry-session-progress-badge{padding:5px 9px;border-radius:20px;background:#edf6ef;color:#34764b;font-size:10px;font-weight:800}
+.sociometry-session-state{font-size:10px;font-weight:850;letter-spacing:.03em}
+
+.od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:1/-1}
+
+.od-diagnostics-request-form .od-alert{margin:0}
+.od-diagnostics-request-form>button,.od-diagnostics-request-form>.od-alert{grid-column:auto}
+
+
+#page-diagnostics .sociometry-session-group
+{
+display:flex;flex-direction:column;gap:11px
+}
+
+
+#page-diagnostics .sociometry-session-group-title
+{
+margin:0;color:#344b3a;font-size:14px;font-weight:800
+}
+
+
+#page-diagnostics .sociometry-session-group.completed .sociometry-session-group-title
+{
+color:#66756a
+}
+
+
+#page-diagnostics .sociometry-session-card-wrap
+{
+display:flex;align-items:stretch;gap:8px;width:100%
+}
+
+
+#page-diagnostics .sociometry-session-card
+{
+width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s
+}
+
+
+#page-diagnostics .sociometry-session-delete
+{
+flex:0 0 auto;align-self:center;min-height:44px;padding:9px 12px;border:1px solid #efd5d2;border-radius:12px;background:#fff8f7;color:#a0443b;font-size:11px;font-weight:800;cursor:pointer
+}
+
+
+#page-diagnostics .sociometry-session-delete:hover
+{
+background:#fff0ee;border-color:#dfaaa4
+}
+
+#page-diagnostics .sociometry-session-card-wrap
+{
+gap:6px
+}
+
+#page-diagnostics .sociometry-session-delete
+{
+padding:8px;font-size:10px
+}
+
+
+#page-diagnostics .sociometry-session-card:hover
+{
+border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)
+}
+
+
+#page-diagnostics .sociometry-session-card.is-active
+{
+border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite
+}
+
+
+#page-diagnostics .sociometry-session-card-top
+{
+display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+
+
+#page-diagnostics .sociometry-method-label
+{
+color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em
+}
+
+
+#page-diagnostics .sociometry-session-state
+{
+font-size:9px;font-weight:850;letter-spacing:.06em;color:#6e7c71
+}
+
+
+#page-diagnostics .is-active .sociometry-session-state
+{
+color:#287647
+}
+
+
+#page-diagnostics .sociometry-session-name
+{
+font-size:15px;line-height:1.4;color:#2d4935
+}
+
+
+#page-diagnostics .sociometry-session-date,
+#page-diagnostics .sociometry-session-progress
+{
+font-size:11px;line-height:1.5;color:#718077
+}
+
+
+#page-diagnostics .sociometry-session-card-meta
+{
+display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px
+}
+
+
+#page-diagnostics .sociometry-session-date
+{
+min-width:0
+}
+
+
+#page-diagnostics .sociometry-session-progress-badge
+{
+--progress:0%;width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;padding:3px;border-radius:50%;background:conic-gradient(#4b9b69 var(--progress),#e5eee7 var(--progress));box-shadow:0 2px 7px rgba(35,95,52,.10)
+}
+
+
+#page-diagnostics .sociometry-session-progress-badge-inner
+{
+width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2d704d;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.4px
+}
+
+
+#page-diagnostics .sociometry-session-card.is-active .sociometry-session-progress-badge-inner
+{
+background:#f8fcf9
+}
+
+
+#page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge
+{
+background:conic-gradient(#91a99a var(--progress),#edf0ed var(--progress))
+}
+
+
+#page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge-inner
+{
+color:#68776d
+}
+
+#page-diagnostics .sociometry-session-progress-badge
+{
+width:50px;height:50px;flex-basis:50px
+}
+
+#page-diagnostics .sociometry-session-progress-badge-inner
+{
+font-size:12px
+}
+
+
+#page-diagnostics .sociometry-session-arrow
+{
+align-self:flex-end;margin-top:2px;color:#43825a;font-size:11px;font-weight:700
+}
+
+
+#page-diagnostics .sociometry-session-detail
+{
+margin-top:8px;padding-top:4px
+}
+
+
+#page-diagnostics .sociometry-session-overview
+{
+display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px
+}
+
+
+#page-diagnostics .sociometry-session-dates
+{
+display:flex;flex:1;min-width:0;flex-direction:column;gap:4px
+}
+
+
+#page-diagnostics .sociometry-session-completed-date
+{
+color:#43815a;font-size:10px;line-height:1.45;font-weight:750
+}
+
+#page-diagnostics .sociometry-session-overview
+{
+grid-template-columns:1fr;gap:9px
+}
+
+
+#page-diagnostics /* Единая компактная сводка тестирования вместо трёх разрозненных карточек. */
+    .sociometry-session-overview
+{
+
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,1.05fr);
+      align-items:center;gap:0;margin:12px 0 18px;padding:12px 16px;
+      border:1px solid #dce9df;border-radius:14px;
+      background:linear-gradient(112deg,#fff 0%,#f7fbf8 58%,#eff7f1 100%);
+      box-shadow:0 4px 14px rgba(35,75,45,.045);
+    
+}
+
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card
+{
+
+      min-width:0;padding:4px 16px;border:0;border-radius:0;background:transparent;
+      box-shadow:none;border-top:0;border-right:1px solid #e0ebe3;
+    
+}
+
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child
+{
+padding-left:4px
+}
+
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child
+{
+padding-right:4px;border-right:0
+}
+
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-label
+{
+margin-bottom:5px;font-size:9px;letter-spacing:.055em
+}
+
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-value
+{
+font-size:14px;line-height:1.35
+}
+
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-note
+{
+margin-top:3px;font-size:9px;line-height:1.35
+}
+
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card.is-progress .sociometry-overview-value
+{
+font-size:21px
+}
+
+
+#page-diagnostics .sociometry-session-overview .sociometry-overview-track
+{
+height:6px;margin-top:8px
+}
+
+#page-diagnostics .sociometry-session-overview
+{
+grid-template-columns:1fr 1fr;gap:0;padding:10px 12px
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card
+{
+padding:9px 10px;border-right:0
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child
+{
+padding-left:10px
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:nth-child(2)
+{
+border-left:1px solid #e0ebe3
+}
+
+#page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child
+{
+grid-column:1/-1;padding:10px;border-top:1px solid #e0ebe3
+}
+
+
+#page-diagnostics .sociometry-session-detail>.panel-head
+{
+margin:8px 0 12px
+}
+
+
+#page-diagnostics #sociometrySessionActions.sociometry-actions-layout
+{
+display:flex;flex-direction:column;gap:18px;margin:16px 0 22px
+}
+
+
+#page-diagnostics #methodTestResultActions.sociometry-actions-layout
+{
+display:flex;flex-direction:column;gap:18px;margin:16px 0 22px
+}
+
+#page-diagnostics .sociometry-session-card.is-active
+{
+animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,151,91,.10)
+}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-group{display:flex;flex-direction:column;gap:11px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-group-title{margin:0;color:#344b3a;font-size:14px;font-weight:800}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-group.completed .sociometry-session-group-title{color:#66756a}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card-wrap{display:flex;align-items:stretch;gap:8px;width:100%}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card{width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:17px 18px;text-align:left;border:1px solid #e0e9e2;border-radius:15px;background:#fff;color:#263b2d;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-delete{flex:0 0 auto;align-self:center;min-height:44px;padding:9px 12px;border:1px solid #efd5d2;border-radius:12px;background:#fff8f7;color:#a0443b;font-size:11px;font-weight:800;cursor:pointer}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-delete:hover{background:#fff0ee;border-color:#dfaaa4}
+#orbit-module-workspace #page-diagnostics .sociometry-session-card-wrap{gap:6px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-delete{padding:8px;font-size:10px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card:hover{border-color:#b9d2bf;background:#fbfdfb;box-shadow:0 5px 16px rgba(35,65,45,.06)}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card.is-active{border:2px solid #65a879;background:linear-gradient(110deg,#f1faf3,#fff);animation:sociometryActiveBorder 2.4s ease-in-out infinite}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+#orbit-module-workspace #page-diagnostics .sociometry-method-label{color:#65816c;font-size:10px;font-weight:750;letter-spacing:.03em}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-state{font-size:9px;font-weight:850;letter-spacing:.06em;color:#6e7c71}
+
+#orbit-module-workspace #page-diagnostics .is-active .sociometry-session-state{color:#287647}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-name{font-size:15px;line-height:1.4;color:#2d4935}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-date,
+#orbit-module-workspace #page-diagnostics .sociometry-session-progress{font-size:11px;line-height:1.5;color:#718077}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-date{min-width:0}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-progress-badge{--progress:0%;width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;padding:3px;border-radius:50%;background:conic-gradient(#4b9b69 var(--progress),#e5eee7 var(--progress));box-shadow:0 2px 7px rgba(35,95,52,.10)}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-progress-badge-inner{width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2d704d;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card.is-active .sociometry-session-progress-badge-inner{background:#f8fcf9}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge{background:conic-gradient(#91a99a var(--progress),#edf0ed var(--progress))}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-card.is-completed .sociometry-session-progress-badge-inner{color:#68776d}
+#orbit-module-workspace #page-diagnostics .sociometry-session-progress-badge{width:50px;height:50px;flex-basis:50px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-progress-badge-inner{font-size:12px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-arrow{align-self:flex-end;margin-top:2px;color:#43825a;font-size:11px;font-weight:700}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-detail{margin-top:8px;padding-top:4px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-dates{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-completed-date{color:#43815a;font-size:10px;line-height:1.45;font-weight:750}
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview{grid-template-columns:1fr;gap:9px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview{
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(190px,1.05fr);
+      align-items:center;gap:0;margin:12px 0 18px;padding:12px 16px;
+      border:1px solid #dce9df;border-radius:14px;
+      background:linear-gradient(112deg,#fff 0%,#f7fbf8 58%,#eff7f1 100%);
+      box-shadow:0 4px 14px rgba(35,75,45,.045);
+    }
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card{
+      min-width:0;padding:4px 16px;border:0;border-radius:0;background:transparent;
+      box-shadow:none;border-top:0;border-right:1px solid #e0ebe3;
+    }
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:4px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child{padding-right:4px;border-right:0}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview .sociometry-overview-label{margin-bottom:5px;font-size:9px;letter-spacing:.055em}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview .sociometry-overview-value{font-size:14px;line-height:1.35}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview .sociometry-overview-note{margin-top:3px;font-size:9px;line-height:1.35}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card.is-progress .sociometry-overview-value{font-size:21px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview .sociometry-overview-track{height:6px;margin-top:8px}
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview{grid-template-columns:1fr 1fr;gap:0;padding:10px 12px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card{padding:9px 10px;border-right:0}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card:first-child{padding-left:10px}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card:nth-child(2){border-left:1px solid #e0ebe3}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-overview>.sociometry-overview-card:last-child{grid-column:1/-1;padding:10px;border-top:1px solid #e0ebe3}
+
+#orbit-module-workspace #page-diagnostics .sociometry-session-detail>.panel-head{margin:8px 0 12px}
+
+#orbit-module-workspace #page-diagnostics #sociometrySessionActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+
+#orbit-module-workspace #page-diagnostics #methodTestResultActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
+#orbit-module-workspace #page-diagnostics .sociometry-session-card.is-active{animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,151,91,.10)}
+
+#orbit-module-workspace .od-form-create-testing>.od-alert{grid-column:1/-1;min-height:0;margin:0;padding:0;border:0;background:transparent;color:#607568;font-size:12px}</style></head><body>
 <form id="loginBox" autocomplete="off"><img src="../design-mockups/assets/01_logo-emblem.png" alt=""><h1>Психологический кабинет</h1><p>Демонстрационная школа «Маяк» · 15 минут просмотра. Используйте данные из карточки демодоступа.</p><label>Логин<input id="login" name="preview_demo_role" autocomplete="off" required autocapitalize="none" spellcheck="false"></label><label>Пароль<input type="password" id="pass" name="preview_demo_secret" required autocomplete="new-password"></label><button>Войти в демоверсию</button><div id="error" role="status"></div></form>
 <main id="cabinet" class="shell" hidden><div class="preview-bar"><span>Демо · Все данные вымышлены · Только просмотр</span><span id="mobileRole"></span><span id="timer"></span><button id="leave">Сменить роль / выйти</button></div>
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../design-mockups/assets/01_logo-emblem.png" alt=""></div><div class="brand-text">Психологический кабинет<small>Школа «Маяк»</small></div></div><div class="demoRole" id="who"></div></header>
@@ -2627,4 +3225,4 @@ transition:none
 </div>
 </div>
 
-<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-6"></script></body></html>
+<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-7"></script></body></html>
