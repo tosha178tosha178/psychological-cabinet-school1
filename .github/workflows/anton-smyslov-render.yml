@@ -1,0 +1,27 @@
+name: Anton Smyslov pilot render
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: anton-smyslov/remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npx remotion render src/index.tsx Pilot out/pilot.mp4 --gl=angle --concurrency=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anton-smyslov-pilot
+          path: anton-smyslov/remotion/out/pilot.mp4
+          if-no-files-found: error
+          retention-days: 14
