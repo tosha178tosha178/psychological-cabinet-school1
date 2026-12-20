@@ -18,7 +18,7 @@ assert len(model["buffers"]) == 1 and "uri" not in model["buffers"][0]
 assert model["images"] and all("bufferView" in image for image in model["images"])
 assert all(v.get("byteOffset", 0) + v["byteLength"] <= binary_size for v in model["bufferViews"])
 assert len(model["skins"][0]["joints"]) >= 19
-assert {"Head", "Portrait", "Hair", "Watch", "Shirt", "Trousers", "Hand.L", "Hand.R"} <= {n.get("name") for n in model["nodes"]}
+assert {"Head", "Portrait", "Ears", "Watch", "Shirt", "Trousers", "Hand.L", "Hand.R"} <= {n.get("name") for n in model["nodes"]}
 assert any(a["name"] == "Calm" and a["channels"] for a in model["animations"])
 if published:
     tag = hashlib.sha1(b"blob %d\0" % size + data).hexdigest()[:8]

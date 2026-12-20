@@ -69,7 +69,7 @@ def fill(c,col,v=1):
 
 def cloth(c):
     # Stop skin and pale background from bleeding over the garment boundary.
-    return fill(c,[44,79,157],1-smooth(c[...,2]-c[...,0],26,70))
+    return fill(c,[44,79,157],1-smooth(c[...,2]-c[...,0],26,70)*(1-smooth(c[...,0],90,170)))
 
 def skin(c):
     return fill(c,[221,152,112],1-smooth(c[...,0]-c[...,2],19,55))
@@ -132,13 +132,17 @@ def head_shape(u,v,paint):
           -.95*bell(ax,5.3,2)*bell(y,131.7,1.3)+.7*bell(ax,3,1.8)*bell(y,137,3))
     lip=y+2*(ax/19)**2-.5*bell(x,0,3)
     z+=f*bell(ax,0,13)*(1.65*bell(lip,143.5,2)-.7*bell(lip,145.6,.7)+2.55*bell(lip,148.4,2.4)-.4*bell(lip,152.6,1.7))
-    # Fluted pompadour with swept part and raised outer wisps.
-    quiff=smooth(y,22,35)*smooth(y,64,48)
-    swirl=x*.39+(y-44)*.29+.004*(y-44)**2-.00065*(z-943)**2
-    relief=quiff*(1.4*sin(swirl)+.64*sin(2.15*swirl)+.42*cos(x*.55+z*.44))
-    z+=relief*c
+    # Continuous sculpted scalp. Broad swept waves and restrained secondary
+    # strand relief follow the volume, never float above it as separate tubes.
+    quiff=smooth(y,22,32)*smooth(y,70,53)
+    swirl=.28*x+.27*(y-43)+.0045*(y-43)**2-.00105*(z-944)**2
+    fine=.97*x+.78*(y-43)-.0027*(z-944)**2
+    relief=quiff*(1.15*sin(swirl)+.55*sin(swirl*2.08+.7)+.21*sin(fine))
+    # Natural asymmetry of the swept fringe, stronger on the character's right.
+    lift=1.5*bell(x,-22,23)*bell(y,37,17)*smooth(c,.1,.8)
+    z+=relief*c+.45*lift*c
     x+=relief*s
-    y-=quiff*(.8*cos(.43*x)+.85*sin(z*.44))*smooth(y,48,25)
+    y-=lift+quiff*.7*sin(swirl)*smooth(y,57,23)
     if not paint: return x,y,z
     # The face is projected only on the anterior mask. The nose, cheeks,
     # temples, hairline and back meet on continuous curved geometry.
@@ -158,40 +162,6 @@ def head_shape(u,v,paint):
     result=fill(result,[229,158,115],smooth(y,141,159)*smooth(c,.72,-.25)*.46)
     return result
 
-patch('Portrait','Head',128,122,head_shape,(640,320),'Portrait')
-
-# Swept locks break up the silhouette at the hairline and crown.
-# Each centreline is a curve in the same three calibrated planes.
-locks=[
-    [(21,56,976),(16,44,981),(-1,34,978),(-24,38,966),(-36,33,949)],
-    [(7,56,981),(-1,47,986),(-20,44,980),(-39,49,959),(-48,42,941)],
-    [(-8,58,979),(-18,50,979),(-32,53,970),(-47,60,948),(-54,53,936)],
-    [(29,53,962),(24,38,969),(6,26,963),(-13,27,947),(-22,26,929)],
-    [(36,53,950),(34,43,952),(25,32,944),(13,28,923),(4,25,909)],
-    [(40,55,935),(43,46,931),(38,42,917),(29,36,904),(21,34,890)],
-    [(1,34,883),(-5,29,896),(-10,26,912),(-17,32,929),(-31,36,935)],
-    [(-22,43,879),(-26,38,888),(-28,37,899),(-33,40,914),(-42,48,927)],
-    [(36,52,964),(31,39,965),(21,30,960),(11,27,954),(-2,23.5,944)],
-    [(40,66,952),(44,62,945),(47,56,940),(50,56,933),(51,55,930)],
-]
-for k,knots in enumerate(locks):
-    curve=[(i/4,*p) for i,p in enumerate(knots)]
-    def lock(u,v,paint):
-        a,s,c=ring(u)
-        line=np.stack(lookup(v,curve),-1)
-        tangent=np.gradient(line,axis=0)
-        tangent/=np.linalg.norm(tangent,axis=-1,keepdims=True)
-        cross=np.cross(tangent,[0,1,0])
-        cross/=np.linalg.norm(cross,axis=-1,keepdims=True)
-        out=np.cross(cross,tangent)
-        radius=(.04+sin(pi*v)**.87)*(3.8 if k<5 else 2.8)
-        xyz=line+radius[...,None]*(s[...,None]*cross+(.82*c)[...,None]*out)
-        if not paint:return np.moveaxis(xyz,-1,0)
-        streaks=.87+.17*cos(a*7+v*1.1)+.08*cos(13*a-v)
-        highlight=.68*bell(v,.46,.17)+.25*bell(v,.8,.09)
-        return (streaks*(1+highlight)*(.85-.29*c))[...,None]*[47,29,23]
-    patch('Hair','Head',14,25,lock,(51,97),'Chestnut')
-
 for side in [-1,1]:
     def ear(u,v,paint):
         a,s,c=ring(u)
@@ -201,14 +171,17 @@ for side in [-1,1]:
         t=w*s
         # The helix curls out from the skull, the lobe turns inward.
         cup=(1.9*bell(s,.65,.23)-2.5*bell(s,.15,.4))*bell(k,-.1,.61)*smooth(c,0,.4)
-        x=side*(45.5+t*.79-k*2.35+(c*w*.59+cup)*.69)
-        z=921.5-t*.90+(c*w*.67+cup)*.83+4*k
+        x=side*(44.0+t*.76-k*2.1+(c*w*.54+cup)*.64)
+        z=921.5-t*.87+(c*w*.63+cup)*.81+4*k
         if not paint: return x,y,z
         profile=sample(920.5-w*s*.91+3.7*k,clip(y,101,135))
         front=sample(245+side*(45.9+t*.84-k*2.4),clip(y,102,135))
         rear=sample(1278-side*(46+t*.75-k*2),clip(y,103,135))
         col=mix(skin(rear),skin(profile),smooth(c,-.85,.3))
-        return mix(col,skin(front),smooth(c,.2,.95)*.57)
+        col=mix(col,skin(front),smooth(c,.2,.95)*.57)
+        # Match the hidden root of the pinna with the adjacent temple.
+        root=skin(sample(np.full_like(y,942),clip(y,103,135)))
+        return mix(col,root,.55*smooth(c,.1,-.8))
     patch('Ears','Head',32,26,ear,(110,80),'Portrait',flip=side<0)
 
 def neck(u,v,paint):
@@ -227,7 +200,70 @@ def neck(u,v,paint):
     bc=sample(1278-x*.91,clip(y,105,163))
     return mix(mix(sc,bc,smooth(-c,.14,.7)),fc,smooth(c,.18,.84))
 
-patch('Neck','neck',54,23,neck,(264,130),'Portrait')
+# Seamless jaw / neck surface. Intersect the actual head and neck
+# cross sections along rays, then use a compact smooth maximum around their
+# intersection. Reproject colours from each original surface using the same
+# intersection coordinates. No hidden overlapping neck shell or neck cap.
+def unified_portrait(u,v,paint):
+    y=22+193*v
+    hv=clip((y-22)/152,0,1)
+    orig=head_shape(u,hv,paint)
+    if paint:
+        out=np.asarray(orig).copy()
+    else:
+        out=np.stack(orig,-1)
+    # Interpolate radial sections only below the cheek line.
+    for i,yy in enumerate(y[:,0]):
+        if yy<=132:continue
+        uu=u[i]
+        a,ss,cc=ring(uu)
+        # Neck centre and actual cross section as calibrated from the sheet.
+        nw,nb,nf=lookup(yy,[(104,24,883,947),(126,33,884,953),(146,34.8,889,960),
+            (162,34.2,890,961),(179,35.6,889,961),(195,37.5,886,964),(215,41,884,960)])
+        mid=(nb+nf)/2
+        nd=(nf-nb)/2
+        nr=1/np.sqrt((ss/nw)**2+(cc/nd)**2)
+        nx,nz=nr*ss,mid+nr*cc
+        na=(np.arctan2(nx/nw,(nz-mid)/nd)/(2*pi)+.5)%1
+        nc=neck(na,np.full_like(na,(yy-104)/111),paint)
+        if yy>=174:
+            if paint:out[i]=nc
+            else:out[i]=np.stack(nc,-1)
+            continue
+        # Intersect radial ray with every segment on the sculpted head.
+        steps=384
+        hs=np.linspace(0,1,steps+1)
+        hx,hy,hz=head_shape(hs,np.full_like(hs,(yy-22)/152),False)
+        p0=np.stack([hx[:-1],hz[:-1]-mid],-1)
+        edge=np.diff(np.stack([hx,hz-mid],-1),axis=0)
+        vx,vz=ss[:,None],cc[:,None]
+        det=vx*edge[:,1]-vz*edge[:,0]
+        safe=np.where(abs(det)<1e-10,1e-10,det)
+        dist=(p0[:,0]*edge[:,1]-p0[:,1]*edge[:,0])/safe
+        frac=(p0[:,0]*vz-p0[:,1]*vx)/safe
+        valid=(abs(det)>1e-10)&(frac>=-1e-6)&(frac<=1+1e-6)&(dist>0)
+        dist=np.where(valid,dist,-1000)
+        j=dist.argmax(axis=1)
+        ix=np.arange(len(uu))
+        hr=dist[ix,j]
+        hu=(j+clip(frac[ix,j],0,1))/steps
+        # Smooth union on a small physical scale preserves chin and jaw.
+        blend=clip(.5+.5*(hr-nr)/6.0,0,1)
+        radius=nr*(1-blend)+hr*blend+6.0*blend*(1-blend)
+        morph=smooth(yy,132,147)
+        if paint:
+            hc=head_shape(hu,np.full_like(hu,(yy-22)/152),True)
+            # Feather only the colour junction more widely than the
+            # geometry, leaving the chin's natural shading intact.
+            cb=smooth(hr-nr,-7.0,12.0)
+            mixed=mix(nc,hc,cb)
+            out[i]=mix(out[i],mixed,morph)
+        else:
+            merged=np.stack([radius*ss,np.full_like(ss,yy),mid+radius*cc],-1)
+            out[i]=out[i]*(1-morph)+merged*morph
+    return out if paint else np.moveaxis(out,-1,0)
+
+patch('Portrait','neck',192,192,unified_portrait,(1152,640),'Portrait')
 
 def shirt_profile(y):
     return lookup(y,[(177,31,888,955),(194,44,881,959),(204,63,875,965),
@@ -265,8 +301,8 @@ patch('Shirt','torso',72,68,shirt,(710,352))
 def collar(u,v,paint):
     a,s,c=ring(u)
     dip=smooth(c,-.38,1)*(5+27*(1-abs(s)**.74))
-    y=168+21*v+dip*(1-.20*v)
-    x=(36.5+v*5)*s
+    y=169+21*v+dip*(1-.20*v)+2.5*smooth(-c,.15,.95)*(1-v)
+    x=(35.8+v*5.2)*s
     z=923+(37+4*v)*c+4*smooth(c,.3,1)
     if not paint:return x,y,z
     col=cloth(sample(1278-32*s,169+14*v))
@@ -305,7 +341,10 @@ def sleeve(u,v,paint):
     bc=cloth(sample(1278-side*(X+np.maximum(0,W-3)*s),y))
     sc=cloth(sample(clip(z,Z-D+3,Z+D-3),clip(y,224,489)))
     sc=fill(sc,[27,56,126],.52*smooth(-s,0,.7))
-    return mix(mix(sc,bc,smooth(-c,.23,.74)),fc,smooth(c,.15,.74))
+    result=mix(mix(sc,bc,smooth(-c,.23,.74)),fc,smooth(c,.15,.74))
+    shoulder=smooth(y,275,225)
+    tone=mix(np.array([35,67,141]),np.array([49,86,176]),smooth(c,-.6,.9))
+    return mix(result,tone,shoulder*(.52+.40*smooth(result[...,0],67,115)))
 
 def cuff(u,v,paint):
     a,s,c=ring(u)
@@ -549,7 +588,7 @@ for length,a in [(6.9,1.02),(5.4,-1.16)]:
 # Pack texture islands into one embedded atlas.
 def atlas_texture():
     pad=8
-    width=1536
+    width=2048
     shelves=[]
     for p in sorted((p for p in patches if p['tex'] is not None),key=lambda p:-p['tex'].shape[0]):
         h,w=p['tex'].shape[:2]
@@ -595,9 +634,9 @@ def material(name,rgh,metal=0,color=None):
         img.image=atlas
         ma.node_tree.links.new(img.outputs['Color'],ps.inputs['Base Color'])
     materials[name]=ma
-material('Portrait',.76)
+material('Portrait',.69)
 material('Chestnut',.61)
-material('Tailoring',.92)
+material('Tailoring',.87)
 material('Leather',.48)
 for name,col,r,m in [('Twill',(156,95,57),.88,0),('Pearl',(222,216,203),.33,.16),
         ('Nickel',(174,158,138),.30,.72),('Dial',(4,5,8),.44,.15),

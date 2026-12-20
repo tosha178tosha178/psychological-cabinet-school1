@@ -275,7 +275,7 @@ async function loadAnton(){
   try{
     const [{GLTFLoader},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
-      fetch(new URL('./anton.glb?v=6e5010f3',import.meta.url),{signal:timer.signal})
+      fetch(new URL('./anton.glb?v=5cc7a314',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
@@ -290,7 +290,7 @@ async function loadAnton(){
       const m=o.material;
       if(m.map){
         m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-        m.roughness=Math.max(.78,m.roughness);
+        // Keep material-specific roughness from the Blender asset.
         m.metalness=0;
       }
       // Preserve the approved colour of the baked portraits under the
@@ -298,8 +298,8 @@ async function loadAnton(){
       if(m.map&&!m.userData.balanced){
         m.userData.balanced=true;
         m.emissiveMap=m.map;
-        m.emissive.setRGB(.60,.60,.60);
-        m.color.setRGB(.33,.34,.35);
+        m.emissive.setRGB(.48,.48,.48);
+        m.color.setRGB(.39,.40,.41);
         m.toneMapped=false;
       }
     });
