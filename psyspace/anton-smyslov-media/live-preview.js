@@ -1,0 +1,17 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const host=document.getElementById('live'),caption=document.getElementById('live-caption'),seek=document.getElementById('seek'),play=document.getElementById('play');
+try{
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);host.prepend(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,9/16,.1,100);
+function mesh(parent,geo,color,x,y,z){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m}
+const box=(p,w,h,d,c,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),sphere=(p,r,c,x,y,z)=>mesh(p,new T.SphereGeometry(r,32,24),c,x,y,z);
+box(scene,20,.06,20,0xb6a58e,0,-.03,0);box(scene,12,6,.2,0x315b4c,0,3,-2.8);
+const desk=new T.Group();desk.position.set(-1.2,0,-.5);scene.add(desk);box(desk,1.5,.12,.8,0x8c6448,0,.8,0);for(const x of [-.6,.6])box(desk,.1,.8,.65,0x79583f,x,.4,0);box(desk,.5,.05,.35,0x333333,0,.9,0);box(desk,.5,.4,.04,0x394b46,0,1.12,-.15);
+const person=new T.Group();scene.add(person);box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
+const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
+scene.add(new T.AmbientLight(0xffffff,.9));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);
+const lines=['Иногда кажется, что я работаю не психологом, а принтером…','Кстати, я Антон Смысло́в.','И я знаю, как вернуть психологам время на психологию!','Цифровая психологическая служба'];let t=0,running=false,last=performance.now();
+function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;camera.position.set(0,1.35,t<8?5-t*.075:4.4+Math.max(0,t-8)*.12);camera.lookAt(0,1.1,0);person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;renderer.render(scene,camera);caption.textContent=lines[i];caption.classList.toggle('brand',i===3);seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 15 с';}
+function tick(now){if(running){t=Math.min(15,t+Math.min(.1,(now-last)/1000));if(t>=15){running=false;play.textContent='Воспроизвести снова'}draw()}last=now;requestAnimationFrame(tick)}
+play.onclick=()=>{if(t>=15)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{t=Number(seek.value);draw()};new ResizeObserver(draw).observe(host);draw();requestAnimationFrame(tick);document.getElementById('live-status').textContent='Технический предпросмотр · без озвучки';
+}catch(e){document.getElementById('live-status').textContent='Не удалось запустить 3D: '+e.message;}
