@@ -15,9 +15,9 @@ for(let i=0;i<4;i++)box(desk,.29,.025,.22,0xf3e9d8,-.55,.88+i*.025,.1);
 mesh(desk,new T.CylinderGeometry(.13,.13,.025,32),brass,.75,.87,-.25);mesh(desk,new T.CylinderGeometry(.018,.018,.43,16),brass,.75,1.08,-.25);mesh(desk,new T.ConeGeometry(.16,.18,32),0xeee0c2,.75,1.34,-.25);
 function cushion(p,w,h,d,c,x,y,z){const m=sphere(p,1,c,x,y,z);m.scale.set(w/2,h/2,d/2);return m}
 function chair(x,z,rot,c){const p=new T.Group();p.position.set(x,0,z);p.rotation.y=rot;scene.add(p);cushion(p,.85,.3,.85,c,0,.43,0);cushion(p,.85,.85,.28,c,0,.82,-.32);for(const a of [-1,1]){cushion(p,.22,.35,.75,c,a*.39,.64,0);for(const b of [-1,1])box(p,.055,.32,.055,wood,a*.28,.16,b*.25)}}
-chair(-1.25,-1.65,0,0x39463d);chair(1.05,.15,Math.atan2(1.3,-.05),cream);chair(2.35,.10,Math.atan2(-1.3,.05),0x92a69a);
+chair(-1.25,-1.65,0,0x39463d);chair(.8,.15,Math.PI/2,cream);chair(2.65,.15,-Math.PI/2,0x92a69a);
 const rug=mesh(scene,new T.CylinderGeometry(1.45,1.45,.025,64),0xc7b8a2,1.65,.025,.45);rug.scale.z=.75;
-mesh(scene,new T.CylinderGeometry(.42,.42,.065,48),wood,1.7,.48,.65);mesh(scene,new T.CylinderGeometry(.06,.1,.45,24),brass,1.7,.24,.65);
+mesh(scene,new T.CylinderGeometry(.42,.42,.065,48),wood,1.7,.48,1.05);mesh(scene,new T.CylinderGeometry(.06,.1,.45,24),brass,1.7,.24,1.05);
 const shelf=new T.Group();shelf.position.set(2.55,0,-2.95);scene.add(shelf);box(shelf,1.45,2.5,.4,wood,0,1.25,0);for(let y=.22;y<2.5;y+=.48){box(shelf,1.35,.055,.48,0xb58a61,0,y,.07);for(let i=0;i<8;i++){const h=.23+.035*(i%4);box(shelf,.105,h,.26,[0x355d50,0xd4b68b,0x864f44,0x536d85][i%4],-.53+i*.15,y+.03+h/2,.17)}}
 function plant(x,z){mesh(scene,new T.CylinderGeometry(.21,.15,.35,32),0xb78362,x,.175,z);for(let i=0;i<9;i++){const a=i*2.4;const leaf=sphere(scene,.19,i%2?0x477b49:0x72965b,x+Math.cos(a)*.23,.48+(i%3)*.17,z+Math.sin(a)*.23);leaf.scale.set(.55,1.8,.35);leaf.rotation.z=Math.sin(a)*.65}}
 plant(-3.1,-2.7);plant(3.2,-1.7);box(scene,.06,1.8,2.4,0xf6e6c6,-3.89,2.15,-.5);for(const z of [-1.7,-.5,.7])box(scene,.09,1.9,.055,wood,-3.82,2.15,z);for(const y of [1.22,2.15,3.08])box(scene,.09,.055,2.45,wood,-3.82,y,-.5);
@@ -46,14 +46,28 @@ box(scene,.36,.07,2.65,cream,-3.72,1.18,-.5);
 for(const z of [-1.83,.83])for(let i=0;i<7;i++)box(scene,.11,2.1,.085,0xc8b69b,-3.69+Math.sin(i)*.035,2.05,z+i*.045);
 for(const z of [2.05,2.55,3.05])box(scene,.025,.02,.4,0x49392f,3.38,.55,z);
 for(const x of [-.7,.7])box(sofa,.34,.34,.17,cream,x,.79,-.12);
-mesh(scene,new T.CylinderGeometry(.075,.055,.12,24),cream,1.65,.575,.62);
-box(scene,.24,.035,.16,0x355d50,1.88,.535,.72);
+mesh(scene,new T.CylinderGeometry(.075,.055,.12,24),cream,1.65,.575,1.02);
+box(scene,.24,.035,.16,0x355d50,1.88,.535,1.12);
 for(const x of [-1.9,-.65,.6])box(scene,.35,.025,.08,wood,x,2.19,-3.25);
+// Expand the floor plan without scaling furniture.
+const roomScale=1.35;
+for(const o of scene.children){
+  o.position.x*=roomScale;o.position.z*=roomScale;
+  if(o.isMesh&&o.geometry.type==='BoxGeometry'){
+    const p=o.geometry.parameters;
+    if(p.width>=7)o.scale.x*=roomScale;
+    if(p.depth>=7)o.scale.z*=roomScale;
+    if(p.height===3.8&&p.depth===.16&&p.width===3.2)o.scale.x*=roomScale;
+    if(p.height===1.35&&p.depth===.16)o.scale.x*=roomScale;
+  }
+}
+for(const o of scene.children){if(!o.isMesh)continue;const p=o.geometry.parameters;if(Math.abs(o.position.z-3.82*roomScale)<.001||Math.abs(o.position.z-3.79*roomScale)<.001||Math.abs(o.position.z-3.88*roomScale)<.001){if(o.position.y<2.5)o.position.x/=roomScale;}}
+for(const x of [-.94,.94])box(scene,.29,2.5,.16,0xe2d8c6,x,1.25,3.92*roomScale);
 const person=new T.Group();scene.add(person);person.visible=false;box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
 const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
 scene.add(new T.AmbientLight(0xffffff,.9));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
 const lines=['Иногда кажется, что я работаю не психологом, а принтером…','Кстати, я Антон Смысло́в.','И я знаю, как вернуть психологам время на психологию!','Цифровая психологическая служба'];let t=0,running=false,last=performance.now();
-let free=false,yaw=0,pitch=0,px=0,pz=2.5,drag=null;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let free=false,yaw=0,pitch=0,px=0,pz=3.5,drag=null;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;const stops=[
 [0,0,1.65,3.25,-1.25,1.05,-.75,'Вход · рабочая зона'],
 [4,-.15,1.65,1.65,-1.25,1.05,-.75,'Рабочий стол'],
@@ -63,17 +77,17 @@ function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;re
 [20,.2,1.65,.8,-3.89,2.15,-.5,'Окно и освещение'],
 [24,0,1.65,.4,0,1.3,3.88,'Входная зона'],
 [28,0,1.65,2.5,0,1.25,-1,'Общий вид']];
-let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const a=stops[k],b=stops[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),q=u*u*(3-2*u),lerp=j=>a[j]+(b[j]-a[j])*q;camera.position.set(lerp(1),lerp(2)+.012*Math.sin(t*7),lerp(3));camera.fov=65;camera.updateProjectionMatrix();camera.lookAt(lerp(4),lerp(5),lerp(6));person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;if(free){camera.position.set(px,1.65,pz);camera.lookAt(px+Math.sin(yaw)*Math.cos(pitch),1.65+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));}renderer.render(scene,camera);caption.textContent=free?'Свободный осмотр':(u<.5?a[7]:b[7]);caption.classList.remove('brand');seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 28 с';}
+let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const a=stops[k],b=stops[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),q=u*u*(3-2*u),lerp=j=>a[j]+(b[j]-a[j])*q;camera.position.set(lerp(1)*roomScale,lerp(2)+.012*Math.sin(t*7),lerp(3)*roomScale);camera.fov=65;camera.updateProjectionMatrix();camera.lookAt(lerp(4)*roomScale,lerp(5),lerp(6)*roomScale);person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;if(free){camera.position.set(px,1.65,pz);camera.lookAt(px+Math.sin(yaw)*Math.cos(pitch),1.65+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));}renderer.render(scene,camera);caption.textContent=free?'Свободный осмотр':(u<.5?a[7]:b[7]);caption.classList.remove('brand');seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 28 с';}
 function tick(now){if(running){t=Math.min(28,t+Math.min(.1,(now-last)/1000));if(t>=28){running=false;play.textContent='Воспроизвести снова'}draw()}last=now;requestAnimationFrame(tick)}
 play.onclick=()=>{if(free)setMode(false);if(t>=28)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{if(free)setMode(false);t=Number(seek.value);draw()};const mode=document.getElementById('free-mode'),controls=document.getElementById('walk-controls');
 function setMode(v){free=v;running=false;play.textContent='Воспроизвести';mode.textContent=v?'Вернуться к экскурсии':'Свободный осмотр 360°';controls.hidden=!v;renderer.domElement.style.touchAction=v?'none':'auto';draw()}
 mode.onclick=()=>setMode(!free);
-const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[1.05,.15,.57,.57],[2.35,.10,.57,.57],[1.7,.65,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
-function clear(x,z){return !obstacles.some(([a,b,w,d])=>Math.abs(x-a)<w+.19&&Math.abs(z-b)<d+.19)}
-function move(forward,side){if(!free)return;const x=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-3.35,3.35),z=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-2.9,3.35);if(clear(x,pz))px=x;if(clear(px,z))pz=z;draw()}
+const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[.8,.15,.57,.57],[2.65,.15,.57,.57],[1.7,1.05,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
+function clear(x,z){return !obstacles.some(([a,b,w,d])=>Math.abs(x-a*roomScale)<w+.19&&Math.abs(z-b*roomScale)<d+.19)}
+function move(forward,side){if(!free)return;const x=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-4.65,4.65),z=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-4.1,4.65);if(clear(x,pz))px=x;if(clear(px,z))pz=z;draw()}
 window.addEventListener('keydown',e=>{if(!free||/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase(),steps={w:[.25,0],s:[-.25,0],a:[0,-.25],d:[0,.25],arrowup:[.25,0],arrowdown:[-.25,0],arrowleft:[0,-.25],arrowright:[0,.25]};if(steps[key]){e.preventDefault();move(...steps[key])}});
 for(const button of controls.querySelectorAll('[data-step]'))button.onclick=()=>{const [f,s]=button.dataset.step.split(',').map(Number);move(f,s)};
-document.getElementById('walk-reset').onclick=()=>{px=0;pz=2.5;yaw=0;pitch=0;draw()};
+document.getElementById('walk-reset').onclick=()=>{px=0;pz=3.5;yaw=0;pitch=0;draw()};
 renderer.domElement.addEventListener('pointerdown',e=>{if(!free)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!free||!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.006,-1.35,1.35);drag.x=e.clientX;drag.y=e.clientY;draw()});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>drag=null);
