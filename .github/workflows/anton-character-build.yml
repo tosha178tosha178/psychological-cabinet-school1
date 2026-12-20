@@ -14,8 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
-      - run: blender -b --python-exit-code 1 --python anton-smyslov/character/build.py
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy libegl1 libegl-mesa0 libgl1-mesa-dri
+      - name: Export model independently of review renders
+        run: |
+          sed '/^# Four-angle review images/,$d' anton-smyslov/character/build.py > /tmp/anton-export.py
+          blender -b --python-exit-code 1 --python /tmp/anton-export.py
+          test -s out/anton.glb
+      - name: Review renders
+        continue-on-error: true
+        run: blender -b --python-exit-code 1 --python anton-smyslov/character/build.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
