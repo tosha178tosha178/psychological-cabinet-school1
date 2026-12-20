@@ -2328,7 +2328,282 @@ font-size:10px
 
  #orbit-module-workspace #page-diagnostics .diagnostics-results-intro{align-items:flex-start;flex-direction:column;gap:12px;padding:20px}
 
- #orbit-module-workspace #page-diagnostics .diagnostics-class-count{align-self:flex-start}</style></head><body>
+ #orbit-module-workspace #page-diagnostics .diagnostics-class-count{align-self:flex-start}</style><style id="original-diagnostics-form-css">
+/* Выбор набора и компактная кнопка запуска фронтального тестирования. */
+    .front-test-create-form{align-items:start;gap:14px 16px}
+
+.front-test-selected-panel{margin-top:12px;padding:14px;border:1px solid #dfeae1;border-radius:13px;background:#fff}
+
+.front-test-selected-panel[hidden]{display:none}
+
+byId("frontTestCustomMethods").hidden=input.value!=="custom";
+    byId("frontTestConfiguredSummary").hidden=input.value!=="configured";
+    document.querySelectorAll(".front-test-source-card").forEach(card=>{const radio=card.querySelector('input[name="frontTestMethodSource"]');
+      card.classList.toggle("is-selected",!!radio?.checked);}
+
+
+#page-diagnostics .diagnostics-method-count
+{
+flex:0 0 auto;color:#819087;font-size:12px;white-space:nowrap
+}
+
+#page-diagnostics .diagnostics-method-count
+{
+align-self:flex-end;font-size:11px
+}
+
+
+#page-diagnostics /* Выбор набора и компактная кнопка запуска фронтального тестирования. */
+    .front-test-create-form
+{
+align-items:start;gap:14px 16px
+}
+
+
+#page-diagnostics .front-test-create-form>.form-field
+{
+min-width:0;margin:0
+}
+
+
+#page-diagnostics .front-test-source-field
+{
+grid-column:1/-1;padding:17px;border:1px solid #e0ebe2;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f5faf6)
+}
+
+
+#page-diagnostics .front-test-source-grid
+{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px
+}
+
+
+#page-diagnostics .front-test-source-card
+{
+position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:86px;padding:14px;border:1px solid #dfe9e1;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s
+}
+
+
+#page-diagnostics .front-test-source-card:hover
+{
+border-color:#9fc9aa;background:#fbfefb
+}
+
+
+#page-diagnostics .front-test-source-card.is-selected
+{
+border-color:#4c9a68;background:linear-gradient(145deg,#f1faf3,#e8f5eb);box-shadow:0 0 0 2px #d9efdf inset,0 4px 12px rgba(43,112,67,.07)
+}
+
+
+#page-diagnostics .front-test-source-card.is-disabled
+{
+opacity:.55;cursor:not-allowed
+}
+
+
+#page-diagnostics .front-test-source-card>input
+{
+position:absolute;width:1px!important;height:1px!important;opacity:0;pointer-events:none
+}
+
+
+#page-diagnostics .front-test-source-icon
+{
+display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#edf5ef;color:#34764c;font-size:20px
+}
+
+
+#page-diagnostics .front-test-source-card.is-selected .front-test-source-icon
+{
+background:#d8eddd
+}
+
+
+#page-diagnostics .front-test-source-copy
+{
+display:grid;gap:4px;min-width:0;flex:1
+}
+
+
+#page-diagnostics .front-test-source-copy strong
+{
+color:#203b2b;font-size:13px;font-weight:800;line-height:1.3
+}
+
+
+#page-diagnostics .front-test-source-copy small
+{
+color:#738078;font-size:11px;font-weight:500;line-height:1.45
+}
+
+
+#page-diagnostics .front-test-source-check
+{
+display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid #dce6de;border-radius:50%;background:#fff;color:transparent;font-size:12px;font-weight:900
+}
+
+
+#page-diagnostics .front-test-source-card.is-selected .front-test-source-check
+{
+border-color:#3b8b57;background:#3b8b57;color:#fff
+}
+
+
+#page-diagnostics .front-test-source-card:focus-within
+{
+outline:3px solid #c8e6cf;outline-offset:3px
+}
+
+
+#page-diagnostics .front-test-selected-panel,
+#page-diagnostics .front-test-custom-panel
+{
+margin-top:12px;padding:14px;border:1px solid #dfeae1;border-radius:13px;background:#fff
+}
+
+
+#page-diagnostics .front-test-selected-panel[hidden],
+#page-diagnostics .front-test-custom-panel[hidden]
+{
+display:none
+}
+
+
+#page-diagnostics .front-test-selected-heading
+{
+display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px
+}
+
+
+#page-diagnostics .front-test-selected-heading strong
+{
+color:#31533d;font-size:12px;font-weight:800
+}
+
+
+#page-diagnostics .front-test-selected-heading>span
+{
+padding:4px 8px;border-radius:20px;background:#edf6ef;color:#4a7956;font-size:10px;font-weight:750;white-space:nowrap
+}
+
+
+#page-diagnostics .front-test-selected-list
+{
+display:grid;gap:7px;margin:0;padding:0;list-style:none
+}
+
+
+#page-diagnostics .front-test-selected-list li
+{
+display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border-radius:9px;background:#f7faf7;color:#34483a;font-size:12px;line-height:1.4
+}
+
+
+#page-diagnostics .front-test-selected-number
+{
+display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:#e4f1e7;color:#36744a;font-size:10px;font-weight:800
+}
+
+
+#page-diagnostics .front-test-source-note
+{
+display:block;margin:11px 1px 0;color:#78847c;font-size:10px;line-height:1.55
+}
+
+#page-diagnostics .front-test-source-grid
+{
+grid-template-columns:1fr
+}
+
+#page-diagnostics .front-test-source-card,
+#page-diagnostics .front-test-submit
+{
+transition:none
+}
+
+#page-diagnostics .diagnostics-method-filter-row{display:flex;align-items:center;gap:14px;margin:0 0 17px}
+
+#page-diagnostics .diagnostics-method-filter-row .search{flex:1;min-width:0}
+
+#page-diagnostics .diagnostics-method-count{flex:0 0 auto;color:#718078;font-size:12px;white-space:nowrap}
+
+#orbit-module-workspace #page-diagnostics .diagnostics-method-count{flex:0 0 auto;color:#819087;font-size:12px;white-space:nowrap}
+
+#orbit-module-workspace #page-diagnostics .diagnostics-method-count{align-self:flex-end;font-size:11px}
+
+#orbit-module-workspace #page-diagnostics .front-test-create-form{align-items:start;gap:14px 16px}
+
+#orbit-module-workspace #page-diagnostics .front-test-create-form>.form-field{min-width:0;margin:0}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-field{grid-column:1/-1;padding:17px;border:1px solid #e0ebe2;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f5faf6)}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:86px;padding:14px;border:1px solid #dfe9e1;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card:hover{border-color:#9fc9aa;background:#fbfefb}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card.is-selected{border-color:#4c9a68;background:linear-gradient(145deg,#f1faf3,#e8f5eb);box-shadow:0 0 0 2px #d9efdf inset,0 4px 12px rgba(43,112,67,.07)}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card.is-disabled{opacity:.55;cursor:not-allowed}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card>input{position:absolute;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#edf5ef;color:#34764c;font-size:20px}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card.is-selected .front-test-source-icon{background:#d8eddd}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-copy{display:grid;gap:4px;min-width:0;flex:1}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-copy strong{color:#203b2b;font-size:13px;font-weight:800;line-height:1.3}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-copy small{color:#738078;font-size:11px;font-weight:500;line-height:1.45}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-check{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid #dce6de;border-radius:50%;background:#fff;color:transparent;font-size:12px;font-weight:900}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card.is-selected .front-test-source-check{border-color:#3b8b57;background:#3b8b57;color:#fff}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-card:focus-within{outline:3px solid #c8e6cf;outline-offset:3px}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-panel,
+#orbit-module-workspace #page-diagnostics .front-test-custom-panel{margin-top:12px;padding:14px;border:1px solid #dfeae1;border-radius:13px;background:#fff}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-panel[hidden],
+#orbit-module-workspace #page-diagnostics .front-test-custom-panel[hidden]{display:none}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-heading strong{color:#31533d;font-size:12px;font-weight:800}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-heading>span{padding:4px 8px;border-radius:20px;background:#edf6ef;color:#4a7956;font-size:10px;font-weight:750;white-space:nowrap}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-list{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-list li{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;border-radius:9px;background:#f7faf7;color:#34483a;font-size:12px;line-height:1.4}
+
+#orbit-module-workspace #page-diagnostics .front-test-selected-number{display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:#e4f1e7;color:#36744a;font-size:10px;font-weight:800}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-note{display:block;margin:11px 1px 0;color:#78847c;font-size:10px;line-height:1.55}
+#orbit-module-workspace #page-diagnostics .front-test-source-grid{grid-template-columns:1fr}
+#orbit-module-workspace #page-diagnostics .front-test-source-card,
+#orbit-module-workspace #page-diagnostics .front-test-submit{transition:none}
+
+#orbit-module-workspace #page-diagnostics .testing-request-form{gap:14px}
+
+#orbit-module-workspace #page-diagnostics .testing-request-form .form-field{min-width:0}
+
+#orbit-module-workspace #page-diagnostics .testing-request-form .field{width:100%;min-height:43px;border:1px solid #dce7de;border-radius:11px;background:#fff;padding:10px 12px;color:#294536;font:inherit;font-size:13px}
+
+#orbit-module-workspace #page-diagnostics .front-test-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+
+#orbit-module-workspace #page-diagnostics .front-test-create-form>.form-field{min-width:0}
+
+#orbit-module-workspace #page-diagnostics .front-test-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+ #orbit-module-workspace #page-diagnostics .front-test-create-form,#orbit-module-workspace #page-diagnostics .front-test-source-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-mode-grid,#orbit-module-workspace #page-diagnostics .od-diagnostics-source-grid{grid-template-columns:1fr}
+
+ #orbit-module-workspace #page-diagnostics .front-test-source-field{grid-column:1}</style></head><body>
 <form id="loginBox" autocomplete="off"><img src="../design-mockups/assets/01_logo-emblem.png" alt=""><h1>Психологический кабинет</h1><p>Демонстрационная школа «Маяк» · 15 минут просмотра. Используйте данные из карточки демодоступа.</p><label>Логин<input id="login" name="preview_demo_role" autocomplete="off" required autocapitalize="none" spellcheck="false"></label><label>Пароль<input type="password" id="pass" name="preview_demo_secret" required autocomplete="new-password"></label><button>Войти в демоверсию</button><div id="error" role="status"></div></form>
 <main id="cabinet" class="shell" hidden><div class="preview-bar"><span>Демо · Все данные вымышлены · Только просмотр</span><span id="mobileRole"></span><span id="timer"></span><button id="leave">Сменить роль / выйти</button></div>
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../design-mockups/assets/01_logo-emblem.png" alt=""></div><div class="brand-text">Психологический кабинет<small>Школа «Маяк»</small></div></div><div class="demoRole" id="who"></div></header>
@@ -2352,4 +2627,4 @@ font-size:10px
 </div>
 </div>
 
-<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-5"></script></body></html>
+<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-6"></script></body></html>
