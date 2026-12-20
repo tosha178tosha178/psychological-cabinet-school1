@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - run: mkdir -p public && cp ../../psyspace/anton-smyslov-media/anton.glb public/anton.glb
       - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npx remotion render src/index.tsx Pilot out/pilot.mp4 --gl=angle --concurrency=2
