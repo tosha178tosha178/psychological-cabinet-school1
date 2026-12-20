@@ -345,7 +345,7 @@ async function loadAnton(){
   try{
     const [{GLTFLoader},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
-      fetch(new URL('./anton.glb?v=93b95749',import.meta.url),{signal:timer.signal})
+      fetch(new URL('./anton.glb?v=4eb4b440',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
