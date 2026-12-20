@@ -1957,7 +1957,91 @@ body.opw-active .home-dashboard-right{display:none!important}
 #dash .module-tile[data-module="prevention"]>div:not(.tile-icon){background:transparent;right:21%;padding:0;transform:none!important;align-items:flex-start!important}
 #dash .module-tile[data-module="prevention"] .tile-icon svg{fill:none;stroke:white;stroke-width:1.8;width:70%}
 }
-</style></head><body>
+</style><style id="preview-mobile-parity">
+/* MOBILE ADAPTATION — desktop layout remains unchanged */
+@media(max-width:760px){
+  body{font-size:14px}
+  .shell{width:100%;max-width:100%;padding:0 10px 24px}
+  .header{gap:8px;align-items:center!important;min-height:70px;height:auto!important}
+  .header .brand{min-width:0;flex:1;align-items:center}
+  .header .brand-text{min-width:0;line-height:1.15;white-space:normal}
+  .header .brand-text small{display:block;line-height:1.15;margin-top:3px}
+  .head-actions{flex:0 0 auto;align-items:center}
+  .profile{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav{display:flex!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-snap-type:x proximity;padding:8px 0 12px;gap:6px;-webkit-overflow-scrolling:touch}
+  .nav button{flex:0 0 82px;min-height:58px;scroll-snap-align:start;padding:6px 4px;white-space:normal}
+  .nav button .nicon{line-height:1}
+  .topgrid,.contentgrid{grid-template-columns:1fr!important;gap:10px}
+  .home-dashboard-right .calendar{grid-column:auto!important}
+  .welcome,.quick,.panel,.mainpanel{border-radius:18px;padding:14px}
+  .welcome{min-height:168px}
+  .welcome h1{font-size:clamp(20px,5.4vw,25px)}
+  .welcome p{font-size:13px;line-height:1.4}
+  .quick h2,.panel h2{font-size:17px}
+  .quickgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .quickbtn{min-width:0;min-height:66px;padding:9px 7px;font-size:12px;line-height:1.25;gap:6px}
+  .quickbtn i{font-size:19px;flex:0 0 auto}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+  .tile.module-tile{height:auto;min-height:112px!important}
+  .tile h3{font-size:14px;line-height:1.2}
+  .tile p{font-size:11px;line-height:1.25}
+  .tile-illustration{max-width:43%;object-fit:contain}
+  .side{grid-template-columns:1fr!important}
+  .modulecatalog{grid-template-columns:1fr!important;gap:9px}
+  .modulegroup{padding:13px;border-radius:15px}
+  .catalog-head{gap:8px;margin:18px 0 10px}
+  .search{width:100%;max-width:100%}
+  button,input,select,textarea{max-width:100%}
+  .orbit-modal,.osw-modal-card{width:min(100%,100vw - 20px)!important;max-width:100%!important}
+  .orbit-modal-backdrop,.osw-modal{padding:8px!important}
+  .orbit-modal{max-height:calc(100dvh - 16px)!important;overflow:auto}
+  .oc-toolbar{align-items:flex-start}
+  .oc-month-tools h3{min-width:0;font-size:16px}
+  .oc-form-grid,.od-form{grid-template-columns:1fr!important}
+}
+@media(max-width:430px){
+  .shell{padding-left:8px;padding-right:8px}
+  .header{padding-left:5px!important;padding-right:5px!important}
+  .header .logo{width:38px!important;height:38px!important;flex-basis:38px!important}
+  .header .brand-text{font-size:13px!important;padding-left:4px!important}
+  .header .brand-text small{font-size:10px!important}
+  .head-actions{gap:3px!important}
+  .round{width:30px!important;height:30px!important}
+  .profile{padding:3px 6px!important;max-width:82px;font-size:10px!important}
+  .tiles{grid-template-columns:1fr!important}
+  .tile.module-tile{min-height:106px!important}
+  .welcome-content{max-width:58%!important;width:58%!important}
+  .welcome-illustration{width:55%!important}
+  .quickbtn{font-size:11px}
+  .calendar-full-grid button,.calendar-full-grid span{min-height:30px}
+  .oc-cell{min-height:46px!important;padding:3px!important}
+}
+
+
+/* Demo-only controls: preserve the read-only session and fictional identity. */
+#cabinet .preview-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:6px 0;padding:7px 10px;border:1px solid #dce8e5;border-radius:12px;background:#f4faf7;font-size:11px;line-height:1.3}
+#cabinet .preview-bar>span:first-child{grid-column:1/-1}
+#cabinet #timer{white-space:nowrap;justify-self:end}
+#cabinet #leave{grid-column:1/-1;justify-self:start;padding:5px 10px;font-size:11px}
+@media(min-width:901px){#cabinet .preview-bar{display:flex;flex-wrap:wrap}}
+@media(max-width:760px){
+#cabinet .header{flex-wrap:nowrap;gap:8px;align-items:center!important}
+#cabinet .header .brand{min-width:0;flex:1}
+#cabinet .header .brand-text{font-size:15px!important;white-space:normal;line-height:1.15}
+#cabinet .nav{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;gap:6px;padding:8px 0 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#cabinet .nav button{flex:0 0 82px;min-width:82px;min-height:70px;scroll-snap-align:start;padding:6px 4px;font-size:10px}
+#cabinet .nav button .nicon svg{width:19px;height:19px}
+#cabinet .home-dashboard-layout .welcome{display:flex!important;align-items:center!important;min-height:220px!important;padding:18px!important}
+#cabinet .home-dashboard-layout .welcome-content{width:58%!important;max-width:58%!important}
+#cabinet .welcome h1{font-size:clamp(20px,5.4vw,25px);line-height:1.2}
+#cabinet .welcome p{font-size:13px;line-height:1.4}
+#cabinet .quickgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cabinet .quickbtn{min-height:66px}
+}
+@media(max-width:430px){#cabinet .header .brand-text{font-size:13px!important}#cabinet .header .logo{width:38px!important;height:38px!important;flex-basis:38px!important}}
+
+</style>
+</head><body>
 <form id="loginBox" autocomplete="off"><img src="../design-mockups/assets/01_logo-emblem.png" alt=""><h1>Психологический кабинет</h1><p>Демонстрационная школа «Маяк» · 15 минут просмотра. Используйте данные из карточки демодоступа.</p><label>Логин<input id="login" required autocapitalize="none" spellcheck="false"></label><label>Пароль<input type="password" id="pass" required autocomplete="off"></label><button>Войти в демоверсию</button><div id="error" role="status"></div></form>
 <main id="cabinet" class="shell" hidden><div class="preview-bar"><span>Демо · Все данные вымышлены · Только просмотр</span><span id="mobileRole"></span><span id="timer"></span><button id="leave">Сменить роль / выйти</button></div>
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../design-mockups/assets/01_logo-emblem.png" alt=""></div><div class="brand-text">Психологический кабинет<small>Школа «Маяк»</small></div></div><div class="demoRole" id="who"></div></header>
