@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const host=document.getElementById('live'),caption=document.getElementById('live-caption'),seek=document.getElementById('seek'),play=document.getElementById('play');
 try{
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(renderer.domElement);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,9/16,.1,100);
 function mesh(parent,geo,color,x,y,z){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);parent.add(m);return m}
 const box=(p,w,h,d,c,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z),sphere=(p,r,c,x,y,z)=>mesh(p,new T.SphereGeometry(r,32,24),c,x,y,z);
@@ -39,6 +39,16 @@ box(scene,.48,1.25,1.4,wood,3.65,.625,2.5);for(let z=2;z<3.2;z+=.4)box(scene,.02
 plant(3.1,3.1);
 const clockFace=mesh(scene,new T.CylinderGeometry(.24,.24,.055,48),cream,1.45,2.65,3.79);clockFace.rotation.x=Math.PI/2;box(scene,.025,.15,.02,wood,1.45,2.71,3.75);box(scene,.13,.025,.02,wood,1.50,2.65,3.74);
 for(const z of [-.7,.3,1.3]){box(scene,.055,.65,.52,brass,3.87,2.35,z);box(scene,.06,.57,.44,cream,3.83,2.35,z)}
+// Interior finishing details.
+for(const x of [-3.88,3.88])box(scene,.09,.13,7.3,wood,x,.065,.15);
+for(const z of [-3.38,3.8])for(const x of [-2.4,2.4])box(scene,3.1,.13,.09,wood,x,.065,z);
+box(scene,.36,.07,2.65,cream,-3.72,1.18,-.5);
+for(const z of [-1.83,.83])for(let i=0;i<7;i++)box(scene,.11,2.1,.085,0xc8b69b,-3.69+Math.sin(i)*.035,2.05,z+i*.045);
+for(const z of [2.05,2.55,3.05])box(scene,.025,.02,.4,0x49392f,3.38,.55,z);
+for(const x of [-.7,.7])box(sofa,.34,.34,.17,cream,x,.79,-.12);
+mesh(scene,new T.CylinderGeometry(.075,.055,.12,24),cream,1.65,.575,.62);
+box(scene,.24,.035,.16,0x355d50,1.88,.535,.72);
+for(const x of [-1.9,-.65,.6])box(scene,.35,.025,.08,wood,x,2.19,-3.25);
 const person=new T.Group();scene.add(person);person.visible=false;box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
 const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
 scene.add(new T.AmbientLight(0xffffff,.9));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;scene.add(light);const warm=new T.PointLight(0xffe1b4,15);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
@@ -58,7 +68,10 @@ function tick(now){if(running){t=Math.min(28,t+Math.min(.1,(now-last)/1000));if(
 play.onclick=()=>{if(free)setMode(false);if(t>=28)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{if(free)setMode(false);t=Number(seek.value);draw()};const mode=document.getElementById('free-mode'),controls=document.getElementById('walk-controls');
 function setMode(v){free=v;running=false;play.textContent='Воспроизвести';mode.textContent=v?'Вернуться к экскурсии':'Свободный осмотр 360°';controls.hidden=!v;renderer.domElement.style.touchAction=v?'none':'auto';draw()}
 mode.onclick=()=>setMode(!free);
-function move(forward,side){if(!free)return;px=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-3.35,3.35);pz=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-2.9,3.35);draw()}
+const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[1.05,.35,.57,.57],[2.35,.15,.57,.57],[1.7,.65,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
+function clear(x,z){return !obstacles.some(([a,b,w,d])=>Math.abs(x-a)<w+.19&&Math.abs(z-b)<d+.19)}
+function move(forward,side){if(!free)return;const x=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-3.35,3.35),z=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-2.9,3.35);if(clear(x,pz))px=x;if(clear(px,z))pz=z;draw()}
+window.addEventListener('keydown',e=>{if(!free||/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase(),steps={w:[.25,0],s:[-.25,0],a:[0,-.25],d:[0,.25],arrowup:[.25,0],arrowdown:[-.25,0],arrowleft:[0,-.25],arrowright:[0,.25]};if(steps[key]){e.preventDefault();move(...steps[key])}});
 for(const button of controls.querySelectorAll('[data-step]'))button.onclick=()=>{const [f,s]=button.dataset.step.split(',').map(Number);move(f,s)};
 document.getElementById('walk-reset').onclick=()=>{px=0;pz=2.5;yaw=0;pitch=0;draw()};
 renderer.domElement.addEventListener('pointerdown',e=>{if(!free)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
