@@ -181,7 +181,7 @@ for side in [-1,1]:
         col=mix(col,skin(front),smooth(c,.2,.95)*.57)
         # Match the hidden root of the pinna with the adjacent temple.
         root=skin(sample(np.full_like(y,942),clip(y,103,135)))
-        return mix(col,root,.55*smooth(c,.1,-.8))
+        return mix(col,root,.75*smooth(c,.1,-.8))*(1-.18*bell(s,.12,.34)*bell(k,-.1,.61)*smooth(c,0,.4))[...,None]
     patch('Ears','Head',48,40,ear,(160,112),'Portrait',flip=side<0)
 
 def neck(u,v,paint):
@@ -263,7 +263,7 @@ def unified_portrait(u,v,paint):
             out[i]=out[i]*(1-morph)+merged*morph
     return out if paint else np.moveaxis(out,-1,0)
 
-patch('Portrait','neck',192,192,unified_portrait,(1152,640),'Portrait')
+patch('Portrait','neck',256,256,unified_portrait,(1800,1024),'Portrait')
 
 def shirt_profile(y):
     return lookup(y,[(177,31,888,955),(194,44,881,959),(204,63,875,965),
@@ -296,7 +296,7 @@ def shirt(u,v,paint):
     fc=fill(fc,[49,83,169],smooth(fc[...,0],65,120)*smooth(y,247,197)*smooth(abs(x),14,50))
     return mix(mix(side,bc,smooth(-c,.16,.71)),fc,smooth(c,.04,.62))
 
-patch('Shirt','torso',72,68,shirt,(710,352))
+patch('Shirt','torso',120,100,shirt,(1100,600))
 
 def collar(u,v,paint):
     a,s,c=ring(u)
@@ -317,7 +317,7 @@ for side in [-1,1]:
         w,b,f=shirt_profile(y)
         z0=(b+f)/2+(f-b)/2*np.maximum(.005,1-(x/w)**2)**.45
         z1=924+(41+v*3)*np.sqrt(np.maximum(.001,1-(x/(37+v*9))**2))
-        z=np.maximum(z0,z1)+.7+1.65*sin(pi*u)+.7*sin(pi*v)-1.4*smooth(v,.9,1)-1.4*smooth(v,.15,0)
+        z=.5*(z0+z1+np.sqrt((z0-z1)**2+1.8**2))+.4+1.1*sin(pi*u)+.5*sin(pi*v)-.6*smooth(v,.9,1)-.6*smooth(v,.15,0)
         if not paint: return x,y,z
         return fill(cloth(sample(245+x,y)),[32,61,140],.18)*(1-.18*bell(v,.97,.05))[...,None]
     patch('Collar','Chest',30,20,wing,(126,96),flip=side<0,wrap=False,cap=False)
@@ -344,7 +344,7 @@ def sleeve(u,v,paint):
     result=mix(mix(sc,bc,smooth(-c,.23,.74)),fc,smooth(c,.15,.74))
     shoulder=smooth(y,275,225)
     tone=mix(np.array([35,67,141]),np.array([49,86,176]),smooth(c,-.6,.9))
-    return mix(result,tone,shoulder*(.52+.40*smooth(result[...,0],67,115)))
+    return mix(result,tone,shoulder*(.72+.24*smooth(result[...,0],67,115)))
 
 def cuff(u,v,paint):
     a,s,c=ring(u)
@@ -356,7 +356,7 @@ def cuff(u,v,paint):
     return mix(cloth(sample(245+side*(124+s*15.3),495+20*v)),
                cloth(sample(1278-side*(124+s*15.3),495+28*v)),smooth(-c,0,.8))
 for side,S in [(-1,'.R'),(1,'.L')]:
-    patch('Sleeves','arm'+S,40,58,sleeve,(238,325),flip=side<0)
+    patch('Sleeves','arm'+S,64,90,sleeve,(360,480),flip=side<0)
     patch('Cuffs','Forearm'+S,36,9,cuff,(162,56),flip=side<0)
 
 
@@ -588,7 +588,7 @@ for length,a in [(6.9,1.02),(5.4,-1.16)]:
 # Pack texture islands into one embedded atlas.
 def atlas_texture():
     pad=8
-    width=2048
+    width=4096
     shelves=[]
     for p in sorted((p for p in patches if p['tex'] is not None),key=lambda p:-p['tex'].shape[0]):
         h,w=p['tex'].shape[:2]
@@ -634,7 +634,7 @@ def material(name,rgh,metal=0,color=None):
         img.image=atlas
         ma.node_tree.links.new(img.outputs['Color'],ps.inputs['Base Color'])
     materials[name]=ma
-material('Portrait',.57)
+material('Portrait',.76)
 material('Chestnut',.61)
 material('Tailoring',.87)
 material('Leather',.48)
