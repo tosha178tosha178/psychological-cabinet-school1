@@ -101,6 +101,7 @@ const tools=byId('actor-tools'),spin=byId('spin'),status=byId('live-status'),can
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const origin=new T.Vector3(-.8,0,2.25);
 const touches=new Map();
+let film=false,filmTime=0,filmPlaying=false,filmRest=new Map();
 let actor,mixer,drag=null,free=false,inspect=false,running=false,rotating=false,interacted=false;
 let angle=0,zoom=0,tilt=0,t=0,last=performance.now(),px=0,pz=3.5,yaw=0,pitch=0;
 let width=0,height=0,rotationLeft=0;
@@ -114,6 +115,68 @@ const stops=[
 [24,0,1.65,.4,0,1.3,3.88,'Входная зона'],
 [28,0,1.65,2.5,0,1.25,-1,'Общий вид']];
 
+
+const filmButton=document.createElement('button');
+filmButton.id='film-play';filmButton.textContent='Смотреть ролик · 30 секунд';filmButton.disabled=true;
+play.before(filmButton);
+const book=new T.Group();scene.add(book);
+box(book,.23,.035,.16,0x355d50,0,0,0);box(book,.21,.023,.145,0xe8ddc6,0,.002,0);
+const bookHome=new T.Vector3(-1.95,.89,-.72);book.position.copy(bookHome);
+const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+const bone=n=>actor?.getObjectByName(n);
+function restoreFilm(){if(!actor)return;for(const [b,q] of filmRest)b.quaternion.copy(q);actor.position.copy(origin);actor.rotation.y=0;book.position.copy(bookHome);book.rotation.set(0,0,0);mixer?.setTime(0);}
+function aim(name,child,target,weight=1){
+ const b=bone(name),c=bone(child);if(!b||!c)return;
+ actor.updateMatrixWorld(true);
+ const p=b.getWorldPosition(new T.Vector3()),v=c.getWorldPosition(new T.Vector3()).sub(p).normalize(),d=target.clone().sub(p).normalize();
+ if(v.lengthSq()<.001||d.lengthSq()<.001)return;
+ const q=new T.Quaternion().setFromUnitVectors(v,d),w=b.getWorldQuaternion(new T.Quaternion()),parent=b.parent.getWorldQuaternion(new T.Quaternion());
+ const local=parent.invert().multiply(q.multiply(w));b.quaternion.slerp(local,weight);
+}
+function filmPose(t){
+ if(!actor)return;
+ for(const [b,q] of filmRest)b.quaternion.copy(q);
+ const keys=[[0,-.8,3.8],[5,-.8,1.1],[9,-1.7,-.02],[20,-1.7,-.02],[25,-.65,1.5],[30,-.65,1.5]];
+ let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;
+ const a=keys[k],b=keys[k+1],u=ease((t-a[0])/(b[0]-a[0])),moving=k===0||k===1||k===3;
+ const x=T.MathUtils.lerp(a[1],b[1],u),z=T.MathUtils.lerp(a[2],b[2],u);
+ const walk=moving?Math.sin(Math.PI*clamp((t-a[0])/.4,0,.5))*Math.sin(Math.PI*clamp((b[0]-t)/.4,0,.5)):0;
+ const phase=t*2*Math.PI*1.65;
+ actor.position.set(x,.022*walk*Math.abs(Math.sin(phase)),z);
+ const heading=k<2?Math.atan2(b[1]-a[1],b[2]-a[2]):k===2?T.MathUtils.lerp(Math.PI,0,ease((t-17)/3)):0;
+ actor.rotation.y=heading;
+ actor.updateMatrixWorld(true);
+ const forward=new T.Vector3(Math.sin(heading),0,Math.cos(heading));
+ for(const [side,sign] of [['.L',1],['.R',-1]]){
+  const thigh=bone('Thigh'+side),shin=bone('Shin'+side),arm=bone('UpperArm'+side);
+  if(thigh&&shin&&arm){
+   const p=thigh.getWorldPosition(new T.Vector3());
+   aim('Thigh'+side,'Shin'+side,p.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,.18*walk*Math.sin(phase)*sign));
+   const q=shin.getWorldPosition(new T.Vector3());
+   aim('Shin'+side,'Foot'+side,q.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,-.15*walk*Math.max(0,Math.sin(phase)*sign)));
+   const r=arm.getWorldPosition(new T.Vector3());
+   aim('UpperArm'+side,'Forearm'+side,r.clone().add(new T.Vector3(0,-.29,0)).addScaledVector(forward,-.13*walk*Math.sin(phase)*sign),walk);
+  }
+ }
+ const reach=ease((t-9)/1.5)*(1-ease((t-17)/1.5));
+ if(reach>0){
+  const target=bookHome.clone().lerp(new T.Vector3(-1.68,1.24,-.39),ease((t-11)/2)*(1-ease((t-15)/2)));
+  for(let i=0;i<4;i++){aim('Forearm.R','Hand.R',target,reach);aim('UpperArm.R','Hand.R',target,reach);}
+  actor.updateMatrixWorld(true);
+  if(t>=10.5&&t<=17){const hand=bone('Hand.R');if(hand)book.position.copy(hand.getWorldPosition(new T.Vector3()));book.rotation.set(.25,heading,.12);}
+  else {book.position.copy(bookHome);book.rotation.set(0,0,0);}
+ }else {book.position.copy(bookHome);book.rotation.set(0,0,0);}
+ if(t>25){const p=bone('UpperArm.R')?.getWorldPosition(new T.Vector3());if(p)aim('UpperArm.R','Forearm.R',p.add(new T.Vector3(-.22,-.13,.18)),Math.sin(Math.PI*ease((t-25)/5)));}
+ actor.updateMatrixWorld(true);
+}
+filmButton.onclick=()=>{
+ if(!actor)return;
+ if(film&&filmPlaying){filmPlaying=false;filmButton.textContent='Продолжить ролик';return;}
+ if(!film){switchView('tour');film=true;filmTime=0;caption.hidden=true;seek.hidden=false;byId('clock').hidden=false;seek.max=30;filmRest.clear();mixer?.setTime(0);actor.traverse(o=>{if(o.isBone)filmRest.set(o,o.quaternion.clone())});}
+ if(filmTime>=30)filmTime=0;
+ filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
+};
+
 function spinMode(active){
   rotating=active;
   rotationLeft=Math.PI*2;
@@ -122,6 +185,7 @@ function spinMode(active){
 }
 
 function switchView(view){
+  if(film){film=false;filmPlaying=false;restoreFilm();filmButton.textContent='Смотреть ролик · 30 секунд';seek.max=28;}
   interacted=true;
   free=view==='walk';
   inspect=view==='actor' && !!actor;
@@ -164,7 +228,12 @@ function draw(){
     camera.aspect=w/h;
   }
   camera.fov=65;
-  if(inspect){
+  if(film){
+    filmPose(filmTime);
+    const p=actor.position;const a=filmTime<9?0.65:filmTime<20?1.05:0.35;
+    camera.fov=48;camera.position.set(p.x+2.25*Math.sin(a),1.45,p.z+2.25*Math.cos(a));camera.lookAt(p.x,.95,p.z);
+    seek.value=filmTime;byId('clock').textContent=filmTime.toFixed(1)+' / 30 с';
+  }else if(inspect){
     portrait();
   }else if(free){
     camera.position.set(px,1.65,pz);
@@ -188,7 +257,7 @@ function draw(){
 function tick(now){
   const dt=Math.min(.12,(now-last)/1000);
   last=now;
-  if(inspect&&rotating){
+  if(film){if(filmPlaying){filmTime=Math.min(30,filmTime+dt);if(filmTime>=30){filmPlaying=false;filmButton.textContent='Смотреть ролик снова';}draw();}}else if(inspect&&rotating){
     const step=Math.min(rotationLeft,dt*Math.PI/8);
     angle-=step;
     rotationLeft-=step;
@@ -210,7 +279,7 @@ spin.onclick=()=>spinMode(!rotating);
 inspectButton.onclick=()=>switchView('actor');
 mode.onclick=()=>switchView(free?'tour':'walk');
 play.onclick=()=>{
-  if(free||inspect)switchView('tour');
+  if(free||inspect||film)switchView('tour');
   interacted=true;
   if(t>=28)t=0;
   running=!running;
@@ -219,6 +288,7 @@ play.onclick=()=>{
 };
 seek.oninput=()=>{
   interacted=true;
+  if(film){filmTime=Number(seek.value);draw();return;}
   t=Number(seek.value);
   mixer?.setTime(t);
   draw();
@@ -303,7 +373,7 @@ async function loadAnton(){
         m.toneMapped=false;
       }
     });
-    scene.add(actor);
+    scene.add(actor);filmButton.disabled=false;
     for(const x of [-.114,.114]){
       const shadow=new T.Mesh(new T.PlaneGeometry(.28,.43),new T.MeshBasicMaterial({
         map:contactTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
