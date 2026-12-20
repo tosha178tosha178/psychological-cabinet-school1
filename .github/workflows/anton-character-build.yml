@@ -11,15 +11,16 @@ on:
       - 'anton-smyslov/character/check.py'
       - 'psyspace/anton-smyslov-media/anton.glb'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
       - name: Check the published model and viewer version
         run: python3 anton-smyslov/character/check.py --published
       - name: Set up Blender
@@ -41,3 +42,16 @@ jobs:
             out/Anton-Smyslov.blend
             out/front-*.png
           if-no-files-found: error
+      - name: Publish validated model to working branch
+        run: |
+          cp out/anton.glb psyspace/anton-smyslov-media/anton.glb
+          TAG=$(git hash-object psyspace/anton-smyslov-media/anton.glb | cut -c1-8)
+          sed -i -E "s/anton\.glb\?v=[0-9a-f]+/anton.glb?v=$TAG/g" psyspace/anton-smyslov-media/live-preview.js
+          sed -i -E "s/live-preview\.js\?v=[0-9a-f]+/live-preview.js?v=$TAG/g" psyspace/anton-smyslov.html
+          python3 anton-smyslov/character/check.py --published
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add psyspace/anton-smyslov-media/anton.glb psyspace/anton-smyslov-media/live-preview.js psyspace/anton-smyslov.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish rebuilt Anton character"
+          git push origin HEAD:feature/psyspace-clean-deploy-2026-11-04
