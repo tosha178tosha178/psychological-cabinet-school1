@@ -1,0 +1,14 @@
+name: Build Anton character prototype
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: blender -b --python-exit-code 1 --python anton-smyslov/character/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anton-character-prototype
+          path: out/
