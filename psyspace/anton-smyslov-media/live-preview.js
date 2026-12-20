@@ -15,7 +15,7 @@ for(let i=0;i<4;i++)box(desk,.29,.025,.22,0xf3e9d8,-.55,.88+i*.025,.1);
 mesh(desk,new T.CylinderGeometry(.13,.13,.025,32),brass,.75,.87,-.25);mesh(desk,new T.CylinderGeometry(.018,.018,.43,16),brass,.75,1.08,-.25);mesh(desk,new T.ConeGeometry(.16,.18,32),0xeee0c2,.75,1.34,-.25);
 function cushion(p,w,h,d,c,x,y,z){const m=sphere(p,1,c,x,y,z);m.scale.set(w/2,h/2,d/2);return m}
 function chair(x,z,rot,c){const p=new T.Group();p.position.set(x,0,z);p.rotation.y=rot;scene.add(p);cushion(p,.85,.3,.85,c,0,.43,0);cushion(p,.85,.85,.28,c,0,.82,-.32);for(const a of [-1,1]){cushion(p,.22,.35,.75,c,a*.39,.64,0);for(const b of [-1,1])box(p,.055,.32,.055,wood,a*.28,.16,b*.25)}}
-chair(-1.25,-1.65,0,0x39463d);chair(1.05,.35,-.65,cream);chair(2.35,.15,.65,0x92a69a);
+chair(-1.25,-1.65,0,0x39463d);chair(1.05,.15,Math.atan2(1.3,-.05),cream);chair(2.35,.10,Math.atan2(-1.3,.05),0x92a69a);
 const rug=mesh(scene,new T.CylinderGeometry(1.45,1.45,.025,64),0xc7b8a2,1.65,.025,.45);rug.scale.z=.75;
 mesh(scene,new T.CylinderGeometry(.42,.42,.065,48),wood,1.7,.48,.65);mesh(scene,new T.CylinderGeometry(.06,.1,.45,24),brass,1.7,.24,.65);
 const shelf=new T.Group();shelf.position.set(2.55,0,-2.95);scene.add(shelf);box(shelf,1.45,2.5,.4,wood,0,1.25,0);for(let y=.22;y<2.5;y+=.48){box(shelf,1.35,.055,.48,0xb58a61,0,y,.07);for(let i=0;i<8;i++){const h=.23+.035*(i%4);box(shelf,.105,h,.26,[0x355d50,0xd4b68b,0x864f44,0x536d85][i%4],-.53+i*.15,y+.03+h/2,.17)}}
@@ -68,7 +68,7 @@ function tick(now){if(running){t=Math.min(28,t+Math.min(.1,(now-last)/1000));if(
 play.onclick=()=>{if(free)setMode(false);if(t>=28)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{if(free)setMode(false);t=Number(seek.value);draw()};const mode=document.getElementById('free-mode'),controls=document.getElementById('walk-controls');
 function setMode(v){free=v;running=false;play.textContent='Воспроизвести';mode.textContent=v?'Вернуться к экскурсии':'Свободный осмотр 360°';controls.hidden=!v;renderer.domElement.style.touchAction=v?'none':'auto';draw()}
 mode.onclick=()=>setMode(!free);
-const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[1.05,.35,.57,.57],[2.35,.15,.57,.57],[1.7,.65,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
+const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[1.05,.15,.57,.57],[2.35,.10,.57,.57],[1.7,.65,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
 function clear(x,z){return !obstacles.some(([a,b,w,d])=>Math.abs(x-a)<w+.19&&Math.abs(z-b)<d+.19)}
 function move(forward,side){if(!free)return;const x=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-3.35,3.35),z=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-2.9,3.35);if(clear(x,pz))px=x;if(clear(px,z))pz=z;draw()}
 window.addEventListener('keydown',e=>{if(!free||/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase(),steps={w:[.25,0],s:[-.25,0],a:[0,-.25],d:[0,.25],arrowup:[.25,0],arrowdown:[-.25,0],arrowleft:[0,-.25],arrowright:[0,.25]};if(steps[key]){e.preventDefault();move(...steps[key])}});
