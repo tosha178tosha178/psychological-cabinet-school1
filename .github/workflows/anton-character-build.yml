@@ -1,6 +1,12 @@
 name: Build Anton character prototype
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/psyspace-clean-deploy-2026-11-04
+    paths:
+      - '.github/workflows/anton-character-build.yml'
+      - 'anton-smyslov/character/build.py'
 jobs:
   build:
     runs-on: ubuntu-latest
