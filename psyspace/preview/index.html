@@ -3201,7 +3201,1571 @@ animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,1
 #orbit-module-workspace #page-diagnostics #methodTestResultActions.sociometry-actions-layout{display:flex;flex-direction:column;gap:18px;margin:16px 0 22px}
 #orbit-module-workspace #page-diagnostics .sociometry-session-card.is-active{animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,151,91,.10)}
 
-#orbit-module-workspace .od-form-create-testing>.od-alert{grid-column:1/-1;min-height:0;margin:0;padding:0;border:0;background:transparent;color:#607568;font-size:12px}</style></head><body>
+#orbit-module-workspace .od-form-create-testing>.od-alert{grid-column:1/-1;min-height:0;margin:0;padding:0;border:0;background:transparent;color:#607568;font-size:12px}</style><style id="demo-diagnostics-layout">
+body.osw-active .osw-class-card,body.osw-active .osw-action-card{min-height:96px;padding:14px;border-radius:14px}
+
+.od-diagnostics-create-host:empty{display:none}
+
+.od-diagnostics-create-host .od-form{display:grid;gap:14px;padding:18px;border:1px solid #dce9e1;border-radius:16px;background:#fbfdfb}
+
+.od-diagnostics-create-host .od-field{display:grid;gap:7px}
+.od-diagnostics-create-host .od-field>label{font-size:12px;font-weight:700;color:#52675a}
+
+.od-diagnostics-create-host select,.od-diagnostics-create-host input[type=text]{min-height:42px;padding:10px 12px;border:1px solid #d5e4d9;border-radius:10px;background:#fff;color:#294536;font:inherit}
+
+.od-diagnostics-create-host .omw-action{justify-self:start;min-height:40px;padding:10px 17px}
+
+.od-diagnostics-create-host .od-alert{margin:0}
+
+#page-library .library-folder-card .class-card-icon{position:absolute;left:24px;top:25px;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f5eb,#d6ecdc);font-size:29px}
+
+#page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow){font-size:13px;line-height:1.55;color:#718078;max-width:440px}
+
+#page-library .library-folder-card .class-card-arrow{position:absolute;right:20px;bottom:18px;color:#39845a;font-size:20px}
+
+ #page-library .library-folder-card .class-card-icon{left:17px;top:19px;width:54px;height:54px;border-radius:16px;font-size:25px}
+.od-field{display:grid;gap:6px}
+.od-field label{font-weight:600}
+.od-field input,.od-field select{border:1px solid #d5e6db;border-radius:10px;padding:10px;background:#fff;color:#203e2d}
+
+.od-diagnostics-request-form .od-field{display:grid;gap:6px;min-width:0}
+
+.od-diagnostics-request-form .od-field label{font-size:12px;font-weight:700;color:#365b45}
+
+
+
+/* Прямой перенос недостающих правил оригинального раздела; ограничено областью диагностики. */
+.classes-dropdown > .classes-grid{padding:0 18px 18px;}
+
+.direction-card .class-card-icon{width:46px;height:46px;border-radius:15px;
+      background:var(--folder-icon-bg,#eaf4ed);color:var(--folder-accent,#287454);
+      font-size:21px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.035)}
+
+.direction-card .class-card-arrow{top:20px;right:21px;width:29px;height:29px;display:grid;place-items:center;
+      border-radius:10px;background:rgba(255,255,255,.82);color:var(--folder-accent,#287454);
+      font-size:15px}
+
+.work-classes-page>.classes-grid{margin:0}
+
+#additionalMethodCategories>.method-category-folder:hover>.class-card-arrow{background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px);}
+
+/* Final exact match to the native .class-card metrics and icon/arrow placement. */
+    #additionalMethodCategories{grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:17px!important;}
+
+but use the exact geometry and arrow treatment
+       of the primary Psychodiagnostics .class-card samples. */
+    #additionalMethodCategories{display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;}
+
+never vertically centered. */
+    #additionalMethodCategories>.method-category-folder>.class-card-icon{position:static;
+      grid-column:auto;
+      grid-row:auto;
+      align-self:flex-start;
+      width:31px;
+      height:31px;
+      flex:0 0 31px;
+      display:grid;
+      place-items:center;
+      margin:0;
+      border-radius:11px;
+      color:var(--green);
+      background:var(--green-soft);
+      font-size:17px;
+      box-shadow:none;}
+
+/* Both folder and method-card arrows reproduce the plain native arrow. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow{position:absolute;
+      top:16px;
+      right:17px;
+      width:auto;
+      height:auto;
+      display:block;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      color:#9aa89f;
+      font-size:17px;
+      line-height:1;
+      font-weight:400;
+      box-shadow:none;}
+
+/* Restore the exact green navigation-arrow treatment used by the
+       primary .class-card samples{position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      min-width:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      text-align:center!important;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;}
+
+including the green hover highlight. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow{position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      min-width:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      text-align:center!important;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;}
+
+
+
+/* Exact original Diagnostics component rules, scoped to the mounted original page. */
+#page-diagnostics .student-shortcuts .class-card
+{
+ min-height:108px; cursor:pointer; 
+}
+
+
+#page-diagnostics .class-card
+{
+ position:relative; min-height:126px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:17px; text-align:left; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #183d2808; transition:border-color .18s,transform .18s,box-shadow .18s; 
+}
+
+
+#page-diagnostics .class-card:hover
+{
+ border-color:#a8d4b6; transform:translateY(-2px); box-shadow:var(--shadow); 
+}
+
+
+#page-diagnostics .class-card-icon
+{
+ width:31px; height:31px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:var(--green-soft); font-size:17px; 
+}
+
+
+#page-diagnostics .class-card strong
+{
+ font-size:19px; 
+}
+
+
+#page-diagnostics .class-card > span:nth-of-type(2)
+{
+ color:var(--muted); font-size:11px; 
+}
+
+
+#page-diagnostics .class-card-arrow
+{
+ position:absolute; top:16px; right:17px; color:#9aa89f; font-size:17px; 
+}
+
+#page-diagnostics .class-card
+{
+ min-height:112px; padding:13px; 
+}
+
+
+#page-diagnostics .direction-entry-grid .class-card
+{
+min-height:132px
+}
+
+
+#page-diagnostics .stat-icon,
+#page-diagnostics .module-icon,
+#page-diagnostics .class-card-icon,
+#page-diagnostics .class-empty-icon
+{
+
+      background:#edf5ef;color:var(--green)
+    
+}
+
+
+#page-diagnostics .module:hover,
+#page-diagnostics .class-card:hover
+{
+
+      border-color:#b8d3bf;box-shadow:0 12px 27px rgba(35,79,49,.085)
+    
+}
+
+
+#page-diagnostics .class-card
+{
+
+      border-radius:17px;min-height:132px;padding:18px;
+      box-shadow:0 4px 16px rgba(35,65,45,.035)
+    
+}
+
+
+#page-diagnostics .class-card strong
+{
+letter-spacing:-.25px
+}
+
+
+#page-diagnostics .class-card-icon
+{
+border-radius:11px
+}
+
+#page-diagnostics .class-card
+{
+border-radius:14px
+}
+
+
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:42px;height:42px
+}
+
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:36px;height:36px
+}
+
+
+#page-diagnostics .direction-card .class-card-icon,
+#page-diagnostics .method-card .class-card-icon
+{
+
+      width:46px;height:46px;border-radius:15px;
+      background:var(--folder-icon-bg,#eaf4ed);color:var(--folder-accent,#287454);
+      font-size:21px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.035)
+    
+}
+
+
+#page-diagnostics .direction-card .class-card-arrow,
+#page-diagnostics .method-card .class-card-arrow
+{
+
+      top:20px;right:21px;width:29px;height:29px;display:grid;place-items:center;
+      border-radius:10px;background:rgba(255,255,255,.82);color:var(--folder-accent,#287454);
+      font-size:15px
+    
+}
+
+
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+grid-column:1;grid-row:1 / span 2;align-self:center
+}
+
+#page-diagnostics .direction-card .class-card-icon,
+#page-diagnostics .method-card .class-card-icon
+{
+width:42px;height:42px
+}
+
+
+#page-diagnostics #page-home .security-folder-card .class-card-icon
+{
+grid-column:1;grid-row:1/3;width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#e4f2e7;font-size:27px
+}
+
+
+#page-diagnostics #page-home .security-folder-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+grid-column:2;grid-row:2;font-size:13px!important;line-height:1.5!important;color:#718078!important
+}
+
+
+#page-diagnostics #page-home .security-folder-card .class-card-arrow
+{
+grid-column:3;grid-row:1/3;justify-self:end;align-self:start;width:44px;height:44px;display:grid;place-items:center;border:1px solid #cfe4d5;border-radius:14px;background:#e8f4eb;color:#28764f;font-size:22px!important
+}
+
+#page-diagnostics #page-home .security-folder-card .class-card-icon
+{
+width:52px;height:52px
+}
+
+#page-diagnostics #page-home .security-folder-card .class-card-arrow
+{
+width:38px;height:38px
+}
+
+
+#page-diagnostics .security-folder-card .class-card-icon
+{
+width:44px;height:44px;font-size:22px;background:#dff1e4
+}
+
+
+#page-diagnostics .security-folder-card .class-card-arrow
+{
+top:17px;right:17px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#dff1e4;color:#247a55;font-size:18px
+}
+
+
+#page-diagnostics .diagnostics-classes-page>.classes-grid,
+#page-diagnostics .work-classes-page>.classes-grid
+{
+margin:0
+}
+
+
+#page-diagnostics .create-testing-card .class-card-icon
+{
+
+      width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e3f6e9,#c9ebd4);
+      color:#176f43;font-size:29px;font-weight:500;box-shadow:inset 0 0 0 1px #b8dfc4;
+    
+}
+
+
+#page-diagnostics .create-testing-card .class-card-arrow
+{
+
+      top:20px;right:21px;color:#176f43;background:linear-gradient(145deg,#e8f8ed,#ccebd6);
+      border:1px solid #a9d9b8;border-radius:10px;
+    
+}
+
+
+#page-diagnostics /* Единый заметный зелёный стиль навигационных стрелок */
+    .module-arrow,
+#page-diagnostics .class-card-arrow
+{
+
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border:1px solid #b9dfc5;
+      border-radius:10px;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      color:#187346;
+      font-size:18px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 2px 7px rgba(30,116,69,.12);
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    
+}
+
+
+#page-diagnostics .module:hover .module-arrow,
+#page-diagnostics .class-card:hover .class-card-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3);
+      border-color:#83c99a;
+      box-shadow:0 3px 10px rgba(30,116,69,.2);
+      transform:translateX(2px);
+    
+}
+
+
+#page-diagnostics .direction-card .class-card-arrow,
+#page-diagnostics .method-card .class-card-arrow
+{
+
+      color:#187346;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      border:1px solid #b9dfc5;
+    
+}
+
+#page-diagnostics .module-arrow,
+#page-diagnostics .class-card-arrow
+{
+ transition:none; 
+}
+
+#page-diagnostics .module:hover .module-arrow,
+#page-diagnostics .class-card:hover .class-card-arrow
+{
+ transform:none; 
+}
+
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+
+        width:36px;height:36px;font-size:17px;
+      
+}
+
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:34px;height:34px;font-size:17px
+}
+
+#page-diagnostics .method-card.method-category-folder .class-card-icon
+{
+width:32px;height:32px
+}
+
+#page-diagnostics .method-card-main .class-card-icon
+{
+width:32px;height:32px
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder .class-card-icon,
+#page-diagnostics #methodCategoryScreen .method-card-item .method-card-symbol
+{
+width:34px!important;height:34px!important;font-size:17px
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      display:grid!important;
+      place-items:center;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px;
+      margin:0!important;
+      border-radius:11px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:19px!important;
+      box-shadow:none!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center;
+      width:27px!important;
+      height:27px!important;
+      margin:0!important;
+      border:0;
+      border-radius:9px!important;
+      background:#edf5ef!important;
+      color:#789482!important;
+      font-size:17px!important;
+      line-height:1;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+        width:31px!important;height:31px!important;min-width:31px;
+        font-size:17px!important;
+      
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+top:12px!important;right:12px!important
+}
+
+
+#page-diagnostics /* PsySpace exact class-card parity 2026-11-07
+       Desktop: two cards per row. Mobile: one card per row.
+       Folder and method cards reuse the same geometry,
+#page-diagnostics icon and arrow language as the diagnostics landing cards. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      display:grid!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      grid-auto-flow:row;
+      align-items:stretch;
+      gap:17px!important;
+      width:100%;
+      min-width:0;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      margin:0!important;
+      border:0!important;
+      border-radius:10px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:17px!important;
+      box-shadow:none!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      pointer-events:none;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px);
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+transform:none!important
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder,
+#page-diagnostics #methodCategoryItems>.method-card-item,
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+transition:none!important
+}
+
+
+#page-diagnostics /* Final exact match to the native .class-card metrics and icon/arrow placement. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:17px!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      min-height:31px!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:11px!important;
+      background:var(--green-soft)!important;
+      color:var(--green)!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:block!important;
+      width:auto!important;
+      height:auto!important;
+      min-width:0!important;
+      min-height:0!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      color:#9aa89f!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:transparent!important;
+      border:0!important;
+      color:#9aa89f!important;
+      box-shadow:none!important;
+      transform:none!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol
+{
+
+        width:31px!important;
+        height:31px!important;
+        min-width:31px!important;
+        min-height:31px!important;
+        font-size:17px!important;
+      
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+
+
+#page-diagnostics \n
+    /* PsySpace catalog cards — strict native class-card parity.
+       Keep the catalog content,
+#page-diagnostics but use the exact geometry and arrow treatment
+       of the primary Psychodiagnostics .class-card samples. */
+    #additionalMethodCategories,
+#page-diagnostics #methodCategoryItems
+{
+
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;
+    
+}
+
+
+#page-diagnostics /* Folder icon is the first item at the upper left,
+#page-diagnostics never vertically centered. */
+    #additionalMethodCategories>.method-category-folder>.class-card-icon
+{
+
+      position:static;
+      grid-column:auto;
+      grid-row:auto;
+      align-self:flex-start;
+      width:31px;
+      height:31px;
+      flex:0 0 31px;
+      display:grid;
+      place-items:center;
+      margin:0;
+      border-radius:11px;
+      color:var(--green);
+      background:var(--green-soft);
+      font-size:17px;
+      box-shadow:none;
+    
+}
+
+
+#page-diagnostics /* Both folder and method-card arrows reproduce the plain native arrow. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow
+{
+
+      position:absolute;
+      top:16px;
+      right:17px;
+      width:auto;
+      height:auto;
+      display:block;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      color:#9aa89f;
+      font-size:17px;
+      line-height:1;
+      font-weight:400;
+      box-shadow:none;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px;
+        right:12px;
+      
+}
+
+
+#page-diagnostics /* Restore the exact green navigation-arrow treatment used by the
+       primary .class-card samples,
+#page-diagnostics including the green hover highlight. */
+    #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      min-width:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      text-align:center!important;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    
+}
+
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow
+{
+
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      color:#176f43!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px)!important;
+    
+}
+
+#page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow
+{
+
+        top:12px!important;
+        right:12px!important;
+      
+}
+
+
+#page-diagnostics .consultation-booking-entry .class-card-icon
+{
+background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c
+}
+
+
+#page-diagnostics #page-library .library-folder-card .class-card-icon
+{
+position:absolute;left:24px;top:25px;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f5eb,#d6ecdc);font-size:29px
+}
+
+
+#page-diagnostics #page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+font-size:13px;line-height:1.55;color:#718078;max-width:440px
+}
+
+
+#page-diagnostics #page-library .library-folder-card .class-card-arrow
+{
+position:absolute;right:20px;bottom:18px;color:#39845a;font-size:20px
+}
+
+#page-diagnostics #page-library .library-folder-card .class-card-icon
+{
+left:17px;top:19px;width:54px;height:54px;border-radius:16px;font-size:25px
+}
+
+
+#page-diagnostics .class-card,
+#page-diagnostics .module
+{
+border:1px solid #e0e9e2;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(26,66,43,.035);transition:border-color .18s,box-shadow .18s,transform .18s
+}
+
+
+#page-diagnostics .class-card
+{
+padding:21px;min-height:142px
+}
+
+
+#page-diagnostics .class-card:hover,
+#page-diagnostics .module:hover
+{
+border-color:#b8d7c1;box-shadow:0 10px 24px rgba(26,66,43,.075);transform:translateY(-2px)
+}
+
+
+#page-diagnostics .class-card strong,
+#page-diagnostics .module h3
+{
+font-size:15px;line-height:1.35
+}
+
+
+#page-diagnostics .class-card>span:not(.class-card-icon):not(.class-card-arrow)
+{
+font-size:12px;line-height:1.5;color:#718278
+}
+
+
+#page-diagnostics .class-card-icon,
+#page-diagnostics .module-icon
+{
+width:42px;height:42px;border-radius:13px;background:#e6f2e9;color:#286c49
+}
+
+
+#page-diagnostics #page-autumn-week .aw-folder-card .class-card-icon
+{
+width:45px;height:45px;border-radius:14px;font-size:24px
+}
+
+#page-diagnostics .class-card
+{
+padding:17px;min-height:125px
+}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-width:0;min-height:150px;padding:20px 22px;text-align:left;font:inherit;color:#26392e;background:linear-gradient(145deg,#fff 0%,#fbfefb 70%,#f2f9f4 100%);border:1px solid #dce9df;border-radius:17px;box-shadow:0 5px 18px rgba(32,70,44,.055);cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card:hover{border-color:#9bc9a7;transform:translateY(-2px);box-shadow:0 9px 24px rgba(32,70,44,.09)}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e1f2e5,#cce8d2);font-size:21px}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card strong{font-size:16px;font-weight:750;color:#234b32}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card>span:nth-of-type(2){max-width:90%;font-size:12px;line-height:1.55;color:#718078}
+
+#orbit-module-workspace .consultations-orbit-cards .class-card-arrow{position:absolute;top:17px;right:17px;display:grid;place-items:center;width:31px;height:31px;border:1px solid #cce4d2;border-radius:10px;background:#eff8f1;color:#34764a;font-size:18px}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0;margin:4px 0 18px}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box;border:1px solid #e1ebe4;border-radius:17px;background:linear-gradient(145deg,#fff 0%,#fbfefb 70%,#f2f9f4 100%);box-shadow:0 4px 16px rgba(35,65,45,.045);color:#24352f;text-align:left;font:inherit;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card:hover{border-color:#a8d4b6;transform:translateY(-2px);box-shadow:0 10px 24px rgba(26,66,43,.075)}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card:focus-visible{outline:3px solid rgba(74,145,91,.28);outline-offset:2px}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card .class-card-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:linear-gradient(145deg,#e1f2e5,#cce8d2);color:#28613d;font-size:21px}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card strong{display:block;margin:0;color:#234b32;font-size:16px;line-height:1.35;font-weight:750}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card>span:not(.class-card-icon):not(.class-card-arrow){display:block;color:#718078;font-size:12px;line-height:1.55}
+
+#orbit-module-workspace .consultations-orbit-folder .classes-grid>.class-card .class-card-arrow{position:absolute;top:16px;right:17px;display:grid;place-items:center;width:30px;height:30px;border:1px solid #b9dfc5;border-radius:10px;background:linear-gradient(145deg,#e8f8ed,#ccebd6);color:#176f43;font-size:18px}
+#orbit-module-workspace .consultations-orbit-folder .classes-grid{grid-template-columns:1fr}
+
+#orbit-module-workspace #page-autumn-week #awf-grid .class-card,#orbit-module-workspace #page-autumn-week #awf-cards .class-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;min-height:160px;padding:19px;border:1px solid #dce9e1;border-radius:19px;background:linear-gradient(145deg,#fff,#f6fbf7);box-shadow:0 7px 20px #234d310e,inset 0 1px 0 #fff;color:#254334;text-align:left;transition:.18s}
+
+#orbit-module-workspace #page-autumn-week #awf-grid .class-card:hover,#orbit-module-workspace #page-autumn-week #awf-cards .class-card:hover{transform:translateY(-3px);border-color:#b9d8c3;box-shadow:0 13px 27px #234d311c}
+
+#orbit-module-workspace #page-autumn-week .class-card-icon{display:grid;place-items:center;width:47px;height:47px;border-radius:15px;background:linear-gradient(145deg,#eaf7ee,#d7eddf);font-size:24px}
+
+#orbit-module-workspace #page-autumn-week .class-card strong{font-size:16px;line-height:1.35;color:#244b36}
+
+#orbit-module-workspace #page-autumn-week .class-card-arrow{position:absolute;right:17px;top:17px;color:#78a88a;font-size:18px}
+#orbit-module-workspace #page-autumn-week #awf-grid .class-card,#orbit-module-workspace #page-autumn-week #awf-cards .class-card{min-height:140px;padding:13px}
+#orbit-module-workspace #page-autumn-week .class-card strong{font-size:14px}
+
+#orbit-module-workspace #page-autumn-week .aw-analytics .aw-card .class-card-icon{display:grid;place-items:center;width:47px;height:47px;border-radius:15px;background:linear-gradient(145deg,#eaf7ee,#d7eddf);font-size:24px}
+
+#orbit-module-workspace #page-autumn-week .aw-analytics .aw-card .class-card-arrow{position:absolute;right:17px;top:17px;color:#78a88a;font-size:18px}
+
+#orbit-module-workspace.orbit-library-mode #page-library .library-folder-card .class-card-icon{
+ position:static!important;
+ width:42px!important;height:42px!important;
+ border-radius:13px!important;font-size:21px!important;
+ margin:0 0 2px!important;
+}
+
+#orbit-module-workspace.orbit-library-mode #page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow){
+ max-width:90%!important;font-size:12px!important;line-height:1.55!important;
+}
+
+#orbit-module-workspace.orbit-library-mode #page-library .library-folder-card .class-card-arrow{
+ right:16px!important;bottom:14px!important;font-size:18px!important;
+}
+.osw-class-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:18px;border:1px solid #e0ebe5;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbf9);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
+.osw-class-card:hover{transform:translateY(-2px);border-color:#afd2b9;box-shadow:0 10px 20px #31594110}
+.osw-class-card strong{font-size:17px;color:#2c563c}
+.osw-class-card span:last-child{font-size:12px;color:#74857a}
+.osw-class-card,.osw-action-card{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #dcebe2;border-radius:16px;background:#f8fcf9;padding:16px;color:#24563a;cursor:pointer}
+.osw-class-card:hover,.osw-action-card:hover{border-color:#9fcab0;background:#eff8f2;transform:translateY(-1px)}
+.osw-class-card strong,.osw-action-card strong{display:block;font-size:16px}
+.osw-class-card small,.osw-action-card small{display:block;color:#718177;margin-top:3px}
+
+#orbit-module-workspace #page-diagnostics .orbit-diagnostics-class-grid .class-card{min-width:0}
+
+#orbit-module-workspace #page-diagnostics .student-shortcuts .class-card{ min-height:108px; cursor:pointer; }
+
+#orbit-module-workspace #page-diagnostics .class-card{ position:relative; min-height:126px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; padding:17px; text-align:left; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:0 3px 14px #183d2808; transition:border-color .18s,transform .18s,box-shadow .18s; }
+
+#orbit-module-workspace #page-diagnostics .class-card:hover{ border-color:#a8d4b6; transform:translateY(-2px); box-shadow:var(--shadow); }
+
+#orbit-module-workspace #page-diagnostics .class-card-icon{ width:31px; height:31px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:var(--green-soft); font-size:17px; }
+
+#orbit-module-workspace #page-diagnostics .class-card strong{ font-size:19px; }
+
+#orbit-module-workspace #page-diagnostics .class-card > span:nth-of-type(2){ color:var(--muted); font-size:11px; }
+
+#orbit-module-workspace #page-diagnostics .class-card-arrow{ position:absolute; top:16px; right:17px; color:#9aa89f; font-size:17px; }
+#orbit-module-workspace #page-diagnostics .class-card{ min-height:112px; padding:13px; }
+
+#orbit-module-workspace #page-diagnostics .direction-entry-grid .class-card{min-height:132px}
+
+#orbit-module-workspace #page-diagnostics .class-card-icon{
+      background:#edf5ef;color:var(--green)
+    }
+
+#orbit-module-workspace #page-diagnostics .class-card:hover{
+      border-color:#b8d3bf;box-shadow:0 12px 27px rgba(35,79,49,.085)
+    }
+
+#orbit-module-workspace #page-diagnostics .class-card{
+      border-radius:17px;min-height:132px;padding:18px;
+      box-shadow:0 4px 16px rgba(35,65,45,.035)
+    }
+
+#orbit-module-workspace #page-diagnostics .class-card strong{letter-spacing:-.25px}
+
+#orbit-module-workspace #page-diagnostics .class-card-icon{border-radius:11px}
+
+#orbit-module-workspace #page-diagnostics .class-card{border-radius:14px}
+
+#orbit-module-workspace #page-diagnostics .method-card-main .class-card-icon{width:42px;height:42px}
+
+#orbit-module-workspace #page-diagnostics .method-card-main .class-card-icon{width:36px;height:36px}
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-icon,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-icon{
+      width:46px;height:46px;border-radius:15px;
+      background:var(--folder-icon-bg,#eaf4ed);color:var(--folder-accent,#287454);
+      font-size:21px;box-shadow:inset 0 0 0 1px rgba(40,80,50,.035)
+    }
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-arrow,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-arrow{
+      top:20px;right:21px;width:29px;height:29px;display:grid;place-items:center;
+      border-radius:10px;background:rgba(255,255,255,.82);color:var(--folder-accent,#287454);
+      font-size:15px
+    }
+
+#orbit-module-workspace #page-diagnostics .method-card.method-category-folder .class-card-icon{grid-column:1;grid-row:1 / span 2;align-self:center}
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-icon,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-icon{width:42px;height:42px}
+
+#orbit-module-workspace #page-diagnostics #page-home .security-folder-card .class-card-icon{grid-column:1;grid-row:1/3;width:64px;height:64px;display:grid;place-items:center;border-radius:18px;background:#e4f2e7;font-size:27px}
+
+#orbit-module-workspace #page-diagnostics #page-home .security-folder-card>span:not(.class-card-icon):not(.class-card-arrow){grid-column:2;grid-row:2;font-size:13px!important;line-height:1.5!important;color:#718078!important}
+
+#orbit-module-workspace #page-diagnostics #page-home .security-folder-card .class-card-arrow{grid-column:3;grid-row:1/3;justify-self:end;align-self:start;width:44px;height:44px;display:grid;place-items:center;border:1px solid #cfe4d5;border-radius:14px;background:#e8f4eb;color:#28764f;font-size:22px!important}
+#orbit-module-workspace #page-diagnostics #page-home .security-folder-card .class-card-icon{width:52px;height:52px}
+
+#orbit-module-workspace #page-diagnostics #page-home .security-folder-card .class-card-arrow{width:38px;height:38px}
+
+#orbit-module-workspace #page-diagnostics .security-folder-card .class-card-icon{width:44px;height:44px;font-size:22px;background:#dff1e4}
+
+#orbit-module-workspace #page-diagnostics .security-folder-card .class-card-arrow{top:17px;right:17px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#dff1e4;color:#247a55;font-size:18px}
+
+#orbit-module-workspace #page-diagnostics .diagnostics-classes-page>.classes-grid{margin:0}
+
+#orbit-module-workspace #page-diagnostics .create-testing-card .class-card-icon{
+      width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e3f6e9,#c9ebd4);
+      color:#176f43;font-size:29px;font-weight:500;box-shadow:inset 0 0 0 1px #b8dfc4;
+    }
+
+#orbit-module-workspace #page-diagnostics .create-testing-card .class-card-arrow{
+      top:20px;right:21px;color:#176f43;background:linear-gradient(145deg,#e8f8ed,#ccebd6);
+      border:1px solid #a9d9b8;border-radius:10px;
+    }
+
+#orbit-module-workspace #page-diagnostics .class-card-arrow{
+      display:grid;
+      place-items:center;
+      width:30px;
+      height:30px;
+      border:1px solid #b9dfc5;
+      border-radius:10px;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      color:#187346;
+      font-size:18px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 2px 7px rgba(30,116,69,.12);
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s;
+    }
+
+#orbit-module-workspace #page-diagnostics .class-card:hover .class-card-arrow{
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3);
+      border-color:#83c99a;
+      box-shadow:0 3px 10px rgba(30,116,69,.2);
+      transform:translateX(2px);
+    }
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-arrow,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-arrow{
+      color:#187346;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5);
+      border:1px solid #b9dfc5;
+    }
+#orbit-module-workspace #page-diagnostics .class-card-arrow{ transition:none; }
+
+#orbit-module-workspace #page-diagnostics .class-card:hover .class-card-arrow{ transform:none; }
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-icon,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-icon{
+        width:40px;
+        height:40px;
+        border-radius:12px;
+        font-size:19px;
+      }
+
+#orbit-module-workspace #page-diagnostics .direction-card .class-card-arrow,
+#orbit-module-workspace #page-diagnostics .method-card .class-card-arrow{
+        top:14px;
+        right:14px;
+        width:27px;
+        height:27px;
+      }
+
+#orbit-module-workspace #page-diagnostics .method-card.method-category-folder .class-card-icon{
+        grid-column:1;
+        grid-row:1 / span 2;
+        align-self:center;
+      }
+
+#orbit-module-workspace #page-diagnostics .method-card-main .class-card-icon{
+        width:38px;
+        height:38px;
+      }
+
+#orbit-module-workspace #page-diagnostics .method-card.method-category-folder .class-card-icon{
+        width:36px;height:36px;font-size:17px;
+      }
+
+#orbit-module-workspace #page-diagnostics .method-card-main .class-card-icon{width:34px;height:34px;font-size:17px}
+
+#orbit-module-workspace #page-diagnostics .method-card.method-category-folder .class-card-icon{width:32px;height:32px}
+
+#orbit-module-workspace #page-diagnostics .method-card-main .class-card-icon{width:32px;height:32px}
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder .class-card-icon{
+        grid-column:1;
+        grid-row:1 / span 2;
+        width:38px!important;
+        height:38px!important;
+        margin:0;
+        border-radius:12px;
+        font-size:19px;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder .class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryScreen .method-card-item .method-card-symbol{width:34px!important;height:34px!important;font-size:17px}
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol{
+      display:grid!important;
+      place-items:center;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px;
+      margin:0!important;
+      border-radius:11px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:19px!important;
+      box-shadow:none!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center;
+      width:27px!important;
+      height:27px!important;
+      margin:0!important;
+      border:0;
+      border-radius:9px!important;
+      background:#edf5ef!important;
+      color:#789482!important;
+      font-size:17px!important;
+      line-height:1;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol{
+        width:31px!important;height:31px!important;min-width:31px;
+        font-size:17px!important;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{top:12px!important;right:12px!important}
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol{
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      margin:0!important;
+      border:0!important;
+      border-radius:10px!important;
+      background:#edf5ef!important;
+      color:var(--green)!important;
+      font-size:17px!important;
+      box-shadow:none!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      pointer-events:none;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow{
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px);
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+        top:12px!important;
+        right:12px!important;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow{transform:none!important}
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item,
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{transition:none!important}
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol{
+      position:static!important;
+      display:grid!important;
+      place-items:center!important;
+      flex:0 0 31px!important;
+      width:31px!important;
+      height:31px!important;
+      min-width:31px!important;
+      min-height:31px!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:11px!important;
+      background:var(--green-soft)!important;
+      color:var(--green)!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:block!important;
+      width:auto!important;
+      height:auto!important;
+      min-width:0!important;
+      min-height:0!important;
+      margin:0!important;
+      padding:0!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      color:#9aa89f!important;
+      font-family:inherit!important;
+      font-size:17px!important;
+      font-weight:400!important;
+      line-height:1!important;
+      box-shadow:none!important;
+      transform:none!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow{
+      background:transparent!important;
+      border:0!important;
+      color:#9aa89f!important;
+      box-shadow:none!important;
+      transform:none!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-symbol{
+        width:31px!important;
+        height:31px!important;
+        min-width:31px!important;
+        min-height:31px!important;
+        font-size:17px!important;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+        top:12px!important;
+        right:12px!important;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-icon{
+      position:static;
+      grid-column:auto;
+      grid-row:auto;
+      align-self:flex-start;
+      width:31px;
+      height:31px;
+      flex:0 0 31px;
+      display:grid;
+      place-items:center;
+      margin:0;
+      border-radius:11px;
+      color:var(--green);
+      background:var(--green-soft);
+      font-size:17px;
+      box-shadow:none;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow{
+      position:absolute;
+      top:16px;
+      right:17px;
+      width:auto;
+      height:auto;
+      display:block;
+      padding:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+      color:#9aa89f;
+      font-size:17px;
+      line-height:1;
+      font-weight:400;
+      box-shadow:none;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+        top:12px;
+        right:12px;
+      }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+      position:absolute!important;
+      top:16px!important;
+      right:17px!important;
+      display:grid!important;
+      place-items:center!important;
+      width:30px!important;
+      height:30px!important;
+      min-width:30px!important;
+      min-height:30px!important;
+      margin:0!important;
+      padding:0!important;
+      border:1px solid #b9dfc5!important;
+      border-radius:10px!important;
+      background:linear-gradient(145deg,#f1fbf4,#dff3e5)!important;
+      color:#187346!important;
+      font-size:18px!important;
+      font-weight:800!important;
+      line-height:1!important;
+      box-shadow:0 2px 7px rgba(30,116,69,.12)!important;
+      text-align:center!important;
+      transition:background .18s,border-color .18s,box-shadow .18s,transform .18s!important;
+    }
+
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder:hover>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item:hover .method-card-open-arrow{
+      background:linear-gradient(145deg,#dff5e6,#c8ebd3)!important;
+      border-color:#83c99a!important;
+      color:#176f43!important;
+      box-shadow:0 3px 10px rgba(30,116,69,.2)!important;
+      transform:translateX(2px)!important;
+    }
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.method-category-folder>.class-card-arrow,
+#orbit-module-workspace #page-diagnostics #methodCategoryItems>.method-card-item .method-card-open-arrow{
+        top:12px!important;
+        right:12px!important;
+      }
+
+#orbit-module-workspace #page-diagnostics .consultation-booking-entry .class-card-icon{background:linear-gradient(145deg,#dff2e4,#c7e7d0);color:#27643c}
+
+#orbit-module-workspace #page-diagnostics #page-library .library-folder-card .class-card-icon{position:absolute;left:24px;top:25px;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#e7f5eb,#d6ecdc);font-size:29px}
+
+#orbit-module-workspace #page-diagnostics #page-library .library-folder-card>span:not(.class-card-icon):not(.class-card-arrow){font-size:13px;line-height:1.55;color:#718078;max-width:440px}
+
+#orbit-module-workspace #page-diagnostics #page-library .library-folder-card .class-card-arrow{position:absolute;right:20px;bottom:18px;color:#39845a;font-size:20px}
+#orbit-module-workspace #page-diagnostics #page-library .library-folder-card .class-card-icon{left:17px;top:19px;width:54px;height:54px;border-radius:16px;font-size:25px}
+
+#orbit-module-workspace #page-diagnostics .class-card{border:1px solid #e0e9e2;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(26,66,43,.035);transition:border-color .18s,box-shadow .18s,transform .18s}
+
+#orbit-module-workspace #page-diagnostics .class-card{padding:21px;min-height:142px}
+
+#orbit-module-workspace #page-diagnostics .class-card:hover{border-color:#b8d7c1;box-shadow:0 10px 24px rgba(26,66,43,.075);transform:translateY(-2px)}
+
+#orbit-module-workspace #page-diagnostics .class-card strong{font-size:15px;line-height:1.35}
+
+#orbit-module-workspace #page-diagnostics .class-card>span:not(.class-card-icon):not(.class-card-arrow){font-size:12px;line-height:1.5;color:#718278}
+
+#orbit-module-workspace #page-diagnostics .class-card-icon{width:42px;height:42px;border-radius:13px;background:#e6f2e9;color:#286c49}
+
+#orbit-module-workspace #page-diagnostics #page-autumn-week .aw-folder-card .class-card-icon{width:45px;height:45px;border-radius:14px;font-size:24px}
+#orbit-module-workspace #page-diagnostics .class-card{padding:17px;min-height:125px}
+
+#orbit-module-workspace #page-diagnostics .classes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;align-items:stretch;width:100%;min-width:0}
+
+#orbit-module-workspace #page-diagnostics .classes-grid>.class-card{width:100%;min-width:0;min-height:132px;padding:18px 20px;box-sizing:border-box}
+
+#orbit-module-workspace #page-diagnostics .od-diagnostics-create-host{width:100%;min-width:0}
+
+#orbit-module-workspace #page-diagnostics .od-diagnostics-create-host .od-form{width:100%;box-sizing:border-box}
+
+ #orbit-module-workspace #page-diagnostics .classes-grid,#orbit-module-workspace #page-diagnostics .class-level-picker,#orbit-module-workspace #page-diagnostics .class-level-inner{grid-template-columns:1fr}
+
+ #orbit-module-workspace #page-diagnostics .classes-grid>.class-card{min-height:112px;padding:15px}
+
+
+
+/* Clear, prominent create-testing form */
+#orbit-module-workspace .od-diagnostics-create-host{width:100%;min-width:0}
+
+#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{width:100%;max-width:none;box-sizing:border-box;gap:18px;padding:24px;border:2px solid #39a66b;border-radius:20px;background:linear-gradient(145deg,#f0faf3 0%,#ffffff 52%,#edf8f0 100%);box-shadow:0 0 0 4px rgba(57,166,107,.13),0 14px 32px rgba(34,105,63,.13)}
+
+#orbit-module-workspace .od-form-create-heading{display:flex;align-items:center;gap:14px;padding:0 0 17px;border-bottom:1px solid #dcebe1}
+
+#orbit-module-workspace .od-form-create-icon{display:flex;flex:0 0 46px;width:46px;height:46px;align-items:center;justify-content:center;border-radius:15px;background:linear-gradient(145deg,#d9f0e1,#eaf6ed);color:#23804e;font-size:23px;font-weight:800;box-shadow:inset 0 0 0 1px #c9e6d3}
+
+#orbit-module-workspace .od-form-create-heading-copy{min-width:0}
+
+#orbit-module-workspace .od-form-create-eyebrow{display:block;margin-bottom:4px;color:#43845f;font-size:10px;font-weight:850;letter-spacing:.13em}
+
+#orbit-module-workspace .od-form-create-title{margin:0 0 4px;color:#214d35;font-size:19px;font-weight:800;line-height:1.3}
+
+#orbit-module-workspace .od-form-create-description{margin:0;color:#6b7e72;font-size:12px;line-height:1.5}
+
+#orbit-module-workspace .od-form-create-testing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+
+#orbit-module-workspace .od-form-create-testing .od-field{min-width:0;gap:8px}
+
+#orbit-module-workspace .od-form-create-testing .od-field>label{color:#315b43;font-size:12px;font-weight:750}
+
+#orbit-module-workspace .od-form-create-testing .od-field-class,#orbit-module-workspace .od-form-create-testing .od-field-method{grid-column:span 1}
+
+#orbit-module-workspace .od-form-create-testing .od-field-title{grid-column:1/-1}
+
+#orbit-module-workspace .od-form-create-testing select,#orbit-module-workspace .od-form-create-testing input[type=text]{width:100%;min-width:0;min-height:48px;box-sizing:border-box;padding:12px 14px;border:1px solid #cfe1d5;border-radius:12px;background:#fff;color:#294c37;font-size:14px;box-shadow:0 2px 5px rgba(35,77,51,.035);transition:border-color .18s ease,box-shadow .18s ease}
+
+#orbit-module-workspace .od-form-create-testing select:focus,#orbit-module-workspace .od-form-create-testing input[type=text]:focus{outline:none;border-color:#5a9c70;box-shadow:0 0 0 3px rgba(74,151,98,.14)}
+
+#orbit-module-workspace .od-form-create-testing .od-field-title input{border:2px solid #8fcba3;background:#fff;}
+
+#orbit-module-workspace .od-form-create-testing .od-field-title input::placeholder{color:#87978c;opacity:1;font-size:13px}
+
+#orbit-module-workspace .od-form-create-testing .od-field-title>label::after{content:"Обязательно";display:inline-flex;margin-left:8px;padding:3px 7px;border-radius:999px;background:#e4f5e9;color:#28784b;font-size:10px;font-weight:800;vertical-align:middle}
+
+#orbit-module-workspace .od-form-create-testing>.omw-action{justify-self:start;min-width:220px;min-height:46px;padding:12px 22px;border:1px solid #287b4e;border-radius:12px;background:linear-gradient(135deg,#278354,#1f7047);color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 12px rgba(31,112,71,.2);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+
+#orbit-module-workspace .od-form-create-testing>.omw-action:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 8px 17px rgba(31,112,71,.24)}
+
+#orbit-module-workspace .od-form-create-testing>.omw-action:disabled{opacity:.65;cursor:wait;transform:none}
+
+#orbit-module-workspace .od-form-create-testing>.od-alert{grid-column:1/-1;min-height:0;margin:0;padding:0;border:0;background:transparent;color:#607568;font-size:12px}
+#orbit-module-workspace .od-diagnostics-create-host .od-form-create-testing{padding:17px;gap:13px}
+#orbit-module-workspace .od-form-create-testing{grid-template-columns:1fr}
+#orbit-module-workspace .od-form-create-testing .od-field-class,#orbit-module-workspace .od-form-create-testing .od-field-method,#orbit-module-workspace .od-form-create-testing .od-field-title{grid-column:1/-1}
+#orbit-module-workspace .od-form-create-testing>.omw-action{width:100%;justify-self:stretch}
+
+
+/* Method-specific guidance in the create-testing screen */
+#orbit-module-workspace .od-create-guide{margin:0 0 18px;padding:22px 24px;border:1px solid #f0dfb5;border-radius:18px;background:linear-gradient(135deg,#fff8e6 0%,#fffdf6 54%,#fff4d8 100%);box-shadow:0 8px 22px rgba(139,105,35,.075);}
+
+#orbit-module-workspace .od-create-guide-head{margin-bottom:17px}
+
+#orbit-module-workspace .od-create-guide-eyebrow{display:inline-flex;align-items:center;margin-bottom:7px;color:#43845f;font-size:10px;font-weight:800;letter-spacing:.13em}
+
+#orbit-module-workspace .od-create-guide-title{margin:0 0 5px;color:#234f38;font-size:19px;font-weight:750;line-height:1.3}
+
+#orbit-module-workspace .od-create-guide-lead{margin:0;color:#62766a;font-size:13px;line-height:1.55}
+
+#orbit-module-workspace .od-create-guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+
+#orbit-module-workspace .od-create-guide-step{position:relative;min-width:0;padding:14px 14px 13px;border:1px solid #e0ece4;border-radius:13px;background:rgba(255,255,255,.82)}
+
+#orbit-module-workspace .od-create-guide-number{display:inline-flex;width:29px;height:29px;align-items:center;justify-content:center;margin-bottom:9px;border-radius:9px;background:#f8e9bf;color:#8a641e;font-size:11px;font-weight:800}
+
+#orbit-module-workspace .od-create-guide-step strong{display:block;margin-bottom:5px;color:#315b43;font-size:13px}
+
+#orbit-module-workspace .od-create-guide-step p{margin:0;color:#687b70;font-size:11.5px;line-height:1.5}
+
+#orbit-module-workspace .od-method-description{margin-top:15px;overflow:hidden;border:1px solid #d9e9df;border-radius:13px;background:#fff}
+
+#orbit-module-workspace .od-method-description-summary{display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;list-style:none}
+
+#orbit-module-workspace .od-method-description-summary::-webkit-details-marker{display:none}
+
+#orbit-module-workspace .od-method-description-icon{display:flex;width:34px;height:34px;flex:0 0 34px;align-items:center;justify-content:center;border-radius:11px;background:#eaf5ee;color:#2d7950;font-size:17px;font-weight:800}
+
+#orbit-module-workspace .od-method-description-copy{display:grid;gap:3px;min-width:0;flex:1}
+
+#orbit-module-workspace .od-method-description-title{color:#315b43;font-size:13px}
+
+#orbit-module-workspace .od-method-description-hint{color:#809087;font-size:11px}
+
+#orbit-module-workspace .od-method-description-chevron{color:#43845f;font-size:19px;transition:transform .2s ease}
+
+#orbit-module-workspace .od-method-description[open] .od-method-description-chevron{transform:rotate(45deg)}
+
+#orbit-module-workspace .od-method-description-body{padding:0 16px 15px 61px}
+
+#orbit-module-workspace .od-method-description-text{margin:0;color:#53675b;font-size:12.5px;line-height:1.7;white-space:normal}
+
+#orbit-module-workspace .od-method-description-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#orbit-module-workspace .od-create-guide{padding:17px}
+#orbit-module-workspace .od-create-guide-steps{grid-template-columns:1fr;gap:8px}
+#orbit-module-workspace .od-create-guide-step{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:11px}
+#orbit-module-workspace .od-create-guide-number{grid-row:span 2;margin:0}
+#orbit-module-workspace .od-create-guide-step p{grid-column:2}
+#orbit-module-workspace .od-method-description-body{padding-left:15px}
+
+#orbit-module-workspace #page-diagnostics .front-test-launch-card .class-card-icon{
+  width:46px;height:46px;
+  border-radius:14px;
+  color:#e7fff0;
+  background:rgba(221,250,231,.16);
+  border:1px solid rgba(221,250,231,.22);
+  box-shadow:none;
+}
+
+#orbit-module-workspace #page-diagnostics .front-test-launch-card>span:not(.class-card-icon):not(.class-card-arrow):not(.front-test-launch-badge){
+  position:relative;
+  z-index:1;
+  color:rgba(239,255,245,.88);
+  font-size:11px;
+  line-height:1.5;
+}
+
+#orbit-module-workspace #page-diagnostics .front-test-launch-card .class-card-arrow{
+  z-index:2;
+  top:16px;right:17px;
+  width:30px;height:30px;
+  display:grid;place-items:center;
+  border:1px solid rgba(230,255,238,.48);
+  border-radius:10px;
+  color:#fff;
+  background:rgba(225,255,235,.16);
+  font-size:17px;
+}
+body.demo-diagnostics #work,body.demo-diagnostics .omw-grid,body.demo-diagnostics #omw-content,body.demo-diagnostics #view,body.demo-diagnostics #page-diagnostics{width:100%!important;max-width:none!important;min-width:0!important}body.demo-diagnostics .omw-grid{display:block!important}body.demo-diagnostics #omw-nav{display:none!important}body.demo-diagnostics #omw-content{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}body.demo-diagnostics #page-diagnostics .classes-grid,body.demo-diagnostics #page-diagnostics .class-level-inner{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}body.demo-diagnostics #page-diagnostics .diagnostics-aggregate-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:600px){body.demo-diagnostics #page-diagnostics .diagnostics-aggregate-entry-grid{grid-template-columns:1fr}}</style></head><body>
 <form id="loginBox" autocomplete="off"><img src="../design-mockups/assets/01_logo-emblem.png" alt=""><h1>Психологический кабинет</h1><p>Демонстрационная школа «Маяк» · 15 минут просмотра. Используйте данные из карточки демодоступа.</p><label>Логин<input id="login" name="preview_demo_role" autocomplete="off" required autocapitalize="none" spellcheck="false"></label><label>Пароль<input type="password" id="pass" name="preview_demo_secret" required autocomplete="new-password"></label><button>Войти в демоверсию</button><div id="error" role="status"></div></form>
 <main id="cabinet" class="shell" hidden><div class="preview-bar"><span>Демо · Все данные вымышлены · Только просмотр</span><span id="mobileRole"></span><span id="timer"></span><button id="leave">Сменить роль / выйти</button></div>
 <header class="header"><div class="brand"><div class="logo"><img class="logo-image" src="../design-mockups/assets/01_logo-emblem.png" alt=""></div><div class="brand-text">Психологический кабинет<small>Школа «Маяк»</small></div></div><div class="demoRole" id="who"></div></header>
@@ -3225,4 +4789,4 @@ animation:none;box-shadow:0 0 0 3px rgba(67,151,91,.18),inset 0 0 18px rgba(67,1
 </div>
 </div>
 
-<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-7"></script></body></html>
+<div id="work" hidden><section id="orbit-module-workspace" class="orbit-module-workspace"><header class="omw-head"><div><div class="omw-eyebrow">ПСИХОЛОГИЧЕСКАЯ СЛУЖБА · РАБОЧЕЕ ПРОСТРАНСТВО</div><h1 id="omw-title">Раздел</h1><p id="omw-description"></p></div></header><nav id="omw-unified-nav" class="orbit-unified-nav" aria-label="Навигация по разделу"><button type="button" data-unified-back id="prev">← Шаг назад</button><button type="button" data-unified-home id="root">↶ К началу раздела</button></nav><div class="omw-grid"><nav id="omw-nav" class="omw-nav" aria-label="Подразделы"></nav><div id="omw-content" class="omw-content"><div id="view"></div></div></div></section></div></main><script src="preview.js?v=20261220-8"></script></body></html>
