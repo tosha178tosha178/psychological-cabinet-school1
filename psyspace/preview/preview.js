@@ -1,5 +1,5 @@
 'use strict';
-// Entirely fictional fixtures. No school sessions, endpoints or storage.
+// Entirely fictional fixtures. No school sessions or endpoints. Only fictional role and expiry in tab storage.
 const $=id=>document.getElementById(id);
 let teacher=false,end=0,historyD=[],month=0,filter='all';
 const classes=['3 «А»','5 «Б»','7 «А»','8 «Б»','10 «А»'];
@@ -153,19 +153,34 @@ function render(){
  if(k.startsWith('letter:'))view.querySelectorAll('p').forEach((el,i)=>el.className='obx-message '+(i?'is-staff':'is-student'));
  window.scrollTo(0,0);
 }
+const demoSessionKey='school-cabinet-preview-session-v1';
+function clearDemoSession(){try{sessionStorage.removeItem(demoSessionKey)}catch{}}
+function clearLogin(){ $('loginBox').reset();$('login').value='';$('pass').value=''; }
 function exitDemo(msg=''){
- end=0;teacher=false;historyD=[];$('view').replaceChildren();$('cabinet').hidden=true;$('loginBox').hidden=false;$('loginBox').reset();$('error').textContent=msg;
+ clearDemoSession();end=0;teacher=false;historyD=[];$('view').replaceChildren();$('cabinet').hidden=true;$('loginBox').hidden=false;clearLogin();$('error').textContent=msg;
+}
+function enterDemo(role,deadline){
+ teacher=role==='teacher';end=deadline;filter='all';month=0;historyD=[];clearLogin();$('error').textContent='';$('loginBox').hidden=true;$('cabinet').hidden=false;
+ $('mobileRole').textContent=teacher?'Классный руководитель · 7 «А»':'Педагог-психолог';
+ $('who').innerHTML=teacher?'Ирина Берёзова<small>Классный руководитель · 7 «А»</small>':'Анна Луговая<small>Педагог-психолог</small>';
+ document.querySelectorAll('#cabinet [data-go]').forEach(b=>b.hidden=teacher&&!teacherSections.includes(b.dataset.go.split(':')[0]));
+ selectedD=taskD=0;widgets();tick();render();
 }
 $('loginBox').onsubmit=e=>{
  e.preventDefault();const user=$('login').value.trim(),pass=$('pass').value;
  if(!(user==='psycholog'&&pass==='DemoP15'||user==='teacher'&&pass==='DemoT15')){$('error').textContent='Проверьте демологин и пароль выбранной роли.';return}
- teacher=user==='teacher';end=Date.now()+900000;filter='all';month=0;$('pass').value='';$('loginBox').hidden=true;$('cabinet').hidden=false;
- $('mobileRole').textContent=teacher?'Классный руководитель · 7 «А»':'Педагог-психолог';
- $('who').innerHTML=teacher?'Ирина Берёзова<small>Классный руководитель · 7 «А»</small>':'Анна Луговая<small>Педагог-психолог</small>';
- document.querySelectorAll('#cabinet [data-go]').forEach(b=>b.hidden=teacher&&!teacherSections.includes(b.dataset.go.split(':')[0]));
- selectedD=taskD=0;widgets();
- tick();render();
+ const deadline=Date.now()+900000;
+ try{sessionStorage.setItem(demoSessionKey,JSON.stringify({role:user,end:deadline}))}catch{}
+ enterDemo(user,deadline);
 };
+function restoreDemo(){
+ clearLogin();
+ try{
+ const saved=JSON.parse(sessionStorage.getItem(demoSessionKey)||'null'),now=Date.now();
+ if(saved&&['teacher','psycholog'].includes(saved.role)&&Number.isFinite(saved.end)&&saved.end>now&&saved.end<=now+900000){enterDemo(saved.role,saved.end);return}
+ }catch{}
+ clearDemoSession();
+}
 function tick(){if(!end)return;const t=Math.ceil((end-Date.now())/1000);if(t<=0)return exitDemo('Время просмотра истекло. Можно войти снова.');$('timer').textContent='Осталось '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
 $('leave').onclick=()=>exitDemo();
@@ -181,3 +196,6 @@ $('cabinet').addEventListener('click',e=>{
 });
 $('view').onchange=e=>{if(e.target.id==='scope'){filter=e.target.value;render()}};
 document.addEventListener('keydown',e=>{if(e.target.matches('.tile')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
+
+restoreDemo();
+window.addEventListener('pageshow',()=>{if(!end)clearLogin();else tick()});
