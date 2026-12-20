@@ -1,4 +1,4 @@
-name: Build Anton character prototype
+name: Build Anton character
 on:
   workflow_dispatch:
   push:
@@ -7,33 +7,37 @@ on:
     paths:
       - '.github/workflows/anton-character-build.yml'
       - 'anton-smyslov/character/build.py'
+      - 'anton-smyslov/character/turnaround.png'
+      - 'anton-smyslov/character/check.py'
+      - 'psyspace/anton-smyslov-media/anton.glb'
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy libegl1 libegl-mesa0 libgl1-mesa-dri
-      - name: Export model independently of review renders
-        run: |
-          sed '/^# Four-angle review images/,$d' anton-smyslov/character/build.py > /tmp/anton-export.py
-          blender -b --python-exit-code 1 --python /tmp/anton-export.py
-          test -s out/anton.glb
-      - name: Review renders
-        continue-on-error: true
-        run: blender -b --python-exit-code 1 --python anton-smyslov/character/build.py
-      - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: anton-character-prototype
-          path: out/
-
-      - name: Publish GLB to working branch
-        if: success() && github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+          persist-credentials: false
+      - name: Check the published model and viewer version
+        run: python3 anton-smyslov/character/check.py --published
+      - name: Set up Blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy libegl1 libegl-mesa0 libgl1-mesa-dri
+      - name: Rebuild from the approved turnaround
         run: |
-          cp out/anton.glb psyspace/anton-smyslov-media/anton.glb
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add psyspace/anton-smyslov-media/anton.glb
-          git diff --cached --quiet || (git commit -m 'Publish Blender character prototype' && git push origin HEAD:feature/psyspace-clean-deploy-2026-11-04)
+          blender -b --factory-startup --python-exit-code 1 --python anton-smyslov/character/build.py
+          python3 anton-smyslov/character/check.py out/anton.glb
+          test -s out/Anton-Smyslov.blend
+      - name: Render a preview in Cycles
+        run: |
+          blender -b out/Anton-Smyslov.blend -o "$PWD/out/front-" -F PNG -f 1
+          test -s out/front-0001.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anton-character
+          path: |
+            out/anton.glb
+            out/Anton-Smyslov.blend
+            out/front-*.png
+          if-no-files-found: error

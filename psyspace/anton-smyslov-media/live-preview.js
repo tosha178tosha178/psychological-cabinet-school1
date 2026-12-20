@@ -91,12 +91,20 @@ for(const [x,z,w,d] of [[-1.25,-.75,2.7,1.5],[.8,.15,1.3,1.3],[2.65,.15,1.3,1.3]
 const cupHandle=mesh(scene,new T.TorusGeometry(.046,.012,10,24),cream,1.73*roomScale,.58,1.02*roomScale);cupHandle.rotation.y=Math.PI/2;
 mesh(scene,new T.CylinderGeometry(.11,.11,.015,40),cream,1.65*roomScale,.52,1.02*roomScale);
 box(scene,.22,.022,.145,0xe8ddc6,1.88*roomScale,.535,1.12*roomScale);
-const person=new T.Group();scene.add(person);person.visible=false;box(person,.65,.75,.35,0x477da8,0,1.15,0);const head=new T.Group();head.position.y=1.78;person.add(head);sphere(head,.29,0xe5b28d,0,0,0);mesh(head,new T.SphereGeometry(.27,32,24,0,Math.PI*2,0,Math.PI*.48),0x594332,0,.15,-.025);for(const x of [-.1,.1])sphere(head,.035,0x493526,x,.025,.265);const mouth=sphere(head,.045,0xa45b50,0,-.12,.265);
-const arms=[];for(const side of [-1,1]){const a=new T.Group();a.position.set(side*.38,1.43,0);person.add(a);mesh(a,new T.CapsuleGeometry(.11,.38,4,12),0x477da8,0,-.25,0);sphere(a,.11,0xe5b28d,0,-.53,0);arms.push(a)}for(const x of [-.17,.17]){box(person,.26,.72,.28,0xc6b28c,x,.38,0);box(person,.27,.15,.4,0x242424,x,.06,.08)}
 scene.add(new T.HemisphereLight(0xfff0d9,0x596c60,1.25));const light=new T.DirectionalLight(0xffffff,2);light.position.set(2,3.45,3);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0003;light.shadow.normalBias=.035;light.shadow.radius=4;light.shadow.camera.near=.1;light.shadow.camera.far=22;light.shadow.camera.left=-7;light.shadow.camera.right=7;light.shadow.camera.top=7;light.shadow.camera.bottom=-7;scene.add(light);const warm=new T.PointLight(0xffe1b4,10);warm.position.set(-3,2,1);scene.add(warm);scene.traverse(o=>{if(o.isMesh){if(o.material.isMeshBasicMaterial)return;o.castShadow=true;o.receiveShadow=true;const m=o.material,c=m.color.getHex();if([wood,0xb58a61,0xb5a18a,0x49392f].includes(c)){m.map=surface('wood');m.roughness=.58}else if([cream,0x92a69a,0x789183,0x526e60,0xc7b8a2].includes(c)){m.map=surface('fabric');m.roughness=.94}else if([0x254d40,0xe2d8c6].includes(c)){m.map=surface('fabric');m.roughness=.98}else if(c===brass){m.metalness=.65;m.roughness=.35}if(o.geometry.type==='BoxGeometry'&&o.geometry.parameters.width>=7)o.castShadow=false;}});
-const lines=['Иногда кажется, что я работаю не психологом, а принтером…','Кстати, я Антон Смысло́в.','И я знаю, как вернуть психологам время на психологию!','Цифровая психологическая служба'];let t=0,running=false,last=performance.now();
-let free=false,yaw=0,pitch=0,px=0,pz=3.5,drag=null;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let actor=null,inspect=false,angle=0,distance=3.4;const inspectButton=document.createElement('button');inspectButton.textContent='Осмотр Антона Смысло́ва';play.after(inspectButton);inspectButton.disabled=true;const modelStatus=document.createElement('span');modelStatus.textContent='Загрузка прототипа…';inspectButton.after(modelStatus);import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./anton-smyslov-media/anton.glb',g=>{actor=g.scene;actor.position.set(0,0,1.1);actor.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(actor);inspectButton.disabled=false;modelStatus.textContent='Прототип Blender';draw()},undefined,()=>{modelStatus.textContent='Не удалось загрузить GLB'})).catch(()=>{modelStatus.textContent='Загрузчик модели недоступен; кабинет работает'});inspectButton.onclick=()=>{inspect=!inspect;running=false;free=false;inspectButton.textContent=inspect?'Вернуться к кабинету':'Осмотр Антона Смысло́ва';draw()};renderer.domElement.addEventListener('pointermove',e=>{if(inspect&&e.buttons){angle-=e.movementX*.01;draw()}});renderer.domElement.addEventListener('wheel',e=>{if(inspect){e.preventDefault();distance=clamp(distance+e.deltaY*.003,.8,4);draw()}},{passive:false});function draw(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const i=t<4?0:t<8?1:t<13?2:3;const stops=[
+
+// The character has its own orbit. The room tour and the walking camera
+// retain their positions when the user switches out of the portrait.
+const byId=id=>document.getElementById(id);
+const mode=byId('free-mode'),controls=byId('walk-controls'),inspectButton=byId('inspect');
+const tools=byId('actor-tools'),spin=byId('spin'),status=byId('live-status'),canvas=renderer.domElement;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const origin=new T.Vector3(-.8,0,2.25);
+const touches=new Map();
+let actor,mixer,drag=null,free=false,inspect=false,running=false,rotating=false,interacted=false;
+let angle=0,zoom=0,tilt=0,t=0,last=performance.now(),px=0,pz=3.5,yaw=0,pitch=0;
+let width=0,height=0,rotationLeft=0;
+const stops=[
 [0,0,1.65,3.25,-1.25,1.05,-.75,'Вход · рабочая зона'],
 [4,-.15,1.65,1.65,-1.25,1.05,-.75,'Рабочий стол'],
 [8,.1,1.65,.2,2.55,1.4,-2.95,'Библиотека'],
@@ -105,13 +113,152 @@ let actor=null,inspect=false,angle=0,distance=3.4;const inspectButton=document.c
 [20,.2,1.65,.8,-3.89,2.15,-.5,'Окно и освещение'],
 [24,0,1.65,.4,0,1.3,3.88,'Входная зона'],
 [28,0,1.65,2.5,0,1.25,-1,'Общий вид']];
-let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const a=stops[k],b=stops[k+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),q=u*u*(3-2*u),lerp=j=>a[j]+(b[j]-a[j])*q;camera.position.set(lerp(1)*roomScale,lerp(2)+.012*Math.sin(t*7),lerp(3)*roomScale);camera.fov=65;camera.updateProjectionMatrix();camera.lookAt(lerp(4)*roomScale,lerp(5),lerp(6)*roomScale);person.rotation.y=.05*Math.sin(t*2);head.rotation.set(i===0?.12:0,.08*Math.sin(t*2),0);mouth.scale.y=i===0?.45:1;arms[0].rotation.z=.12;arms[1].rotation.z=i===2?-.8+.15*Math.sin(t*5):-.12;if(free){camera.position.set(px,1.65,pz);camera.lookAt(px+Math.sin(yaw)*Math.cos(pitch),1.65+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));}if(inspect&&actor){camera.fov=45;camera.updateProjectionMatrix();camera.position.set(Math.sin(angle)*distance, distance<1.6?1.72:1.35,1.1+Math.cos(angle)*distance);camera.lookAt(0,distance<1.6?1.72:1.0,1.1)}renderer.render(scene,camera);caption.textContent=inspect?'Антон Смысло́в · прототип':free?'Свободный осмотр':(u<.5?a[7]:b[7]);caption.classList.remove('brand');seek.value=t;document.getElementById('clock').textContent=t.toFixed(1)+' / 28 с';}
-function tick(now){if(inspect&&actor&&!drag){angle+=Math.min(.1,(now-last)/1000)*.35;draw()}if(running){t=Math.min(28,t+Math.min(.1,(now-last)/1000));if(t>=28){running=false;play.textContent='Воспроизвести снова'}draw()}last=now;requestAnimationFrame(tick)}
-play.onclick=()=>{if(free)setMode(false);if(t>=28)t=0;running=!running;play.textContent=running?'Пауза':'Воспроизвести';draw()};seek.oninput=()=>{if(free)setMode(false);t=Number(seek.value);draw()};const mode=document.getElementById('free-mode'),controls=document.getElementById('walk-controls');
-function setMode(v){free=v;running=false;play.textContent='Воспроизвести';mode.textContent=v?'Вернуться к экскурсии':'Свободный осмотр 360°';controls.hidden=!v;renderer.domElement.style.touchAction=v?'none':'auto';draw()}
-mode.onclick=()=>setMode(!free);
+
+function spinMode(active){
+  rotating=active;
+  rotationLeft=Math.PI*2;
+  spin.textContent=active?'Остановить поворот':'Повернуть на 360°';
+  spin.setAttribute('aria-pressed',String(active));
+}
+
+function switchView(view){
+  interacted=true;
+  free=view==='walk';
+  inspect=view==='actor' && !!actor;
+  running=false;
+  spinMode(false);
+  touches.clear();
+  drag=null;
+  caption.hidden=inspect;
+  controls.hidden=!free;
+  tools.hidden=!inspect;
+  inspectButton.hidden=!actor||inspect;
+  mode.textContent=free?'Вернуться к экскурсии':'Свободный осмотр кабинета';
+  play.textContent='Экскурсия по кабинету';
+  canvas.style.touchAction=inspect||free?'none':'auto';
+  seek.hidden=byId('clock').hidden=inspect||free;
+  if(actor)status.textContent=inspect?'Антон Смысло́в · 3D. Ведите пальцем для поворота. Приближайте двумя пальцами или колёсиком.':'Антон Смысло́в · 3D в кабинете';
+  if(inspect)angle=zoom=tilt=0;
+  draw();
+}
+
+function portrait(){
+  const targetY=.944+zoom*.66;
+  const elevation=tilt+.20*(1-zoom);
+  const span=(2.09-1.605*zoom)*Math.max(1,.50/camera.aspect);
+  const radius=2.16;
+  camera.fov=T.MathUtils.radToDeg(2*Math.atan(span/(2*radius)));
+  camera.position.set(origin.x+radius*Math.sin(angle)*Math.cos(elevation),
+    origin.y+targetY+radius*Math.sin(elevation),origin.z+radius*Math.cos(angle)*Math.cos(elevation));
+  camera.lookAt(origin.x,targetY,origin.z);
+  byId('whole').setAttribute('aria-pressed',String(zoom===0));
+  byId('face').setAttribute('aria-pressed',String(zoom===1));
+}
+
+function draw(){
+  const w=host.clientWidth,h=host.clientHeight;
+  if(!w||!h)return;
+  if(width!==w||height!==h){
+    width=w;height=h;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+  }
+  camera.fov=65;
+  if(inspect){
+    portrait();
+  }else if(free){
+    camera.position.set(px,1.65,pz);
+    camera.lookAt(px+Math.sin(yaw)*Math.cos(pitch),1.65+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));
+    caption.textContent='Свободный осмотр';
+  }else{
+    let k=0;
+    while(k<stops.length-2&&t>stops[k+1][0])k++;
+    const a=stops[k],b=stops[k+1],u=clamp((t-a[0])/(b[0]-a[0]),0,1),q=u*u*(3-2*u);
+    const lerp=j=>a[j]+(b[j]-a[j])*q;
+    camera.position.set(lerp(1)*roomScale,lerp(2)+.012*Math.sin(t*7),lerp(3)*roomScale);
+    camera.lookAt(lerp(4)*roomScale,lerp(5),lerp(6)*roomScale);
+    caption.textContent=u<.5?a[7]:b[7];
+    seek.value=t;
+    byId('clock').textContent=t.toFixed(1)+' / 28 с';
+  }
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+}
+
+function tick(now){
+  const dt=Math.min(.12,(now-last)/1000);
+  last=now;
+  if(inspect&&rotating){
+    const step=Math.min(rotationLeft,dt*Math.PI/8);
+    angle-=step;
+    rotationLeft-=step;
+    if(rotationLeft<=0){spinMode(false);mixer?.setTime(0)}
+    else mixer?.update(dt);
+    draw();
+  }else if(running){
+    t=Math.min(28,t+dt);
+    mixer?.setTime(t);
+    if(t>=28){running=false;play.textContent='Воспроизвести снова'}
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+
+byId('whole').onclick=()=>{zoom=0;tilt=0;draw()};
+byId('face').onclick=()=>{zoom=1;tilt=0;draw()};
+spin.onclick=()=>spinMode(!rotating);
+inspectButton.onclick=()=>switchView('actor');
+mode.onclick=()=>switchView(free?'tour':'walk');
+play.onclick=()=>{
+  if(free||inspect)switchView('tour');
+  interacted=true;
+  if(t>=28)t=0;
+  running=!running;
+  play.textContent=running?'Пауза':'Продолжить экскурсию';
+  draw();
+};
+seek.oninput=()=>{
+  interacted=true;
+  t=Number(seek.value);
+  mixer?.setTime(t);
+  draw();
+};
+
+const separation=()=>{
+  const [a,b]=[...touches.values()];
+  return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
+};
+canvas.addEventListener('pointerdown',e=>{
+  if(!inspect)return;
+  spinMode(false);
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  const before=touches.get(e.pointerId);
+  if(!inspect||!before)return;
+  const span=separation();
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===1){
+    angle-=(e.clientX-before.x)*Math.PI*2/Math.max(250,width);
+    tilt=clamp(tilt+(e.clientY-before.y)*.003,-.20,.22);
+  }else if(span){
+    zoom=clamp(zoom+(separation()-span)/155,0,1);
+  }
+  draw();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  canvas.addEventListener(event,e=>touches.delete(e.pointerId));
+}
+canvas.addEventListener('wheel',e=>{
+  if(!inspect)return;
+  e.preventDefault();
+  zoom=clamp(zoom-e.deltaY*.0019,0,1);
+  draw();
+},{passive:false});
+
 const obstacles=[[-1.25,-.75,1.05,.48],[-1.25,-1.65,.48,.48],[.8,.15,.57,.57],[2.65,.15,.57,.57],[1.7,1.05,.42,.42],[2.55,-2.95,.75,.27],[-3.05,1.8,.46,1.15],[3.65,2.5,.3,.75],[-3.15,3,.25,.25],[-3.1,-2.7,.3,.3],[3.2,-1.7,.3,.3],[3.1,3.1,.3,.3]];
-function clear(x,z){return !obstacles.some(([a,b,w,d])=>Math.abs(x-a*roomScale)<w+.19&&Math.abs(z-b*roomScale)<d+.19)}
+function clear(x,z){if(actor&&Math.hypot(x-origin.x,z-origin.z)<.47)return false;return !obstacles.some(([a,b,w,d])=>Math.abs(x-a*roomScale)<w+.19&&Math.abs(z-b*roomScale)<d+.19)}
 function move(forward,side){if(!free)return;const x=clamp(px+Math.sin(yaw)*forward+Math.cos(yaw)*side,-4.65,4.65),z=clamp(pz-Math.cos(yaw)*forward+Math.sin(yaw)*side,-4.1,4.65);if(clear(x,pz))px=x;if(clear(px,z))pz=z;draw()}
 window.addEventListener('keydown',e=>{if(!free||/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase(),steps={w:[.25,0],s:[-.25,0],a:[0,-.25],d:[0,.25],arrowup:[.25,0],arrowdown:[-.25,0],arrowleft:[0,-.25],arrowright:[0,.25]};if(steps[key]){e.preventDefault();move(...steps[key])}});
 for(const button of controls.querySelectorAll('[data-step]'))button.onclick=()=>{const [f,s]=button.dataset.step.split(',').map(Number);move(f,s)};
@@ -120,5 +267,63 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!free)return;drag={id:
 renderer.domElement.addEventListener('pointermove',e=>{if(!free||!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.006,-1.35,1.35);drag.x=e.clientX;drag.y=e.clientY;draw()});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>drag=null);
 renderer.domElement.addEventListener('wheel',e=>{if(!free)return;e.preventDefault();move(e.deltaY<0?.25:-.25,0)},{passive:false});
-new ResizeObserver(draw).observe(host);draw();requestAnimationFrame(tick);document.getElementById('live-status').textContent='Обзор кабинета · черновая 3D-декорация';
+
+async function loadAnton(){
+  status.textContent='Загружаем 3D-модель Антона…';
+  const timer=new AbortController();
+  const timeout=setTimeout(()=>timer.abort(),35000);
+  try{
+    const [{GLTFLoader},response]=await Promise.all([
+      import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
+      fetch(new URL('./anton.glb?v=6e5010f3',import.meta.url),{signal:timer.signal})
+    ]);
+    if(!response.ok)throw Error('GLB '+response.status);
+    const data=await response.arrayBuffer();
+    const model=await new GLTFLoader().parseAsync(data,'');
+    if(!model.scene.getObjectByName('Portrait'))throw Error('Не та версия модели');
+    actor=model.scene;
+    actor.position.copy(origin);
+    actor.traverse(o=>{
+      if(!o.isMesh)return;
+      o.castShadow=true;
+      const m=o.material;
+      // Preserve the approved colour of the baked portraits under the
+      // room's warm lamps while retaining a portion of the moving light.
+      if(m.map&&!m.userData.balanced){
+        m.userData.balanced=true;
+        m.emissiveMap=m.map;
+        m.emissive.setRGB(.62,.62,.62);
+        m.color.setRGB(.31,.33,.36);
+        m.toneMapped=false;
+      }
+    });
+    scene.add(actor);
+    for(const x of [-.114,.114]){
+      const shadow=new T.Mesh(new T.PlaneGeometry(.31,.55),new T.MeshBasicMaterial({
+        map:contactTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
+      }));
+      shadow.rotation.x=-Math.PI/2;
+      shadow.position.set(origin.x+x,.004,origin.z+.04);
+      scene.add(shadow);
+    }
+    const calm=T.AnimationClip.findByName(model.animations,'Calm');
+    if(calm){
+      mixer=new T.AnimationMixer(actor);
+      mixer.clipAction(calm).play();
+    }
+    if(!interacted)switchView('actor');
+    else{inspectButton.hidden=false;status.textContent='Антон Смысло́в · 3D в кабинете';draw()}
+  }catch(error){
+    console.error(error);
+    status.textContent='Модель Антона не загрузилась. Кабинет доступен.';
+    const retry=document.createElement('button');
+    retry.textContent='Загрузить Антона ещё раз';
+    retry.onclick=loadAnton;
+    status.append(retry);
+  }finally{clearTimeout(timeout)}
+}
+new ResizeObserver(draw).observe(host);
+draw();
+requestAnimationFrame(tick);
+loadAnton();
 }catch(e){document.getElementById('live-status').textContent='Не удалось запустить 3D: '+e.message;}
