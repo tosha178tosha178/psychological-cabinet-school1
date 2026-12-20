@@ -208,6 +208,7 @@ function render(){
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.go===(historyD[0]||'top').split(':')[0]));
  const view=$('view'),section=(historyD[0]||'top').split(':')[0];
  document.body.classList.toggle('osw-active',section==='students');
+ document.body.classList.toggle('demo-diagnostics',section==='diagnostics');
  view.innerHTML=k==='top'?'':section==='diagnostics'&&k!=='diagnostics'?'<div id="page-diagnostics">'+page(k)+'</div>':page(k);
  const ms=$('demo-method-search');if(ms)ms.oninput=()=>{const q=ms.value.trim().toLowerCase();$('demo-method-matches').innerHTML=q?demoCatalog.flatMap((g,c)=>g.items.map((v,i)=>v[1].toLowerCase().includes(q)?tile('demoMethod:'+c+':'+i,v[1],v[2],'📋'):'')).join(''):'';};
  const search=$('demo-student-search');if(search)search.oninput=()=>view.querySelectorAll('[data-student-search]').forEach(el=>{el.hidden=!el.dataset.studentSearch.toLowerCase().includes(search.value.trim().toLowerCase());el.style.display=el.hidden?'none':''});
