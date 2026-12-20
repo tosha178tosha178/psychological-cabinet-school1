@@ -12,9 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - run: blender -b --python-exit-code 1 --python anton-smyslov/character/build.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: anton-character-prototype
           path: out/
