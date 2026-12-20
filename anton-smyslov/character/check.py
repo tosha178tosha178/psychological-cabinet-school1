@@ -1,6 +1,7 @@
 """Verify the mobile GLB bundle without importing Blender."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import struct
 import sys
@@ -23,5 +24,5 @@ assert any(a["name"] == "Calm" and a["channels"] for a in model["animations"])
 if published:
     tag = hashlib.sha1(b"blob %d\0" % size + data).hexdigest()[:8]
     assert "anton.glb?v=" + tag in (media / "live-preview.js").read_text()
-    assert "live-preview.js?v=" + tag in (site / "anton-smyslov.html").read_text()
+    assert re.search(r"live-preview\.js\?v=[0-9a-f]{8,40}(?=\")", (site / "anton-smyslov.html").read_text()), "Viewer must have an independent cache version"
 print("OK", size, "bytes,", len(model["meshes"]), "meshes,", len(model["skins"][0]["joints"]), "joints")
