@@ -7108,8 +7108,8 @@ async function orbitRenderTrustBox(tab,root){
   panel.append(orbitTrustNode("p","","Откройте готовый плакат для печати. Ученики смогут отсканировать QR-код, отправить анонимное обращение и продолжить защищённую переписку по личной ссылке."));
   const row=orbitTrustNode("div","obx-qr-actions");
   const open=orbitTrustNode("button","obx-btn obx-btn-primary","Открыть плакат для печати");open.type="button";open.addEventListener("click",()=>window.location.assign("/psyspace/trust-box-poster.html?from=cabinet"));
-  const form=orbitTrustNode("a","obx-btn obx-btn-light","Открыть форму обращения");form.href="/psyspace/trust-box.html?from=cabinet";
-  row.append(open,form);panel.append(row);
+
+  row.append(open);panel.append(row);
   panel.append(orbitTrustNode("p","obx-qr-note","В плакате используется действующая публичная форма и существующая защищённая система чатов. Адреса и логика публичной части не изменяются."));
   list.append(panel);
  }
