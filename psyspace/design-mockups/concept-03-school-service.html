@@ -8134,6 +8134,30 @@ function orbitDiagnosticsOriginalOpenClassHistory(status){
  host.replaceChildren();
  orbitDiagnosticsHistory(host,status==="active"?"Активные тестирования":"Завершённые тестирования",status);
 }
+/* Shared card for class-specific and all-class testing archives. */
+function orbitDiagnosticsHistoryCard(row,isActive,classFallback="—"){
+ const item=row.item||{},title=String(item.title||row.label||"Тестирование"),kind=String(row.label||row.kind||"Тестирование");
+ const formatDate=value=>{if(!value)return "Не указана";const date=new Date(String(value).replace(" ","T"));return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});};
+ const card=odNode("button",null,"sociometry-session-card orbit-test-history-card "+(isActive?"is-active":"is-completed"));card.type="button";
+ const head=odNode("span",null,"orbit-test-history-head"),identity=odNode("span",null,"orbit-test-history-identity");
+ if(kind.trim().toLowerCase()!==title.trim().toLowerCase())identity.append(odNode("small",kind,"orbit-test-history-kind"));
+ identity.append(odNode("strong",title,"orbit-test-history-name"));
+ const state=odNode("span",null,"orbit-test-history-state"),mark=odNode("span",isActive?"●":"✓","orbit-test-history-state-mark");mark.setAttribute("aria-hidden","true");state.append(mark,odNode("span",isActive?"В работе":"Завершено"));head.append(identity,state);
+ const icons={
+  class:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10l9-7 9 7v11M3 21h18M10 21v-5h4v5M7 11h2M15 11h2M12 7v2"/></svg>',
+  start:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M9 15h6M9 18h3"/></svg>',
+  end:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8.5 15.5l2.5 2.5 4.5-5"/></svg>'
+ };
+ const field=(key,label,value)=>{
+  const box=odNode("span",null,"orbit-test-history-field is-"+key),icon=odNode("span",null,"orbit-test-history-field-icon"),copy=odNode("span",null,"orbit-test-history-field-copy");
+  icon.setAttribute("aria-hidden","true");icon.innerHTML=icons[key];copy.append(odNode("small",label,"orbit-test-history-field-label"),odNode("strong",value,"orbit-test-history-field-value"));box.append(icon,copy);return box;
+ };
+ const footer=odNode("span",null,"orbit-test-history-footer"),meta=odNode("span",null,"orbit-test-history-metadata");
+ meta.append(field("class","Класс",String(row.class_name||classFallback||"—")),field("start","Начато",formatDate(item.created_at)));
+ if(!isActive)meta.append(field("end","Завершено",formatDate(item.closed_at)));
+ const action=odNode("span",null,"orbit-test-history-action"),arrow=odNode("span","›","orbit-test-history-arrow");arrow.setAttribute("aria-hidden","true");action.append(odNode("span","Открыть"),arrow);
+ footer.append(meta,action);card.append(head,footer);return card;
+}
 function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
  panel.replaceChildren();
  if(!odSelectedClass){
@@ -8145,9 +8169,8 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
   const field=odNode("div",null,"od-field");field.append(odNode("label","Класс"),selector);panel.append(intro,field);return;
  }
  const selectedClass=odClasses.find(c=>String(c.id)===String(odSelectedClass));
- const formatHistoryDate=value=>{if(!value)return "Дата не указана";const date=new Date(String(value).replace(" ","T"));return Number.isNaN(date.getTime())?String(value):date.toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"});};
  const heading=odNode("h2","Результаты · "+(selectedClass?.name||"Выбранный класс"));
- const list=odNode("div",null,"od-history-list");panel.append(heading,list);
+ const list=odNode("div",null,"od-history-list orbit-test-history-list");panel.append(heading,list);
  const loading=odNode("div","Загружаем тестирования класса…","od-alert");list.append(loading);
  Promise.all([orbitDiagnosticsClassSessions(odSelectedClass,"active"),orbitDiagnosticsClassSessions(odSelectedClass,"completed")]).then(([activeRows,completedRows])=>{
   const rows=[...activeRows,...completedRows].filter(x=>x&&x.item);
@@ -8159,10 +8182,7 @@ function orbitDiagnosticsHistory(panel,tab,statusFilter=null){
    box.append(odNode("h3",title+" · "+items.length,"sociometry-session-group-title"));
    if(!items.length){box.append(odNode("div",isActive?"Активных тестирований сейчас нет.":"Завершённых тестирований пока нет.","od-alert"));list.append(box);return;}
    items.forEach(row=>{
-    const item=row.item||{},card=odNode("button",null,"sociometry-session-card"+(isActive?" is-active":" is-completed"));card.type="button";
-    const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",isActive?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
-    const meta=odNode("span",null,"sociometry-session-dates");meta.append(odNode("span","▶ Начато: "+formatHistoryDate(item.created_at),"sociometry-session-date"));if(!isActive)meta.append(odNode("span","✓ Завершено: "+formatHistoryDate(item.closed_at),"sociometry-session-completed-date"));
-    card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),meta,odNode("span","Класс: "+(row.class_name||selectedClass?.name||"—"),"sociometry-session-class"));
+    const card=orbitDiagnosticsHistoryCard(row,isActive,selectedClass?.name);
     card.addEventListener("click",async()=>{try{if(typeof window.orbitNativeDiagnosticsOpenDetail!=="function")throw new Error("Модуль карточек тестирований не инициализирован. Обновите страницу.");await window.orbitNativeDiagnosticsOpenDetail(row,{historyPanel:panel,historyList:list});}catch(error){console.error("Не удалось открыть карточку тестирования",error,row);alert("Не удалось открыть карточку тестирования: "+(error?.message||"неизвестная ошибка"));}});box.append(card);
    });list.append(box);
   };
@@ -14282,10 +14302,7 @@ async function orbitDiagnosticsOriginalOpenAllHistory(status){
    if(reset)host.replaceChildren();
    if(!rows.length&&offset===0)host.append(odNode("p",normalized==="active"?"Активных тестирований нет.":"Завершённых тестирований пока нет.","data-status"));
    rows.forEach(row=>{
-    const item=row.item||{},card=odNode("button",null,"sociometry-session-card "+(normalized==="active"?"is-active":"is-completed"));card.type="button";
-    const top=odNode("span",null,"sociometry-session-card-top");top.append(odNode("small",row.label||row.kind||"Тестирование","sociometry-method-label"),odNode("small",normalized==="active"?"● В РАБОТЕ":"✓ ЗАВЕРШЕНО","sociometry-session-state"));
-    const date=item.created_at?new Date(String(item.created_at).replace(" ","T")).toLocaleString("ru-RU",{dateStyle:"medium",timeStyle:"short"}):"Дата не указана";
-    card.append(top,odNode("strong",item.title||row.label||"Тестирование","sociometry-session-name"),odNode("span","Класс: "+(row.class_name||"—"),"sociometry-session-class"),odNode("span","Начато: "+date,"sociometry-session-date"));
+    const card=orbitDiagnosticsHistoryCard(row,normalized==="active");
     card.addEventListener("click",async()=>{try{if(typeof window.orbitNativeDiagnosticsOpenDetail!=="function")throw new Error("Модуль карточек тестирований не инициализирован. Обновите страницу.");await window.orbitNativeDiagnosticsOpenDetail(row,{historyPanel:host,historyList:host});}catch(error){console.error("Не удалось открыть карточку тестирования",error,row);alert("Не удалось открыть карточку тестирования: "+(error?.message||"неизвестная ошибка"));}});host.append(card);
    });
    offset+=rows.length;hasMore=Boolean(data.has_more);
@@ -17878,6 +17895,48 @@ function orbitRenderAnalytics(tab,root){
 .home-dashboard-layout .mainpanel>h2.home-heading-icon>svg{width:24px!important;height:24px!important;flex-basis:24px!important;}
 .home-dashboard-layout #calendar .panel-title-icon.home-heading-icon>svg{stroke:#138342!important;}
 @media(max-width:760px){.home-dashboard-layout .home-heading-icon{gap:7px!important;}.home-dashboard-layout .home-heading-icon>svg,.home-dashboard-layout .mainpanel>h2.home-heading-icon>svg{width:20px!important;height:20px!important;flex-basis:20px!important;}}
+
+/* Testing archive: separated full-width cards and organized metadata. */
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .sociometry-session-card.orbit-test-history-card{width:100%;max-width:100%;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:17px 20px 17px 23px;text-align:left;border:1px solid #dce8e2;border-radius:17px;background:#fff;color:#254536;box-shadow:0 3px 12px #294f3910;position:relative;cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s;animation:none}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .sociometry-session-card.orbit-test-history-card.is-active{border:1px solid #c2dfce;background:linear-gradient(115deg,#f5fcf7 0%,#fff 70%);box-shadow:0 3px 12px #294f3910;animation:none}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .orbit-test-history-card:before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:4px;border-radius:0 4px 4px 0;background:#97b9ad;pointer-events:none}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .orbit-test-history-card.is-active:before{background:#45a66e}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .sociometry-session-card.orbit-test-history-card:hover{border-color:#9fc8b2;box-shadow:0 6px 20px #294f391b;background:#fafffc}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .orbit-test-history-card:focus-visible{outline:2px solid #37865b;outline-offset:3px}
+#page-diagnostics .orbit-test-history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+#page-diagnostics .orbit-test-history-identity{display:grid;gap:5px;flex:1 1 auto;min-width:0}
+#page-diagnostics .orbit-test-history-kind{font-size:11px;font-weight:650;line-height:1.35;color:#648274;overflow-wrap:anywhere}
+#page-diagnostics .orbit-test-history-name{display:block;color:#203e30;font-size:17px;font-weight:750;line-height:1.4;overflow-wrap:anywhere}
+#page-diagnostics .orbit-test-history-state{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;border:1px solid #dce9e3;border-radius:999px;background:#edf5f1;color:#4d7062;font-size:11px;font-weight:750;padding:6px 10px;line-height:1.3}
+#page-diagnostics .orbit-test-history-card.is-active .orbit-test-history-state{border-color:#c7e6d0;background:#e4f6e9;color:#226d43}
+#page-diagnostics .orbit-test-history-state-mark{font-size:12px;line-height:1}
+#page-diagnostics .orbit-test-history-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:12px;border-top:1px solid #e6eee9;min-width:0}
+#page-diagnostics .orbit-test-history-metadata{display:flex;flex:1 1 520px;flex-wrap:wrap;gap:10px;min-width:0}
+#page-diagnostics .orbit-test-history-field{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 175px;max-width:270px;padding:9px 11px;background:#f5f9f7;border:1px solid #e4ede7;border-radius:11px;box-sizing:border-box}
+#page-diagnostics .orbit-test-history-field.is-class{flex:0 1 150px;background:#edf7ef;border-color:#deede1}
+#page-diagnostics .orbit-test-history-field.is-start{background:#f1f7fa;border-color:#e1ebf0}
+#page-diagnostics .orbit-test-history-field-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:9px;background:#e2eee8;color:#38815a}
+#page-diagnostics .orbit-test-history-field.is-start .orbit-test-history-field-icon{background:#dfedf6;color:#39789c}
+#page-diagnostics .orbit-test-history-field-icon svg{display:block;width:19px;height:19px}
+#page-diagnostics .orbit-test-history-field-copy{min-width:0;display:grid;gap:3px}
+#page-diagnostics .orbit-test-history-field-label{font-size:11px;line-height:1.3;color:#62796c;font-weight:500}
+#page-diagnostics .orbit-test-history-field-value{font-size:13px;font-weight:700;line-height:1.35;color:#2d4d3e;overflow-wrap:anywhere}
+#page-diagnostics .orbit-test-history-field.is-class .orbit-test-history-field-value{font-size:16px;color:#226d43}
+#page-diagnostics .orbit-test-history-action{display:inline-flex;align-items:center;gap:9px;flex:0 0 auto;color:#34724d;font-weight:700;font-size:12px;margin-left:auto}
+#page-diagnostics .orbit-test-history-arrow{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#e9f4ed;color:#34724d;font-size:23px;line-height:1}
+:is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .orbit-test-history-list .sociometry-session-group{gap:14px}
+#page-diagnostics #orbit-diagnostics-original-global-history>.orbit-test-history-card+.orbit-test-history-card{margin-top:14px}
+#page-diagnostics #orbit-diagnostics-original-global-history>[data-global-more]{margin-top:14px}
+@media(max-width:600px){
+ :is(#orbit-module-workspace #page-diagnostics,#page-diagnostics) .sociometry-session-card.orbit-test-history-card{padding:14px 13px 14px 17px;gap:11px}
+ #page-diagnostics .orbit-test-history-head{flex-wrap:wrap;gap:8px}
+ #page-diagnostics .orbit-test-history-identity{flex-basis:100%}
+ #page-diagnostics .orbit-test-history-name{font-size:16px}
+ #page-diagnostics .orbit-test-history-metadata{flex-basis:100%;gap:8px}
+ #page-diagnostics .orbit-test-history-field,#page-diagnostics .orbit-test-history-field.is-class{flex:1 1 100%;max-width:none}
+ #page-diagnostics .orbit-test-history-action{margin-left:auto}
+}
+@media(prefers-reduced-motion:reduce){#page-diagnostics .orbit-test-history-card{transition:none}}
 </style>
 <script src="/psyspace/design-mockups/profile-switch.js?v=20261218"></script>
 </body></html>
