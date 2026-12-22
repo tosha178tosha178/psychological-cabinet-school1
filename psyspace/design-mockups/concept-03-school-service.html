@@ -6623,7 +6623,9 @@ html,body{overscroll-behavior-y:auto!important}
 }
 </style>
 <style id="diagnostics-catalog-folder-layout">
-#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.diagnostics-catalog-folder-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px;width:100%;min-width:0}
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories{display:block!important;width:100%!important;max-width:none!important;min-width:0!important}
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.diagnostics-catalog-folder-grid{display:grid!important;grid-column:1/-1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px;width:100%!important;max-width:none!important;min-width:0;justify-items:stretch}
+#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.diagnostics-catalog-folder-grid>.sociometry-results-folder-card{width:100%!important;max-width:none!important;min-width:0;justify-self:stretch}
 #orbit-module-workspace #page-diagnostics #methodCategoryFilterRow{margin:0 0 16px}
 #orbit-module-workspace #page-diagnostics #methodCategoryItems>.data-status{grid-column:1/-1}
 @media(max-width:760px){#orbit-module-workspace #page-diagnostics #additionalMethodCategories>.diagnostics-catalog-folder-grid{grid-template-columns:minmax(0,1fr)!important}}
@@ -8490,7 +8492,6 @@ function orbitDiagnosticsLibrary(panel){
   folderFilter.oninput=renderFolder;renderFolder();
   orbitDiagnosticsOriginalHideScreens();screen.hidden=false;
   page.dispatchEvent(new CustomEvent("orbit:diagnostics-screen-change",{detail:{screen:"methodCategoryScreen"}}));
-  page.scrollIntoView({block:"start",behavior:"smooth"});
  };
  const render=()=>{
   panel.replaceChildren();const q=(filter?.value||"").trim().toLocaleLowerCase("ru");
