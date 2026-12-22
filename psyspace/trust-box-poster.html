@@ -66,8 +66,11 @@ h1 span{color:#1b9460}
 @page{size:A4 portrait;margin:0}
 @media print{html,body{width:210mm;min-height:297mm;padding:0;background:#fff!important}.poster{width:210mm;min-height:297mm;height:297mm;margin:0;padding:12mm 13mm 9mm;border:0;border-radius:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}.actions{display:none}.hero{margin-top:7mm}.art{height:38mm}.art svg{height:38mm}.main-panel{margin-top:2mm}.note{margin-top:5mm}.bottom{margin-top:5mm}}
 </style>
+<style>.trust-return{width:min(100%,820px);margin:0 auto 16px;display:flex;justify-content:flex-start}.trust-return[hidden]{display:none}.trust-return a{display:inline-flex;align-items:center;gap:10px;padding:12px 19px;border-radius:13px;background:linear-gradient(135deg,#48996d,#246c4b);color:white;text-decoration:none;font:700 14px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px #246c4b30}.trust-return a:hover{background:#246c4b}.trust-return a:focus-visible{outline:3px solid #78b99a;outline-offset:3px}@media print{.trust-return{display:none!important}}</style>
 </head>
 <body>
+<nav class="trust-return" id="trustReturn" hidden aria-label="Навигация"><a href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Назад в психологический кабинет</a></nav>
+<script>if(new URLSearchParams(location.search).get("from")==="cabinet"){document.getElementById("trustReturn").hidden=false;}</script>
 <main class="poster">
  <div class="topline">
   <div class="brand"><div class="brand-mark"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 4C12 4 7 10 7 17c0 6 4 10 10 11v7h6v-7c6-1 10-5 10-11C33 10 28 4 20 4Z" fill="#DDF8E8"/><path d="M20 30V16m0 8-7-7m7 3 7-7" stroke="#19744C" stroke-width="2.5" stroke-linecap="round"/></svg></div><span>ПСИХОЛОГИЧЕСКАЯ<br>СЛУЖБА МБОУ "СОШ № 1"</span></div>
@@ -131,7 +134,7 @@ h1 span{color:#1b9460}
  </footer>
  <div class="actions">
   <button type="button" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Распечатать плакат</button>
-  <a href="trust-box.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7m-1-6-9 9"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Открыть форму</a>
+  <a href="trust-box.html" id="trustPosterFormLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7m-1-6-9 9"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Открыть форму</a>
  </div>
 </main>
 <script>
@@ -162,5 +165,6 @@ h1 span{color:#1b9460}
   document.head.appendChild(script);
 })();
 </script>
+<script>if(new URLSearchParams(location.search).get("from")==="cabinet"){var link=document.getElementById("trustPosterFormLink");if(link)link.href="trust-box.html?from=cabinet";}</script>
 </body>
 </html>
