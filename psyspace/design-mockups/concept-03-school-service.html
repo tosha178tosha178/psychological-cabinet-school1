@@ -6366,7 +6366,7 @@ html,body{overscroll-behavior-y:auto!important}
     #psy-calendar-editor-dialog .psy-calendar-editor label{font-size:12px}
     #psy-calendar-editor-dialog .psy-calendar-editor input,#psy-calendar-editor-dialog .psy-calendar-editor textarea,#psy-calendar-editor-dialog .psy-calendar-editor select{min-height:43px;border-color:#d6e6dc;border-radius:11px;padding:11px 13px;font-size:13px}
     #psy-calendar-editor-dialog .psy-calendar-editor textarea{min-height:100px}
-    #psy-calendar-editor-dialog .psy-calendar-editor-actions{justify-content:flex-start;padding-top:15px;border-top:1px solid #e5eee8}
+    #psy-calendar-editor-dialog .psy-calendar-editor-actions{grid-column:1/-1;justify-content:flex-end;padding-top:15px;border-top:1px solid #e5eee8}
     #psy-calendar-editor-dialog .psy-calendar-editor-actions button{min-height:42px;border-radius:10px;padding:10px 16px;font-weight:750}
     #psy-calendar-editor-modal-close{position:absolute;top:17px;right:17px;z-index:2;width:36px;height:36px;border:1px solid #d7e8dd;border-radius:11px;background:#f1f8f3;color:#356c4c;font-size:20px;line-height:1;cursor:pointer}
     #psy-calendar-editor-modal-close:hover{background:#e5f2e9;border-color:#a9cdb4}
@@ -16053,7 +16053,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     title.placeholder="Например: Подготовка к родительскому собранию";title.value=event?.title||"";
     const date=document.createElement("input");date.type="date";date.required=true;
     date.value=event?calendarDateKey(event.start_at):psyspaceCalendarSelectedDay;
-    const startTime=document.createElement("input");startTime.type="time";
+    const startTime=document.createElement("input");startTime.type="time";startTime.required=true;
     startTime.value=event?calendarDateTimeLabel(event.start_at):"09:00";
     const endTime=document.createElement("input");endTime.type="time";
     endTime.value=event?.end_at?calendarDateTimeLabel(event.end_at):"";
@@ -16087,9 +16087,6 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     updateClassField();visibility.addEventListener("change",updateClassField);
     const details=document.createElement("textarea");details.maxLength=4000;
     details.placeholder="Описание или заметка (необязательно)";details.value=event?.details||"";
-    const allDay=document.createElement("input");allDay.type="checkbox";allDay.checked=!!Number(event?.all_day||0);
-    const allDayLabel=document.createElement("label");allDayLabel.style.display="flex";allDayLabel.style.alignItems="center";allDayLabel.style.gap="8px";
-    allDayLabel.append(allDay,document.createTextNode("На весь день"));
 
     // Поля консультации: запись сохраняется в consultations, а не дублируется в calendar_events.
     const consultationBox=document.createElement("div");consultationBox.className="wide psy-calendar-special-fields";
@@ -16159,7 +16156,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
 
     const sharedDateFields=[field("Дата",date),field("Начало",startTime),field("Окончание (необязательно)",endTime)];
     sharedDateFields.forEach(x=>form.append(x));
-    const ordinaryFields=[field("Название записи",title,true),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true),allDayLabel];
+    const ordinaryFields=[field("Название записи",title,true),field("Видимость",visibility),visibilityHint,classField,field("Описание",details,true)];
     ordinaryFields.forEach(x=>form.append(x));
     if(staff&&!event)form.prepend(typeField);
     form.append(consultationBox,testingBox);
@@ -16213,7 +16210,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         }else{
           const classIds=visibility.value==="classes"?Array.from(classPicker.querySelectorAll('input[type="checkbox"]:checked')).map(input=>Number(input.value)):[];
           if(visibility.value==="classes"&&!classIds.length)throw new Error("Выберите хотя бы один класс для доступа классного руководителя.");
-          const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+(allDay.checked?"00:00":(startTime.value||"09:00")),end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:allDay.checked};
+          const payload={action:event?"update":"create",id:event?Number(id.value):undefined,title:title.value.trim(),details:details.value.trim(),visibility:visibility.value,class_ids:classIds,start_at:date.value+"T"+startTime.value,end_at:endTime.value?date.value+"T"+endTime.value:null,all_day:false};
           await apiRequest("api/calendar.php",{method:"POST",body:JSON.stringify(payload)});
         }
         closePsyspaceCalendarEditorModal();await loadPsyspaceCalendar();
