@@ -6611,35 +6611,7 @@ html,body{overscroll-behavior-y:auto!important}
 </style>
 
 <style id="orbit-diagnostics-request-role-flash-fix">#page-diagnostics .testing-request-launch[hidden]{display:none!important}</style>
-<style id="psy-calendar-day-status-styles">
-/* Прошедшие даты: штриховка вместо сплошной серой заливки. */
-#orbit-module-workspace .psy-calendar-day.is-past,
-#orbit-module-workspace .psy-calendar-day.is-past.has-events{
- background-image:repeating-linear-gradient(135deg,rgba(119,132,123,.19) 0,rgba(119,132,123,.19) 2px,transparent 2px,transparent 7px),linear-gradient(155deg,#f5f7f5 0%,#e9eeea 100%)!important;
- border-color:#cbd5cd!important;
- color:#748078!important;
- box-shadow:none!important;
-}
-#orbit-module-workspace .psy-calendar-day.is-past .psy-calendar-day-number,
-#orbit-module-workspace .psy-calendar-day.is-past .psy-calendar-day-count{color:#748078!important}
-/* Выходные и праздники отмечаются красным числом, рамка остаётся нейтральной. */
-#orbit-module-workspace .psy-calendar-day.is-weekend,
-#orbit-module-workspace .psy-calendar-day.is-holiday,
-#orbit-module-workspace .psy-calendar-day.is-weekend.is-past,
-#orbit-module-workspace .psy-calendar-day.is-holiday.is-past{
- border-width:1px!important;
- border-color:#dfe9e2!important;
-}
-#orbit-module-workspace .psy-calendar-day.is-weekend .psy-calendar-day-number,
-#orbit-module-workspace .psy-calendar-day.is-holiday .psy-calendar-day-number,
-#orbit-module-workspace .psy-calendar-day.is-weekend.is-past .psy-calendar-day-number,
-#orbit-module-workspace .psy-calendar-day.is-holiday.is-past .psy-calendar-day-number{
- color:#c74643!important;
-}
-#orbit-module-workspace .psy-calendar-day.is-selected.is-weekend,
-#orbit-module-workspace .psy-calendar-day.is-selected.is-holiday{border-color:#287c47!important}
-.psy-calendar-legend-weekend{display:inline-block;width:7px;height:7px;border:0;border-radius:50%;background:#c74643}
-</style>
+
 
 <style id="orbit-diagnostics-hide-duplicate-inner-navigation">
 /* Внутри карточек и вложенных экранов диагностики не показываем локальные
@@ -15615,7 +15587,13 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     const grid=byId("psyCalendarGrid");if(!grid)return;
     const requestId=++psyspaceCalendarLoadSequence;
     const monthKey=psyspaceCalendarMonth.getFullYear()+"-"+String(psyspaceCalendarMonth.getMonth()+1).padStart(2,"0");
+    if(!psyspaceCalendarSelectedDay.startsWith(monthKey+"-")){
+      const now=new Date(),currentMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+      psyspaceCalendarSelectedDay=monthKey+"-"+(monthKey===currentMonth?String(now.getDate()).padStart(2,"0"):"01");
+    }
     byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    renderPsyspaceCalendarHeading();byId("psyCalendarCapacitySegments").hidden=true;
+    byId("psyCalendarDayItems").replaceChildren(consultationElement("p","data-status","Загружаем записи дня…"));
     grid.replaceChildren(consultationElement("p","data-status","Загружаем календарь…"));
     byId("psyCalendarStatus").textContent="Загружаем записи календаря…";
     for(let attempt=0;attempt<2;attempt++){
@@ -15639,6 +15617,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         const reason=error?.name==="AbortError"?"сервер не ответил за 12 секунд":(error?.message||"неизвестная ошибка");
         grid.replaceChildren(consultationElement("p","data-status","Не удалось загрузить календарь. "+reason+". Попробуйте нажать «Сегодня» или повторить вход позже."));
         byId("psyCalendarStatus").textContent="Ошибка загрузки календаря: "+reason+".";
+        byId("psyCalendarDayItems").replaceChildren(consultationElement("p","data-status","Не удалось загрузить записи дня."));
         return;
       }
     }
@@ -15832,6 +15811,22 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     document.head.append(style);
   })();
 
+  function renderPsyspaceCalendarHeading(){
+    const d=new Date(psyspaceCalendarSelectedDay+"T12:00:00"),valid=!Number.isNaN(d.getTime());
+    byId("psyCalendarSelectedTitle").textContent=valid?d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}):psyspaceCalendarSelectedDay;
+    byId("psyCalendarSelectedYear").textContent=valid?d.getFullYear()+" г.":"";
+  }
+  function renderPsyspaceCalendarCapacity(){
+    const count=Math.max(0,Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)||0);
+    byId("psyCalendarStatus").textContent="Консультации: "+count+" из 2";
+    const segments=byId("psyCalendarCapacitySegments");segments.hidden=false;
+    Array.from(segments.children).forEach((segment,index)=>segment.classList.toggle("is-filled",index<count));
+    segments.classList.toggle("is-full",count>=2);
+  }
+  function makePsyspaceCalendarChip(label,total,kind){
+    const chip=consultationElement("span","psy-calendar-day-chip is-"+kind),mark=consultationElement("span","psy-calendar-chip-dot");
+    mark.setAttribute("aria-hidden","true");chip.append(mark,consultationElement("span","psy-calendar-chip-label",label+(total>1?" ×"+total:"")));if(total>1)chip.append(consultationElement("span","psy-calendar-chip-mobile-count",String(total)));return chip;
+  }
   function renderPsyspaceCalendar(){
     if(!psyspaceCalendarPayload)return;const grid=byId("psyCalendarGrid");grid.replaceChildren();
     byId("psyCalendarMonthTitle").textContent=psyspaceCalendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
@@ -15864,21 +15859,36 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         button.title=button.getAttribute("aria-label");
       }
       if(dayEvents.length+dayConsultations.length>0)button.classList.add("has-events");if(key===today)button.classList.add("is-today");if(key===psyspaceCalendarSelectedDay)button.classList.add("is-selected");if(count>=2)button.classList.add("is-full");
-      const dots=consultationElement("span","psy-calendar-day-dots");
-      dayEvents.forEach(event=>{const dot=document.createElement("i");if(Number(event.is_completed)===1)dot.className="completed";else if(event.visibility==="private")dot.className="private";dots.append(dot);});
-      dayConsultations.forEach(item=>{const dot=document.createElement("i");dot.className=item.status==="completed"?"completed":"consult";dots.append(dot);});
-      const dayNumber=consultationElement("span","psy-calendar-day-number",String(day));
-      if(button.classList.contains("is-weekend")||button.classList.contains("is-holiday"))dayNumber.style.setProperty("color","#c74643","important");
-      button.append(dayNumber,dots,consultationElement("span","psy-calendar-day-count",dayEvents.length+dayConsultations.length?String(dayEvents.length+dayConsultations.length)+" записей":(count>=2?"Запись закрыта":"")));
+      const total=dayEvents.length+dayConsultations.length;
+      const head=consultationElement("span","psy-calendar-day-head"),dayNumber=consultationElement("span","psy-calendar-day-number",String(day));
+      head.append(dayNumber);
+      if(key===today){head.append(consultationElement("span","psy-calendar-today-badge","Сегодня"));button.setAttribute("aria-current","date");}
+      if(count>=2){const full=consultationElement("span","psy-calendar-full-dot");full.title="Лимит консультаций заполнен";full.setAttribute("aria-hidden","true");head.append(full);}
+      const chips=consultationElement("span","psy-calendar-day-chips");
+      const privateCount=dayEvents.filter(event=>event.visibility==="private").length;
+      const sharedCount=dayEvents.length-privateCount;
+      const types=[["Консультация",dayConsultations.length,"consult"],["Школьное",sharedCount,"shared"],["Личная запись",privateCount,"private"]].filter(type=>type[1]>0);
+      types.slice(0,2).forEach(type=>chips.append(makePsyspaceCalendarChip(...type)));
+      if(types.length>2){const hiddenCount=types.slice(2).reduce((sum,type)=>sum+type[1],0);chips.append(consultationElement("span","psy-calendar-extra-chip","+"+hiddenCount));}
+      const holiday=button.classList.contains("is-holiday")?" · праздничный день":button.classList.contains("is-weekend")?" · выходной":"";
+      button.setAttribute("aria-label",calendarFullDateLabel(key)+holiday+(key===today?" · сегодня":"")+(total?" · "+types.map(type=>type[0]+": "+type[1]).join(", "):" · записей нет")+(count>=2?" · лимит консультаций заполнен":""));
+      button.setAttribute("aria-pressed",String(key===psyspaceCalendarSelectedDay));
+      button.title=button.getAttribute("aria-label");button.append(head,chips);
       button.addEventListener("click",()=>{psyspaceCalendarSelectedDay=key;renderPsyspaceCalendar();});grid.append(button);
     }
+    const trailing=(7-(offset+days)%7)%7;
+    for(let i=0;i<trailing;i++){const blank=consultationElement("div","psy-calendar-day psy-calendar-blank");blank.setAttribute("aria-hidden","true");grid.append(blank);}
     renderPsyspaceCalendarDay();
   }
   function renderPsyspaceCalendarDay(){
-    const target=byId("psyCalendarDayItems");target.replaceChildren();byId("psyCalendarSelectedTitle").textContent=calendarFullDateLabel(psyspaceCalendarSelectedDay);
+    const target=byId("psyCalendarDayItems");target.replaceChildren();renderPsyspaceCalendarHeading();
     const events=(psyspaceCalendarPayload?.events||[]).filter(x=>calendarDateKey(x.start_at)===psyspaceCalendarSelectedDay);
     const consultations=(psyspaceCalendarPayload?.consultations||[]).filter(x=>calendarDateKey(x.consultation_date||x.desired_datetime)===psyspaceCalendarSelectedDay);
-    if(!events.length&&!consultations.length)target.append(consultationElement("p","data-status","На этот день записей нет."));
+    if(!events.length&&!consultations.length){
+      const empty=consultationElement("div","psy-calendar-empty-state"),mark=consultationElement("span","psy-calendar-empty-icon");mark.innerHTML="<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"7\" y=\"9\" width=\"34\" height=\"34\" rx=\"6\"/><path d=\"M16 5v8M32 5v8M7 19h34\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"27\" r=\"1.7\"/><circle cx=\"24\" cy=\"27\" r=\"1.7\"/><circle cx=\"31\" cy=\"27\" r=\"1.7\"/><circle cx=\"17\" cy=\"34\" r=\"1.7\"/><circle cx=\"24\" cy=\"34\" r=\"1.7\"/><circle cx=\"31\" cy=\"34\" r=\"1.7\"/></g></svg>";mark.setAttribute("aria-hidden","true");
+      const add=consultationElement("button","primary-btn psy-calendar-empty-add","＋ Добавить запись");add.type="button";add.addEventListener("click",()=>openPsyspaceCalendarEditor());
+      empty.append(mark,consultationElement("p","psy-calendar-empty-text","На этот день записей нет"),add);target.append(empty);
+    }
     events.forEach(event=>{
       const isCompleted=Number(event.is_completed)===1;
       const isTestingRequest=/^Тестирование(?:\s|$)/i.test(String(event.title||""));
@@ -15950,7 +15960,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
         }
       });
     }
-    byId("psyCalendarStatus").textContent="Записей на консультацию: "+Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)+" из 2. Лимит общий для всех психологов.";
+    renderPsyspaceCalendarCapacity();
   }
   // Открытие календаря из уведомления: сразу выбираем месяц и конкретный день,
   // затем прокручиваем к карточке мероприятия, если она ещё существует и доступна пользователю.
@@ -16196,7 +16206,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     editor.append(heading,form);
   }
 
- const calendarMarkup="<div class=\"psy-calendar-shell\">\n          <div class=\"psy-calendar-toolbar\"><div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div><button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button></div>\n          <div class=\"psy-calendar-legend\"><span><i class=\"psy-calendar-dot\"></i>Общее школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Моя личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть мероприятия</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-legend-weekend\"></i>Выходные и праздники</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>День заполнен (2/2)</span></div>\n          <div class=\"psy-calendar-layout\"><div class=\"psy-calendar-grid-wrap\"><div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div></div>\n          <aside class=\"psy-calendar-day-panel\"><div class=\"psy-calendar-day-heading\"><span>ВЫБРАННЫЙ ДЕНЬ</span><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3></div><div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div></aside></div>\n          <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Изменения сохраняются в календаре психологического кабинета.</p>\n        </div>";
+ const calendarMarkup="<div class=\"psy-calendar-shell psy-calendar-refined\">\n  <div class=\"psy-calendar-layout\">\n   <div class=\"psy-calendar-grid-wrap\">\n    <div class=\"psy-calendar-toolbar\">\n     <div class=\"psy-calendar-month-controls\"><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarPrev\" aria-label=\"Предыдущий месяц\">‹</button><h3 id=\"psyCalendarMonthTitle\">Загрузка…</h3><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarNext\" aria-label=\"Следующий месяц\">›</button><button type=\"button\" class=\"secondary-btn\" id=\"psyCalendarToday\">Сегодня</button></div>\n     <button type=\"button\" class=\"primary-btn\" id=\"psyCalendarAdd\">＋ Добавить запись</button>\n    </div>\n    <div class=\"psy-calendar-legend\" aria-label=\"Обозначения календаря\"><span><i class=\"psy-calendar-dot\"></i>Школьное</span><span><i class=\"psy-calendar-dot psy-calendar-dot--private\"></i>Личная запись</span><span><i class=\"psy-calendar-dot psy-calendar-dot--consult\"></i>Консультация</span><span><i class=\"psy-calendar-legend-frame\"></i>Есть записи</span><span><i class=\"psy-calendar-legend-past\"></i>Прошедший день</span><span><i class=\"psy-calendar-legend-weekend\"></i>Выходной / праздник</span><span><i class=\"psy-calendar-dot psy-calendar-dot--full\"></i>Заполнен (2/2)</span></div>\n    <div class=\"psy-calendar-weekdays\"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>\n    <div class=\"psy-calendar-grid\" id=\"psyCalendarGrid\"><p class=\"data-status\">Загружаем календарь…</p></div>\n   </div>\n   <aside class=\"psy-calendar-day-panel\">\n    <div class=\"psy-calendar-day-heading\"><span class=\"psy-calendar-heading-icon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M7 3v4M17 3v4M3 10h18\"/></svg></span><div class=\"psy-calendar-heading-copy\"><h3 id=\"psyCalendarSelectedTitle\">Выберите дату</h3><span id=\"psyCalendarSelectedYear\" class=\"psy-calendar-selected-year\"></span></div></div>\n    <div id=\"psyCalendarDayItems\" class=\"psy-calendar-day-items\"><p class=\"data-status\">Нажмите на день в календаре.</p></div>\n    <div class=\"psy-calendar-capacity\"><div class=\"psy-calendar-capacity-row\"><p class=\"psy-calendar-footnote\" id=\"psyCalendarStatus\" aria-live=\"polite\">Загрузка календаря…</p><div class=\"psy-calendar-capacity-segments\" id=\"psyCalendarCapacitySegments\" aria-hidden=\"true\" hidden><span></span><span></span></div></div><p class=\"psy-calendar-capacity-hint\">Общий лимит для всех психологов</p></div>\n   </aside>\n  </div>\n  <div class=\"psy-calendar-editor\" id=\"psyCalendarEditor\" hidden></div>\n </div>";
  window.orbitInitOriginalCalendar=function(root){
   if(!root.querySelector("#psyCalendarGrid"))root.innerHTML=calendarMarkup;
   const bind=(id,handler)=>{const node=byId(id);if(!node||node.dataset.orbitCalendarBound==="1")return;node.dataset.orbitCalendarBound="1";node.addEventListener("click",handler);};
@@ -17993,4 +18003,108 @@ function orbitRenderAnalytics(tab,root){
 }
 </style>
 <script src="/psyspace/design-mockups/profile-switch.js?v=20261218"></script>
+<style id="psy-calendar-approved-layout">
+/* Full calendar, scoped to the approved redesign. The homepage widget and booking calendar are untouched. */
+#orbit-module-workspace .psy-calendar-refined{width:100%;max-width:none;box-sizing:border-box;padding:21px 23px;border:1px solid #fff;border-radius:22px;background:linear-gradient(145deg,#fff 0%,#fbfdfc 100%);box-shadow:0 10px 24px #255d4314,inset 0 0 0 2px #e6f0e9}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-layout{grid-template-columns:minmax(0,2.1fr) minmax(0,1.05fr);gap:18px;align-items:stretch}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-grid-wrap{min-width:0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar{justify-content:flex-start;align-items:center;gap:14px;margin:0 0 17px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls{gap:12px;min-width:0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls h3{min-width:0;margin:0 7px;font-size:clamp(19px,1.7vw,27px);line-height:1.2;font-weight:800;letter-spacing:-.03em;color:#183b35;white-space:nowrap}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls .secondary-btn#psyCalendarPrev,#orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls .secondary-btn#psyCalendarNext{width:46px;min-width:46px;height:40px;border-radius:12px;background:#f1faf4;border:1px solid #b7d9c4;color:#176241;box-shadow:none;font-size:29px;font-weight:500}
+#orbit-module-workspace .psy-calendar-refined #psyCalendarToday{min-height:40px;padding:8px 17px;border-radius:12px;border:1px solid #afcfbb;background:#f8fcf9;color:#256046;font-weight:750;font-size:14px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar>.primary-btn,#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-add{min-height:42px;padding:10px 22px!important;border-radius:12px!important;border:1px solid #08613d!important;background:linear-gradient(150deg,#13774a,#045a36)!important;color:white!important;font-family:inherit!important;line-height:1.35!important;font-size:14px!important;font-weight:750!important;box-shadow:0 4px 11px #115b351a!important;cursor:pointer}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar>.primary-btn:hover,#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-add:hover{background:#075934!important;border-color:#075934!important}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend{gap:8px 15px;margin:0 0 13px;color:#51665e;font-size:11px;line-height:1.4}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend span{gap:6px;white-space:nowrap}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend .psy-calendar-dot,#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend-weekend{display:inline-block;width:11px;height:11px;border-radius:4px;flex:none;background:#57a879}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend .psy-calendar-dot--private{background:#aa8ce3}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend .psy-calendar-dot--consult{background:#e5ad3a}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend .psy-calendar-dot--full,#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend-weekend{background:#cf5659}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-legend-past{width:12px;height:12px;border-radius:4px;background:repeating-linear-gradient(135deg,#dce2df 0 1px,#f2f5f3 1px 5px)}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-weekdays,#orbit-module-workspace .psy-calendar-refined .psy-calendar-grid{gap:6px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-weekdays{margin-bottom:5px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-weekdays span{font-size:13px;font-weight:800;color:#495f58;padding:6px 0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-grid>.data-status{grid-column:1/-1}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;min-height:78px;padding:8px 9px;border:1px solid #d5e5dd;border-radius:13px;background:linear-gradient(150deg,#fbfefc,#f3f8f5);box-shadow:none;color:#18332e;overflow:hidden;text-align:left;transition:border-color .15s,background .15s,box-shadow .15s}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day:hover{border-color:#9fcbb1;background:#eaf6ed;box-shadow:0 3px 9px #235e3910;transform:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-past{background:repeating-linear-gradient(135deg,rgba(132,148,138,.12) 0 1px,transparent 1px 8px),#f1f3f1;border:1px solid #dce2de;box-shadow:none;color:#6e7973}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.has-events{border-color:#9dc8ac}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.has-events:after{display:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-selected{border-color:#3a9867;background:#e1f3e8;box-shadow:inset 0 0 0 1px #3a9867}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-selected.is-past{background:repeating-linear-gradient(135deg,#d2e5d7 0 1px,transparent 1px 8px),#e6f2e9}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-today{background:#ecf8ef;border-color:#80bd98}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-today.is-selected{background:#dcf0e4;border-color:#3a9867;box-shadow:inset 0 0 0 1px #3a9867}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-head{display:flex;align-items:center;gap:5px;min-width:0;min-height:29px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-number{font-size:18px;font-weight:800;line-height:1.15;color:#18332e;flex:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-past .psy-calendar-day-number{color:#707b75}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-weekend .psy-calendar-day-number,#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-holiday .psy-calendar-day-number{color:#c74649}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-today .psy-calendar-day-number{display:grid;place-items:center;min-width:31px;height:31px;padding:0 4px;border-radius:999px;background:#087742;color:#fff}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-full .psy-calendar-day-number:after{display:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-today:is(.is-weekend,.is-holiday) .psy-calendar-day-number{background:#fbe2e2;color:#ba3942}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day.psy-calendar-blank{pointer-events:none;opacity:.65;background:#f6faf7;border-color:#e0eae4}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-mobile-count{display:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-today-badge{display:inline-flex;align-items:center;padding:3px 5px;border:1px solid #9ed5ac;border-radius:99px;background:#e1f8e6;color:#176c3e;font-weight:750;font-size:10px;line-height:1.2;white-space:nowrap}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-full-dot{display:block;width:7px;height:7px;border-radius:50%;background:#c95255;flex:none;margin-left:auto}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chips{display:grid;gap:3px;min-width:0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip{display:flex;align-items:center;gap:4px;max-width:100%;box-sizing:border-box;border-radius:7px;padding:3px 5px;font-size:10px;font-weight:700;line-height:1.2;min-width:0;background:#e4f4e8;color:#296844;border:1px solid #cee6d5}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip.is-consult{background:#fff0ce;color:#82521a;border-color:#f0d7a2}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip.is-private{background:#eee7fa;color:#73539e;border-color:#ded1f3}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#55a675}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip.is-consult .psy-calendar-chip-dot{background:#dca02e}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip.is-private .psy-calendar-chip-dot{background:#a18bd4}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-extra-chip{font-size:10px;font-weight:750;line-height:1.2;color:#64776c}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0;border:1px solid #d1e5d9;border-radius:19px;background:linear-gradient(150deg,#fbfefc,#f4f9f6);overflow:hidden}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-heading{display:flex;align-items:center;gap:12px;min-width:0;padding:20px 21px;background:linear-gradient(130deg,#dff4e8,#eaf8f1);border-bottom:1px solid #deebe3}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-heading-icon{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;border-radius:14px;background:#cbeedb;color:#147d47}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-heading-icon svg{width:28px;height:28px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-heading-copy{min-width:0;display:grid;gap:4px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-heading h3{margin:0;color:#153f32;font-size:clamp(17px,1.6vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.025em;overflow-wrap:anywhere}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-selected-year{font-size:14px;letter-spacing:0;font-weight:500;color:#3b5f51}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-items{display:flex;flex:1 1 auto;flex-direction:column;gap:11px;min-width:0;padding:18px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px 6px;min-height:200px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-icon{display:grid;place-items:center;width:108px;height:100px;border-radius:45% 55% 52% 48%;background:radial-gradient(ellipse at 60% 40%,#dbf2e4,#edf7ef);color:#4d9d70}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-icon svg{width:70px;height:70px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-text{margin:0;font-size:clamp(16px,1.45vw,22px);font-weight:700;line-height:1.4;color:#4b6258}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity{margin:0 21px;padding:17px 0 20px;border-top:1px solid #d5e6db}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-footnote{font-size:14px;font-weight:700;color:#3b5e50;margin:0;min-width:0;overflow-wrap:anywhere}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-hint{margin:5px 0 0;font-size:10px;line-height:1.4;color:#70867b}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-segments{display:flex;gap:7px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-segments[hidden]{display:none}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-segments span{display:block;width:35px;height:10px;border-radius:99px;background:#dce5df}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-segments span.is-filled{background:#65af82}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-capacity-segments.is-full span.is-filled{background:#d88982}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-item{padding:13px;border-radius:12px;box-shadow:0 2px 6px #234d3510;overflow-wrap:anywhere}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-item strong{font-size:14px}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-item small{font-size:11px}
+@media(max-width:1150px){#orbit-module-workspace .psy-calendar-refined .psy-calendar-today-badge{display:none}#orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar{gap:10px}}
+@media(max-width:950px){#orbit-module-workspace .psy-calendar-refined .psy-calendar-layout{grid-template-columns:minmax(0,1fr)}#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel{min-height:0}#orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar{justify-content:space-between}#orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-state{min-height:180px}}
+@media(max-width:600px){
+ #orbit-module-workspace .psy-calendar-refined{padding:12px;border-radius:17px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar{margin-bottom:12px;gap:9px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls{width:100%;gap:5px;flex-wrap:wrap}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls h3{font-size:16px;flex:1 1 auto;margin:0 1px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls .secondary-btn#psyCalendarPrev,#orbit-module-workspace .psy-calendar-refined .psy-calendar-month-controls .secondary-btn#psyCalendarNext{width:34px;min-width:34px;height:36px;font-size:25px;border-radius:9px}
+ #orbit-module-workspace .psy-calendar-refined #psyCalendarToday{padding:7px 8px;min-height:36px;font-size:11px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-toolbar>.primary-btn{width:100%}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-legend{font-size:10px;gap:6px 10px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-grid,#orbit-module-workspace .psy-calendar-refined .psy-calendar-weekdays{gap:3px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-weekdays span{font-size:11px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day{padding:5px 3px;min-height:59px;border-radius:8px;gap:4px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-head{min-height:23px;gap:3px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-number{font-size:13px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day.is-today .psy-calendar-day-number{min-width:23px;height:23px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chips{display:flex;flex-wrap:wrap;gap:3px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-chip{padding:3px;border-radius:5px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-label{display:none}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-mobile-count{display:inline;font-size:8px;line-height:1}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-chip-dot{width:6px;height:6px;flex-basis:6px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-full-dot{width:5px;height:5px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-heading{padding:15px}
+ #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-items{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){#orbit-module-workspace .psy-calendar-refined .psy-calendar-day{transition:none}}
+</style>
 </body></html>
