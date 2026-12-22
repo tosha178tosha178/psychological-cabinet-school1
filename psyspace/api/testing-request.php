@@ -83,19 +83,35 @@ try {
             psyspace_json(['ok' => true, 'requests' => $requests, 'total' => count($requests)]);
         }
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        // Only counts and units are returned to the catalog, never question texts or scoring keys.
+        $questionMetadata = static function (string $key, array $questions): array {
+            if (count($questions) === 1) {
+                $question = reset($questions);
+                if (($question['type'] ?? '') === 'answer_sheet') {
+                    return ['question_count' => (int)($question['cell_count'] ?? 0), 'question_unit' => 'cell'];
+                }
+                if (($question['type'] ?? '') === 'tree_positions') {
+                    return ['question_count' => 2, 'question_unit' => 'choice'];
+                }
+            }
+            return ['question_count' => count($questions), 'question_unit' => strpos($key, 'raven_spm_') === 0 ? 'task' : 'question'];
+        };
         $methods = psyspace_method_catalog_is_visible($pdo, 'sociometry')
-            ? [['key' => 'sociometry', 'title' => 'Социометрия']]
+            ? [['key' => 'sociometry', 'title' => 'Социометрия', 'question_count' => 4, 'question_unit' => 'question']]
             : [];
         foreach (psyspace_method_definitions() as $key => $definition) {
             if (psyspace_method_catalog_is_visible($pdo, (string)$key)) {
-                $methods[] = ['key' => (string)$key, 'title' => (string)$definition['title']];
+                $methods[] = ['key' => (string)$key, 'title' => (string)$definition['title']] + $questionMetadata((string)$key, $definition['questions']);
             }
         }
         try {
-            $customStmt = $pdo->query("SELECT method_key, title FROM custom_method_definitions WHERE is_visible = 1 ORDER BY title");
+            $customStmt = $pdo->query("SELECT method_key, title, definition_json FROM custom_method_definitions WHERE is_visible = 1 ORDER BY title");
             foreach ($customStmt->fetchAll(PDO::FETCH_ASSOC) as $custom) {
                 if (psyspace_method_catalog_is_visible($pdo, (string)$custom['method_key'])) {
-                    $methods[] = ['key' => (string)$custom['method_key'], 'title' => (string)$custom['title']];
+                    $definition = json_decode((string)$custom['definition_json'], true);
+                    $questions = $definition['questions'] ?? null;
+                    $methods[] = ['key' => (string)$custom['method_key'], 'title' => (string)$custom['title']]
+                        + (is_array($questions) ? $questionMetadata((string)$custom['method_key'], $questions) : []);
                 }
             }
         } catch (PDOException $catalogError) {

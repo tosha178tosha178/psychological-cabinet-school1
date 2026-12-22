@@ -8383,6 +8383,21 @@ async function orbitDiagnosticsOriginalChangeMethodVisibility(key,action){
  try{await odApi("api/method-catalog-admin.php",{method:"PATCH",body:JSON.stringify({method_key:key,action})});if(status)status.textContent=action==="hide"?"Методика «"+title+"» скрыта. История и результаты сохранены.":"Методика «"+title+"» возвращена в каталог.";await orbitDiagnosticsOriginalRefreshCatalog();}
  catch(error){if(status)status.textContent="Не удалось изменить доступность методики: "+(error?.message||"ошибка запроса");}
 }
+function orbitDiagnosticQuestionMetadata(key){
+ const item=odRequestMethods.find(method=>String(method.key)===String(key));
+ const fallback=orbitOriginalDiagnosticPresentation[key]||{};
+ const raw=item?.question_count??fallback.questions;
+ const count=Number(raw),unit=item?.question_unit||fallback.questionUnit||"question";
+ return {count:Number.isInteger(count)&&count>0?count:null,unit};
+}
+function orbitDiagnosticQuestionLabel(key){
+ const {count,unit}=orbitDiagnosticQuestionMetadata(key);
+ if(count===null)return "";
+ const variants={question:["вопрос","вопроса","вопросов"],task:["задание","задания","заданий"],cell:["ячейка","ячейки","ячеек"],choice:["выбор","выбора","выборов"]};
+ const forms=variants[unit]||variants.question;
+ const last=count%10,lastTwo=count%100;
+ return count+" "+forms[lastTwo>=11&&lastTwo<=14?2:last===1?0:last>=2&&last<=4?1:2];
+}
 function orbitDiagnosticsLibrary(panel){
  if(!panel)return;panel.replaceChildren();
  const filter=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodSearch"),count=orbitDiagnosticsOriginalPage.querySelector("#diagnosticsMethodCount");
@@ -8396,7 +8411,7 @@ function orbitDiagnosticsLibrary(panel){
  const makeCard=m=>{
   const info=orbitOriginalDiagnosticPresentation[m.key]||{},card=odNode("article",null,"class-card method-card method-card-item diagnostics-flat-method-card"),main=odNode("button",null,"method-card-main");main.type="button";main.setAttribute("aria-label","Открыть методику: "+m.title);
   const icon=odNode("span",icons[m.key]||"✳","class-card-icon method-card-symbol"),heading=odNode("span",null,"method-card-heading");
-  heading.append(odNode("strong",m.title||m.key));const questions=Number(info.questions??m.questions??8);heading.append(odNode("span",questions+" "+(questions===1?"вопрос":questions<5?"вопроса":"вопросов"),"method-question-count"));
+  heading.append(odNode("strong",m.title||m.key));const questionLabel=orbitDiagnosticQuestionLabel(m.key);if(questionLabel)heading.append(odNode("span",questionLabel,"method-question-count"));
   const teaser=odNode("span",m.summary||info.description||"Диагностическая методика психологической службы.","method-card-teaser"),meta=odNode("span",null,"method-card-meta");
   meta.append(odNode("span",m.group||(authorKeys.has(String(m.key))?"Авторские методики":"Стандартизированные методики")),odNode("span","Возраст: "+(m.age||"по решению педагога-психолога")),odNode("span",String(m.key).startsWith("raven_spm_")?"Время задаёт психолог":m.key==="mipt_khvan_zaitseva"?"Около 5 минут":"5–7 минут"));
   main.append(icon,heading,teaser,meta,odNode("span","↗","method-card-open-arrow"));main.addEventListener("click",()=>orbitDiagnosticsOriginalShowCreate(m.key));card.append(main);return card;
@@ -8406,7 +8421,7 @@ function orbitDiagnosticsLibrary(panel){
   const rows=odMethods.filter(m=>(String(m.title||"")+" "+String(m.key||"")+" "+String(m.summary||"")+" "+String(m.group||"")).toLocaleLowerCase("ru").includes(q));
   columns.forEach(column=>column.rows=[]);
   rows.forEach(m=>{
-   const info=orbitOriginalDiagnosticPresentation[m.key]||{},questions=Number(info.questions??m.questions??8);
+   const {count:questions}=orbitDiagnosticQuestionMetadata(m.key);
    const isAuthor=authorKeys.has(String(m.key))&&questions===8;
    columns[isAuthor?0:1].rows.push(m);
   });
@@ -13808,6 +13823,16 @@ const orbitOriginalDiagnosticGroups=[
  ]}
 ];
 const orbitOriginalDiagnosticPresentation={
+ tree_with_little_people:{questions:2,questionUnit:"choice"},
+ luscher:{questions:7},
+ spielberger_state_anxiety:{questions:20},
+ mipt_khvan_zaitseva:{questions:30},
+ raven_spm_a:{questions:12,questionUnit:"task"},
+ raven_spm_b:{questions:12,questionUnit:"task"},
+ raven_spm_c:{questions:12,questionUnit:"task"},
+ raven_spm_d:{questions:12,questionUnit:"task"},
+ raven_spm_e:{questions:12,questionUnit:"task"},
+ intellectual_lability:{questions:25,questionUnit:"cell"},
  sociometry:{questions:4,description:"Социометрия помогает увидеть, как складываются межличностные предпочтения и связи внутри класса. Четыре вопроса посвящены выбору одноклассников для совместного места за партой и приглашения на день рождения — отдельно фиксируются желательные и нежелательные выборы. По ответам можно изучать взаимность симпатий, особенности включённости отдельных учеников и общую структуру отношений. Результаты важно рассматривать как срез конкретной группы на момент опроса, а не как постоянные характеристики детей или оценку их личности. Анализ следует проводить бережно, не оглашая индивидуальные выборы и не используя их для публичного ранжирования учащихся."},
  class_climate:{questions:8,description:"Анкета направлена на изучение того, как учащиеся воспринимают психологическую атмосферу своего класса. Вопросы затрагивают чувство принадлежности к коллективу, взаимную поддержку, уважение к различным мнениям, возможность свободно высказаться, обратиться за помощью и спокойно обсуждать разногласия. Ответы помогают выявить сильные стороны классного взаимодействия и области, которым может потребоваться внимание: доверие, принятие, сотрудничество и качество повседневного общения. Результаты полезно сопоставлять с наблюдениями педагога и обсуждением ситуации с классом; они не являются самостоятельным диагнозом отношений."},
  conflict_strategies:{questions:8,description:"Методика помогает обсудить привычные способы поведения ученика в ситуациях разногласий и напряжённого общения. Вопросы охватывают готовность выслушать другую сторону, спокойно обозначить свою позицию, искать компромисс, признавать ошибки, брать паузу и обращаться за помощью к взрослому. Ответы дают ориентир, какие конструктивные стратегии уже доступны ребёнку и какие навыки можно развивать: саморегуляцию, уважительный диалог, поиск взаимоприемлемых решений и безопасное разрешение споров. Это самооценка типичных реакций, а не проверка «правильности» поведения или основание навешивать на ученика ярлык."},
@@ -13870,7 +13895,7 @@ function orbitDiagnosticsOriginalShowCreate(methodKey){
  const selected=orbitOriginalDiagnosticGroups.flatMap(group=>(group.items||[]).map(item=>({group,item}))).find(x=>String(x.item[0])===String(methodKey));
  const title=screen.querySelector("#methodDetailTitle"),description=screen.querySelector("#methodDetailDescription"),context=screen.querySelector("#methodDetailContext");
  if(title)title.textContent=selected?.item[1]||methodKey;
- if(description){const info=orbitOriginalDiagnosticPresentation[methodKey]||{};description.textContent=(selected?.item[2]||info.description||"Методика для психодиагностического обследования.")+" Рекомендуемый возраст: "+(selected?.item[3]||"по решению педагога-психолога")+". "+(info.questions?("В анкете "+info.questions+" вопросов."):"");}
+ if(description){const info=orbitOriginalDiagnosticPresentation[methodKey]||{};description.textContent=(selected?.item[2]||info.description||"Методика для психодиагностического обследования.")+" Рекомендуемый возраст: "+(selected?.item[3]||"по решению педагога-психолога")+". "+(orbitDiagnosticQuestionLabel(methodKey)?("Количество: "+orbitDiagnosticQuestionLabel(methodKey)+"."):"");}
  if(context)context.textContent=(selected?.group.title||"Каталог методик")+" · "+(selected?.item[1]||methodKey);
  const host=orbitDiagnosticsOriginalHost(screen,"orbit-diagnostics-original-create-host");
  orbitDiagnosticsCreate(host,"single",methodKey||"");
@@ -14765,12 +14790,12 @@ function orbitDiagnosticsLibraryLegacy(panel){
    const info=orbitOriginalDiagnosticPresentation[m.key]||{};
    const card=odNode("article",null,"class-card method-card method-card-item"+(orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key))?" is-hidden":""));
    const head=odNode("div",null,"method-card-heading");head.append(odNode("strong",m.title||m.key));
-   const questions=odNode("span",(info.questions||"—")+" "+(info.questions===1?"вопрос":info.questions&&info.questions<5?"вопроса":"вопросов"),"method-question-count");
+   const questions=orbitDiagnosticQuestionLabel(m.key);
    const summary=odNode("p",m.summary||info.description||"Диагностическая методика психологической службы.","method-card-teaser");
    const meta=odNode("div",null,"method-card-meta");meta.append(odNode("span",m.group||"Методика"),odNode("span","Возраст: "+(m.age||"по решению педагога-психолога")));if(isCatalogAdmin&&orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key)))meta.append(odNode("span","Скрыта для пользователей"));
    const action=odNode("button",orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key))?"Методика скрыта":"Подготовить тестирование","secondary-btn");action.type="button";action.disabled=!oswHas("diagnostics.manage")||orbitDiagnosticsOriginalHiddenMethodKeys.has(String(m.key));
    action.addEventListener("click",()=>orbitDiagnosticsOriginalShowCreate(m.key));
-   card.append(head,questions,summary,meta,action);list.append(card);
+   card.append(head);if(questions)card.append(odNode("span",questions,"method-question-count"));card.append(summary,meta,action);list.append(card);
   });
  };
  filter.addEventListener("input",render);render();
