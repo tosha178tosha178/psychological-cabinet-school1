@@ -17,7 +17,7 @@
 </head>
 <body>
 <nav class="trust-return" id="trustReturn" hidden aria-label="Навигация"><a href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>Назад в психологический кабинет</a></nav>
-<script>if(new URLSearchParams(location.search).get("from")==="cabinet"){document.getElementById("trustReturn").hidden=false;}</script>
+
 <main class="shell">
   <div class="brand"><div class="mark">Ψ</div><div><strong>Психологическая служба школы</strong><small>PsySpace · Ящик доверия</small></div></div>
   <section class="card">
@@ -57,6 +57,8 @@
   <div class="footer">Защищённое обращение · PsySpace</div>
 </main>
 <script>
+if(new URLSearchParams(location.search).get("from")==="cabinet"){document.getElementById("trustReturn").hidden=false;}
+
 (function(){
 "use strict";
 const API="api/trust-box-public.php";
