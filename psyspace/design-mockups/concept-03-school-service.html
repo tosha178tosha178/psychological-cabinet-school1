@@ -170,6 +170,11 @@ body.osw-active .osw-toolbar h2{font-size:20px}
 body.osw-active .osw-search-wrap input{min-width:min(260px,28vw);padding:10px 12px}
 body.osw-active .osw-content{display:block;min-height:0}
 body.osw-active .osw-class-grid,body.osw-active .osw-action-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+/* Keep support classes in regular grid cells even when only one class is listed. */
+body.osw-active .osw-class-grid.osw-support-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+body.osw-active .osw-class-grid.osw-support-classes-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+body.osw-active #osw-content>.osw-support-add{margin-bottom:14px}
+
 body.osw-active .osw-class-card,body.osw-active .osw-action-card{min-height:96px;padding:14px;border-radius:14px}
 body.osw-active .osw-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px}
 body.osw-active .osw-roster-row{min-width:0;min-height:56px;padding:10px 12px;gap:9px;display:flex;align-items:center}
@@ -6844,7 +6849,7 @@ function oswSupportGroups(query=""){
 function oswSupportSearch(){return document.getElementById("osw-search");}
 function oswSupportAddButton(){
  if(!oswHas("support.manage"))return;
- const add=oswBtn("＋ Добавить ученика","osw-primary",oswOpenAddSupport);oswContent().append(add);
+ const add=oswBtn("＋ Добавить ученика","osw-primary osw-support-add",oswOpenAddSupport);oswContent().append(add);
 }
 function oswSupportSetRootNav(){
  const nav=document.getElementById("osw-unified-nav");if(!nav)return;
@@ -6873,7 +6878,7 @@ function oswOpenSupportLevel(level){
 function oswRenderSupportFolders(){
  const q=oswSupportSearch().value.trim().toLowerCase(),content=oswContent(),allGroups=oswSupportGroups(),matches=oswSupportGroups(q);
  content.replaceChildren();oswSupportAddButton();
- const grid=document.createElement("div");grid.className="osw-class-grid";
+ const grid=document.createElement("div");grid.className="osw-class-grid osw-support-grid"+(oswMode==="support-classes"?" osw-support-classes-grid":"");
  if(oswMode==="support-levels"){
   const levels=oswLevels.filter(l=>{
    const accessible=oswClasses.some(c=>oswClassLevel(c)===l.key)||allGroups.some(g=>oswClassLevel(g)===l.key);
