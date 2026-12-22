@@ -2743,8 +2743,7 @@ body.opw-active .home-dashboard-right{display:none!important}
   @container home-directions (max-width:750px){
     .home-dashboard-layout .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   }
-  /* Opaque, color-matched frame over the baked-in white edge. Scale its
-     thickness with the card, without changing the responsive image bounds. */
+  /* Slim white frame over the artwork edge, without changing image bounds. */
   .home-dashboard-layout .tile.module-tile{
     --direction-frame:#b9d1c2;
     --direction-frame-active:#83ac95;
@@ -2761,8 +2760,8 @@ body.opw-active .home-dashboard-right{display:none!important}
     height:auto!important;
     box-sizing:border-box!important;
     border-style:solid!important;
-    border-width:clamp(5px,3cqw,12px) clamp(4px,2.4cqw,10px)!important;
-    border-color:var(--direction-frame)!important;
+    border-width:clamp(4px,2.2cqw,9px) clamp(3px,1.8cqw,7px)!important;
+    border-color:#fff!important;
     border-radius:inherit!important;
     background:none!important;
     filter:none!important;
@@ -2785,7 +2784,7 @@ body.opw-active .home-dashboard-right{display:none!important}
     box-shadow:0 7px 16px rgba(34,74,57,.13)!important;
   }
   .home-dashboard-layout .tile.module-tile:hover::before{
-    border-color:var(--direction-frame-active)!important;
+    border-color:#fff!important;
   }
   .home-dashboard-layout .tile.module-tile:focus-visible{
     outline:2px solid var(--direction-frame-active)!important;
@@ -17029,8 +17028,7 @@ window.__emergencyAssistStatus={registered:true,initialized:true,render:orbitRen
  .home-dashboard-layout .tile.module-tile{
   position:relative!important;isolation:isolate!important;overflow:hidden!important;
   min-height:94px!important;padding:14px 15px 14px 13px!important;
-  border:1px solid var(--m-border,#dcebe3)!important;
-  border-left:3px solid var(--m-accent,#4c9a70)!important;
+  border:1px solid #fff!important;
   border-radius:19px!important;
   background:linear-gradient(112deg,#fff 0%,var(--m-wash,#f4faf6) 100%)!important;
   box-shadow:0 5px 16px rgba(35,70,53,.075),inset 0 1px 0 rgba(255,255,255,.95)!important;
