@@ -7062,7 +7062,7 @@ async function orbitRenderTrustBox(tab,root){
  const actions=orbitTrustNode("div","obx-toolbar-actions");
  const refresh=orbitTrustNode("button","obx-btn obx-btn-light","↻ Обновить");refresh.type="button";
  const poster=orbitTrustNode("button","obx-btn obx-btn-primary","▦ Открыть QR-код для печати");poster.type="button";
- poster.addEventListener("click",()=>window.open("/psyspace/trust-box-poster.html","_blank","noopener"));
+ poster.addEventListener("click",()=>window.location.assign("/psyspace/trust-box-poster.html?from=cabinet"));
  refresh.addEventListener("click",()=>loadList());
  actions.append(poster,refresh);toolbar.append(summary,actions);shell.append(toolbar);
  const status=orbitTrustNode("div","obx-status");status.hidden=true;shell.append(status);
@@ -7107,8 +7107,8 @@ async function orbitRenderTrustBox(tab,root){
   panel.append(orbitTrustNode("div","obx-qr-icon","▦"),orbitTrustNode("h2","","QR-код для учеников"));
   panel.append(orbitTrustNode("p","","Откройте готовый плакат для печати. Ученики смогут отсканировать QR-код, отправить анонимное обращение и продолжить защищённую переписку по личной ссылке."));
   const row=orbitTrustNode("div","obx-qr-actions");
-  const open=orbitTrustNode("button","obx-btn obx-btn-primary","Открыть плакат для печати");open.type="button";open.addEventListener("click",()=>window.open("/psyspace/trust-box-poster.html","_blank","noopener"));
-  const form=orbitTrustNode("a","obx-btn obx-btn-light","Открыть форму обращения");form.href="/psyspace/trust-box.html";form.target="_blank";form.rel="noopener";
+  const open=orbitTrustNode("button","obx-btn obx-btn-primary","Открыть плакат для печати");open.type="button";open.addEventListener("click",()=>window.location.assign("/psyspace/trust-box-poster.html?from=cabinet"));
+  const form=orbitTrustNode("a","obx-btn obx-btn-light","Открыть форму обращения");form.href="/psyspace/trust-box.html?from=cabinet";
   row.append(open,form);panel.append(row);
   panel.append(orbitTrustNode("p","obx-qr-note","В плакате используется действующая публичная форма и существующая защищённая система чатов. Адреса и логика публичной части не изменяются."));
   list.append(panel);
