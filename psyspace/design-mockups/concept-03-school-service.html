@@ -14742,7 +14742,7 @@ function orbitDiagnosticsOriginalInitNavigation(page){
   const el=page.querySelector("#"+target);if(el)el.hidden=false;
   if(intro)intro.hidden=target!=="diagnosticsLanding";
   current=target;restoring=false;update();
-  page.scrollIntoView({block:"start",behavior:"smooth"});
+  if(target!=="diagnosticsMethodsDropdown"&&target!=="methodCategoryScreen")page.scrollIntoView({block:"start",behavior:"smooth"});
  });
  home.addEventListener("click",()=>{
   history.length=0;restoring=true;orbitDiagnosticsOriginalShowLanding();
