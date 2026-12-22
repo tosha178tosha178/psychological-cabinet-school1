@@ -52,9 +52,20 @@ try {
             $params['search'] = $like;
             $params['search_class'] = $like;
         }
-        $sql .= ' ORDER BY h.end_date DESC, s.display_name LIMIT 300';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
+        $order = ' ORDER BY h.end_date DESC, s.display_name LIMIT 300';
+        try {
+            $stmt = $pdo->prepare($sql . ' AND NOT EXISTS (
+                SELECT 1 FROM student_archive_cleared ac WHERE ac.history_id = h.id
+            )' . $order);
+            $stmt->execute($params);
+        } catch (PDOException $missingArchiveTable) {
+            // До первой очистки таблица исключений может ещё не существовать.
+            if ((string)($missingArchiveTable->errorInfo[0] ?? $missingArchiveTable->getCode()) !== '42S02') {
+                throw $missingArchiveTable;
+            }
+            $stmt = $pdo->prepare($sql . $order);
+            $stmt->execute($params);
+        }
         $students = $stmt->fetchAll();
         psyspace_audit($pdo, $user, 'students.archive.list', 'class', $classId !== null ? (int)$classId : null);
         psyspace_json(['ok' => true, 'students' => $students]);
@@ -62,6 +73,42 @@ try {
 
     psyspace_require_csrf_header();
     $input = psyspace_read_json();
+    if (($input['action'] ?? '') === 'clear') {
+        // Отдельное право администратора; право students.archive недостаточно.
+        if (!psyspace_is_admin($user)) psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        $classId = filter_var($input['class_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$classId || $classId < 1 || ($input['confirm'] ?? false) !== true) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_input'], 400);
+        }
+        psyspace_require_class_access($pdo, $user, (int)$classId);
+        // Архив — представление истории неактивных учащихся. Исключения
+        // хранятся на сервере, не уничтожая карточки и связанные результаты.
+        // Инициализируем таблицу до транзакции (DDL делает implicit commit).
+        $pdo->exec('CREATE TABLE IF NOT EXISTS student_archive_cleared (
+            history_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+            cleared_by BIGINT UNSIGNED NOT NULL,
+            cleared_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        $pdo->beginTransaction();
+        $lock = $pdo->prepare('SELECT id FROM classes WHERE id = :id FOR UPDATE');
+        $lock->execute(['id' => (int)$classId]);
+        if (!$lock->fetchColumn()) {
+            $pdo->rollBack();
+            psyspace_json(['ok' => false, 'error' => 'invalid_class'], 404);
+        }
+        $clear = $pdo->prepare('INSERT INTO student_archive_cleared (history_id, cleared_by)
+            SELECT h.id, :user_id
+            FROM students s
+            INNER JOIN student_class_history h ON h.student_id = s.id
+            WHERE s.is_active = 0 AND h.class_id = :class_id
+              AND h.id = (SELECT MAX(h2.id) FROM student_class_history h2 WHERE h2.student_id = s.id)
+              AND NOT EXISTS (SELECT 1 FROM student_archive_cleared ac WHERE ac.history_id = h.id)');
+        $clear->execute(['user_id' => (int)$user['id'], 'class_id' => (int)$classId]);
+        $clearedCount = $clear->rowCount();
+        psyspace_audit($pdo, $user, 'students.archive.clear', 'class', (int)$classId);
+        $pdo->commit();
+        psyspace_json(['ok' => true, 'cleared_count' => $clearedCount]);
+    }
     $studentId = filter_var($input['student_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$studentId || $studentId < 1) psyspace_json(['ok' => false, 'error' => 'invalid_student'], 400);
     psyspace_require_permission($pdo, $user, 'students.view');
