@@ -6468,7 +6468,7 @@ html,body{overscroll-behavior-y:auto!important}
 @media(max-width:480px){#orbit-module-workspace .consultations-level-picker .consultations-level-grid,#orbit-module-workspace .consultations-class-grid{grid-template-columns:1fr}}
 </style>
 <style id="consultations-quick-actions-style">
-#orbit-module-workspace .consultations-quick-actions{display:grid;gap:14px;margin:0 0 20px;padding:20px 22px;border:1px solid #d8e9dd;border-radius:18px;background:linear-gradient(125deg,#fff 0%,#f3faf5 100%);box-shadow:0 6px 20px rgba(32,70,44,.05)}
+#orbit-module-workspace .consultations-quick-actions{display:grid;gap:14px;margin:20px 0 0;padding:20px 22px;border:1px solid #eadfb9;border-radius:18px;background:linear-gradient(125deg,#fffdf5 0%,#fff5d8 100%);box-shadow:0 6px 20px rgba(119,94,34,.06)}
 #orbit-module-workspace .consultations-quick-actions h3{margin:0;color:#214c34;font-size:19px}
 #orbit-module-workspace .consultations-quick-actions>p{margin:0;color:#687b70;font-size:13px;line-height:1.5}
 #orbit-module-workspace .consultations-quick-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
@@ -16885,7 +16885,7 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
    cards.append(makeCard("📨","Заявки на консультацию","Общий список поступивших заявок для администратора и психологов",renderRequests));
   }
   if(consultationRole!=="class_teacher")cards.append(makeCard("📚","Журнал консультаций","Все запланированные и завершённые консультации школы",renderJournal));
-  if(quickActions.childElementCount)landing.append(quickActions);landing.append(cards);shell.append(landing,folder);root.append(shell);
+  landing.append(cards);if(quickActions.childElementCount)landing.append(quickActions);shell.append(landing,folder);root.append(shell);
   try{
    const data=await oswApi("api/classes-list.php");
    shell._classes=Array.isArray(data.classes)?data.classes:[];
