@@ -15832,10 +15832,23 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
     document.head.append(style);
   })();
 
+  function psyspaceCalendarDayKind(key){
+    const date=new Date(key+"T12:00:00"),weekday=date.getDay(),year=key.slice(0,4),monthDay=key.slice(5);
+    // Сохраняем единые правила обозначения выходных и праздников для сетки и виджета дня.
+    const fixedRussianHolidays=new Set(["01-01","01-02","01-03","01-04","01-05","01-06","01-07","01-08","02-23","03-08","05-01","05-09","06-12","11-04"]);
+    const transferredDaysOff={
+      "2026":new Set(["01-09","03-09","05-11","12-31"]),
+      "2027":new Set(["02-22","11-05","12-31"])
+    };
+    return {weekend:weekday===0||weekday===6,holiday:fixedRussianHolidays.has(monthDay)||(transferredDaysOff[year]?.has(monthDay)||false)};
+  }
   function renderPsyspaceCalendarHeading(){
     const d=new Date(psyspaceCalendarSelectedDay+"T12:00:00"),valid=!Number.isNaN(d.getTime());
     byId("psyCalendarSelectedTitle").textContent=valid?d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"}):psyspaceCalendarSelectedDay;
-    byId("psyCalendarSelectedYear").textContent=valid?d.getFullYear()+" г.":"";
+    const kind=psyspaceCalendarDayKind(psyspaceCalendarSelectedDay);
+    const nonworking=valid&&(kind.weekend||kind.holiday);
+    byId("psyCalendarSelectedTitle").closest(".psy-calendar-day-panel").classList.toggle("is-nonworking",nonworking);
+    byId("psyCalendarSelectedYear").textContent=valid?d.getFullYear()+" г."+(kind.holiday?" · Нерабочий день":kind.weekend?" · Выходной день":""):"";
   }
   function renderPsyspaceCalendarCapacity(){
     const count=Math.max(0,Number(psyspaceCalendarPayload?.availability?.[psyspaceCalendarSelectedDay]||0)||0);
@@ -15860,21 +15873,9 @@ window.openPsyspaceCalendarConsultationCompletion = async function(item) {
       const key=monthKeyForDay(psyspaceCalendarMonth,day),dayEvents=events.filter(x=>calendarDateKey(x.start_at)===key),dayConsultations=consultations.filter(x=>calendarDateKey(x.consultation_date||x.desired_datetime)===key),count=Number(availability[key]||0);
       const button=document.createElement("button");button.type="button";button.className="psy-calendar-day";
       if(key<today)button.classList.add("is-past");
-      const calendarDate=new Date(psyspaceCalendarMonth.getFullYear(),psyspaceCalendarMonth.getMonth(),day);
-      const weekday=calendarDate.getDay();
-      const year=String(psyspaceCalendarMonth.getFullYear());
-      const monthDay=key.slice(5);
-      // Нерабочие праздничные дни по ст. 112 ТК РФ.
-      const fixedRussianHolidays=new Set(["01-01","01-02","01-03","01-04","01-05","01-06","01-07","01-08","02-23","03-08","05-01","05-09","06-12","11-04"]);
-      // Дополнительные дни отдыха, перенесённые Правительством РФ (официальный график 2026).
-      const transferredDaysOff={
-        "2026":new Set(["01-09","03-09","05-11","12-31"]),
-        "2027":new Set(["02-22","11-05","12-31"])
-      };
-      // 1–8 января — федеральные нерабочие праздничные дни каждый год.
-      const isNewYearHoliday=Number(monthDay.slice(0,2))===1&&Number(monthDay.slice(3,5))>=1&&Number(monthDay.slice(3,5))<=8;
-      if(weekday===0||weekday===6)button.classList.add("is-weekend");
-      if(isNewYearHoliday||fixedRussianHolidays.has(monthDay)||(transferredDaysOff[year]||new Set()).has(monthDay))button.classList.add("is-holiday");
+      const dayKind=psyspaceCalendarDayKind(key);
+      if(dayKind.weekend)button.classList.add("is-weekend");
+      if(dayKind.holiday)button.classList.add("is-holiday");
       if(button.classList.contains("is-weekend")||button.classList.contains("is-holiday")){
         button.setAttribute("aria-label",String(day)+(button.classList.contains("is-holiday")?" — нерабочий праздничный/перенесённый день":" — выходной день"));
         button.title=button.getAttribute("aria-label");
@@ -18072,6 +18073,16 @@ function orbitRenderAnalytics(tab,root){
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-heading-copy{min-width:0;display:grid;gap:4px}
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-heading h3{margin:0;color:#153f32;font-size:clamp(17px,1.6vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.025em;overflow-wrap:anywhere}
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-selected-year{font-size:14px;letter-spacing:0;font-weight:500;color:#3b5f51}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking{border-color:#eed0d0;background:linear-gradient(150deg,#fffafa,#fbeeee)}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-day-heading{background:linear-gradient(130deg,#f9dcdc,#fff0ef);border-bottom-color:#efd3d2}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-heading-icon{background:#f5caca;color:#b43e48}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-day-heading h3{color:#8f3139}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-selected-year{color:#9e444b}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-empty-icon{background:radial-gradient(ellipse at 60% 40%,#f8d5d5,#fce7e7);color:#bf5057}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-empty-text{color:#82454a}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-capacity{border-top-color:#ecd0d0}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-footnote{color:#714347}
+#orbit-module-workspace .psy-calendar-refined .psy-calendar-day-panel.is-nonworking .psy-calendar-capacity-hint{color:#805f62}
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-day-items{display:flex;flex:1 1 auto;flex-direction:column;gap:11px;min-width:0;padding:18px}
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px 6px;min-height:200px}
 #orbit-module-workspace .psy-calendar-refined .psy-calendar-empty-icon{display:grid;place-items:center;width:108px;height:100px;border-radius:45% 55% 52% 48%;background:radial-gradient(ellipse at 60% 40%,#dbf2e4,#edf7ef);color:#4d9d70}
