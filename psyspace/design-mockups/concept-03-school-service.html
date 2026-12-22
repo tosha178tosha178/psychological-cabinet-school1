@@ -6648,9 +6648,9 @@ html,body{overscroll-behavior-y:auto!important}
 <div class="tile module-tile" role="button" tabindex="0" data-module="emergency" onclick="openModule('emergency')"><div class="tile-icon" style="background:linear-gradient(145deg,#f08080,#c8323d)!important;color:#fff!important;box-shadow:0 7px 17px rgba(184,43,53,.34),inset 0 1px 0 rgba(255,255,255,.42)!important"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 7v5M12 16h.01"/></svg></div><div><h3>Экстренная помощь</h3><p>Фиксация ситуации, рекомендации, действия</p></div><img class="tile-illustration" src="assets/emergency-help.png" alt="" aria-hidden="true"></div>
 </div></section>
 <button type="button" class="home-security-entry" onclick="jump('security')" aria-label="Открыть раздел Защита информации">
- <span class="home-security-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 27 7v9c0 6-5 10-11 13C10 26 5 22 5 16V7L16 3Z"/><rect x="11" y="13" width="10" height="9" rx="2"/><path d="M13 13v-2a3 3 0 0 1 6 0v2M16 17v2"/></svg></span>
+ <span class="home-security-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="homeSecurityShieldGradient" x1="8" y1="5" x2="53" y2="59" gradientUnits="userSpaceOnUse"><stop stop-color="#E2FFF0"/><stop offset=".48" stop-color="#8AE3B0"/><stop offset="1" stop-color="#23A370"/></linearGradient><linearGradient id="homeSecurityInnerGradient" x1="17" y1="9" x2="47" y2="53" gradientUnits="userSpaceOnUse"><stop stop-color="#50C48B"/><stop offset="1" stop-color="#086B48"/></linearGradient><linearGradient id="homeSecurityLockGradient" x1="23" y1="25" x2="43" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF1B2"/><stop offset=".54" stop-color="#F8D56A"/><stop offset="1" stop-color="#DFA13A"/></linearGradient></defs><path d="M32 4 55 12v18c0 14-10 23-23 30C19 53 9 44 9 30V12L32 4Z" fill="url(#homeSecurityShieldGradient)" stroke="#effff6" stroke-width="1.75" stroke-linejoin="round"/><path d="M32 10 49 16v14c0 10.5-7.5 18-17 23.5C22.5 48 15 40.5 15 30V16l17-6Z" fill="url(#homeSecurityInnerGradient)" stroke="#C9F5D9" stroke-width="1.2"/><path d="M24.5 29v-5a7.5 7.5 0 0 1 15 0v5" stroke="#FFF1BE" stroke-width="4" stroke-linecap="round"/><rect x="21" y="27" width="22" height="19" rx="4" fill="url(#homeSecurityLockGradient)" stroke="#FFE9A0" stroke-width="1.3"/><path d="M24 30h16" stroke="#FFF5C9" stroke-width="1.5" stroke-linecap="round"/><circle cx="32" cy="35" r="2.6" fill="#76541F"/><path d="M32 37v4" stroke="#76541F" stroke-width="2.2" stroke-linecap="round"/><path d="M17 16 31 11" stroke="#F0FFF5" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/></svg></span>
  <span class="home-security-copy"><strong>Защита информации</strong><small>Правила безопасной работы с учётной записью, персональными данными учащихся и материалами кабинета.</small></span>
- <span class="home-security-arrow" aria-hidden="true">↗</span>
+ <span class="home-security-link" aria-hidden="true"><span class="home-security-link-label">Открыть правила</span><svg class="home-security-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
 </button>
 </section>
 </div>
@@ -18124,16 +18124,18 @@ function orbitRenderAnalytics(tab,root){
 }
 </style>
 <style id="orbit-security-screen-style">
-/* Home entry: separate from the nine primary work-direction tiles. */
-.home-dashboard-layout .home-security-entry{display:flex;align-items:center;gap:14px;width:100%;min-width:0;box-sizing:border-box;margin:14px 0 0;padding:16px 21px;text-align:left;border:1px solid #fff;border-radius:20px;background:linear-gradient(130deg,#fff 0%,#f1faf5 58%,#e0f1e7 100%);box-shadow:0 6px 19px #2b62431a,inset 0 0 0 1px #dcebe1;color:#204b37;cursor:pointer;transition:box-shadow .18s,border-color .18s,transform .18s}
-.home-dashboard-layout .home-security-entry:hover{border-color:#b9daca;box-shadow:0 9px 23px #2b62432a;transform:translateY(-1px)}
-.home-dashboard-layout .home-security-entry:focus-visible{outline:2px solid #38895e;outline-offset:3px}
-.home-dashboard-layout .home-security-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,#dff4e7,#c7e9d4);color:#278151}
-.home-dashboard-layout .home-security-icon svg{display:block;width:31px;height:31px}
-.home-dashboard-layout .home-security-copy{display:grid;gap:5px;flex:1;min-width:0}
-.home-dashboard-layout .home-security-copy strong{font-size:17px;font-weight:800;line-height:1.35;color:#214b36}
-.home-dashboard-layout .home-security-copy small{color:#627c6d;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.home-dashboard-layout .home-security-arrow{flex:0 0 34px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid #cfe7d7;background:#f1faf4;color:#347d53;font-size:20px;line-height:1}
+/* Prominent home entry: emerald banner, dimensional shield and clear action. */
+.home-dashboard-layout .home-security-entry{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:19px;width:100%;min-width:0;box-sizing:border-box;margin:14px 0 0;padding:17px 23px;text-align:left;border:2px solid #fff;border-radius:20px;background:radial-gradient(ellipse at 86% 4%,#4bbd9466 0%,transparent 55%),linear-gradient(115deg,#145d43 0%,#237e58 53%,#378e78 100%);box-shadow:0 7px 21px #23624638,inset 0 1px 0 #ffffff35;color:#fff;cursor:pointer;transition:box-shadow .18s,border-color .18s,transform .18s}
+.home-dashboard-layout .home-security-entry::before{content:"";position:absolute;z-index:-1;pointer-events:none;width:360px;height:360px;right:-110px;top:-230px;border:1px solid #d5fdec40;border-radius:50%;box-shadow:0 0 0 24px #d5fdec12,0 0 0 49px #d5fdec0d}
+.home-dashboard-layout .home-security-entry:hover{border-color:#e4ffeb;box-shadow:0 10px 24px #1f644b45;transform:translateY(-2px)}
+.home-dashboard-layout .home-security-entry:focus-visible{outline:2px solid #318458;outline-offset:3px}
+.home-dashboard-layout .home-security-icon{display:grid;place-items:center;flex:0 0 73px;width:73px;height:73px;border:1px solid #f0fff65c;border-radius:20px;background:linear-gradient(140deg,#e7fff336,#ffffff0c);box-shadow:inset 0 1px 0 #fff4,0 5px 13px #153d2d30}
+.home-dashboard-layout .home-security-icon svg{display:block;width:60px;height:60px;filter:drop-shadow(0 3px 4px #0a382f50)}
+.home-dashboard-layout .home-security-copy{display:grid;gap:6px;flex:1;min-width:0}
+.home-dashboard-layout .home-security-copy strong{font-size:21px;font-weight:800;line-height:1.25;color:#fff}
+.home-dashboard-layout .home-security-copy small{color:#e0f6e8;font-size:13px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.home-dashboard-layout .home-security-link{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;gap:9px;min-height:40px;padding:8px 13px;border:1px solid #f4fff1b3;border-radius:12px;background:#f5fff0;color:#215b3d;box-shadow:0 3px 10px #164c3330;font-size:12px;font-weight:750;white-space:nowrap;box-sizing:border-box}
+.home-dashboard-layout .home-security-arrow{flex:0 0 18px;width:18px;height:18px;display:block}
 /* Standalone workspace uses the shared cabinet header and navigation. */
 #orbit-module-workspace.orbit-security-mode .omw-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0;min-width:0}
 #orbit-module-workspace.orbit-security-mode #omw-nav{display:none!important}
@@ -18158,11 +18160,13 @@ function orbitRenderAnalytics(tab,root){
 @media(max-width:750px){#orbit-module-workspace .orbit-security-content .security-rules-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){
  .home-dashboard-layout .home-security-entry{padding:13px 12px;gap:10px;border-radius:16px}
- .home-dashboard-layout .home-security-icon{width:42px;height:42px;flex-basis:42px;border-radius:12px}
- .home-dashboard-layout .home-security-icon svg{width:26px;height:26px}
- .home-dashboard-layout .home-security-copy strong{font-size:15px}
+ .home-dashboard-layout .home-security-icon{width:48px;height:48px;flex-basis:48px;border-radius:13px}
+ .home-dashboard-layout .home-security-icon svg{width:42px;height:42px}
+ .home-dashboard-layout .home-security-copy strong{font-size:16px}
  .home-dashboard-layout .home-security-copy small{font-size:11px}
- .home-dashboard-layout .home-security-arrow{width:28px;height:28px;flex-basis:28px;font-size:17px}
+ .home-dashboard-layout .home-security-link{min-height:31px;padding:6px;border-radius:9px}
+ .home-dashboard-layout .home-security-link-label{display:none}
+ .home-dashboard-layout .home-security-arrow{width:17px;height:17px;flex-basis:17px}
  #orbit-module-workspace.orbit-security-mode #omw-content{padding:12px}
  #orbit-module-workspace .orbit-security-content .privacy-callout,#orbit-module-workspace .orbit-security-content .security-rule,#orbit-module-workspace .orbit-security-content .security-important{padding:13px;gap:9px}
 }
