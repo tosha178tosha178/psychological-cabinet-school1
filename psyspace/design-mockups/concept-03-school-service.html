@@ -8174,8 +8174,8 @@ async function openEmergencyByRole(){
 function openModule(key){if(key==="emergency"){openEmergencyByRole();return;}jump(key);}
 
 function setTopNavActive(key){
- const aliases={support:"students",development:"prevention",events:"calendar",week:"calendar",docs:"library",security:"top"};
- const target=(key==="home"||key==="top")?"top":(aliases[key]||key);
+ const aliases={support:"students",development:"prevention",events:"calendar",docs:"library",security:"top"};
+ const target=key==="week"?null:(key==="home"||key==="top")?"top":(aliases[key]||key);
  const buttons=[...document.querySelectorAll(".nav button")];
  let matched=null;
  buttons.forEach(btn=>{
