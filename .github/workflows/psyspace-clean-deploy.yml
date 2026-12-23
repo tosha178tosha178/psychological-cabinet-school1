@@ -247,7 +247,7 @@ jobs:
   deploy:
     name: Upload PsySpace to the website subfolder
     needs: validate
-    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && inputs.confirm_destination == 'yes'
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && (inputs.confirm_destination == 'yes' || (github.event_name == 'push' && github.event.head_commit.message == 'Release verified Anton v2 to REG.RU'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -306,6 +306,15 @@ jobs:
         run: |
           cp out/anton-polish/anton-expressive.glb psyspace/anton-smyslov-media/anton-expressive.glb
           python3 -c "from pathlib import Path; import re; p=Path('psyspace/anton-smyslov-media/live-preview.js'); s=p.read_text(); p.write_text(re.sub(r'anton-expressive\\.glb(?:\\?v=[a-zA-Z0-9_-]+)?', 'anton-expressive.glb?v=polish1', s))"
+
+      - name: Verify the exact prebuilt Anton v2 release
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object psyspace/anton-smyslov-media/anton-polished-v2.glb)" = "b20486931b304adc7c4907e9c3209a62cfdde383"
+          grep -Fq 'anton-polished-v2.glb?v=b2048693' psyspace/anton-smyslov-media/live-preview.js
+          grep -Fq 'live-preview.js?v=polished-v2-b2048693' psyspace/anton-smyslov.html
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
