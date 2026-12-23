@@ -288,6 +288,8 @@ jobs:
       - name: Polish and verify Anton
         if: inputs.polish_anton
         run: |
+          npx --yes @gltf-transform/cli@4.2.1 copy psyspace/anton-smyslov-media/anton-expressive.glb /tmp/anton-uncompressed.glb
+          cp /tmp/anton-uncompressed.glb psyspace/anton-smyslov-media/anton-expressive.glb
           blender -b --factory-startup --python-exit-code 1 --python anton-smyslov/character/polish.py
           test -s out/anton-polish/anton-expressive.glb
 
