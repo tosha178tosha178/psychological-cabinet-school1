@@ -6,6 +6,10 @@ on:
       - feature/psyspace-clean-deploy-2026-11-04
   workflow_dispatch:
     inputs:
+      polish_anton:
+        description: "Шлифовка Антона через Blender перед публикацией"
+        type: boolean
+        default: false
       confirm_destination:
         description: "Подтверждаю загрузку в www/xn--b1addnjtebn.xn--p1ai/psyspace/"
         required: true
@@ -276,6 +280,30 @@ jobs:
           cp -a /tmp/guide-illustrations-package/psyspace/assets/presentation-guide/scenes psyspace/assets/presentation-guide/
           python3 /tmp/guide-illustrations-package/apply-guide-images.py
           test "$(find psyspace/assets/presentation-guide/scenes -maxdepth 1 -type f -name '*.webp' | wc -l)" -eq 17
+
+      - name: Install Blender for Anton
+        if: inputs.polish_anton
+        run: sudo apt-get update && sudo apt-get install -y blender
+
+      - name: Polish and verify Anton
+        if: inputs.polish_anton
+        run: |
+          blender -b --factory-startup --python-exit-code 1 --python anton-smyslov/character/polish.py
+          test -s out/anton-polish/anton-expressive.glb
+
+      - name: Preserve candidate artifact
+        if: inputs.polish_anton
+        uses: actions/upload-artifact@v4
+        with:
+          name: anton-polished
+          path: out/anton-polish/anton-expressive.glb
+          if-no-files-found: error
+
+      - name: Prepare polished Anton for deployment
+        if: inputs.polish_anton
+        run: |
+          cp out/anton-polish/anton-expressive.glb psyspace/anton-smyslov-media/anton-expressive.glb
+          python3 -c "from pathlib import Path; import re; p=Path('psyspace/anton-smyslov-media/live-preview.js'); s=p.read_text(); p.write_text(re.sub(r'anton-expressive\\.glb(?:\\?v=[a-zA-Z0-9_-]+)?', 'anton-expressive.glb?v=polish1', s))"
 
       - name: Upload PsySpace only
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
