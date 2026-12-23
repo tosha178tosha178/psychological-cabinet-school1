@@ -121,9 +121,26 @@ filmButton.id='film-play';filmButton.textContent='Смотреть ролик ·
 play.before(filmButton);
 const book=new T.Group();scene.add(book);
 box(book,.23,.035,.16,0x355d50,0,0,0);box(book,.21,.023,.145,0xe8ddc6,0,.002,0);
-const bookHome=new T.Vector3(-1.95,.89,-.72);book.position.copy(bookHome);
+const bookHome=new T.Vector3(-1.54,.87,-.659);book.position.copy(bookHome);
 const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
-const bone=n=>actor?.getObjectByName(n);
+// Hyper3D uses left/right prefixes on the existing humanoid rig.
+const joints={Thigh:'UpLeg',Shin:'Leg',Foot:'Foot',UpperArm:'Arm',Forearm:'ForeArm',Hand:'Hand'};
+const bone=name=>{
+ const [part,side]=name.split('.');
+ const alias=side&&joints[part]?(side==='L'?'Left':'Right')+joints[part]:name;
+ return actor?.getObjectByName(alias)||actor?.getObjectByName(name);
+};
+const expression=byId('expression');
+let showingFace=false,expressionElapsed=0,expressionDuration=0;
+function facePreview(on){
+ showingFace=on;
+ expressionElapsed=0;
+ expression.setAttribute('aria-pressed',String(on));
+ expression.textContent=on?'Остановить мимику':'Мимика · 8 сек';
+ mixer?.setTime(0);
+ if(on){spinMode(false);angle=-.103;tilt=0;zoom=1;}
+}
+expression.onclick=()=>{facePreview(!showingFace);draw()};
 function restoreFilm(){if(!actor)return;for(const [b,q] of filmRest)b.quaternion.copy(q);actor.position.copy(origin);actor.rotation.y=0;book.position.copy(bookHome);book.rotation.set(0,0,0);mixer?.setTime(0);}
 function aim(name,child,target,weight=1){
  const b=bone(name),c=bone(child);if(!b||!c)return;
@@ -136,34 +153,52 @@ function aim(name,child,target,weight=1){
 function filmPose(t){
  if(!actor)return;
  for(const [b,q] of filmRest)b.quaternion.copy(q);
- const keys=[[0,-.8,3.8],[5,-.8,1.1],[9,-1.7,-.02],[20,-1.7,-.02],[25,-.65,1.5],[30,-.65,1.5]];
+ mixer?.setTime(t);
+ const keys=[[0,-.8,2.95],[5,-.8,1.1],[9,-1.78,-.235],[20,-1.78,-.235],[25,-.65,1.5],[30,-.65,1.5]];
  let k=0;while(k<keys.length-2&&t>keys[k+1][0])k++;
  const a=keys[k],b=keys[k+1],u=ease((t-a[0])/(b[0]-a[0])),moving=k===0||k===1||k===3;
  const x=T.MathUtils.lerp(a[1],b[1],u),z=T.MathUtils.lerp(a[2],b[2],u);
  const walk=moving?Math.sin(Math.PI*clamp((t-a[0])/.4,0,.5))*Math.sin(Math.PI*clamp((b[0]-t)/.4,0,.5)):0;
- const phase=t*2*Math.PI*1.65;
- actor.position.set(x,.022*walk*Math.abs(Math.sin(phase)),z);
- const heading=k<2?Math.atan2(b[1]-a[1],b[2]-a[2]):k===2?T.MathUtils.lerp(Math.PI,0,ease((t-17)/3)):0;
+ const phase=2*Math.PI*(k===0?2.5:k===1?1.5:2.5)*u;
+ actor.position.set(x,.009*walk*Math.abs(Math.sin(phase))-.009*walk,z);
+ const heading=Math.PI+.64*ease((t-4)/2)-.64*ease((t-8)/1.1)-(Math.PI-.535)*ease((t-18.55)/1.65)-.535*ease((t-24.1)/1.24);
  actor.rotation.y=heading;
  actor.updateMatrixWorld(true);
  const forward=new T.Vector3(Math.sin(heading),0,Math.cos(heading));
+ const left=new T.Vector3(Math.cos(heading),0,-Math.sin(heading));
  for(const [side,sign] of [['.L',1],['.R',-1]]){
+  if(walk<.001)continue;
   const thigh=bone('Thigh'+side),shin=bone('Shin'+side),arm=bone('UpperArm'+side);
   if(thigh&&shin&&arm){
    const p=thigh.getWorldPosition(new T.Vector3());
-   aim('Thigh'+side,'Shin'+side,p.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,.18*walk*Math.sin(phase)*sign));
+   aim('Thigh'+side,'Shin'+side,p.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,.176*walk*Math.sin(phase)*sign),walk);
    const q=shin.getWorldPosition(new T.Vector3());
-   aim('Shin'+side,'Foot'+side,q.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,-.15*walk*Math.max(0,Math.sin(phase)*sign)));
+   aim('Shin'+side,'Foot'+side,q.clone().add(new T.Vector3(0,-.43,0)).addScaledVector(forward,-.18*walk*Math.max(0,Math.cos(phase)*sign)),walk);
    const r=arm.getWorldPosition(new T.Vector3());
-   aim('UpperArm'+side,'Forearm'+side,r.clone().add(new T.Vector3(0,-.29,0)).addScaledVector(forward,-.13*walk*Math.sin(phase)*sign),walk);
+   aim('UpperArm'+side,'Forearm'+side,r.clone().add(new T.Vector3(0,-.29,0)).addScaledVector(forward,-.10*walk*Math.sin(phase)*sign).addScaledVector(left,.085*sign),walk);
   }
  }
  const reach=ease((t-9)/1.5)*(1-ease((t-17)/1.5));
  if(reach>0){
-  const target=bookHome.clone().lerp(new T.Vector3(-1.68,1.24,-.39),ease((t-11)/2)*(1-ease((t-15)/2)));
-  for(let i=0;i<4;i++){aim('Forearm.R','Hand.R',target,reach);aim('UpperArm.R','Hand.R',target,reach);}
+  const target=bookHome.clone().lerp(new T.Vector3(-1.575,1.20,-.61),ease((t-11)/2)*(1-ease((t-15)/2)));
+  const shoulder=bone('UpperArm.R').getWorldPosition(new T.Vector3());
+  const elbow=bone('Forearm.R').getWorldPosition(new T.Vector3());
+  const wrist=bone('Hand.R').getWorldPosition(new T.Vector3());
+  const upper=shoulder.distanceTo(elbow),lower=elbow.distanceTo(wrist);
+  const towards=target.clone().sub(shoulder);
+  const length=clamp(towards.length(),Math.abs(upper-lower)+.001,upper+lower-.002);
+  towards.normalize();
+  const along=(length*length+upper*upper-lower*lower)/(2*length);
+  const pole=new T.Vector3(.38,-1,.27);
+  pole.addScaledVector(towards,-pole.dot(towards)).normalize();
+  const pivot=shoulder.addScaledVector(towards,along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+  aim('UpperArm.R','Forearm.R',pivot,reach);
+  aim('Forearm.R','Hand.R',target,reach);
   actor.updateMatrixWorld(true);
-  if(t>=10.5&&t<=17){const hand=bone('Hand.R');if(hand)book.position.copy(hand.getWorldPosition(new T.Vector3()));book.rotation.set(.25,heading,.12);}
+  if(t>=10.5&&t<=17){
+    book.position.copy(target);
+    book.rotation.set(-.42*ease((t-11)/2)*(1-ease((t-15)/2)),0,0);
+  }
   else {book.position.copy(bookHome);book.rotation.set(0,0,0);}
  }else {book.position.copy(bookHome);book.rotation.set(0,0,0);}
  if(t>25){const p=bone('UpperArm.R')?.getWorldPosition(new T.Vector3());if(p)aim('UpperArm.R','Forearm.R',p.add(new T.Vector3(-.22,-.13,.18)),Math.sin(Math.PI*ease((t-25)/5)));}
@@ -177,14 +212,33 @@ filmButton.onclick=()=>{
  filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
 };
 
+// A large soft key and fill follow the lens to keep eyelids, lips and the nose
+// readable as the viewer orbits. Keep the studio's specular highlights.
+function portraitMaterial(material){
+  if(!material.isMeshStandardMaterial || material.metalness>.35 || material.emissiveIntensity>.99 && material.emissive.getHex()!==0)return;
+  if(material.name==='Sclera') material.color.multiplyScalar(1.16);
+  material.toneMapped=false;
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float key = max(0.0,dot(normal, normalize(vec3(-.57,.72,1.))));
+      float bounce = max(0.0,dot(normal, normalize(vec3(.84,.24,.63))));
+      float rim = clamp(1.0-abs(normal.z),0.0,1.0);
+      vec3 soft = diffuseColor.rgb * (vec3(.56,.54,.52) + key * vec3(.45,.412,.402) + bounce * vec3(.17,.18,.20));
+      soft += vec3(.038,.027,.018)*rim*rim;
+      outgoingLight = mix(soft, outgoingLight, .15) + reflectedLight.directSpecular*.21;
+      #include <opaque_fragment>
+    `);
+  };
+}
 function spinMode(active){
   rotating=active;
   rotationLeft=Math.PI*2;
-  spin.textContent=active?'Остановить поворот':'Повернуть на 360°';
+  spin.textContent=active?'Остановить поворот':'Поворот 360°';
   spin.setAttribute('aria-pressed',String(active));
 }
 
 function switchView(view){
+  facePreview(false);
   if(film){film=false;filmPlaying=false;restoreFilm();filmButton.textContent='Смотреть ролик · 30 секунд';seek.max=28;}
   interacted=true;
   free=view==='walk';
@@ -201,15 +255,15 @@ function switchView(view){
   play.textContent='Экскурсия по кабинету';
   canvas.style.touchAction=inspect||free?'none':'auto';
   seek.hidden=byId('clock').hidden=inspect||free;
-  if(actor)status.textContent=inspect?'Антон Смысло́в · 3D. Ведите пальцем для поворота. Приближайте двумя пальцами или колёсиком.':'Антон Смысло́в · 3D в кабинете';
-  if(inspect)angle=zoom=tilt=0;
+  if(actor)status.textContent=inspect?'Поверните Антона пальцем или мышью. Нажмите «Мимика», чтобы увидеть улыбку и движение глаз.':'Антон Смысло́в · 3D в кабинете';
+  if(inspect){angle=-.103;zoom=tilt=0;}
   draw();
 }
 
 function portrait(){
-  const targetY=.944+zoom*.66;
-  const elevation=tilt+.20*(1-zoom);
-  const span=(2.09-1.605*zoom)*Math.max(1,.50/camera.aspect);
+  const targetY=.902+zoom*.675;
+  const elevation=tilt+.047*(1-zoom);
+  const span=(2.02-1.55*zoom)*Math.max(1,.50/camera.aspect);
   const radius=2.16;
   camera.fov=T.MathUtils.radToDeg(2*Math.atan(span/(2*radius)));
   camera.position.set(origin.x+radius*Math.sin(angle)*Math.cos(elevation),
@@ -230,8 +284,11 @@ function draw(){
   camera.fov=65;
   if(film){
     filmPose(filmTime);
-    const p=actor.position;const a=filmTime<9?0.65:filmTime<20?1.05:0.35;
-    camera.fov=48;camera.position.set(p.x+2.25*Math.sin(a),1.45,p.z+2.25*Math.cos(a));camera.lookAt(p.x,.95,p.z);
+    const p=actor.position;const a=1.22-.52*ease(filmTime/5)+.36*ease((filmTime-5)/4)-.87*ease((filmTime-17)/7);
+    const closeUp=ease((filmTime-25)/4);
+    camera.fov=50-32*closeUp;
+    camera.position.set(p.x+2.25*Math.sin(a),1.3+.32*closeUp,p.z+2.25*Math.cos(a));
+    camera.lookAt(p.x,.92+.58*closeUp,p.z);
     seek.value=filmTime;byId('clock').textContent=filmTime.toFixed(1)+' / 30 с';
   }else if(inspect){
     portrait();
@@ -257,7 +314,12 @@ function draw(){
 function tick(now){
   const dt=Math.min(.12,(now-last)/1000);
   last=now;
-  if(film){if(filmPlaying){filmTime=Math.min(30,filmTime+dt);if(filmTime>=30){filmPlaying=false;filmButton.textContent='Смотреть ролик снова';}draw();}}else if(inspect&&rotating){
+  if(inspect&&showingFace){
+    expressionElapsed+=dt;
+    if(expressionElapsed>=expressionDuration)facePreview(false);
+    else mixer.setTime(expressionElapsed);
+    draw();
+  }else if(film){if(filmPlaying){filmTime=Math.min(30,filmTime+dt);if(filmTime>=30){filmPlaying=false;filmButton.textContent='Смотреть ролик снова';}draw();}}else if(inspect&&rotating){
     const step=Math.min(rotationLeft,dt*Math.PI/8);
     angle-=step;
     rotationLeft-=step;
@@ -273,9 +335,9 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 
-byId('whole').onclick=()=>{zoom=0;tilt=0;draw()};
-byId('face').onclick=()=>{zoom=1;tilt=0;draw()};
-spin.onclick=()=>spinMode(!rotating);
+byId('whole').onclick=()=>{spinMode(false);zoom=0;tilt=0;draw()};
+byId('face').onclick=()=>{spinMode(false);zoom=1;tilt=0;draw()};
+spin.onclick=()=>{facePreview(false);spinMode(!rotating)};
 inspectButton.onclick=()=>switchView('actor');
 mode.onclick=()=>switchView(free?'tour':'walk');
 play.onclick=()=>{
@@ -343,13 +405,14 @@ async function loadAnton(){
   const timer=new AbortController();
   const timeout=setTimeout(()=>timer.abort(),35000);
   try{
-    const [{GLTFLoader},response]=await Promise.all([
+    const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
-      fetch(new URL('./anton-hyper3d.glb?v=1',import.meta.url),{signal:timer.signal})
+      import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
+      fetch(new URL('./anton-expressive.glb?v=1',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
-    const model=await new GLTFLoader().parseAsync(data,'');
+    const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data,'');
     const root=model.scene;
     root.updateMatrixWorld(true);
     const bounds=new T.Box3().setFromObject(root,true);
@@ -364,37 +427,21 @@ async function loadAnton(){
     actor.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=true;o.receiveShadow=false;
-      // Smooth normals across coincident vertices, including UV seams; keep skin weights and UVs intact.
-      const g=o.geometry,p=g.attributes.position,n=g.attributes.normal;
-      if(p&&n){
-        const groups=new Map();
-        for(let i=0;i<p.count;i++){
-          const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(',');
-          if(!groups.has(k))groups.set(k,[]);
-          groups.get(k).push(i);
-        }
-        const original=Float32Array.from(n.array);
-        for(const ids of groups.values())for(const i of ids){
-          const a=new T.Vector3().fromArray(original,i*3),sum=a.clone();
-          for(const j of ids){if(j===i)continue;const b=new T.Vector3().fromArray(original,j*3);if(a.dot(b)>.65)sum.add(b);}
-          sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-        }
-        n.needsUpdate=true;
-      }
+      // Preserve the authored normals and different roughness values for hair, eyes and fabric.
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+        portraitMaterial(m);
         if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
-        if(m.isMeshStandardMaterial){m.roughness=Math.max(.65,m.roughness);m.metalness=Math.min(.08,m.metalness);m.flatShading=false;m.needsUpdate=true;}
       }
     });
     scene.add(actor);
-    // Soft portrait fill follows the viewing camera, without changing room geometry.
+    // Keep a soft fill and a rim at the standing mark.
     const portraitFill=new T.DirectionalLight(0xfff4e9,.65);
     const portraitRim=new T.DirectionalLight(0xdce9ff,.45);
     portraitFill.position.set(origin.x-1.3,2.4,origin.z+2.2);
     portraitRim.position.set(origin.x+1.4,2.2,origin.z-.8);
     portraitFill.target=actor;portraitRim.target=actor;
     scene.add(portraitFill,portraitRim);
-    const compatible=['Thigh.L','Shin.L','UpperArm.R','Forearm.R','Hand.R'].every(n=>actor.getObjectByName(n));
+    const compatible=['Thigh.L','Shin.L','UpperArm.R','Forearm.R','Hand.R'].every(n=>bone(n)?.isBone);
     filmButton.disabled=!compatible;
     if(!compatible){filmButton.textContent='Ролик: требуется адаптация скелета';}
     for(const x of [-.114,.114]){
@@ -403,12 +450,16 @@ async function loadAnton(){
       }));
       shadow.rotation.x=-Math.PI/2;
       shadow.position.set(origin.x+x,.004,origin.z+.055);
-      scene.add(shadow);
+      actor.add(shadow);
     }
-    const calm=T.AnimationClip.findByName(model.animations,'Calm');
-    if(calm){
+    const portraitClip=T.AnimationClip.findByName(model.animations,'Portrait');
+    if(portraitClip){
+      // Leave the legs and arms free for the walk and the book shot.
+      const tracks=portraitClip.tracks.filter(t=>t.name.endsWith('.morphTargetInfluences')||/^(Head|Neck|Spine2)\.quaternion$/.test(t.name));
+      expressionDuration=portraitClip.duration;
       mixer=new T.AnimationMixer(actor);
-      mixer.clipAction(calm).play();
+      mixer.clipAction(new T.AnimationClip('Face',expressionDuration,tracks)).play();
+      expression.disabled=false;
     }
     if(!interacted)switchView('actor');
     else{inspectButton.hidden=false;status.textContent='Антон Смысло́в · 3D в кабинете';draw()}
