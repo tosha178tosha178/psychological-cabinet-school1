@@ -1,0 +1,41 @@
+name: Import Anton Hyper3D
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/psyspace-clean-deploy-2026-11-04
+      - name: Download and validate existing model
+        run: |
+          curl --fail --location --retry 3 --max-time 120 'https://cdn.creativeclaw.co/u/c706084b/3d-models/e3a63d80-315e-4217-b5f5-d2349b314ba2.glb' -o /tmp/anton.glb
+          python - <<'PY'
+          import struct,json,pathlib
+          b=pathlib.Path('/tmp/anton.glb').read_bytes()
+          magic,version,length=struct.unpack_from('<4sII',b)
+          assert magic==b'glTF' and version==2 and length==len(b)
+          n,t=struct.unpack_from('<I4s',b,12)
+          assert t==b'JSON'
+          j=json.loads(b[20:20+n])
+          assert j.get('skins') and j.get('textures') and j.get('images')
+          assert all('uri' not in x or x['uri'].startswith('data:') for x in j.get('images',[])+j.get('buffers',[]))
+          pathlib.Path('psyspace/anton-smyslov-media/anton-hyper3d.glb').write_bytes(b)
+          p=pathlib.Path('psyspace/anton-smyslov-media/live-preview.js')
+          s=p.read_text()
+          old="https://cdn.creativeclaw.co/u/c706084b/3d-models/e3a63d80-315e-4217-b5f5-d2349b314ba2.glb"
+          assert old in s or './anton-hyper3d.glb' in s
+          p.write_text(s.replace("'"+old+"'", "new URL('./anton-hyper3d.glb?v=1',import.meta.url)"))
+          p=pathlib.Path('psyspace/anton-smyslov.html')
+          p.write_text(p.read_text().replace('live-preview.js?v=22128059','live-preview.js?v=hyper3d-local-1'))
+          PY
+      - name: Commit local model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add psyspace/anton-smyslov-media/anton-hyper3d.glb psyspace/anton-smyslov-media/live-preview.js psyspace/anton-smyslov.html
+          git diff --cached --quiet || git commit -m "Store validated Hyper3D model locally and load from same origin"
+          git push origin HEAD:feature/psyspace-clean-deploy-2026-11-04
