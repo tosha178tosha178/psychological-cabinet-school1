@@ -227,7 +227,11 @@ studioTexture.dispose();studioPMREM.dispose();
 function portraitMaterial(material){
   if(!material.isMeshStandardMaterial)return;
   material.envMap=studioEnv.texture;
-  material.envMapIntensity=.85;
+  material.envMapIntensity=.48;
+  material.toneMapped=false;
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight = outgoingLight * vec3(0.82,0.70,0.65);\n#include <opaque_fragment>`);
+  };
   material.needsUpdate=true;
 }
 function spinMode(active){
@@ -435,7 +439,7 @@ async function loadAnton(){
     });
     scene.add(actor);
     // Keep a soft fill and a rim at the standing mark.
-    const portraitFill=new T.DirectionalLight(0xffffff,.8);
+    const portraitFill=new T.DirectionalLight(0xffffff,.45);
     const portraitRim=new T.DirectionalLight(0xffffff,.18);
     portraitFill.position.set(origin.x-1.3,2.4,origin.z+2.2);
     portraitRim.position.set(origin.x+1.4,2.2,origin.z-.8);
