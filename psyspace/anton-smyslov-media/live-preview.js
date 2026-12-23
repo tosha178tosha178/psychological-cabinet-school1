@@ -219,13 +219,13 @@ function portraitMaterial(material){
   if(material.name==='Sclera') material.color.multiplyScalar(1.16);
   material.toneMapped=false;
   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.78);').replace('#include <opaque_fragment>',`
       float key = max(0.0,dot(normal, normalize(vec3(-.57,.72,1.))));
       float bounce = max(0.0,dot(normal, normalize(vec3(.84,.24,.63))));
       float rim = clamp(1.0-abs(normal.z),0.0,1.0);
       vec3 soft = diffuseColor.rgb * (vec3(.56,.54,.52) + key * vec3(.45,.412,.402) + bounce * vec3(.17,.18,.20));
       soft += vec3(.038,.027,.018)*rim*rim;
-      outgoingLight = mix(soft, outgoingLight, .15) + reflectedLight.directSpecular*.21;
+      outgoingLight = mix(soft, outgoingLight, .08) + reflectedLight.directSpecular*.035;
       #include <opaque_fragment>
     `);
   };
