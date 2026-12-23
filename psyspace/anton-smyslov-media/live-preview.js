@@ -212,23 +212,9 @@ filmButton.onclick=()=>{
  filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
 };
 
-// Use the original glTF PBR materials with a neutral, diffuse studio environment.
-const studioCanvas=document.createElement('canvas');
-studioCanvas.width=512;studioCanvas.height=256;
-const studioCtx=studioCanvas.getContext('2d');
-const studioGradient=studioCtx.createLinearGradient(0,0,0,256);
-studioGradient.addColorStop(0,'#e1e4e9');studioGradient.addColorStop(.45,'#bfc4ca');studioGradient.addColorStop(1,'#85888d');
-studioCtx.fillStyle=studioGradient;studioCtx.fillRect(0,0,512,256);
-const studioTexture=new T.CanvasTexture(studioCanvas);
-studioTexture.colorSpace=T.SRGBColorSpace;studioTexture.mapping=T.EquirectangularReflectionMapping;
-const studioPMREM=new T.PMREMGenerator(renderer);
-const studioEnv=studioPMREM.fromEquirectangular(studioTexture);
-studioTexture.dispose();studioPMREM.dispose();
+// Display the authored base-color texture without scene lighting or tone mapping.
 function portraitMaterial(material){
-  if(!material.isMeshStandardMaterial)return;
-  material.envMap=studioEnv.texture;
-  material.envMapIntensity=.65;
-  material.needsUpdate=true;
+  return new T.MeshBasicMaterial({map:material.map||null,color:material.color||0xffffff,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest,depthWrite:material.depthWrite,toneMapped:false,vertexColors:material.vertexColors});
 }
 function spinMode(active){
   rotating=active;
@@ -428,19 +414,12 @@ async function loadAnton(){
       if(!o.isMesh)return;
       o.castShadow=true;o.receiveShadow=false;
       // Preserve the authored normals and different roughness values for hair, eyes and fabric.
+      o.material=Array.isArray(o.material)?o.material.map(portraitMaterial):portraitMaterial(o.material);
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
-        portraitMaterial(m);
         if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
       }
     });
     scene.add(actor);
-    // Keep a soft fill and a rim at the standing mark.
-    const portraitFill=new T.DirectionalLight(0xffffff,.45);
-    const portraitRim=new T.DirectionalLight(0xffffff,.18);
-    portraitFill.position.set(origin.x-1.3,2.4,origin.z+2.2);
-    portraitRim.position.set(origin.x+1.4,2.2,origin.z-.8);
-    portraitFill.target=actor;portraitRim.target=actor;
-    scene.add(portraitFill,portraitRim);
     const compatible=['Thigh.L','Shin.L','UpperArm.R','Forearm.R','Hand.R'].every(n=>bone(n)?.isBone);
     filmButton.disabled=!compatible;
     if(!compatible){filmButton.textContent='Ролик: требуется адаптация скелета';}
