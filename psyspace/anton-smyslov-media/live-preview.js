@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const host=document.getElementById('live'),caption=document.getElementById('live-caption'),seek=document.getElementById('seek'),play=document.getElementById('play');
 try{
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(renderer.domElement);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x173c30);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,9/16,.1,100);
 const textures=new Map();
 function surface(kind){if(textures.has(kind))return textures.get(kind);const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};ctx.fillStyle='#dedede';ctx.fillRect(0,0,256,256);if(kind==='wood'){for(let i=0;i<180;i++){ctx.strokeStyle='rgba(65,40,22,'+(.025+rand()*.10)+')';ctx.beginPath();const y=rand()*256;ctx.moveTo(0,y);ctx.bezierCurveTo(85,y+rand()*12,170,y-rand()*12,256,y);ctx.stroke()}}else{for(let i=0;i<18000;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.12)':'rgba(0,0,0,.09)';ctx.fillRect(rand()*256,rand()*256,1,1)}}const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());textures.set(kind,tex);return tex}
@@ -364,11 +364,36 @@ async function loadAnton(){
     actor.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=true;o.receiveShadow=false;
+      // Smooth normals across coincident vertices, including UV seams; keep skin weights and UVs intact.
+      const g=o.geometry,p=g.attributes.position,n=g.attributes.normal;
+      if(p&&n){
+        const groups=new Map();
+        for(let i=0;i<p.count;i++){
+          const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(',');
+          if(!groups.has(k))groups.set(k,[]);
+          groups.get(k).push(i);
+        }
+        const original=Float32Array.from(n.array);
+        for(const ids of groups.values())for(const i of ids){
+          const a=new T.Vector3().fromArray(original,i*3),sum=a.clone();
+          for(const j of ids){if(j===i)continue;const b=new T.Vector3().fromArray(original,j*3);if(a.dot(b)>.65)sum.add(b);}
+          sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
+        }
+        n.needsUpdate=true;
+      }
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
         if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+        if(m.isMeshStandardMaterial){m.roughness=Math.max(.65,m.roughness);m.metalness=Math.min(.08,m.metalness);m.flatShading=false;m.needsUpdate=true;}
       }
     });
     scene.add(actor);
+    // Soft portrait fill follows the viewing camera, without changing room geometry.
+    const portraitFill=new T.DirectionalLight(0xfff4e9,.65);
+    const portraitRim=new T.DirectionalLight(0xdce9ff,.45);
+    portraitFill.position.set(origin.x-1.3,2.4,origin.z+2.2);
+    portraitRim.position.set(origin.x+1.4,2.2,origin.z-.8);
+    portraitFill.target=actor;portraitRim.target=actor;
+    scene.add(portraitFill,portraitRim);
     const compatible=['Thigh.L','Shin.L','UpperArm.R','Forearm.R','Hand.R'].every(n=>actor.getObjectByName(n));
     filmButton.disabled=!compatible;
     if(!compatible){filmButton.textContent='Ролик: требуется адаптация скелета';}
