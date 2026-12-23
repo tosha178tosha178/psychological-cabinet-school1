@@ -345,35 +345,33 @@ async function loadAnton(){
   try{
     const [{GLTFLoader},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
-      fetch(new URL('./anton.glb?v=4eb4b440',import.meta.url),{signal:timer.signal})
+      fetch('https://cdn.creativeclaw.co/u/c706084b/3d-models/e3a63d80-315e-4217-b5f5-d2349b314ba2.glb',{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
     const model=await new GLTFLoader().parseAsync(data,'');
-    if(!model.scene.getObjectByName('Portrait'))throw Error('Не та версия модели');
-    actor=model.scene;
+    const root=model.scene;
+    root.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(root,true);
+    const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+    if(!Number.isFinite(size.y)||size.y<=0)throw Error('Некорректная геометрия');
+    const scale=1.78/size.y;
+    actor=new T.Group();
+    root.scale.multiplyScalar(scale);
+    root.position.multiplyScalar(scale).sub(new T.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));
+    actor.add(root);
     actor.position.copy(origin);
     actor.traverse(o=>{
       if(!o.isMesh)return;
-      o.castShadow=true;
-      o.receiveShadow=false; // Baked portrait shading must not be doubled by self-shadow.
-      const m=o.material;
-      if(m.map){
-        m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-        // Keep material-specific roughness from the Blender asset.
-        m.metalness=0;
-      }
-      // Preserve the approved colour of the baked portraits under the
-      // room's warm lamps while retaining a portion of the moving light.
-      if(m.map&&!m.userData.balanced){
-        m.userData.balanced=true;
-        m.emissiveMap=m.map;
-        m.emissive.setRGB(.48,.48,.48);
-        m.color.setRGB(.39,.40,.41);
-        m.toneMapped=false;
+      o.castShadow=true;o.receiveShadow=false;
+      for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+        if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
       }
     });
-    scene.add(actor);filmButton.disabled=false;
+    scene.add(actor);
+    const compatible=['Thigh.L','Shin.L','UpperArm.R','Forearm.R','Hand.R'].every(n=>actor.getObjectByName(n));
+    filmButton.disabled=!compatible;
+    if(!compatible){filmButton.textContent='Ролик: требуется адаптация скелета';}
     for(const x of [-.114,.114]){
       const shadow=new T.Mesh(new T.PlaneGeometry(.28,.43),new T.MeshBasicMaterial({
         map:contactTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
