@@ -212,23 +212,23 @@ filmButton.onclick=()=>{
  filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
 };
 
-// A large soft key and fill follow the lens to keep eyelids, lips and the nose
-// readable as the viewer orbits. Keep the studio's specular highlights.
+// Use the original glTF PBR materials with a neutral, diffuse studio environment.
+const studioCanvas=document.createElement('canvas');
+studioCanvas.width=512;studioCanvas.height=256;
+const studioCtx=studioCanvas.getContext('2d');
+const studioGradient=studioCtx.createLinearGradient(0,0,0,256);
+studioGradient.addColorStop(0,'#e1e4e9');studioGradient.addColorStop(.45,'#bfc4ca');studioGradient.addColorStop(1,'#85888d');
+studioCtx.fillStyle=studioGradient;studioCtx.fillRect(0,0,512,256);
+const studioTexture=new T.CanvasTexture(studioCanvas);
+studioTexture.colorSpace=T.SRGBColorSpace;studioTexture.mapping=T.EquirectangularReflectionMapping;
+const studioPMREM=new T.PMREMGenerator(renderer);
+const studioEnv=studioPMREM.fromEquirectangular(studioTexture);
+studioTexture.dispose();studioPMREM.dispose();
 function portraitMaterial(material){
-  if(!material.isMeshStandardMaterial || material.metalness>.35 || material.emissiveIntensity>.99 && material.emissive.getHex()!==0)return;
-  if(material.name==='Sclera') material.color.multiplyScalar(1.16);
-  material.toneMapped=false;
-  material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max(roughnessFactor, 0.78);').replace('#include <opaque_fragment>',`
-      float key = max(0.0,dot(normal, normalize(vec3(-.57,.72,1.))));
-      float bounce = max(0.0,dot(normal, normalize(vec3(.84,.24,.63))));
-      float rim = clamp(1.0-abs(normal.z),0.0,1.0);
-      vec3 soft = diffuseColor.rgb * (vec3(.56,.54,.52) + key * vec3(.45,.412,.402) + bounce * vec3(.17,.18,.20));
-      soft += vec3(.038,.027,.018)*rim*rim;
-      outgoingLight = mix(soft, outgoingLight, .08) + reflectedLight.directSpecular*.035;
-      #include <opaque_fragment>
-    `);
-  };
+  if(!material.isMeshStandardMaterial)return;
+  material.envMap=studioEnv.texture;
+  material.envMapIntensity=.85;
+  material.needsUpdate=true;
 }
 function spinMode(active){
   rotating=active;
@@ -435,8 +435,8 @@ async function loadAnton(){
     });
     scene.add(actor);
     // Keep a soft fill and a rim at the standing mark.
-    const portraitFill=new T.DirectionalLight(0xfff4e9,.65);
-    const portraitRim=new T.DirectionalLight(0xdce9ff,.45);
+    const portraitFill=new T.DirectionalLight(0xffffff,.8);
+    const portraitRim=new T.DirectionalLight(0xffffff,.18);
     portraitFill.position.set(origin.x-1.3,2.4,origin.z+2.2);
     portraitRim.position.set(origin.x+1.4,2.2,origin.z-.8);
     portraitFill.target=actor;portraitRim.target=actor;
