@@ -357,3 +357,29 @@ jobs:
             **/.git*/**
             **/.github/**
             **/node_modules/**
+
+  anton-v3-release:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04' && github.event.before == '5ecb86328339a3e38c3372127357d5ad614e290e'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage only the three studio files
+        run: |
+          set -eu
+          test "$(git hash-object psyspace/anton-smyslov-media/anton-v3.glb)" = "56dfa4679321a6d21cba66fd32b0c17374912d1f"
+          mkdir -p release/anton-smyslov-media
+          cp psyspace/anton-smyslov.html release/
+          cp psyspace/anton-smyslov-media/live-preview.js psyspace/anton-smyslov-media/anton-v3.glb release/anton-smyslov-media/
+      - name: Publish Anton v3 only
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.REG_FTP_SERVER }}
+          username: ${{ secrets.REG_FTP_USERNAME }}
+          password: ${{ secrets.REG_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./release/
+          server-dir: ./www/xn--b1addnjtebn.xn--p1ai/psyspace/
+          state-name: .anton-v3-sync.json
+          dangerous-clean-slate: false

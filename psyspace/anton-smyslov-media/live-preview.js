@@ -215,17 +215,30 @@ filmButton.onclick=()=>{
 // A large soft key and fill follow the lens to keep eyelids, lips and the nose
 // readable as the viewer orbits. Keep the studio's specular highlights.
 function portraitMaterial(material){
-  if(!material.isMeshStandardMaterial || material.metalness>.35 || material.emissiveIntensity>.99 && material.emissive.getHex()!==0)return;
-  if(material.name==='Sclera') material.color.multiplyScalar(1.16);
+  if(!material.isMeshStandardMaterial || material.metalness>.35 || material.emissive.getHex()!==0)return;
+  if(material.normalMap)material.normalScale.multiplyScalar(.48);
+  const hair=material.name==='Espresso', eye=/Sclera|chestnut/.test(material.name);
   material.toneMapped=false;
+  material.customProgramCacheKey=()=> 'portrait3-'+material.name;
   material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      float key = max(0.0,dot(normal, normalize(vec3(-.57,.72,1.))));
-      float bounce = max(0.0,dot(normal, normalize(vec3(.84,.24,.63))));
-      float rim = clamp(1.0-abs(normal.z),0.0,1.0);
-      vec3 soft = diffuseColor.rgb * (vec3(.56,.54,.52) + key * vec3(.45,.412,.402) + bounce * vec3(.17,.18,.20));
-      soft += vec3(.038,.027,.018)*rim*rim;
-      outgoingLight = mix(soft, outgoingLight, .15) + reflectedLight.directSpecular*.21;
+      vec3 N=normalize(normal);
+      vec3 V=normalize(vViewPosition);
+      vec3 K=normalize(vec3(-.78,.74,.77));
+      float key=smoothstep(-.35,1.,dot(N,K));
+      float edge=pow(1.-clamp(dot(N,V),0.,1.),2.5);
+      float rim=smoothstep(.02,.93,dot(N,normalize(vec3(.86,.6,-.36))));
+      vec3 base=diffuseColor.rgb;
+      float skin=smoothstep(.03,.17,base.r-base.b);
+      vec3 fill=vec3(.31,.33,.41)+vec3(.088,.064,.05)*max(0.,-N.y);
+      vec3 lightColor=fill+key*vec3(.95,.845,.74);
+      vec3 result=base*lightColor;
+      result+=base*skin*vec3(.18,.044,.02)*(1.-key);
+      result+=vec3(1.,.79,.56)*rim*(.045+.23*edge);
+      float spec=max(0.,dot(N,normalize(K+V)));
+      result+=vec3(1.,.91,.82)*pow(spec,${hair?'34.':eye?'85.':'18.'})*${hair?'.049':eye?'.115':'.021'};
+      result+=edge*vec3(.019,.024,.035);
+      outgoingLight=mix(result,outgoingLight,.18);
       #include <opaque_fragment>
     `);
   };
@@ -408,7 +421,7 @@ async function loadAnton(){
     const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
-      fetch(new URL('./anton-polished-v2.glb?v=b2048693',import.meta.url),{signal:timer.signal})
+      fetch(new URL('./anton-v3.glb?v=portrait3',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
