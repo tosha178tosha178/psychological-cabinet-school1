@@ -345,7 +345,7 @@ async function loadAnton(){
   try{
     const [{GLTFLoader},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
-      fetch('https://cdn.creativeclaw.co/u/c706084b/3d-models/e3a63d80-315e-4217-b5f5-d2349b314ba2.glb',{signal:timer.signal})
+      fetch(new URL('./anton-hyper3d.glb?v=1',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
