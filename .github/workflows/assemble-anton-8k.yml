@@ -1,0 +1,26 @@
+name: Assemble Anton 8K GLB
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/psyspace-clean-deploy-2026-11-04
+      - name: Assemble and validate GLB
+        run: |
+          cd psyspace
+          cat anton-8k.glb.part01 anton-8k.glb.part02 anton-8k.glb.part03 > anton-8k.glb
+          python3 -c 'import struct,pathlib; p=pathlib.Path("anton-8k.glb"); assert p.stat().st_size==53747636; f=p.open("rb"); assert struct.unpack("<4sII",f.read(12))==(b"glTF",2,53747636)'
+          sha256sum anton-8k.glb
+      - name: Commit assembled source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add psyspace/anton-8k.glb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Assemble original Anton 8K GLB"
+          git push origin HEAD:feature/psyspace-clean-deploy-2026-11-04
