@@ -227,11 +227,7 @@ studioTexture.dispose();studioPMREM.dispose();
 function portraitMaterial(material){
   if(!material.isMeshStandardMaterial)return;
   material.envMap=studioEnv.texture;
-  material.envMapIntensity=.48;
-  material.toneMapped=false;
-  material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight = outgoingLight * vec3(0.82,0.70,0.65);\n#include <opaque_fragment>`);
-  };
+  material.envMapIntensity=.65;
   material.needsUpdate=true;
 }
 function spinMode(active){
@@ -412,7 +408,7 @@ async function loadAnton(){
     const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
-      fetch(new URL('../Meshy_AI_model_20261223_image-to-3d-texture.glb?v=74c1bace',import.meta.url),{signal:timer.signal})
+      fetch(new URL('../Meshy_AI_model_20261223_animate.glb?v=d878adc',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
