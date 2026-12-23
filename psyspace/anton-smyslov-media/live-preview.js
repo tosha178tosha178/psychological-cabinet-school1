@@ -212,9 +212,20 @@ filmButton.onclick=()=>{
  filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
 };
 
-// Display the authored base-color texture without scene lighting or tone mapping.
+// Preserve base color with gentle, view-space diffuse shading, independent of room lights.
 function portraitMaterial(material){
-  return new T.MeshBasicMaterial({map:material.map||null,color:material.color||0xffffff,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest,depthWrite:material.depthWrite,toneMapped:false,vertexColors:material.vertexColors});
+  const m=new T.MeshBasicMaterial({map:material.map||null,color:material.color||0xffffff,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest,depthWrite:material.depthWrite,toneMapped:false,vertexColors:material.vertexColors});
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vPortraitNormal;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPortraitNormal=normalize(normalMatrix * objectNormal);');
+    shader.fragmentShader='varying vec3 vPortraitNormal;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`vec3 n=normalize(vPortraitNormal);
+      float key=max(0.0,dot(n,normalize(vec3(-0.35,0.65,1.0))));
+      float fill=max(0.0,dot(n,normalize(vec3(0.65,0.15,1.0))));
+      outgoingLight *= 0.73 + 0.23*key + 0.10*fill;
+      #include <opaque_fragment>`);
+  };
+  return m;
 }
 function spinMode(active){
   rotating=active;
