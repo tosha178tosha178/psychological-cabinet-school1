@@ -222,7 +222,11 @@ function portraitMaterial(material){
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`vec3 n=normalize(vPortraitNormal);
       float key=max(0.0,dot(n,normalize(vec3(-0.35,0.65,1.0))));
       float fill=max(0.0,dot(n,normalize(vec3(0.65,0.15,1.0))));
-      outgoingLight *= 0.73 + 0.23*key + 0.10*fill;
+      float baseShade=0.73 + 0.23*key + 0.10*fill;
+      vec3 c=diffuseColor.rgb;
+      float blueCloth=smoothstep(0.035,0.12,c.b-c.r)*smoothstep(0.015,0.07,c.b-c.g);
+      float clothShade=0.48+0.48*key+0.16*fill;
+      outgoingLight *= mix(baseShade,clothShade,blueCloth);
       #include <opaque_fragment>`);
   };
   return m;
