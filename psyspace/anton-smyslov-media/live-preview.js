@@ -408,7 +408,7 @@ async function loadAnton(){
     const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
-      fetch(new URL('./anton-expressive.glb?v=1',import.meta.url),{signal:timer.signal})
+      fetch(new URL('./anton-polished-v2.glb?v=b2048693',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
