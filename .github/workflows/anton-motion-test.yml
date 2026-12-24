@@ -1,0 +1,69 @@
+name: Anton 8 second animation test
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['psyspace/anton-render-input/face.blend.part*']
+permissions:
+  contents: read
+concurrency:
+  group: anton-motion-test
+  cancel-in-progress: true
+jobs:
+  render:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: psyspace/anton-render-input
+      - name: Assemble exact stage six project
+        run: |
+          cat psyspace/anton-render-input/face.blend.part* > /tmp/anton.blend
+          echo 'cb1d1f80ab228bad89cc24031e1f067fa7a4fe3cd99b36d426e6071822b9b93b  /tmp/anton.blend' | sha256sum -c -
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender-4.3.2-linux-x64
+          key: blender-4.3.2-linux-x64
+      - name: Install renderer
+        run: |
+          if [ ! -x ~/blender-4.3.2-linux-x64/blender ]; then
+            curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz | tar -xJ -C "$HOME"
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libgl1 libxrender1 libxi6 libxkbcommon0
+      - name: Render existing animation
+        run: |
+          mkdir -p frames
+          ~/blender-4.3.2-linux-x64/blender -b /tmp/anton.blend --python-expr "import bpy; s=bpy.context.scene; assert s.camera; s.render.resolution_x=1920; s.render.resolution_y=1080; s.render.resolution_percentage=100; s.render.fps=24; s.render.fps_base=1; s.render.image_settings.file_format='PNG'; s.render.engine='CYCLES'; s.cycles.samples=16; s.cycles.use_denoising=True" -o "$PWD/frames/frame_" -s 1 -e 192 -a
+          test "$(find frames -name '*.png' | wc -l)" -eq 192
+          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart anton-motion-test.mp4
+          ffprobe -v error -show_streams -show_format anton-motion-test.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anton-motion-test
+          path: anton-motion-test.mp4
+      - name: Publish standalone test only
+        env:
+          REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
+          REG_FTP_USERNAME: ${{ secrets.REG_FTP_USERNAME }}
+          REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          from ftplib import FTP_TLS
+          import os,ssl,hashlib,urllib.request
+          p='anton-motion-test.mp4'
+          with FTP_TLS(context=ssl.create_default_context(),timeout=120) as f:
+              f.connect(os.environ['REG_FTP_SERVER'].strip(),21)
+              f.login(os.environ['REG_FTP_USERNAME'],os.environ['REG_FTP_PASSWORD'])
+              f.prot_p()
+              f.cwd('www/xn--b1addnjtebn.xn--p1ai/psyspace')
+              with open(p,'rb') as src: f.storbinary('STOR '+p+'.tmp',src)
+              h=hashlib.sha256()
+              f.retrbinary('RETR '+p+'.tmp',h.update)
+              assert h.hexdigest()==hashlib.sha256(open(p,'rb').read()).hexdigest()
+              f.rename(p+'.tmp',p)
+          with urllib.request.urlopen('https://psysbor1.ru/psyspace/'+p+'?v='+os.environ['GITHUB_RUN_ID'],timeout=120) as r:
+              assert hashlib.sha256(r.read()).hexdigest()==h.hexdigest()
+          PY
