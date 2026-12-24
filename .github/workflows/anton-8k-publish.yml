@@ -1,0 +1,105 @@
+name: Publish Anton 8K model to REG.RU
+on:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['.github/workflows/anton-8k-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: psyspace-clean-reg-deploy
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /psyspace/anton-smyslov.html
+            /psyspace/anton-smyslov-media/live-preview.js
+            /psyspace/anton-8k.glb
+            /tools/anton8k/
+      - uses: actions/download-artifact@v4
+        with:
+          name: Anton-8K-model
+          run-id: 51521039798
+          github-token: ${{ github.token }}
+          path: approved-model
+      - name: Verify the approved GLB and the viewer
+        run: |
+          set -euo pipefail
+          python3 tools/anton8k/check.py psyspace/anton-8k.glb approved-model/anton-8k-polished.glb > /tmp/verified.json
+          python3 - <<'PY'
+          import json, pathlib
+          a=json.loads(pathlib.Path("approved-model/check.json").read_text())
+          b=json.loads(pathlib.Path("/tmp/verified.json").read_text())
+          assert a["file_sha256"]==b["file_sha256"]
+          assert b["unchanged_vertices"]==287548 and b["triangles"]==574964
+          print("Approved artifact SHA256:", b["file_sha256"])
+          PY
+          cp psyspace/anton-smyslov-media/live-preview.js /tmp/anton-preview.mjs
+          node --check /tmp/anton-preview.mjs
+          grep -Fq 'anton-8k-polished.glb?v=studio-51521039798' psyspace/anton-smyslov-media/live-preview.js
+          grep -Fq 'live-preview.js?v=anton-8k-studio-51521039798' psyspace/anton-smyslov.html
+      - name: Publish only Anton model and viewer over FTPS
+        env:
+          REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
+          REG_FTP_USERNAME: ${{ secrets.REG_FTP_USERNAME }}
+          REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          from ftplib import FTP_TLS
+          from pathlib import Path
+          import hashlib, ssl, os
+          paths = [
+              (Path("approved-model/anton-8k-polished.glb"), "anton-8k-polished.glb"),
+              (Path("psyspace/anton-smyslov-media/live-preview.js"), "anton-smyslov-media/live-preview.js"),
+              (Path("psyspace/anton-smyslov.html"), "anton-smyslov.html"),
+          ]
+          with FTP_TLS(context=ssl.create_default_context(), timeout=120) as ftp:
+              ftp.connect(os.environ["REG_FTP_SERVER"].strip(), 21)
+              ftp.login(os.environ["REG_FTP_USERNAME"], os.environ["REG_FTP_PASSWORD"])
+              ftp.prot_p()
+              ftp.cwd("www/xn--b1addnjtebn.xn--p1ai/psyspace")
+              for source, target in paths:
+                  tmp = target + ".upload-" + os.environ["GITHUB_RUN_ID"]
+                  with source.open("rb") as f:
+                      digest = hashlib.file_digest(f, "sha256").hexdigest()
+                  with source.open("rb") as f:
+                      ftp.storbinary("STOR " + tmp, f, blocksize=256*1024)
+                  h = hashlib.sha256()
+                  ftp.retrbinary("RETR " + tmp, h.update, blocksize=256*1024)
+                  assert h.hexdigest() == digest, "Transfer verification failed: " + target
+                  ftp.rename(tmp, target)
+                  print("Published and verified", target, digest, flush=True)
+          PY
+      - name: Verify public website bytes
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, urllib.request, time, os
+          for local, uri in [
+            ("psyspace/anton-smyslov.html", "anton-smyslov.html"),
+            ("psyspace/anton-smyslov-media/live-preview.js", "anton-smyslov-media/live-preview.js?v=anton-8k-studio-51521039798"),
+            ("approved-model/anton-8k-polished.glb", "anton-8k-polished.glb?v=studio-51521039798"),
+          ]:
+              with open(local, "rb") as f:
+                  expected=hashlib.file_digest(f,"sha256").hexdigest()
+              for attempt in range(3):
+                  try:
+                      url="https://psysbor1.ru/psyspace/"+uri
+                      req=urllib.request.Request(url,headers={"Cache-Control":"no-cache","Accept-Encoding":"identity","User-Agent":"PsySpace-Deployment-Check/1.0"})
+                      with urllib.request.urlopen(req,timeout=120) as r:
+                          actual=hashlib.file_digest(r,"sha256").hexdigest()
+                      assert actual==expected, "Public content differs: "+uri
+                      print("HTTPS verified",uri,actual,flush=True)
+                      break
+                  except Exception:
+                      if attempt==2: raise
+                      time.sleep(10)
+          PY

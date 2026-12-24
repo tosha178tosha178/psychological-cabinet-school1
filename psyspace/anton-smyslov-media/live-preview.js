@@ -104,7 +104,7 @@ const touches=new Map();
 let film=false,filmTime=0,filmPlaying=false,filmRest=new Map();
 let actor,mixer,drag=null,free=false,inspect=false,running=false,rotating=false,interacted=false;
 let angle=0,zoom=0,tilt=0,t=0,last=performance.now(),px=0,pz=3.5,yaw=0,pitch=0;
-let width=0,height=0,rotationLeft=0;
+let width=0,height=0,rotationLeft=0,actorWidth=1.9;
 const stops=[
 [0,0,1.65,3.25,-1.25,1.05,-.75,'Вход · рабочая зона'],
 [4,-.15,1.65,1.65,-1.25,1.05,-.75,'Рабочий стол'],
@@ -212,24 +212,17 @@ filmButton.onclick=()=>{
  filmPlaying=true;filmButton.textContent='Пауза ролика';draw();
 };
 
-// Preserve base color with gentle, view-space diffuse shading, independent of room lights.
-function portraitMaterial(material){
-  const m=new T.MeshBasicMaterial({map:material.map||null,color:material.color||0xffffff,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest,depthWrite:material.depthWrite,toneMapped:false,vertexColors:material.vertexColors});
-  m.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 vPortraitNormal;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPortraitNormal=normalize(normalMatrix * objectNormal);');
-    shader.fragmentShader='varying vec3 vPortraitNormal;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`vec3 n=normalize(vPortraitNormal);
-      float key=max(0.0,dot(n,normalize(vec3(-0.35,0.65,1.0))));
-      float fill=max(0.0,dot(n,normalize(vec3(0.65,0.15,1.0))));
-      float baseShade=0.73 + 0.23*key + 0.10*fill;
-      vec3 c=diffuseColor.rgb;
-      float blueCloth=smoothstep(0.035,0.12,c.b-c.r)*smoothstep(0.015,0.07,c.b-c.g);
-      float clothShade=0.48+0.48*key+0.16*fill;
-      outgoingLight *= mix(baseShade,clothShade,blueCloth);
-      #include <opaque_fragment>`);
-  };
-  return m;
+// Use the original glTF PBR textures. A private environment supplies soft
+// reflections to the character without changing the existing room materials.
+let characterEnvironment;
+async function getCharacterEnvironment(){
+  if(characterEnvironment)return characterEnvironment;
+  const {RoomEnvironment}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js');
+  const studio=new RoomEnvironment();
+  const pmrem=new T.PMREMGenerator(renderer);
+  characterEnvironment=pmrem.fromScene(studio,.04).texture;
+  studio.dispose();pmrem.dispose();
+  return characterEnvironment;
 }
 function spinMode(active){
   rotating=active;
@@ -256,7 +249,7 @@ function switchView(view){
   play.textContent='Экскурсия по кабинету';
   canvas.style.touchAction=inspect||free?'none':'auto';
   seek.hidden=byId('clock').hidden=inspect||free;
-  if(actor)status.textContent=inspect?'Поверните Антона пальцем или мышью. Нажмите «Мимика», чтобы увидеть улыбку и движение глаз.':'Антон Смысло́в · 3D в кабинете';
+  if(actor)status.textContent=inspect?'Поверните Антона пальцем или мышью. Для приближения используйте жест масштабирования или колесо мыши.':'Антон Смысло́в · 3D в кабинете';
   if(inspect){angle=-.103;zoom=tilt=0;}
   draw();
 }
@@ -264,7 +257,7 @@ function switchView(view){
 function portrait(){
   const targetY=.902+zoom*.675;
   const elevation=tilt+.047*(1-zoom);
-  const span=(2.02-1.55*zoom)*Math.max(1,.50/camera.aspect);
+  const span=T.MathUtils.lerp(Math.max(2.02,actorWidth*1.10/camera.aspect),.47*Math.max(1,.50/camera.aspect),zoom);
   const radius=2.16;
   camera.fov=T.MathUtils.radToDeg(2*Math.atan(span/(2*radius)));
   camera.position.set(origin.x+radius*Math.sin(angle)*Math.cos(elevation),
@@ -404,15 +397,16 @@ renderer.domElement.addEventListener('wheel',e=>{if(!free)return;e.preventDefaul
 async function loadAnton(){
   status.textContent='Загружаем 3D-модель Антона…';
   const timer=new AbortController();
-  const timeout=setTimeout(()=>timer.abort(),35000);
+  const timeout=setTimeout(()=>timer.abort(),300000);
   try{
     const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
-      fetch(new URL('../Meshy_AI_model_20261223_animate.glb?v=d878adc',import.meta.url),{signal:timer.signal})
+      fetch(new URL('../anton-8k-polished.glb?v=studio-51521039798',import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
+    const textureEnvironment=await getCharacterEnvironment().catch(error=>{console.warn('Character reflection environment unavailable',error);return null;});
     const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data,'');
     const root=model.scene;
     root.updateMatrixWorld(true);
@@ -420,6 +414,7 @@ async function loadAnton(){
     const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
     if(!Number.isFinite(size.y)||size.y<=0)throw Error('Некорректная геометрия');
     const scale=1.78/size.y;
+    actorWidth=size.x*scale;
     actor=new T.Group();
     root.scale.multiplyScalar(scale);
     root.position.multiplyScalar(scale).sub(new T.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));
@@ -429,9 +424,10 @@ async function loadAnton(){
       if(!o.isMesh)return;
       o.castShadow=true;o.receiveShadow=false;
       // Preserve the authored normals and different roughness values for hair, eyes and fabric.
-      o.material=Array.isArray(o.material)?o.material.map(portraitMaterial):portraitMaterial(o.material);
+      // Keep the glTF normal, base color and metallic/roughness maps intact.
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
-        if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
+        if(m.isMeshStandardMaterial&&textureEnvironment){m.envMap=textureEnvironment;m.envMapIntensity=.75;m.needsUpdate=true;}
+        for(const tex of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap])if(tex)tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
       }
     });
     scene.add(actor);
