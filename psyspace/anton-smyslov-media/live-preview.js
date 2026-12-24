@@ -394,7 +394,9 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!free||!drag||drag.id!
 for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>drag=null);
 renderer.domElement.addEventListener('wheel',e=>{if(!free)return;e.preventDefault();move(e.deltaY<0?.25:-.25,0)},{passive:false});
 
-async function loadAnton(){
+const mobileAnton = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+async function loadAnton(forceLite=mobileAnton){
+  const modelPath=forceLite?'../anton-8k-mobile.glb?v=mobile1':'../anton-8k-polished.glb?v=studio-51521039798';
   status.textContent='Загружаем 3D-модель Антона…';
   const timer=new AbortController();
   const timeout=setTimeout(()=>timer.abort(),300000);
@@ -402,7 +404,7 @@ async function loadAnton(){
     const [{GLTFLoader},{MeshoptDecoder},response]=await Promise.all([
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
       import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'),
-      fetch(new URL('../anton-8k-polished.glb?v=studio-51521039798',import.meta.url),{signal:timer.signal})
+      fetch(new URL(modelPath,import.meta.url),{signal:timer.signal})
     ]);
     if(!response.ok)throw Error('GLB '+response.status);
     const data=await response.arrayBuffer();
@@ -455,10 +457,11 @@ async function loadAnton(){
     else{inspectButton.hidden=false;status.textContent='Антон Смысло́в · 3D в кабинете';draw()}
   }catch(error){
     console.error(error);
+    if(!forceLite){clearTimeout(timeout);return loadAnton(true);}
     status.textContent='Модель Антона не загрузилась. Кабинет доступен.';
     const retry=document.createElement('button');
     retry.textContent='Загрузить Антона ещё раз';
-    retry.onclick=loadAnton;
+    retry.onclick=()=>loadAnton(true);
     status.append(retry);
   }finally{clearTimeout(timeout)}
 }
