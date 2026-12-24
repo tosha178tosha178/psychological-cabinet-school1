@@ -46,7 +46,12 @@ jobs:
           cp psyspace/anton-smyslov-media/live-preview.js /tmp/anton-preview.mjs
           node --check /tmp/anton-preview.mjs
           grep -Fq 'anton-8k-polished.glb?v=studio-51521039798' psyspace/anton-smyslov-media/live-preview.js
-          grep -Fq 'live-preview.js?v=anton-8k-studio-51521039798' psyspace/anton-smyslov.html
+          grep -Fq 'live-preview.js?v=anton-8k-mobile1' psyspace/anton-smyslov.html
+      - name: Prepare mobile GLB without changing geometry
+        run: |
+          npx --yes @gltf-transform/cli@4.2.1 resize approved-model/anton-8k-polished.glb approved-model/anton-8k-mobile.glb --width 2048 --height 2048
+          test -s approved-model/anton-8k-mobile.glb
+          ls -lh approved-model/*.glb
       - name: Publish only Anton model and viewer over FTPS
         env:
           REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
@@ -59,6 +64,7 @@ jobs:
           import hashlib, ssl, os
           paths = [
               (Path("approved-model/anton-8k-polished.glb"), "anton-8k-polished.glb"),
+              (Path("approved-model/anton-8k-mobile.glb"), "anton-8k-mobile.glb"),
               (Path("psyspace/anton-smyslov-media/live-preview.js"), "anton-smyslov-media/live-preview.js"),
               (Path("psyspace/anton-smyslov.html"), "anton-smyslov.html"),
           ]
@@ -85,8 +91,9 @@ jobs:
           import hashlib, pathlib, urllib.request, time, os
           for local, uri in [
             ("psyspace/anton-smyslov.html", "anton-smyslov.html"),
-            ("psyspace/anton-smyslov-media/live-preview.js", "anton-smyslov-media/live-preview.js?v=anton-8k-studio-51521039798"),
+            ("psyspace/anton-smyslov-media/live-preview.js", "anton-smyslov-media/live-preview.js?v=anton-8k-mobile1"),
             ("approved-model/anton-8k-polished.glb", "anton-8k-polished.glb?v=studio-51521039798"),
+            ("approved-model/anton-8k-mobile.glb", "anton-8k-mobile.glb?v=mobile1"),
           ]:
               with open(local, "rb") as f:
                   expected=hashlib.file_digest(f,"sha256").hexdigest()
