@@ -396,7 +396,7 @@ renderer.domElement.addEventListener('wheel',e=>{if(!free)return;e.preventDefaul
 
 const mobileAnton = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 8192 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
 async function loadAnton(forceLite=mobileAnton){
-  const modelPath=forceLite?'../anton-8k-mobile.glb?v=mobile1':'../anton-8k-polished.glb?v=studio-51521039798';
+  const modelPath=forceLite?'../anton-hair-mobile.glb?v=hair-20261224':'../anton-8k-hair-polished.glb?v=hair-20261224';
   status.textContent='Загружаем 3D-модель Антона…';
   const timer=new AbortController();
   const timeout=setTimeout(()=>timer.abort(),300000);

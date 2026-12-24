@@ -1,0 +1,81 @@
+name: Publish approved Anton hair to REG.RU
+on:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['.github/workflows/anton-hair-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: psyspace-clean-reg-deploy
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /psyspace/anton-smyslov.html
+            /psyspace/anton-smyslov-media/live-preview.js
+            /tools/anton-hair/
+      - uses: actions/download-artifact@v4
+        with:
+          name: Anton-8K-model
+          run-id: 51521039798
+          github-token: ${{ github.token }}
+          path: approved-model
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install only image and numerical libraries (no Blender)
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5
+          python -m pip install --only-binary=:all: Pillow==13.0.0 || python -m pip install --only-binary=:all: Pillow==12.0.0
+      - name: Reassemble exactly the approved geometry and texture pixels
+        run: |
+          python tools/anton-hair/apply.py approved-model/anton-8k-polished.glb approved-hair
+          cp psyspace/anton-smyslov-media/live-preview.js /tmp/anton-preview.mjs
+          node --check /tmp/anton-preview.mjs
+          grep -Fq 'anton-8k-hair-polished.glb?v=hair-20261224' psyspace/anton-smyslov-media/live-preview.js
+          grep -Fq 'anton-hair-mobile.glb?v=hair-20261224' psyspace/anton-smyslov-media/live-preview.js
+          grep -Fq 'live-preview.js?v=anton-hair-20261224' psyspace/anton-smyslov.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anton-Hair-Approved-Model
+          path: approved-hair/
+          compression-level: 0
+      - name: Upload and verify only Anton model and viewer over FTPS
+        env:
+          REG_FTP_SERVER: ${{ secrets.REG_FTP_SERVER }}
+          REG_FTP_USERNAME: ${{ secrets.REG_FTP_USERNAME }}
+          REG_FTP_PASSWORD: ${{ secrets.REG_FTP_PASSWORD }}
+        run: python tools/anton-hair/publish.py
+  browser:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/anton-hair/browser-check.cjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save playwright@1.58.2
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chromium; fi
+      - name: Check desktop and Android mobile model in real cabinet
+        run: cp tools/anton-hair/browser-check.cjs check.cjs && node check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Anton-Hair-Browser-Screenshots
+          path: screenshots/
+          if-no-files-found: warn
