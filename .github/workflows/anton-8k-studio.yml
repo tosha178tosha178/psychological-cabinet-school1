@@ -1,0 +1,74 @@
+name: Anton 8K Studio
+on:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['tools/anton8k/**', '.github/workflows/anton-8k-studio.yml']
+  workflow_dispatch:
+    inputs:
+      render:
+        type: boolean
+        default: false
+        description: Render before and after at UHD
+permissions:
+  contents: read
+jobs:
+  studio:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 180
+    env:
+      D: tools/anton8k
+      SRC: psyspace/anton-8k.glb
+      OMP_NUM_THREADS: '3'
+      MAGICK_THREAD_LIMIT: '2'
+      LEVEL: '1'
+    steps:
+      - run: apt-get update -qq && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/anton8k/
+            /psyspace/anton-8k.glb
+      - uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: anton-blender-debian13-v1
+      - name: Install build dependencies
+        run: |
+          rm -f /etc/apt/apt.conf.d/docker-clean
+          apt-get install -y --no-install-recommends blender g++ imagemagick python3
+      - name: Check source and bake maps
+        run: |
+          mkdir -p tmp result
+          python3 "$D/pack.py" extract "$SRC" tmp
+          g++ -std=c++17 -O3 -fopenmp "$D/atlas.cpp" -o tmp/bake
+          tmp/bake "$SRC" tmp
+          python3 "$D/pack.py" pack "$SRC" tmp tmp/body.glb
+      - name: Model hardware in Blender and check original mesh
+        run: |
+          blender -b --factory-startup --python-exit-code 1 -P "$D/details.py" -- "$SRC" tmp/parts.glb
+          python3 "$D/combine.py" tmp/body.glb tmp/parts.glb result/anton-8k-polished.glb
+          python3 "$D/check.py" "$SRC" result/anton-8k-polished.glb >result/check.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anton-8K-model
+          path: result/
+          compression-level: 0
+      - if: inputs.render
+        run: |
+          for f in before after; do
+            model="$SRC"
+            if [ "$f" = after ]; then model=result/anton-8k-polished.glb; export SAVE_BLEND=studio.blend; fi
+            blender -b --factory-startup --python-exit-code 1 -P "$D/studio.py" -- "$model" "$f" 01-front 02-profile 03-quarter 04-back 05-eyes 06-hair 07-collar 08-body 09-waist 10-watch 11-shoes
+          done
+      - if: inputs.render
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anton-8K-renders
+          path: |
+            studio.blend
+            before/
+            after/
