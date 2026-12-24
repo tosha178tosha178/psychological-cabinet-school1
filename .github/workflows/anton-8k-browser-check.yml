@@ -1,0 +1,74 @@
+name: Check Anton 8K in Chrome
+on:
+  push:
+    branches: [feature/psyspace-clean-deploy-2026-11-04]
+    paths: ['.github/workflows/anton-8k-browser-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/feature/psyspace-clean-deploy-2026-11-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save playwright@1.58.2
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chromium; fi
+      - name: Open real cabinet and test the approved model
+        run: |
+          mkdir -p screenshots
+          cat > check.cjs <<'JS'
+          const { chromium } = require('playwright');
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          (async () => {
+            const browser = await chromium.launch({
+              ...(fs.existsSync('/usr/bin/google-chrome') ? {executablePath:'/usr/bin/google-chrome'} : {}),
+              headless:true,
+              args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+            });
+            try {
+              const page = await browser.newPage({viewport:{width:1180,height:1000},deviceScaleFactor:1});
+              page.on('pageerror',err=>console.error('PAGE ERROR:',err.message));
+              page.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.type()+': '+m.text());});
+              const modelResponse=page.waitForResponse(r=>r.url().includes('/anton-8k-polished.glb?v=studio-51521039798'),{timeout:300000});
+              await page.goto('https://psysbor1.ru/psyspace/anton-smyslov.html?check=studio-51521039798',{waitUntil:'domcontentloaded',timeout:60000});
+              const response=await modelResponse;
+              assert.equal(response.status(),200);
+              await page.waitForFunction(()=>document.querySelector('#live-status')?.textContent?.includes('Поверните Антона'),{},{timeout:300000});
+              const canvas=page.locator('#live canvas');
+              assert.equal(await canvas.count(),1);
+              await canvas.screenshot({path:'screenshots/01-whole.png',timeout:90000});
+              await page.locator('#face').click();
+              await canvas.screenshot({path:'screenshots/02-face.png',timeout:90000});
+              const before=fs.readFileSync('screenshots/02-face.png');
+              const b=await canvas.boundingBox();
+              await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);
+              await page.mouse.down();
+              await page.mouse.move(b.x+b.width*.70,b.y+b.height*.51,{steps:4});
+              await page.mouse.up();
+              await canvas.screenshot({path:'screenshots/03-rotated.png',timeout:90000});
+              assert(!before.equals(fs.readFileSync('screenshots/03-rotated.png')),'Portrait did not respond to rotation');
+              await page.locator('#free-mode').click();
+              await canvas.screenshot({path:'screenshots/04-room.png',timeout:90000});
+              await page.locator('#inspect').click();
+              await page.setViewportSize({width:390,height:844});
+              await page.locator('#whole').click();
+              await canvas.screenshot({path:'screenshots/05-mobile-whole.png',timeout:90000});
+              await page.locator('#face').click();
+              await canvas.screenshot({path:'screenshots/06-mobile-face.png',timeout:90000});
+              assert(await page.locator('#expression').isDisabled(),'Static model must not enable facial animation');
+              assert(await page.locator('#film-play').isDisabled(),'Static model must not enable scripted character animation');
+              console.log('PASS: approved model loaded; whole/face/orbit/room/mobile viewport and animation guards verified.');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Anton-8K-browser-screenshots
+          path: screenshots/
+          if-no-files-found: warn
