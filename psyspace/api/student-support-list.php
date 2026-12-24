@@ -21,6 +21,22 @@ try {
     }
     if ($classId !== null) psyspace_require_class_access($pdo, $user, (int)$classId);
 
+    // Optional folder scope for the mockup: retain one active record per pupil in each category.
+    // The unfiltered endpoint keeps its original one-pupil-per-row behavior.
+    $supportKind = $_GET['support_kind'] ?? null;
+    $kindCondition = '';
+    if ($supportKind !== null) {
+        if (!in_array($supportKind, ['ovz', 'individual'], true)) {
+            psyspace_json(['ok' => false, 'error' => 'invalid_support_kind'], 400);
+        }
+        // Class teachers must not be able to infer restricted support categories.
+        if (($user['role'] ?? '') === 'class_teacher') {
+            psyspace_json(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+        $operator = $supportKind === 'ovz' ? '=' : '<>';
+        $kindCondition = " AND BINARY LEFT(COALESCE(ss2.request_type, ''), 4) {$operator} BINARY 'ОВЗ:'";
+    }
+
     $search = trim((string)($_GET['q'] ?? ''));
     if (psyspace_text_length($search) > 100) {
         psyspace_json(['ok' => false, 'error' => 'search_too_long'], 400);
@@ -37,7 +53,7 @@ try {
             WHERE ss.status IN ('new', 'in_progress')
               AND ss.id = (
                 SELECT MAX(ss2.id) FROM student_support ss2
-                WHERE ss2.student_id = s.id AND ss2.status IN ('new', 'in_progress')
+                WHERE ss2.student_id = s.id AND ss2.status IN ('new', 'in_progress'){$kindCondition}
               )";
     $params = [];
     if ($studentId !== null) {
